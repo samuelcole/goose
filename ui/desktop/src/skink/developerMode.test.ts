@@ -1,0 +1,139 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import type { ConfiguredExtensionEntry } from '../acp/extensions';
+
+const { addConfigExtensionMock } = vi.hoisted(() => ({
+  addConfigExtensionMock: vi.fn().mockResolvedValue(undefined),
+}));
+const { acpUpsertConfigMock } = vi.hoisted(() => ({
+  acpUpsertConfigMock: vi.fn().mockResolvedValue(undefined),
+}));
+const { setExtensionEnabledMock } = vi.hoisted(() => ({
+  setExtensionEnabledMock: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('../acp/extensions', () => ({
+  addConfigExtension: addConfigExtensionMock,
+}));
+
+vi.mock('../acp/config', () => ({
+  acpUpsertConfig: acpUpsertConfigMock,
+}));
+
+vi.mock('../components/ConfigContext', () => ({
+  useConfig: () => ({ setExtensionEnabled: setExtensionEnabledMock }),
+}));
+
+import { ensureDeveloperModeInitialized, useDeveloperMode } from './developerMode';
+
+function builtinDeveloperEntry(enabled: boolean): ConfiguredExtensionEntry {
+  return {
+    type: 'builtin',
+    name: 'developer',
+    description: '',
+    enabled,
+    configKey: 'developer',
+  } as ConfiguredExtensionEntry;
+}
+
+function platformFallbackDeveloperEntry(): ConfiguredExtensionEntry {
+  // What Rust reports for "developer" on a config with no persisted entry at
+  // all: the platform-extension default_enabled fallback, not a deliberate
+  // choice made before Skink existed.
+  return {
+    type: 'platform',
+    name: 'developer',
+    description: '',
+    enabled: true,
+    configKey: 'developer',
+  } as ConfiguredExtensionEntry;
+}
+
+describe('ensureDeveloperModeInitialized', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    addConfigExtensionMock.mockResolvedValue(undefined);
+    acpUpsertConfigMock.mockResolvedValue(undefined);
+  });
+
+  it('puts a fresh install into consumer mode with Developer and Analyze disabled and telemetry off', async () => {
+    vi.spyOn(window.electron, 'getSetting').mockResolvedValue(undefined);
+    const setSetting = vi.spyOn(window.electron, 'setSetting').mockResolvedValue(undefined);
+
+    await ensureDeveloperModeInitialized([platformFallbackDeveloperEntry()]);
+
+    expect(addConfigExtensionMock).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'developer', type: 'builtin' }),
+      false
+    );
+    expect(addConfigExtensionMock).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'analyze', type: 'platform' }),
+      false
+    );
+    expect(acpUpsertConfigMock).toHaveBeenCalledWith('GOOSE_TELEMETRY_ENABLED', false, false);
+    expect(setSetting).toHaveBeenCalledWith('developerMode', false);
+  });
+
+  it('puts an install that already enabled developer into Developer mode without touching extensions', async () => {
+    vi.spyOn(window.electron, 'getSetting').mockResolvedValue(undefined);
+    const setSetting = vi.spyOn(window.electron, 'setSetting').mockResolvedValue(undefined);
+
+    await ensureDeveloperModeInitialized([builtinDeveloperEntry(true)]);
+
+    expect(addConfigExtensionMock).not.toHaveBeenCalled();
+    expect(acpUpsertConfigMock).toHaveBeenCalledWith('GOOSE_TELEMETRY_ENABLED', false, false);
+    expect(setSetting).toHaveBeenCalledWith('developerMode', true);
+  });
+
+  it('leaves an already-initialized install alone', async () => {
+    vi.spyOn(window.electron, 'getSetting').mockResolvedValue(true);
+    const setSetting = vi.spyOn(window.electron, 'setSetting').mockResolvedValue(undefined);
+
+    await ensureDeveloperModeInitialized([builtinDeveloperEntry(false)]);
+
+    expect(addConfigExtensionMock).not.toHaveBeenCalled();
+    expect(acpUpsertConfigMock).not.toHaveBeenCalled();
+    expect(setSetting).not.toHaveBeenCalled();
+  });
+});
+
+describe('useDeveloperMode', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setExtensionEnabledMock.mockResolvedValue(undefined);
+  });
+
+  it('flips both extensions on when turned on', async () => {
+    vi.spyOn(window.electron, 'getSetting').mockResolvedValue(false);
+    vi.spyOn(window.electron, 'setSetting').mockResolvedValue(undefined);
+
+    const { result } = renderHook(() => useDeveloperMode());
+    await waitFor(() => expect(result.current.enabled).toBe(false));
+
+    await act(async () => {
+      await result.current.setEnabled(true);
+    });
+
+    expect(setExtensionEnabledMock).toHaveBeenCalledWith('developer', true);
+    expect(setExtensionEnabledMock).toHaveBeenCalledWith('analyze', true);
+    expect(window.electron.setSetting).toHaveBeenCalledWith('developerMode', true);
+    expect(result.current.enabled).toBe(true);
+  });
+
+  it('flips both extensions off when turned off', async () => {
+    vi.spyOn(window.electron, 'getSetting').mockResolvedValue(true);
+    vi.spyOn(window.electron, 'setSetting').mockResolvedValue(undefined);
+
+    const { result } = renderHook(() => useDeveloperMode());
+    await waitFor(() => expect(result.current.enabled).toBe(true));
+
+    await act(async () => {
+      await result.current.setEnabled(false);
+    });
+
+    expect(setExtensionEnabledMock).toHaveBeenCalledWith('developer', false);
+    expect(setExtensionEnabledMock).toHaveBeenCalledWith('analyze', false);
+    expect(window.electron.setSetting).toHaveBeenCalledWith('developerMode', false);
+    expect(result.current.enabled).toBe(false);
+  });
+});

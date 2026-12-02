@@ -1,0 +1,101 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useConfig } from '../components/ConfigContext';
+import { acpUpsertConfig } from '../acp/config';
+import { addConfigExtension, type ConfiguredExtensionEntry } from '../acp/extensions';
+import { nameToKey } from '../components/settings/extensions/utils';
+import type { ExtensionConfig } from '../types/extensions';
+
+export const DEVELOPER_EXTENSION_KEY = 'developer';
+export const ANALYZE_EXTENSION_KEY = 'analyze';
+const TELEMETRY_CONFIG_KEY = 'GOOSE_TELEMETRY_ENABLED';
+
+const developerExtensionConfig = (): ExtensionConfig => ({
+  type: 'builtin',
+  name: 'developer',
+  description: 'General development tools useful for software engineering.',
+  display_name: 'Developer',
+  timeout: 300,
+  bundled: true,
+});
+
+const analyzeExtensionConfig = (): ExtensionConfig => ({
+  type: 'platform',
+  name: 'analyze',
+  description:
+    'Analyze code structure with tree-sitter: directory overviews, file details, symbol call graphs',
+  display_name: 'Analyze',
+  bundled: true,
+});
+
+// The bundled "developer" extension and the platform "developer" extension
+// share the config key "developer". When no entry has ever been persisted,
+// Rust reports it (and "analyze") as enabled via their `default_enabled`
+// fallback, so a plain "is developer enabled" read can't tell a fresh
+// install from one that genuinely turned it on. A real prior install, or
+// Skink's own earlier sync, persists the entry as `type: 'builtin'`; the
+// Rust-side fallback never does. That's the only state available before
+// the bundled-extension sync runs that tells the two apart.
+function hadDeveloperToolsBeforeSkink(extensions: ConfiguredExtensionEntry[]): boolean {
+  const developer = extensions.find((ext) => nameToKey(ext.name) === DEVELOPER_EXTENSION_KEY);
+  return developer?.type === 'builtin' && developer.enabled;
+}
+
+/**
+ * Runs once per install, the first time Skink sees it. Decides consumer vs.
+ * developer mode from the extension state captured before the bundled
+ * extension sync ran, so the sync (which would otherwise report "developer"
+ * as already enabled through Rust's own fallback) can't mask a fresh
+ * install as an existing one.
+ */
+export async function ensureDeveloperModeInitialized(
+  extensionsBeforeSync: ConfiguredExtensionEntry[]
+): Promise<void> {
+  const alreadyInitialized = (await window.electron.getSetting('developerMode')) !== undefined;
+  if (alreadyInitialized) {
+    return;
+  }
+
+  const developerModeEnabled = hadDeveloperToolsBeforeSkink(extensionsBeforeSync);
+
+  if (!developerModeEnabled) {
+    await addConfigExtension(developerExtensionConfig(), false);
+    await addConfigExtension(analyzeExtensionConfig(), false);
+  }
+
+  await acpUpsertConfig(TELEMETRY_CONFIG_KEY, false, false);
+  await window.electron.setSetting('developerMode', developerModeEnabled);
+}
+
+export interface UseDeveloperModeResult {
+  enabled: boolean;
+  setEnabled: (value: boolean) => Promise<void>;
+}
+
+export function useDeveloperMode(): UseDeveloperModeResult {
+  const { setExtensionEnabled } = useConfig();
+  const [enabled, setEnabledState] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    window.electron.getSetting('developerMode').then((value) => {
+      if (mounted) {
+        setEnabledState(value ?? false);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const setEnabled = useCallback(
+    async (value: boolean) => {
+      await window.electron.setSetting('developerMode', value);
+      await setExtensionEnabled(DEVELOPER_EXTENSION_KEY, value);
+      await setExtensionEnabled(ANALYZE_EXTENSION_KEY, value);
+      setEnabledState(value);
+    },
+    [setExtensionEnabled]
+  );
+
+  return { enabled, setEnabled };
+}

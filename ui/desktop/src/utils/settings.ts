@@ -58,6 +58,10 @@ export interface Settings {
   seenAnnouncementIds: string[];
   recentModels: RecentModel[];
   showThinking: ShowThinking;
+
+  // Skink: undefined means this install hasn't been initialized into
+  // consumer or developer mode yet. See ui/desktop/src/skink/developerMode.ts.
+  developerMode?: boolean;
 }
 
 export type SettingKey = keyof Settings;
