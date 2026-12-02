@@ -1,24 +1,17 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
-    <!-- Placeholder Skink mark: rounded square with a simple top-down lizard silhouette -->
-    <rect x="0" y="0" width="1024" height="1024" rx="192" ry="192" fill="#2E7D5B" stroke="none"/>
-
+    <rect x="0" y="0" width="1024" height="1024" rx="192" ry="192" fill="#2E7D5B"/>
+    <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 640 560 C 740 600 800 660 790 740" stroke-width="64"/>
+        <path d="M 790 740 C 782 800 730 840 660 846" stroke-width="40"/>
+        <path d="M 660 846 C 620 848 590 838 570 822" stroke-width="20"/>
+        <path d="M 400 470 L 350 370 L 300 352" stroke-width="34"/>
+        <path d="M 380 545 L 330 640 L 282 664" stroke-width="34"/>
+        <path d="M 600 515 L 670 420 L 722 410" stroke-width="34"/>
+        <path d="M 590 575 L 640 670 L 694 690" stroke-width="34"/>
+    </g>
     <g fill="#ffffff">
-        <!-- tail, tapering and curving away from the body -->
-        <path d="M 700 470
-                 Q 840 430 930 475
-                 Q 840 525 705 560
-                 Q 682 518 700 470
-                 Z"/>
-        <!-- back legs -->
-        <ellipse cx="660" cy="372" rx="40" ry="92" transform="rotate(-35 660 372)"/>
-        <ellipse cx="660" cy="652" rx="40" ry="92" transform="rotate(35 660 652)"/>
-        <!-- front legs -->
-        <ellipse cx="400" cy="372" rx="40" ry="92" transform="rotate(35 400 372)"/>
-        <ellipse cx="400" cy="652" rx="40" ry="92" transform="rotate(-35 400 652)"/>
-        <!-- body -->
-        <ellipse cx="520" cy="512" rx="215" ry="125"/>
-        <!-- head -->
-        <circle cx="290" cy="512" r="112"/>
+        <ellipse cx="480" cy="515" rx="200" ry="74" transform="rotate(10 480 515)"/>
+        <ellipse cx="250" cy="470" rx="92" ry="62" transform="rotate(12 250 470)"/>
     </g>
 </svg>
