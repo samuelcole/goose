@@ -1,0 +1,27 @@
+# Skink
+
+Skink is a distribution of goose for an agent-first web: you use the web through your agent, which opens sites as panes and fragments beside the chat. It's built in the public fork `samuelcole/goose`.
+
+This directory holds what belongs to the distribution and not to upstream goose: its configuration, its docs and its development workflow. Upstream never touches it, so syncing stays cheap.
+
+## Branches
+
+- `main` mirrors upstream goose (`aaif-goose/goose`) and only fast-forwards.
+- `skink` is the distribution. Feature branches (`sam/skk-<n>-<slug>`) merge into it through PRs on the fork.
+- Generic features can be kept upstreamable by branching from `main`. Skink-only changes live here, in `.agents/` and in `.claude/`.
+
+To bring in upstream goose, use the [sync-upstream](../.agents/skills/sync-upstream/SKILL.md) skill.
+
+## Working on Skink
+
+- [agent-workflow.md](agent-workflow.md): how work is claimed, built, reviewed and merged, the gates, and known pitfalls.
+- [harness-agents.md](harness-agents.md): the worker agents and their models.
+- Work is tracked in Linear, team **Skink (SKK)**, in Mozilla's workspace.
+
+## Pieces
+
+- **Web panes**: real pages and MCP App fragments beside the chat, with page tools offered to the agent.
+- **Otari**: Mozilla.ai's model gateway as the default provider.
+- **Memory**: a separate memory system with the four HEAMS operations (retain, recall, delete, consolidate), provenance, and retention and recall policies.
+- **Heartbeats**: scheduled wake-ups that consolidate memory.
+- **Computer use**: goose's computer-control extensions, on by default.

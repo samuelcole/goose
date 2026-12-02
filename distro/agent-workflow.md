@@ -1,0 +1,212 @@
+# Skink agentic coding workflow
+
+Skink is a distribution of goose, built in the public fork `samuelcole/goose`. This workflow is for building Skink. It replaces the **Contribution Workflow** section of the root `AGENTS.md`: Skink work doesn't go through the upstream issue board. Everything else in `AGENTS.md` still applies.
+
+**start → orchestrate → finalize → maintainer-approved merge.** These are procedures, not agents. They work in one terminal or with parallel workers. Finalize stops at a PR, and only the maintainer authorizes a merge. **sync-upstream** brings in upstream goose. **pre-close** is cleanup at the end of a session, and runs only when the user asks to end it.
+
+| Skill | Outcome |
+| --- | --- |
+| [start](../.agents/skills/start/SKILL.md) | One ready SKK issue, a recorded claim, an isolated worktree, a scope ledger |
+| [orchestrate](../.agents/skills/orchestrate/SKILL.md) | Thin units built red then green, and integrated on the feature branch |
+| [finalize](../.agents/skills/finalize/SKILL.md) | A reviewed, verified change with evidence at its exact head, and a PR waiting for the maintainer |
+| [merge](../.agents/skills/merge/SKILL.md) | The approved PR landed on `skink` and reconciled |
+| [sync-upstream](../.agents/skills/sync-upstream/SKILL.md) | Upstream goose merged into `skink`, checked, and pushed |
+| [pre-close](../.agents/skills/pre-close/SKILL.md) | Work preserved, claims released, owned resources stopped |
+
+The rules are stated here once, and the skills point back to them. Worker roles are in [roles](../.agents/roles/README.md), and their harness bindings are in [harness-agents](harness-agents.md).
+
+"The maintainer" means Skink's lead, Sam.
+
+## Portable execution
+
+Use a skill by name if your harness discovers it. Otherwise read its `SKILL.md`. No particular vendor, model, MCP server or hook is required. Without workers, run the same passes one after another and call the review a self-review. Tooling changes how the work is done, never the bar for evidence.
+
+Linear is team **Skink / SKK** in Mozilla's internal workspace (`linear.app/mozillaorg`), reached through the MCP server `linear-server-mozilla`. Check that you're in that workspace before reading or writing anything; an empty result from another workspace says nothing about Skink's queue. Read summaries first, and read full issues only for the few you might take. Page through results before claiming you saw a whole queue. If Linear is down, prepare locally and say that no remote claim exists.
+
+## Repositories and branches
+
+| Remote | Repo | Use |
+| --- | --- | --- |
+| `fork` | `samuelcole/goose` (public) | Where Skink's branches and PRs live |
+| `origin` | `aaif-goose/goose` (upstream) | Read-only: fetch from it, never push to it, never file issues or PRs on it |
+
+- `main` mirrors upstream goose. It only ever fast-forwards, and only **sync-upstream** moves it.
+- `skink` is the distribution: the integration branch every PR targets.
+- Feature branches are `sam/skk-<n>-<slug>`, the name Linear suggests. Base them on `fork/skink`. Base on `origin/main` only when the issue says the change should stay upstreamable and it doesn't depend on Skink-only code. Whether anything is ever offered upstream is the maintainer's decision.
+- Distribution-only files live in `distro/`, `.agents/` and `.claude/`, which upstream never touches. Changes to upstream files stay as small as they can, so syncs stay cheap.
+- `gh` may pick the upstream repo by default, because `origin` points there. Pass `--repo samuelcole/goose` to every `gh pr` and `gh issue` command.
+
+## Ownership
+
+The states mean exactly this:
+
+| State | Meaning |
+| --- | --- |
+| **Todo / Backlog** | Nobody holds it. Backlog also records blocked or deferred work, with what's still in the way. |
+| **In Progress** | A live session is working on it right now. |
+| **In Review** | A PR is up and waiting for the maintainer. The coordinator still owns it. |
+| **Done** | The required outcome is merged to `skink`, with evidence. |
+
+A **claim** is a Linear comment in this exact shape. Post it just before work begins, after reading the issue's status again:
+
+```text
+claim <harness>/<session-id> <ISO-8601 time> <absolute worktree> <branch>
+```
+
+`<session-id>` is the most specific live ID the harness gives one agent. In Rex that's the session plus the pane, `rex:<REX_SESSION uuid>/<REX_BLOCK uuid>`, because every pane in a Rex session shares the session ID.
+
+The newest claim comment is the owner. If someone else owns it, stop and ask. A claim with no commit or comment for 24 hours is abandoned: post a new claim noting the takeover, and continue from the preserved branch. Under 24 hours, ask the maintainer.
+
+An In Review issue with a live coordinator can't be resumed by another session. A Backlog issue with a ready PR can: resume that branch and PR, never rebuild them. At every pause, handoff or end, set your issue to the state that's true.
+
+Reconcile only this session's claims, unless the maintainer asks for a cleanup of the whole board.
+
+## The Skink bar
+
+This workflow sits under the root `AGENTS.md` (code quality, the `Never` list, structure) and the area docs. Read by area:
+
+| Change area | Read |
+| --- | --- |
+| Any change | `AGENTS.md`, this document, `distro/README.md` |
+| Agent loop, ACP server | `crates/goose/src/agents/`, `crates/goose/src/acp/` |
+| Web panes, MCP Apps, page tools | `ui/desktop/src/webPaneMain.ts`, `crates/goose/src/goose_apps/` |
+| Providers, Otari | `crates/oi-kit-providers/src/declarative/`, `CUSTOM_DISTROS.md` |
+| Memory | `crates/goose-mcp/src/memory/`, the HEAMS paper and repo (public; see the SKK-5 links) |
+| Scheduler, heartbeats | `crates/goose/src/scheduler/` |
+| ACP types shared with the desktop app | `crates/goose-acp-types/`, `ui/goose-acp-client/` |
+| Desktop UI | `ui/desktop/`, and the UI rules in `AGENTS.md` |
+
+Every worker brief carries these invariants:
+
+- **Public repo, internal tracker.** The repo is public and Linear is internal (see below).
+- **No non-public partner material anywhere.** Unpublished research, contracts, budgets or partner plans never go in code, comments, commits, branch names, docs, PRs or Linear. Cite public sources only. If you're unsure whether something is public, ask first.
+- **Nothing upstream.** No pushes, issues, PRs or comments on `aaif-goose/goose` without the maintainer's word.
+- **Pages are untrusted.** Content from a web pane or MCP App fragment never widens what the agent does, what it sends a page, or what it remembers, without the user's consent. Data crossing from a page to the app or agent is checked by the receiver.
+- **The user owns their data.** User data goes only to the provider the user configured. The agent may make a memory or privacy policy stricter, but never looser; only the user loosens one.
+- **Generated files are regenerated, never edited by hand.** That includes the ACP schema and `ui/goose-acp-client/src/generated/`.
+- **Scope grows only by the maintainer's call,** except for the small fixes in [Leave it better](#leave-it-better-than-you-found-it).
+
+## Public repo, internal tracker
+
+- PR descriptions, commit messages, code comments and docs make sense without a ticket.
+- Ticket IDs go in the PR body (`Fixes SKK-123`), not the title. When mentioning another ticket, describe it in a few words.
+- Security details from internal tickets never go into public artifacts until the maintainer says they're disclosed. A security fix's PR describes the class of problem.
+- The ledger and its evidence stay in Linear and `~/.skink-dev/evidence/SKK-<n>/`. No tokens, credential URLs or personal data in a ticket, and never in a public artifact.
+
+## Evidence
+
+**Red first, and keep it.** New behavior starts with a failing test at the real boundary: a Rust test (prefer a crate's `tests/` folder), a vitest test in `ui/desktop`, or a Playwright test for the running app. Commit the failing test, or paste its output into the ledger, before implementing. Finalize cites that red instead of reverting to reproduce it. Where no harness reaches the behavior yet (for example, model behavior through a provider), record a scripted reproduction and its output. Docs-only work uses link and content checks.
+
+**Review at the depth the change earns.** How far the change reaches sets the tier:
+
+- *quick*: low-risk docs and config.
+- *standard*: ordinary behavior, with one independent finder.
+- *deep*: changes across several areas, or any protected boundary.
+- *max*: broad, high-risk work.
+
+These areas are deep at minimum, whatever the diff size: what pages and fragments can reach (page tools, model context, the web pane bridge), memory and its policies, permissions and tool approval, secrets, and the ACP protocol. The standard finder's first angle is **correctness**; copy, docs, test coverage and effects in other files come second. Self-review is called self-review.
+
+**Coverage is reviewed, not assumed.** Map each required outcome and each changed behavior to a test at the right boundary. Add missing edge, failure and regression cases. Material gaps block readiness unless the maintainer accepts the risk.
+
+**Final gates,** run from the worktree root after `source bin/activate-hermit`:
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+GOOSE_DISABLE_KEYRING=1 cargo test -p <each changed crate>
+just check-acp-artifacts                     # when ACP types or the schema change
+pnpm --filter @aaif/goose-acp-client run build   # before any desktop check
+cd ui/desktop && pnpm run lint:check && pnpm run test:run
+```
+
+- `lint:check` includes the typecheck. `skink` currently typechecks clean, so the gate is **zero errors**. If that stops being true, compare base and head and record both counts.
+- Run `pnpm run test-e2e` when a change touches what the running app shows.
+- A skip or a timeout is not a pass.
+- CI on the fork isn't the gate. Local evidence is.
+
+**Rendered checks.** For anything visible in the desktop app, run it against a throwaway data directory: `GOOSE_PATH_ROOT=$(mktemp -d) just run-ui`. Use a real model (through Otari or Ollama once SKK-3 lands), do the real interaction, and read the app's logs and the DevTools console. For web pane and fragment work, open a real page (Tale or a local test page), not just a mock.
+
+**Size.** Estimate the unit before coding. At the first full review, record `git diff --shortstat <base>...HEAD` over the paths you own. If those changes grow past twice the estimate, or 1.5 times that first-review figure, pause and audit: check acceptance, group causes, then keep, defer or discard. Neither baseline moves.
+
+**Durable knowledge.** Finalize updates the area docs for changed behavior, and records verified lessons in this document or the relevant skill, or says none is needed. Chat and PR comments are not the record.
+
+## Shared local resources
+
+Worktrees isolate source, not the machine. These are shared, so take turns with them and record their use in the ledger:
+
+- **Goose's real data.** `~/.config/goose/` holds the user's config, secrets and memory, and `~/Library/Application Support/Goose/` holds the desktop app's data. Never delete or reset them. Tests and rendered checks use `GOOSE_PATH_ROOT=<temp dir>` and `GOOSE_DISABLE_KEYRING=1`.
+- **The user's running goose.** Never kill it, and never overwrite a binary it runs from: unlink or atomically rename instead (see `AGENTS.md`).
+- **Ports.** 3000 is `goose serve` (`just run-server`), 8000 is Otari, and 11434 is Ollama. Check a port with `lsof -nP -iTCP:<port> -sTCP:LISTEN` before binding it. Stop only the processes you started.
+- **Ollama, Otari and their models.** Don't pull or delete models, or restart the gateway, without the maintainer's say.
+- **Disk.** goose's Rust build is large. A separate `CARGO_TARGET_DIR` per worktree costs disk but prevents wrong results (see pitfalls). Remove a worktree's target directory when you remove the worktree.
+
+## Known pitfalls
+
+Each of these has cost a real session time or produced a wrong result. They're recorded so they don't happen again.
+
+- **The desktop app reads a built copy of the ACP client.** `ui/desktop` imports `@aaif/goose-acp-client` from its `dist/`, not its source. After a merge or any ACP type change, the typecheck reports properties missing from types whose source clearly has them. Run `pnpm --filter @aaif/goose-acp-client run build` and check again.
+- **Give each worktree its own Cargo target directory.** If several worktrees share one, Cargo can reuse another checkout's build and report its results as this one's. Use `CARGO_TARGET_DIR=../goose-wt/target-<worktree>`, and check that the test count matches the branch.
+- **Never use `git stash`** to compare against the base or to capture red evidence. The stash stack is shared by every worktree, so `stash pop` in one can pop another's. Use a detached worktree (`git worktree add --detach <dir> <base>`) or `git show <base>:<path>`. Read-only roles must not run `stash`, `reset`, `checkout` or anything else that changes git state.
+- **zsh doesn't split variables on spaces.** Pass separate arguments, or use arrays, when scripting `git worktree add` and similar commands.
+- **Agent presets aren't always available right away.** A running session picks up new or changed `skink-*` presets on its own schedule, and loses them on a branch without them. A restart loads them. If you can't wait, run a built-in agent at the preset's model with the role brief, and record the deviation.
+
+## Leave it better than you found it
+
+A flaw you notice while working is yours to fix in this change: bugs, stale docs, dead code, misleading names, missing tests. Filing it as a new ticket costs a later session the context you already have.
+
+Fold the fix in when all of these hold:
+
+- it isn't on the [maintainer-decides list](#what-the-maintainer-decides);
+- you can verify it to the same bar as the rest of the change (red first for behavior);
+- it doesn't push the change past the size rule or raise its review tier beyond what you'll run;
+- it doesn't grow Skink's changes to upstream files much. A fix to upstream code is a candidate to offer upstream; note it for the maintainer.
+
+File a ticket only when one of those fails. Fixes count toward size.
+
+A folded-in fix is never hidden inside the main change. Record each one in the ledger with its evidence, list it under **Also fixed** in the PR (what was wrong, how it showed up, what changed), and name it in the squash commit's body.
+
+## What the maintainer decides
+
+Ask before, not after:
+
+- new product scope, or a lasting new subsystem;
+- what pages and fragments may reach, the memory or permission model, or the ACP protocol;
+- anything touching upstream goose, an account or an external service;
+- merging, publishing a build, or pushing `main`;
+- a change to an accepted risk, or a test coverage gap left open;
+- disclosing a security issue, or contacting anyone outside the repo;
+- whether something may be cited publicly;
+- a human act (a decision, a credential, a sign-in).
+
+Everything else inside the claimed scope proceeds without re-asking, across skill boundaries.
+
+## Approval and merge
+
+Approval is one of: the maintainer's GitHub review on the PR, the maintainer's Linear comment naming the PR, or the maintainer's words in the same session that runs merge. Nothing else counts, and approval of one PR doesn't cover others.
+
+Merge reruns the final gates on the approved head in a clean worktree, whatever the ledger says. Squash is the default, with a subject and body written from the final diff. Nothing deploys on merge.
+
+## Human-only work
+
+The **Needs human** label means a named human act is required: a decision, a permission, a credential, a sign-in. It doesn't mean "difficult" or "idle". Agents skip labeled issues and any work blocked on them.
+
+## Ledger
+
+Keep one current ledger in the SKK description, linked from the PR, so a fresh session needs nothing else. Evidence files (sanitized logs, screenshots, receipts) live in `~/.skink-dev/evidence/SKK-<n>/`. The PR carries what a public reader needs; the ledger carries the rest.
+
+```text
+SKK / coordinator / claim (harness, session, time, worktree, branch) / base SHA:
+required outcomes and exclusions:
+maintainer's decisions / open questions / blockers:
+units: files, dependencies, owner, disposition:
+red: test and where its failing run is recorded:
+checks: command / outcome / error counts base→head / artifact path:
+app: build / data dir / interactions / logs and console / limits:
+coverage: outcome → test / gaps:
+review: tier and why / independent or self / findings and dispositions:
+docs updated / lessons recorded / none needed:
+upstream files touched, and why:
+PR / state (In Review, Backlog) / approval source:
+shared resources used: ports, PIDs, data dirs:
+remaining work / next action / owner:
+```
