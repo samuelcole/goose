@@ -135,14 +135,14 @@ async function getConnection(): Promise<AcpConnection> {
 }
 
 async function openConnection(generation: number): Promise<AcpConnection> {
-  const wsUrl = await window.electron.getAcpUrl();
-  if (!wsUrl) {
+  const backend = await window.electron.getAcpConnectionInfo();
+  if (!backend) {
     throw new Error('ACP URL is not available');
   }
 
   // Electron treats an explicitly passed undefined protocol as a subprotocol.
-  const stream = createWebSocketStream(wsUrl, { protocols: [] });
-  const client = connectGooseAcpClient(stream, createClientCallbacks());
+  const stream = createWebSocketStream(backend.acpUrl, { protocols: [] });
+  const client = connectGooseAcpClient(stream, createClientCallbacks(backend.isManagedBackend));
 
   try {
     const initializeResponse = await withTimeout(
@@ -218,10 +218,10 @@ function delay(delayMs: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, delayMs));
 }
 
-function createClientCallbacks(): GooseAcpCallbacks {
+function createClientCallbacks(isManagedBackend: boolean): GooseAcpCallbacks {
   return {
     requestPermission: requestAcpPermission,
-    createElicitation: requestAcpElicitation,
+    createElicitation: (request) => requestAcpElicitation(request, isManagedBackend),
     unstable_sessionRecipeRequestParams: requestAcpRecipeParams,
     unstable_sessionAppToolsCall: callAppTool,
     unstable_sessionWebPaneOpen: openWebPane,
