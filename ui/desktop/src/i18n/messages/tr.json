@@ -4658,6 +4658,27 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Görseli mesajdan kaldır"
   },
+  "webPane.back": {
+    "defaultMessage": "Geri"
+  },
+  "webPane.close": {
+    "defaultMessage": "Web panelini kapat"
+  },
+  "webPane.promptAllow": {
+    "defaultMessage": "Aç"
+  },
+  "webPane.promptDeny": {
+    "defaultMessage": "Şimdi değil"
+  },
+  "webPane.promptMessage": {
+    "defaultMessage": "Skink bu siteyi sohbetin yanındaki bir panelde göstermek istiyor. Bu site için verdiğiniz yanıtı hatırlayacak."
+  },
+  "webPane.promptTitle": {
+    "defaultMessage": "{origin} açılsın mı?"
+  },
+  "webPane.reload": {
+    "defaultMessage": "Yeniden yükle"
+  },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "Son kullanılan"
   },

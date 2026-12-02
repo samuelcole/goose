@@ -4866,7 +4866,7 @@
     "defaultMessage": "Not now"
   },
   "webPane.promptMessage": {
-    "defaultMessage": "goose wants to show this site in a pane beside the chat. It will remember your answer for this site."
+    "defaultMessage": "Skink wants to show this site in a pane beside the chat. It will remember your answer for this site."
   },
   "webPane.promptTitle": {
     "defaultMessage": "Open {origin}?"

@@ -4658,6 +4658,27 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Hapus gambar dari pesan"
   },
+  "webPane.back": {
+    "defaultMessage": "Kembali"
+  },
+  "webPane.close": {
+    "defaultMessage": "Tutup panel web"
+  },
+  "webPane.promptAllow": {
+    "defaultMessage": "Buka"
+  },
+  "webPane.promptDeny": {
+    "defaultMessage": "Jangan sekarang"
+  },
+  "webPane.promptMessage": {
+    "defaultMessage": "Skink ingin menampilkan situs ini di panel di samping obrolan. Jawaban Anda untuk situs ini akan diingat."
+  },
+  "webPane.promptTitle": {
+    "defaultMessage": "Buka {origin}?"
+  },
+  "webPane.reload": {
+    "defaultMessage": "Muat ulang"
+  },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "Terbaru"
   },

@@ -4658,6 +4658,27 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "메시지에서 이미지 제거"
   },
+  "webPane.back": {
+    "defaultMessage": "뒤로"
+  },
+  "webPane.close": {
+    "defaultMessage": "웹 패널 닫기"
+  },
+  "webPane.promptAllow": {
+    "defaultMessage": "열기"
+  },
+  "webPane.promptDeny": {
+    "defaultMessage": "나중에"
+  },
+  "webPane.promptMessage": {
+    "defaultMessage": "Skink가 이 사이트를 채팅 옆 패널에 표시하려고 합니다. 이 사이트에 대한 답변은 기억됩니다."
+  },
+  "webPane.promptTitle": {
+    "defaultMessage": "{origin}을(를) 여시겠습니까?"
+  },
+  "webPane.reload": {
+    "defaultMessage": "새로고침"
+  },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "최근"
   },

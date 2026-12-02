@@ -4852,5 +4852,26 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Afbeelding uit het bericht halen"
+  },
+  "webPane.back": {
+    "defaultMessage": "Terug"
+  },
+  "webPane.close": {
+    "defaultMessage": "Webpaneel sluiten"
+  },
+  "webPane.promptAllow": {
+    "defaultMessage": "Openen"
+  },
+  "webPane.promptDeny": {
+    "defaultMessage": "Niet nu"
+  },
+  "webPane.promptMessage": {
+    "defaultMessage": "Skink wil deze site tonen in een paneel naast de chat. Je antwoord voor deze site wordt onthouden."
+  },
+  "webPane.promptTitle": {
+    "defaultMessage": "{origin} openen?"
+  },
+  "webPane.reload": {
+    "defaultMessage": "Opnieuw laden"
   }
 }

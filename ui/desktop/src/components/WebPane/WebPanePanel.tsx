@@ -17,7 +17,7 @@ const i18n = defineMessages({
   promptMessage: {
     id: 'webPane.promptMessage',
     defaultMessage:
-      'goose wants to show this site in a pane beside the chat. It will remember your answer for this site.',
+      'Skink wants to show this site in a pane beside the chat. It will remember your answer for this site.',
   },
   promptAllow: { id: 'webPane.promptAllow', defaultMessage: 'Open' },
   promptDeny: { id: 'webPane.promptDeny', defaultMessage: 'Not now' },

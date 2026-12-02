@@ -4658,6 +4658,27 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Eliminar imagen del mensaje"
   },
+  "webPane.back": {
+    "defaultMessage": "Atrás"
+  },
+  "webPane.close": {
+    "defaultMessage": "Cerrar panel web"
+  },
+  "webPane.promptAllow": {
+    "defaultMessage": "Abrir"
+  },
+  "webPane.promptDeny": {
+    "defaultMessage": "Ahora no"
+  },
+  "webPane.promptMessage": {
+    "defaultMessage": "Skink quiere mostrar este sitio en un panel junto al chat. Recordará tu respuesta para este sitio."
+  },
+  "webPane.promptTitle": {
+    "defaultMessage": "¿Abrir {origin}?"
+  },
+  "webPane.reload": {
+    "defaultMessage": "Recargar"
+  },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "Recientes"
   },

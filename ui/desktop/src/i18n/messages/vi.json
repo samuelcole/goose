@@ -4658,6 +4658,27 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Xóa hình ảnh khỏi tin nhắn"
   },
+  "webPane.back": {
+    "defaultMessage": "Quay lại"
+  },
+  "webPane.close": {
+    "defaultMessage": "Đóng khung web"
+  },
+  "webPane.promptAllow": {
+    "defaultMessage": "Mở"
+  },
+  "webPane.promptDeny": {
+    "defaultMessage": "Để sau"
+  },
+  "webPane.promptMessage": {
+    "defaultMessage": "Skink muốn hiển thị trang này trong một khung bên cạnh cuộc trò chuyện. Lựa chọn của bạn cho trang này sẽ được ghi nhớ."
+  },
+  "webPane.promptTitle": {
+    "defaultMessage": "Mở {origin}?"
+  },
+  "webPane.reload": {
+    "defaultMessage": "Tải lại"
+  },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "Gần đây"
   },

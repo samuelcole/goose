@@ -4658,6 +4658,27 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "メッセージから画像を削除"
   },
+  "webPane.back": {
+    "defaultMessage": "戻る"
+  },
+  "webPane.close": {
+    "defaultMessage": "Web パネルを閉じる"
+  },
+  "webPane.promptAllow": {
+    "defaultMessage": "開く"
+  },
+  "webPane.promptDeny": {
+    "defaultMessage": "今はしない"
+  },
+  "webPane.promptMessage": {
+    "defaultMessage": "Skink はこのサイトをチャットの横のパネルに表示しようとしています。このサイトについての回答は記憶されます。"
+  },
+  "webPane.promptTitle": {
+    "defaultMessage": "{origin} を開きますか？"
+  },
+  "webPane.reload": {
+    "defaultMessage": "再読み込み"
+  },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "最近"
   },

@@ -4658,6 +4658,27 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Удалить изображение из сообщения"
   },
+  "webPane.back": {
+    "defaultMessage": "Назад"
+  },
+  "webPane.close": {
+    "defaultMessage": "Закрыть веб-панель"
+  },
+  "webPane.promptAllow": {
+    "defaultMessage": "Открыть"
+  },
+  "webPane.promptDeny": {
+    "defaultMessage": "Не сейчас"
+  },
+  "webPane.promptMessage": {
+    "defaultMessage": "Skink хочет показать этот сайт на панели рядом с чатом. Ваш ответ для этого сайта будет сохранён."
+  },
+  "webPane.promptTitle": {
+    "defaultMessage": "Открыть {origin}?"
+  },
+  "webPane.reload": {
+    "defaultMessage": "Обновить"
+  },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "Недавние"
   },

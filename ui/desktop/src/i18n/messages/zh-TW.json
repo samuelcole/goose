@@ -4658,6 +4658,27 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "從訊息中移除圖片"
   },
+  "webPane.back": {
+    "defaultMessage": "返回"
+  },
+  "webPane.close": {
+    "defaultMessage": "關閉網頁面板"
+  },
+  "webPane.promptAllow": {
+    "defaultMessage": "開啟"
+  },
+  "webPane.promptDeny": {
+    "defaultMessage": "暫不"
+  },
+  "webPane.promptMessage": {
+    "defaultMessage": "Skink 想在聊天旁的面板中顯示此網站。它會記住你對此網站的選擇。"
+  },
+  "webPane.promptTitle": {
+    "defaultMessage": "開啟 {origin}？"
+  },
+  "webPane.reload": {
+    "defaultMessage": "重新載入"
+  },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "最近"
   },

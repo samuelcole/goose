@@ -4658,6 +4658,27 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "संदेश से छवि हटाएँ"
   },
+  "webPane.back": {
+    "defaultMessage": "वापस"
+  },
+  "webPane.close": {
+    "defaultMessage": "वेब पैनल बंद करें"
+  },
+  "webPane.promptAllow": {
+    "defaultMessage": "खोलें"
+  },
+  "webPane.promptDeny": {
+    "defaultMessage": "अभी नहीं"
+  },
+  "webPane.promptMessage": {
+    "defaultMessage": "Skink इस साइट को चैट के बगल वाले पैनल में दिखाना चाहता है। इस साइट के लिए आपका जवाब याद रखा जाएगा।"
+  },
+  "webPane.promptTitle": {
+    "defaultMessage": "{origin} खोलें?"
+  },
+  "webPane.reload": {
+    "defaultMessage": "फिर से लोड करें"
+  },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "हाल के"
   },
