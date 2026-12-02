@@ -115,7 +115,7 @@ cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings
 GOOSE_DISABLE_KEYRING=1 cargo test -p <each changed crate>
 just check-acp-artifacts                     # when ACP types or the schema change
-pnpm --filter @aaif/goose-acp-client run build   # before any desktop check
+(cd ui && pnpm --filter @aaif/goose-acp-client run build)   # before any desktop check
 cd ui/desktop && pnpm run lint:check && pnpm run test:run
 ```
 
@@ -144,6 +144,7 @@ Worktrees isolate source, not the machine. These are shared, so take turns with 
 
 Each of these has cost a real session time or produced a wrong result. They're recorded so they don't happen again.
 
+- **The pnpm workspace is `ui/`, not the repo root.** Run `pnpm install` and `pnpm --filter ...` from `ui/`; at the root they fail with "No package.json found".
 - **The desktop app reads a built copy of the ACP client.** `ui/desktop` imports `@aaif/goose-acp-client` from its `dist/`, not its source. After a merge or any ACP type change, the typecheck reports properties missing from types whose source clearly has them. Run `pnpm --filter @aaif/goose-acp-client run build` and check again.
 - **Give each worktree its own Cargo target directory.** If several worktrees share one, Cargo can reuse another checkout's build and report its results as this one's. Use `CARGO_TARGET_DIR=../goose-wt/target-<worktree>`, and check that the test count matches the branch.
 - **Never use `git stash`** to compare against the base or to capture red evidence. The stash stack is shared by every worktree, so `stash pop` in one can pop another's. Use a detached worktree (`git worktree add --detach <dir> <base>`) or `git show <base>:<path>`. Read-only roles must not run `stash`, `reset`, `checkout` or anything else that changes git state.
