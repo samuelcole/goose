@@ -166,7 +166,7 @@ Fold the fix in when all of these hold:
 - it isn't on the [maintainer-decides list](#what-the-maintainer-decides);
 - you can verify it to the same bar as the rest of the change (red first for behavior);
 - it doesn't push the change past the size rule or raise its review tier beyond what you'll run;
-- it doesn't grow Skink's changes to upstream files much. A fix to upstream code is a candidate to offer upstream; note it for the maintainer.
+- it doesn't grow Skink's changes to upstream files much. A fix to upstream code is a candidate to offer upstream; open an **Upstream** issue for it (below).
 
 File a ticket only when one of those fails. Fixes count toward size.
 
@@ -194,6 +194,8 @@ Approval is one of: the maintainer's GitHub review on the PR, the maintainer's L
 Merge reruns the final gates on the approved head in a clean worktree, whatever the ledger says. Squash is the default, with a subject and body written from the final diff. Nothing deploys on merge.
 
 ## Human-only work
+
+The **Upstream** label marks anything Skink wants changed in goose itself, whether or not Skink carries a patch meanwhile. Its filter in Linear is the one list of what to offer upstream. When work shows goose should change, open an SKK issue with this label rather than leaving a note in a PR: say what Skink wants, what Skink does meanwhile, and the outcome that closes it. A patch under `crates/` also gets a row in [the stock-binary ledger](stock-binary-ledger.md) that names its issue. Offering anything upstream is still the maintainer's call.
 
 The **Needs human** label means a named human act is required: a decision, a permission, a credential, a sign-in. It doesn't mean "difficult" or "idle". Agents skip labeled issues and any work blocked on them.
 
