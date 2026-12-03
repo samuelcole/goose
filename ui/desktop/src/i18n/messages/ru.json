@@ -1665,7 +1665,7 @@
     "defaultMessage": "Вывести окно Goose на передний план из любого места"
   },
   "keyboardShortcuts.focusWindowLabel": {
-    "defaultMessage": "Сфокусировать окно Goose"
+    "defaultMessage": "Сфокусировать окно Skink"
   },
   "keyboardShortcuts.loading": {
     "defaultMessage": "Загрузка..."
@@ -2439,13 +2439,13 @@
     "defaultMessage": "Повторить"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "Ваш локальный ИИ-агент. Подключите провайдера ИИ-модели, чтобы начать."
+    "defaultMessage": "Ваш личный агент. Выберите модель, чтобы начать."
   },
   "onboardingGuard.welcomeTitle": {
-    "defaultMessage": "Добро пожаловать в goose"
+    "defaultMessage": "Добро пожаловать в Skink"
   },
   "onboardingSuccess.allSet": {
-    "defaultMessage": "Все готово для начала работы с goose."
+    "defaultMessage": "Все готово."
   },
   "onboardingSuccess.connectedTo": {
     "defaultMessage": "Подключено к {providerName}"
@@ -2453,20 +2453,8 @@
   "onboardingSuccess.getStarted": {
     "defaultMessage": "Начать"
   },
-  "onboardingSuccess.learnMore": {
-    "defaultMessage": "Подробнее"
-  },
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Локальная модель готова"
-  },
-  "onboardingSuccess.privacyDescription": {
-    "defaultMessage": "Анонимные данные об использовании помогают улучшать goose. Мы никогда не собираем ваши разговоры, код или персональные данные."
-  },
-  "onboardingSuccess.privacyTitle": {
-    "defaultMessage": "Конфиденциальность"
-  },
-  "onboardingSuccess.shareUsageData": {
-    "defaultMessage": "Поделиться анонимными данными об использовании"
   },
   "parameterInput.defaultValue": {
     "defaultMessage": "Значение по умолчанию"

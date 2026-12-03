@@ -12,7 +12,7 @@ const i18n = defineMessages({
   // Shortcut labels
   focusWindowLabel: {
     id: 'keyboardShortcuts.focusWindowLabel',
-    defaultMessage: 'Focus Goose Window',
+    defaultMessage: 'Focus Skink Window',
   },
   focusWindowDescription: {
     id: 'keyboardShortcuts.focusWindowDescription',

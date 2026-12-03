@@ -1665,7 +1665,7 @@
     "defaultMessage": "Porta la finestra di Goose in primo piano da qualsiasi punto"
   },
   "keyboardShortcuts.focusWindowLabel": {
-    "defaultMessage": "Metti a fuoco la finestra di Goose"
+    "defaultMessage": "Metti a fuoco la finestra di Skink"
   },
   "keyboardShortcuts.loading": {
     "defaultMessage": "Caricamento in corso..."
@@ -2439,13 +2439,13 @@
     "defaultMessage": "Riprova"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "Il tuo agente IA locale. Collega un provider di modelli IA per iniziare."
+    "defaultMessage": "Il tuo agente personale. Scegli un modello per iniziare."
   },
   "onboardingGuard.welcomeTitle": {
-    "defaultMessage": "Benvenuto in goose"
+    "defaultMessage": "Benvenuto in Skink"
   },
   "onboardingSuccess.allSet": {
-    "defaultMessage": "Tutto è pronto per iniziare a usare goose."
+    "defaultMessage": "Tutto pronto."
   },
   "onboardingSuccess.connectedTo": {
     "defaultMessage": "Connesso a {providerName}"
@@ -2453,20 +2453,8 @@
   "onboardingSuccess.getStarted": {
     "defaultMessage": "Inizia"
   },
-  "onboardingSuccess.learnMore": {
-    "defaultMessage": "Scopri di più"
-  },
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Modello locale pronto"
-  },
-  "onboardingSuccess.privacyDescription": {
-    "defaultMessage": "I dati di utilizzo anonimi aiutano a migliorare goose. Non raccogliamo mai le tue conversazioni, il tuo codice o i tuoi dati personali."
-  },
-  "onboardingSuccess.privacyTitle": {
-    "defaultMessage": "Privacy"
-  },
-  "onboardingSuccess.shareUsageData": {
-    "defaultMessage": "Condividi dati di utilizzo anonimi"
   },
   "parameterInput.defaultValue": {
     "defaultMessage": "Valore predefinito"

@@ -1665,7 +1665,7 @@
     "defaultMessage": "Bawa jendela Goose ke depan dari mana saja"
   },
   "keyboardShortcuts.focusWindowLabel": {
-    "defaultMessage": "Fokuskan Jendela Goose"
+    "defaultMessage": "Fokuskan Jendela Skink"
   },
   "keyboardShortcuts.loading": {
     "defaultMessage": "Memuat..."
@@ -2439,13 +2439,13 @@
     "defaultMessage": "Coba Lagi"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "Agen AI lokal Anda. Hubungkan penyedia model AI untuk memulai."
+    "defaultMessage": "Agen pribadi Anda. Pilih model untuk memulai."
   },
   "onboardingGuard.welcomeTitle": {
-    "defaultMessage": "Selamat datang di goose"
+    "defaultMessage": "Selamat datang di Skink"
   },
   "onboardingSuccess.allSet": {
-    "defaultMessage": "Anda siap untuk mulai menggunakan goose."
+    "defaultMessage": "Semuanya siap."
   },
   "onboardingSuccess.connectedTo": {
     "defaultMessage": "Terhubung ke {providerName}"
@@ -2453,20 +2453,8 @@
   "onboardingSuccess.getStarted": {
     "defaultMessage": "Mulai"
   },
-  "onboardingSuccess.learnMore": {
-    "defaultMessage": "Pelajari selengkapnya"
-  },
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Model lokal siap"
-  },
-  "onboardingSuccess.privacyDescription": {
-    "defaultMessage": "Data penggunaan anonim membantu meningkatkan goose. Kami tidak pernah mengumpulkan percakapan, kode, atau data pribadi Anda."
-  },
-  "onboardingSuccess.privacyTitle": {
-    "defaultMessage": "Privasi"
-  },
-  "onboardingSuccess.shareUsageData": {
-    "defaultMessage": "Bagikan data penggunaan anonim"
   },
   "parameterInput.defaultValue": {
     "defaultMessage": "Nilai Default"

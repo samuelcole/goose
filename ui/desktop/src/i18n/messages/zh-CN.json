@@ -1665,7 +1665,7 @@
     "defaultMessage": "从任何位置将 Goose 窗口置于前台"
   },
   "keyboardShortcuts.focusWindowLabel": {
-    "defaultMessage": "聚焦 Goose 窗口"
+    "defaultMessage": "聚焦 Skink 窗口"
   },
   "keyboardShortcuts.loading": {
     "defaultMessage": "加载中…"
@@ -2439,13 +2439,13 @@
     "defaultMessage": "重试"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "你的本地 AI agent。连接 AI 模型提供商即可开始。"
+    "defaultMessage": "你的个人 agent。选择一个模型即可开始。"
   },
   "onboardingGuard.welcomeTitle": {
-    "defaultMessage": "欢迎使用 goose"
+    "defaultMessage": "欢迎使用 Skink"
   },
   "onboardingSuccess.allSet": {
-    "defaultMessage": "一切就绪，可以开始使用 goose 了。"
+    "defaultMessage": "一切就绪。"
   },
   "onboardingSuccess.connectedTo": {
     "defaultMessage": "已连接到 {providerName}"
@@ -2453,20 +2453,8 @@
   "onboardingSuccess.getStarted": {
     "defaultMessage": "开始使用"
   },
-  "onboardingSuccess.learnMore": {
-    "defaultMessage": "了解更多"
-  },
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "本地模型就绪"
-  },
-  "onboardingSuccess.privacyDescription": {
-    "defaultMessage": "匿名使用数据有助于改善 goose。我们绝不采集你的对话、代码或个人数据。"
-  },
-  "onboardingSuccess.privacyTitle": {
-    "defaultMessage": "隐私"
-  },
-  "onboardingSuccess.shareUsageData": {
-    "defaultMessage": "分享匿名使用数据"
   },
   "parameterInput.defaultValue": {
     "defaultMessage": "默认值"

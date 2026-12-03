@@ -1743,7 +1743,7 @@
     "defaultMessage": "Het Goose-venster van waar dan ook naar voren halen"
   },
   "keyboardShortcuts.focusWindowLabel": {
-    "defaultMessage": "Goose-venster naar voren"
+    "defaultMessage": "Skink-venster naar voren"
   },
   "keyboardShortcuts.loading": {
     "defaultMessage": "Bezig met laden..."
@@ -2532,13 +2532,13 @@
     "defaultMessage": "Opnieuw proberen"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "Je eigen AI-agent op deze machine. Verbind met een provider van AI-modellen om te beginnen."
+    "defaultMessage": "Je persoonlijke agent. Kies een model om te beginnen."
   },
   "onboardingGuard.welcomeTitle": {
-    "defaultMessage": "Welkom bij goose"
+    "defaultMessage": "Welkom bij Skink"
   },
   "onboardingSuccess.allSet": {
-    "defaultMessage": "Je kunt aan de slag met goose."
+    "defaultMessage": "Je bent klaar."
   },
   "onboardingSuccess.connectedTo": {
     "defaultMessage": "Verbonden met {providerName}"
@@ -2546,20 +2546,8 @@
   "onboardingSuccess.getStarted": {
     "defaultMessage": "Aan de slag"
   },
-  "onboardingSuccess.learnMore": {
-    "defaultMessage": "Meer hierover"
-  },
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Lokaal model klaar"
-  },
-  "onboardingSuccess.privacyDescription": {
-    "defaultMessage": "Anonieme gebruiksgegevens helpen goose beter te maken. We verzamelen nooit je gesprekken, je code of persoonlijke gegevens."
-  },
-  "onboardingSuccess.privacyTitle": {
-    "defaultMessage": "Privacy"
-  },
-  "onboardingSuccess.shareUsageData": {
-    "defaultMessage": "Anonieme gebruiksgegevens delen"
   },
   "parameterInput.defaultValue": {
     "defaultMessage": "Standaardwaarde"
