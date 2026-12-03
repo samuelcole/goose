@@ -142,32 +142,6 @@ impl AcpConnection {
         self.on_live_voice_availability(req).await
     }
 
-    #[custom_method(RegisterWebPaneRequest)]
-    async fn dispatch_register_web_pane(
-        self: &Arc<Self>,
-        cx: &ConnectionTo<Client>,
-        req: RegisterWebPaneRequest,
-    ) -> Result<EmptyResponse, agent_client_protocol::Error> {
-        self.on_register_web_pane(cx, req).await
-    }
-
-    #[custom_method(SetWebPaneSiteServerRequest)]
-    async fn dispatch_set_web_pane_site_server(
-        self: &Arc<Self>,
-        req: SetWebPaneSiteServerRequest,
-    ) -> Result<EmptyResponse, agent_client_protocol::Error> {
-        self.on_set_web_pane_site_server(req).await
-    }
-
-    #[custom_method(SyncAppToolsRequest)]
-    async fn dispatch_sync_app_tools(
-        self: &Arc<Self>,
-        cx: &ConnectionTo<Client>,
-        req: SyncAppToolsRequest,
-    ) -> Result<EmptyResponse, agent_client_protocol::Error> {
-        self.on_sync_app_tools(cx, req).await
-    }
-
     #[custom_method(LiveVoiceStartRequest)]
     async fn dispatch_live_voice_start(
         self: &Arc<Self>,

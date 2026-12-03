@@ -439,45 +439,6 @@ export const zLiveVoiceAvailabilityResponse_unstable = z.object({
 });
 
 /**
- * Tell the agent this client can show a web pane beside the given chat, so the
- * agent is offered tools to open pages there.
- */
-export const zRegisterWebPaneRequest_unstable = z.object({
-    sessionId: z.string()
-});
-
-/**
- * Set or clear the MCP server of the site open in a chat's web pane, which a
- * page names with `<link rel="mcp-server">`. Its tools are offered while the
- * pane stays on that site.
- */
-export const zSetWebPaneSiteServerRequest_unstable = z.object({
-    sessionId: z.string(),
-    url: z.string().nullish(),
-    title: z.string().optional().default('')
-});
-
-/**
- * A tool an MCP App fragment registered with WebMCP's `registerTool`.
- */
-export const zAppToolDescriptor = z.object({
-    name: z.string(),
-    description: z.string(),
-    inputSchema: z.record(z.string(), z.unknown()).nullish()
-});
-
-/**
- * Replace the tools one MCP App fragment offers the agent. An empty list
- * withdraws them, e.g. when the fragment's document goes away.
- */
-export const zSyncAppToolsRequest_unstable = z.object({
-    sessionId: z.string(),
-    appInstanceId: z.string(),
-    extensionName: z.string(),
-    tools: z.array(zAppToolDescriptor).optional().default([])
-});
-
-/**
  * Start a live voice interaction for a session.
  */
 export const zLiveVoiceStartRequest_unstable = z.object({
@@ -2378,16 +2339,6 @@ export const zProviderDeviceCodeNotification_unstable = z.object({
 });
 
 /**
- * Tells the client to abort an app tool call the agent no longer waits for,
- * because the turn was cancelled or the call timed out.
- */
-export const zCancelAppToolCallNotification_unstable = z.object({
-    sessionId: z.string(),
-    appInstanceId: z.string(),
-    callId: z.string()
-});
-
-/**
  * Ask the client to provide values for a recipe's parameters.
  */
 export const zRequestRecipeParams_unstable = z.object({
@@ -2401,44 +2352,6 @@ export const zRecipeParamsAction = z.enum(['submit', 'cancel']);
 export const zRecipeParamsResponse_unstable = z.object({
     action: zRecipeParamsAction.optional().default('submit'),
     values: z.record(z.string(), z.string()).optional().default({})
-});
-
-/**
- * Ask the client to run a tool inside the fragment that registered it.
- */
-export const zRequestAppToolCall_unstable = z.object({
-    sessionId: z.string(),
-    appInstanceId: z.string(),
-    callId: z.string(),
-    name: z.string(),
-    arguments: z.record(z.string(), z.unknown()).nullish()
-});
-
-export const zAppToolCallResponse_unstable = z.object({
-    text: z.string().optional().default(''),
-    structuredContent: z.record(z.string(), z.unknown()).nullish(),
-    isError: z.boolean().optional().default(false)
-});
-
-/**
- * Ask the client to load a URL into the chat's web pane, opening it if needed.
- */
-export const zRequestWebPaneOpen_unstable = z.object({
-    sessionId: z.string(),
-    url: z.string()
-});
-
-export const zWebPaneOpenResponse_unstable = z.object({
-    url: z.string(),
-    title: z.string().optional().default(''),
-    status: z.int().gte(0).lte(65535).nullish()
-});
-
-/**
- * Ask the client to close the chat's web pane.
- */
-export const zRequestWebPaneClose_unstable = z.object({
-    sessionId: z.string()
 });
 
 export const zExtRequest = z.object({
@@ -2460,9 +2373,6 @@ export const zExtRequest = z.object({
             zSetSessionSystemPromptRequest_unstable,
             zSteerSessionRequest_unstable,
             zLiveVoiceAvailabilityRequest_unstable,
-            zRegisterWebPaneRequest_unstable,
-            zSetWebPaneSiteServerRequest_unstable,
-            zSyncAppToolsRequest_unstable,
             zLiveVoiceStartRequest_unstable,
             zLiveVoiceStopRequest_unstable,
             zDiagnosticsGetRequest_unstable,
@@ -2666,8 +2576,7 @@ export const zExtNotification = z.object({
     params: z.union([
         z.union([
             zGooseSessionNotification_unstable,
-            zProviderDeviceCodeNotification_unstable,
-            zCancelAppToolCallNotification_unstable
+            zProviderDeviceCodeNotification_unstable
         ]),
         z.record(z.string(), z.unknown())
     ]).nullish()
@@ -2677,12 +2586,7 @@ export const zExtAgentRequest = z.object({
     id: z.string(),
     method: z.string(),
     params: z.union([
-        z.union([
-            zRequestRecipeParams_unstable,
-            zRequestAppToolCall_unstable,
-            zRequestWebPaneOpen_unstable,
-            zRequestWebPaneClose_unstable
-        ]),
+        zRequestRecipeParams_unstable,
         z.record(z.string(), z.unknown())
     ]).nullish()
 });
@@ -2691,12 +2595,7 @@ export const zExtAgentResponse = z.union([
     z.object({
         id: z.string(),
         result: z.union([
-            z.union([
-                zRecipeParamsResponse_unstable,
-                zAppToolCallResponse_unstable,
-                zWebPaneOpenResponse_unstable,
-                zEmptyResponse
-            ]),
+            zRecipeParamsResponse_unstable,
             z.unknown()
         ]).optional()
     }),

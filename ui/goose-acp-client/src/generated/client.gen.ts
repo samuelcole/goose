@@ -161,7 +161,6 @@ import type {
   RecipeToYamlResponse_unstable,
   RefreshProviderInventoryRequest_unstable,
   RefreshProviderInventoryResponse_unstable,
-  RegisterWebPaneRequest_unstable,
   RemoveConfigExtensionRequest_unstable,
   RemoveSessionExtensionRequest_unstable,
   RenameSessionRequest_unstable,
@@ -179,10 +178,8 @@ import type {
   SetSessionSystemPromptRequest_unstable,
   SetToolPermissionsRequest_unstable,
   SetToolPermissionsResponse_unstable,
-  SetWebPaneSiteServerRequest_unstable,
   SteerSessionRequest_unstable,
   SteerSessionResponse_unstable,
-  SyncAppToolsRequest_unstable,
   TruncateSessionConversationRequest_unstable,
   UnarchiveSessionRequest_unstable,
   UnpauseScheduleRequest_unstable,
@@ -404,30 +401,6 @@ export class GooseExtClient {
     return zLiveVoiceAvailabilityResponse_unstable.parse(
       raw,
     ) as LiveVoiceAvailabilityResponse_unstable;
-  }
-
-  async sessionWebPaneRegister_unstable(
-    params: RegisterWebPaneRequest_unstable,
-  ): Promise<void> {
-    await this.conn.request(
-      "_goose/unstable/session/web-pane/register",
-      params,
-    );
-  }
-
-  async sessionWebPaneSiteServer_unstable(
-    params: SetWebPaneSiteServerRequest_unstable,
-  ): Promise<void> {
-    await this.conn.request(
-      "_goose/unstable/session/web-pane/site-server",
-      params,
-    );
-  }
-
-  async sessionAppToolsSync_unstable(
-    params: SyncAppToolsRequest_unstable,
-  ): Promise<void> {
-    await this.conn.request("_goose/unstable/session/app-tools/sync", params);
   }
 
   async sessionLiveVoiceStart_unstable(
