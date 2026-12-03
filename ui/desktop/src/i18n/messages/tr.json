@@ -4196,6 +4196,9 @@
   "showThinkingSetting.title": {
     "defaultMessage": "Düşünmeyi Göster"
   },
+  "siteReceipt.containsMemory": {
+    "defaultMessage": "This call included something from your memory."
+  },
   "siteReceipt.conversation": {
     "defaultMessage": "{count,plural,one{This conversation: # earlier message} other{This conversation: # earlier messages}}"
   },
@@ -4211,8 +4214,20 @@
   "siteReceipt.mayHaveReceived": {
     "defaultMessage": "{site} may have received:"
   },
-  "siteReceipt.memories": {
-    "defaultMessage": "Memories: none yet"
+  "siteReceipt.memoriesCount": {
+    "defaultMessage": "{count,plural,one{Memories: # memory} other{Memories: # memories}}"
+  },
+  "siteReceipt.memoriesNone": {
+    "defaultMessage": "Memories: none"
+  },
+  "siteReceipt.memoryEntry": {
+    "defaultMessage": "{text} ({source})"
+  },
+  "siteReceipt.memoryFromChat": {
+    "defaultMessage": "from a chat on {date}"
+  },
+  "siteReceipt.memoryImported": {
+    "defaultMessage": "imported"
   },
   "siteReceipt.noRequest": {
     "defaultMessage": "Your request: none yet"

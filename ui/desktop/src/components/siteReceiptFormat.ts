@@ -22,3 +22,11 @@ export function visitedUrl(receipt: SiteReceipt): string | null {
     ? receipt.received.url
     : null;
 }
+
+const MEMORY_DISPLAY_LENGTH = 120;
+
+/** A recalled memory's text, trimmed and shortened to display at a glance; never the full text for a long memory. */
+export function truncateMemoryText(text: string, maxLength = MEMORY_DISPLAY_LENGTH): string {
+  const trimmed = text.trim();
+  return trimmed.length > maxLength ? `${trimmed.slice(0, maxLength).trimEnd()}…` : trimmed;
+}
