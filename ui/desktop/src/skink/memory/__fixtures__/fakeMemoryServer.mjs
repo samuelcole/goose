@@ -34,7 +34,22 @@ const recallResult = options['recall-result-file']
   ? JSON.parse(fs.readFileSync(options['recall-result-file'], 'utf8'))
   : { memories: [] };
 const logPath = options.log;
-if (options['pid-file']) fs.writeFileSync(options['pid-file'], String(process.pid));
+// Stays alive this long after stdin closes, like a server slow to shut down.
+if (options['linger-ms']) {
+  process.stdin.on('end', () => setTimeout(() => process.exit(0), Number(options['linger-ms'])));
+}
+if (options['pid-file']) {
+  // Records a start that overlapped a still-running server on the same pid file.
+  if (fs.existsSync(options['pid-file'])) {
+    try {
+      process.kill(Number(fs.readFileSync(options['pid-file'], 'utf8')), 0);
+      fs.writeFileSync(`${options['pid-file']}.overlap`, '');
+    } catch {
+      // The previous server has exited.
+    }
+  }
+  fs.writeFileSync(options['pid-file'], String(process.pid));
+}
 if (options['env-keys-file'])
   fs.writeFileSync(options['env-keys-file'], JSON.stringify(Object.keys(process.env)));
 

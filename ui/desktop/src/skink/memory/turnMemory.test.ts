@@ -108,6 +108,18 @@ describe('turnMemory', () => {
     expect(retainUserTurn).not.toHaveBeenCalled();
   });
 
+  it('treats a typed message that starts with a path as typed, not as a slash command', async () => {
+    const getSettings = vi.fn().mockResolvedValue(settings('milamem', 'turn'));
+    const recallForTurn = vi.fn().mockResolvedValue([]);
+    installBridge({ getSettings, recallForTurn, retainUserTurn: vi.fn() });
+
+    const text = '/Users/me/notes is where I keep my notes';
+    markTypedSubmission(SESSION_ID, text);
+    await takeTurnRecallBlocks(SESSION_ID, userMessage('m1', text));
+
+    expect(recallForTurn).toHaveBeenCalledWith(SESSION_ID, text);
+  });
+
   it('does not wait past the recall timeout', async () => {
     vi.useFakeTimers();
     const getSettings = vi.fn().mockResolvedValue(settings('milamem', 'turn'));
@@ -240,7 +252,7 @@ describe('turnMemory', () => {
   });
 
   it("discards a submission that's dropped before its prompt is ever sent, without touching a later message", async () => {
-    const retainUserTurn = vi.fn();
+    const retainUserTurn = vi.fn().mockResolvedValue(undefined);
     installBridge({
       getSettings: vi.fn().mockResolvedValue(settings('milamem')),
       recallForTurn: vi.fn().mockResolvedValue([]),

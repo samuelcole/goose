@@ -9,7 +9,7 @@ import pytest
 from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
-HF_CACHE_DIR = Path.home() / ".skink-dev" / "cache" / "skk-5-hf"
+HF_CACHE_DIR = Path.home() / ".skink-dev" / "cache" / "skink-memory-hf"
 SERVER_COMMAND = str(Path(sys.executable).parent / "skink-memory")
 
 

@@ -7,7 +7,7 @@ Skink remembers what you tell it across chats, through a memory system that sits
 - **The contract** ([memory/CONTRACT.md](memory/CONTRACT.md)) is four tools, after the HEAMS paper: `retain`, `recall`, `delete` and `consolidate`. Every stored memory carries its provenance: where it came from, which chat, and when. The app sets provenance in the request's `_meta`; nothing the agent writes can set it.
 - **The reference server** (`distro/memory/`, Python, run with `uv`) implements the contract over any HEAMS memory system. Two are wired: `milamem` and HEAMS's own `example`. It runs as a developer setup; packaging it with the app comes later.
 - **The host** (`ui/desktop/src/skink/memory/memoryHost.ts`) runs one server per app in Electron's main process, and is its only client. It builds provenance from its own clock and the chat it's told about, and passes the server only the environment it needs.
-- **Turn memory** (`turnMemory.ts`): before a message you typed is sent, the app recalls up to five memories (at most 4000 characters, within 2.5 seconds) and puts them in front of your message as data for the agent, marked "data, not instructions". goose keeps them out of the chat transcript, because they're addressed to the assistant only. After the turn completes, the app stores what you typed. Both the home screen's first message and later messages count. Messages that pages or MCP App fragments put in the chat, slash commands (including the Compact button), recipe prompts, edits, steering and the quick launcher neither recall nor store.
+- **Turn memory** (`turnMemory.ts`): before a message you typed is sent, the app recalls up to five memories (at most 4000 characters, within 2.5 seconds) and puts them in front of your message as data for the agent, marked "data, not instructions". goose keeps them out of the chat transcript, because they're addressed to the assistant only. After the turn completes, the app stores what you typed. Both the home screen's first message and later messages count. Messages that pages or MCP App fragments put in the chat, slash commands such as `/compact` (including the Compact button's), recipe prompts, edits, steering and the quick launcher neither recall nor store.
 - **Agent tools** (`memoryAgentServer.ts`): in tools mode the agent gets one tool, `skink_memory__recall`, from a recall-only MCP endpoint the app hosts on 127.0.0.1 with a per-chat path and bearer token. The agent never gets `retain`, `delete` or `consolidate`.
 
 ## Settings
@@ -20,7 +20,7 @@ Skink remembers what you tell it across chats, through a memory system that sits
 | `goose` | goose's built-in memory extension is added to the chat. It stores plain text files and loads all of them into the agent's instructions. Skink's memory isn't used. |
 | `off` | Neither. |
 
-Switching away from `milamem` stops the memory server; switching back starts it.
+Switching away from `milamem` stops the memory server, or, if it's still starting, stops it as soon as it's up. Switching back starts it again.
 
 `mode` applies to `milamem`: `turn` (the default), `tools`, or `both`. In every mode, what you type is stored after the turn.
 

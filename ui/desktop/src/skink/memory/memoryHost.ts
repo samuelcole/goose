@@ -282,6 +282,7 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
   let status: HostStatus = 'idle';
   let client: Client | null = null;
   let connectPromise: Promise<void> | null = null;
+  let closing: Promise<void> = Promise.resolve();
   let loggedUnavailable = false;
 
   function logUnavailableOnce(message: string, error?: unknown): void {
@@ -302,6 +303,8 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     }
 
     status = 'connecting';
+    // A server being stopped still holds the storage directory.
+    await closing;
     const command = buildMemoryCommand({
       env,
       storageDir: options.storageDir,
@@ -514,7 +517,8 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     client = null;
     connectPromise = null;
     if (current) {
-      await current.close().catch(() => {});
+      closing = current.close().catch(() => {});
+      await closing;
     }
   }
 

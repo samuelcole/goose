@@ -428,6 +428,76 @@ describe('memoryHost', () => {
     expect(JSON.parse(fs.readFileSync(envFile, 'utf8'))).not.toContain('ANTHROPIC_API_KEY');
   });
 
+  it('stops a server that finishes connecting after the backend was switched away', async () => {
+    const storageDir = makeTmpDir();
+    const pidFile = path.join(storageDir, 'server.pid');
+    let backend: MemoryBackend = 'milamem';
+    const { host } = makeHost({
+      storageDir,
+      readMemorySettings: () => ({ backend, mode: 'turn' }),
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand(['--pid-file', pidFile, '--init-delay-ms', '500']),
+      },
+    });
+    const starting = host.start();
+    backend = 'off';
+    await host.applySettings();
+    await starting;
+
+    const pid = Number(fs.readFileSync(pidFile, 'utf8'));
+    await expect.poll(() => isAlive(pid), { timeout: 3000 }).toBe(false);
+  });
+
+  it('starts one fresh server after switching away and back, once the old one has closed', async () => {
+    const storageDir = makeTmpDir();
+    const resultPath = path.join(storageDir, 'recall-result.json');
+    const pidFile = path.join(storageDir, 'server.pid');
+    const provenance = {
+      source: 'user_turn',
+      chat_id: 'session-1',
+      at: new Date().toISOString(),
+      site: null,
+      fragment: null,
+    };
+    fs.writeFileSync(
+      resultPath,
+      JSON.stringify({ memories: [{ content: 'back on', provenance }] })
+    );
+    let backend: MemoryBackend = 'milamem';
+    const { host } = makeHost({
+      storageDir,
+      readMemorySettings: () => ({ backend, mode: 'turn' }),
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand([
+          '--recall-result-file',
+          resultPath,
+          '--pid-file',
+          pidFile,
+          '--linger-ms',
+          '1000',
+        ]),
+      },
+    });
+    await host.start();
+    const firstPid = Number(fs.readFileSync(pidFile, 'utf8'));
+
+    backend = 'off';
+    const stopping = host.applySettings();
+    backend = 'milamem';
+    await host.applySettings();
+    await host.start();
+    await stopping;
+
+    expect(fs.existsSync(`${pidFile}.overlap`)).toBe(false);
+    expect(isAlive(firstPid)).toBe(false);
+    expect(Number(fs.readFileSync(pidFile, 'utf8'))).not.toBe(firstPid);
+    await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([
+      { content: 'back on', provenance },
+    ]);
+  });
+
   it('never retries a connection that was already found unavailable, even after a settings read', async () => {
     const { host } = makeHost({
       env: { ...process.env, SKINK_MEMORY_COMMAND: JSON.stringify(['/no/such/binary']) },
@@ -547,6 +617,50 @@ describe('memoryHost', () => {
       { content: 'still alive', provenance },
     ]);
   }, 10_000);
+});
+
+async function childEnvKeys(env: Record<string, string | undefined>): Promise<string[]> {
+  const storageDir = makeTmpDir();
+  const envFile = path.join(storageDir, 'env.json');
+  const { host } = makeHost({
+    storageDir,
+    env: {
+      PATH: process.env.PATH,
+      HOME: process.env.HOME,
+      ...env,
+      SKINK_MEMORY_COMMAND: fakeServerCommand(['--env-keys-file', envFile]),
+    },
+  });
+  await host.start();
+  return JSON.parse(fs.readFileSync(envFile, 'utf8'));
+}
+
+describe('memory server environment', () => {
+  it('passes the provider key when a provider and model are configured', async () => {
+    const keys = await childEnvKeys({
+      GOOSE_PROVIDER: 'anthropic',
+      GOOSE_MODEL: 'claude-x',
+      ANTHROPIC_API_KEY: 'test-key',
+    });
+    expect(keys).toContain('ANTHROPIC_API_KEY');
+  });
+
+  it('passes OLLAMA_HOST for an Ollama model', async () => {
+    const keys = await childEnvKeys({
+      GOOSE_PROVIDER: 'ollama',
+      GOOSE_MODEL: 'llama3',
+      OLLAMA_HOST: 'http://127.0.0.1:11434',
+    });
+    expect(keys).toContain('OLLAMA_HOST');
+  });
+
+  it('withholds OLLAMA_HOST when no model is configured', async () => {
+    const keys = await childEnvKeys({
+      GOOSE_PROVIDER: 'ollama',
+      OLLAMA_HOST: 'http://127.0.0.1:11434',
+    });
+    expect(keys).not.toContain('OLLAMA_HOST');
+  });
 });
 
 describe('chooseLlmId', () => {

@@ -89,10 +89,12 @@ function textOf(message: Message): string {
  * Call this at the one call site where the user's typed text is about to be
  * submitted (ChatInput's submit). It is the only path that may recall or retain.
  */
+const SLASH_COMMAND = /^\/[\w-]+(\s|$)/;
+
 export function markTypedSubmission(sessionId: string, text: string): void {
   // Slash commands (including the Compact button's) drive goose; they say
   // nothing about the user worth recalling against or remembering.
-  const origin = text.trim().startsWith('/') ? 'other' : 'typed';
+  const origin = SLASH_COMMAND.test(text.trim()) ? 'other' : 'typed';
   pushPendingTurn(sessionId, { origin, text });
 }
 
