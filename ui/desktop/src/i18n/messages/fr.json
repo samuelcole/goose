@@ -1665,7 +1665,7 @@
     "defaultMessage": "Mettre la fenêtre Goose au premier plan depuis n'importe où"
   },
   "keyboardShortcuts.focusWindowLabel": {
-    "defaultMessage": "Mettre la fenêtre Goose au premier plan"
+    "defaultMessage": "Mettre la fenêtre Skink au premier plan"
   },
   "keyboardShortcuts.loading": {
     "defaultMessage": "Chargement..."
@@ -2439,13 +2439,13 @@
     "defaultMessage": "Réessayer"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "Votre agent IA local. Connectez un fournisseur de modèle IA pour commencer."
+    "defaultMessage": "Votre agent personnel. Choisissez un modèle pour commencer."
   },
   "onboardingGuard.welcomeTitle": {
-    "defaultMessage": "Bienvenue dans goose"
+    "defaultMessage": "Bienvenue dans Skink"
   },
   "onboardingSuccess.allSet": {
-    "defaultMessage": "Vous êtes prêt à commencer à utiliser goose."
+    "defaultMessage": "Tout est prêt."
   },
   "onboardingSuccess.connectedTo": {
     "defaultMessage": "Connecté à {providerName}"
@@ -2453,20 +2453,8 @@
   "onboardingSuccess.getStarted": {
     "defaultMessage": "Commencer"
   },
-  "onboardingSuccess.learnMore": {
-    "defaultMessage": "En savoir plus"
-  },
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Modèle local prêt"
-  },
-  "onboardingSuccess.privacyDescription": {
-    "defaultMessage": "Les données d'utilisation anonymes contribuent à améliorer goose. Nous ne collectons jamais vos conversations, votre code ni vos données personnelles."
-  },
-  "onboardingSuccess.privacyTitle": {
-    "defaultMessage": "Confidentialité"
-  },
-  "onboardingSuccess.shareUsageData": {
-    "defaultMessage": "Partager des données d'utilisation anonymes"
   },
   "parameterInput.defaultValue": {
     "defaultMessage": "Valeur par défaut"
@@ -3950,6 +3938,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "Suivi des coûts"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "Donne à l'agent un terminal et l'accès à vos fichiers, et affiche des outils pour développer avec lui. Les changements s'appliquent aux nouvelles conversations."
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "Mode développeur"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "Afficher goose dans le Dock"
   },
@@ -4657,6 +4651,27 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Supprimer l'image du message"
+  },
+  "webPane.back": {
+    "defaultMessage": "Retour"
+  },
+  "webPane.close": {
+    "defaultMessage": "Fermer le panneau web"
+  },
+  "webPane.promptAllow": {
+    "defaultMessage": "Ouvrir"
+  },
+  "webPane.promptDeny": {
+    "defaultMessage": "Pas maintenant"
+  },
+  "webPane.promptMessage": {
+    "defaultMessage": "Skink veut afficher ce site dans un panneau à côté de la conversation. Votre réponse sera mémorisée pour ce site."
+  },
+  "webPane.promptTitle": {
+    "defaultMessage": "Ouvrir {origin} ?"
+  },
+  "webPane.reload": {
+    "defaultMessage": "Recharger"
   },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "Récents"

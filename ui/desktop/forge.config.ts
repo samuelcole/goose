@@ -35,9 +35,9 @@ let cfg = {
       },
     ],
     // Usage descriptions for macOS TCC (Transparency, Consent, and Control)
-    NSMicrophoneUsageDescription: 'Goose needs access to your microphone for voice dictation.',
+    NSMicrophoneUsageDescription: 'Skink needs access to your microphone for voice dictation.',
     NSAppleEventsUsageDescription:
-      'Goose needs access to send Apple Events to control other apps on your behalf.',
+      'Skink needs access to send Apple Events to control other apps on your behalf.',
   },
 };
 

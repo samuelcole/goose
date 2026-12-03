@@ -1665,7 +1665,7 @@
     "defaultMessage": "कहीं से भी Goose विंडो को सामने लाएँ"
   },
   "keyboardShortcuts.focusWindowLabel": {
-    "defaultMessage": "फोकस Goose विंडो"
+    "defaultMessage": "Skink विंडो पर फ़ोकस करें"
   },
   "keyboardShortcuts.loading": {
     "defaultMessage": "लोड हो रहा है..."
@@ -2439,13 +2439,13 @@
     "defaultMessage": "पुनः प्रयास करें"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "आपका स्थानीय एआई एजेंट। आरंभ करने के लिए किसी AI मॉडल प्रदाता से कनेक्ट करें।"
+    "defaultMessage": "आपका निजी एजेंट। शुरू करने के लिए एक मॉडल चुनें।"
   },
   "onboardingGuard.welcomeTitle": {
-    "defaultMessage": "goose में आपका स्वागत है"
+    "defaultMessage": "Skink में आपका स्वागत है"
   },
   "onboardingSuccess.allSet": {
-    "defaultMessage": "आप goose का उपयोग शुरू करने के लिए पूरी तरह तैयार हैं।"
+    "defaultMessage": "सब तैयार है।"
   },
   "onboardingSuccess.connectedTo": {
     "defaultMessage": "{providerName} से कनेक्टेड"
@@ -2453,20 +2453,8 @@
   "onboardingSuccess.getStarted": {
     "defaultMessage": "आरंभ करें"
   },
-  "onboardingSuccess.learnMore": {
-    "defaultMessage": "और जानें"
-  },
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "स्थानीय मॉडल तैयार"
-  },
-  "onboardingSuccess.privacyDescription": {
-    "defaultMessage": "अनाम उपयोग डेटा goose को बेहतर बनाने में मदद करता है। हम कभी भी आपकी बातचीत, कोड या व्यक्तिगत डेटा एकत्र नहीं करते हैं।"
-  },
-  "onboardingSuccess.privacyTitle": {
-    "defaultMessage": "गोपनीयता"
-  },
-  "onboardingSuccess.shareUsageData": {
-    "defaultMessage": "अनाम उपयोग डेटा साझा करें"
   },
   "parameterInput.defaultValue": {
     "defaultMessage": "डिफ़ॉल्ट मान"
@@ -3950,6 +3938,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "लागत ट्रैकिंग"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "एजेंट को एक टर्मिनल और आपकी फ़ाइलों तक पहुंच देता है, और इसके साथ बनाने के लिए टूल दिखाता है। बदलाव नई चैट पर लागू होते हैं।"
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "डेवलपर मोड"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "गोदी में goose दिखाएँ"
   },
@@ -4657,6 +4651,27 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "संदेश से छवि हटाएँ"
+  },
+  "webPane.back": {
+    "defaultMessage": "वापस"
+  },
+  "webPane.close": {
+    "defaultMessage": "वेब पैनल बंद करें"
+  },
+  "webPane.promptAllow": {
+    "defaultMessage": "खोलें"
+  },
+  "webPane.promptDeny": {
+    "defaultMessage": "अभी नहीं"
+  },
+  "webPane.promptMessage": {
+    "defaultMessage": "Skink इस साइट को चैट के बगल वाले पैनल में दिखाना चाहता है। इस साइट के लिए आपका जवाब याद रखा जाएगा।"
+  },
+  "webPane.promptTitle": {
+    "defaultMessage": "{origin} खोलें?"
+  },
+  "webPane.reload": {
+    "defaultMessage": "फिर से लोड करें"
   },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "हाल के"

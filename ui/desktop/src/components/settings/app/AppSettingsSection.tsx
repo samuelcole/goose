@@ -18,9 +18,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../..
 import ThemeSelector from '../../GooseSidebar/ThemeSelector';
 import BlockLogoBlack from './icons/block-lockup_black.png';
 import BlockLogoWhite from './icons/block-lockup_white.png';
-import TelemetrySettings from './TelemetrySettings';
 import { trackSettingToggled } from '../../../utils/analytics';
 import type { LanguageSetting } from '../../../utils/settings';
+import { useDeveloperMode } from '../../../skink/developerMode';
 
 const i18n = defineMessages({
   appearanceTitle: { id: 'settings.appearance.title', defaultMessage: 'Appearance' },
@@ -60,6 +60,12 @@ const i18n = defineMessages({
   costTrackingDesc: {
     id: 'settings.costTracking.description',
     defaultMessage: 'Show model pricing and usage costs',
+  },
+  developerMode: { id: 'settings.developerMode.title', defaultMessage: 'Developer mode' },
+  developerModeDesc: {
+    id: 'settings.developerMode.description',
+    defaultMessage:
+      'Gives the agent a terminal and access to your files, and shows tools for building with it. Changes apply to new chats.',
   },
   themeTitle: { id: 'settings.theme.title', defaultMessage: 'Theme' },
   themeDesc: {
@@ -181,6 +187,8 @@ interface AppSettingsSectionProps {
 }
 
 export default function AppSettingsSection({ scrollToSection }: AppSettingsSectionProps) {
+  const { enabled: developerModeEnabled, setEnabled: setDeveloperModeEnabled } =
+    useDeveloperMode();
   const [menuBarIconEnabled, setMenuBarIconEnabled] = useState(true);
   const [dockIconEnabled, setDockIconEnabled] = useState(true);
   const [wakelockEnabled, setWakelockEnabled] = useState(true);
@@ -302,6 +310,11 @@ export default function AppSettingsSection({ scrollToSection }: AppSettingsSecti
     setNotificationsEnabled(checked);
     await window.electron.setSetting('enableNotifications', checked);
     trackSettingToggled('task_notifications', checked);
+  };
+
+  const handleDeveloperModeToggle = async (checked: boolean) => {
+    await setDeveloperModeEnabled(checked);
+    trackSettingToggled('developer_mode', checked);
   };
 
   const handleShowPricingToggle = async (checked: boolean) => {
@@ -447,6 +460,26 @@ export default function AppSettingsSection({ scrollToSection }: AppSettingsSecti
             </div>
           </div>
 
+          {/* Developer mode */}
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-text-primary text-xs">
+                {intl.formatMessage(i18n.developerMode)}
+              </h3>
+              <p className="text-xs text-text-secondary max-w-md mt-[2px]">
+                {intl.formatMessage(i18n.developerModeDesc)}
+              </p>
+            </div>
+            <div className="flex items-center">
+              <Switch
+                checked={developerModeEnabled}
+                onCheckedChange={handleDeveloperModeToggle}
+                variant="mono"
+                aria-label={intl.formatMessage(i18n.developerMode)}
+              />
+            </div>
+          </div>
+
           {/* Cost Tracking */}
           {COST_TRACKING_ENABLED && (
             <div className="flex items-center justify-between mb-4">
@@ -501,7 +534,6 @@ export default function AppSettingsSection({ scrollToSection }: AppSettingsSecti
           </DropdownMenu>
         </CardContent>
       </Card>
-      <TelemetrySettings />
 
       <Card className="rounded-lg">
         <CardHeader className="pb-0">

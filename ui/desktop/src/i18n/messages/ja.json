@@ -1665,7 +1665,7 @@
     "defaultMessage": "どこからでもGooseウィンドウを前面に表示"
   },
   "keyboardShortcuts.focusWindowLabel": {
-    "defaultMessage": "Gooseウィンドウにフォーカス"
+    "defaultMessage": "Skinkウィンドウにフォーカス"
   },
   "keyboardShortcuts.loading": {
     "defaultMessage": "読み込み中..."
@@ -2439,13 +2439,13 @@
     "defaultMessage": "再試行"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "ローカルAIエージェントです。始めるにはAIモデルプロバイダーに接続してください。"
+    "defaultMessage": "あなたのパーソナルエージェントです。始めるにはモデルを選んでください。"
   },
   "onboardingGuard.welcomeTitle": {
-    "defaultMessage": "gooseへようこそ"
+    "defaultMessage": "Skinkへようこそ"
   },
   "onboardingSuccess.allSet": {
-    "defaultMessage": "gooseを使い始める準備ができました。"
+    "defaultMessage": "準備ができました。"
   },
   "onboardingSuccess.connectedTo": {
     "defaultMessage": "{providerName}に接続しました"
@@ -2453,20 +2453,8 @@
   "onboardingSuccess.getStarted": {
     "defaultMessage": "始める"
   },
-  "onboardingSuccess.learnMore": {
-    "defaultMessage": "詳しく見る"
-  },
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "ローカルモデルの準備ができました"
-  },
-  "onboardingSuccess.privacyDescription": {
-    "defaultMessage": "匿名の使用データはgooseの改善に役立ちます。会話、コード、個人データは収集しません。"
-  },
-  "onboardingSuccess.privacyTitle": {
-    "defaultMessage": "プライバシー"
-  },
-  "onboardingSuccess.shareUsageData": {
-    "defaultMessage": "匿名の使用データを共有"
   },
   "parameterInput.defaultValue": {
     "defaultMessage": "デフォルト値"
@@ -3950,6 +3938,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "コスト管理"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "エージェントにターミナルとファイルへのアクセスを与え、それを使って開発するためのツールを表示します。変更は新しいチャットに適用されます。"
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "開発者モード"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "Dockにgooseを表示します"
   },
@@ -4657,6 +4651,27 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "メッセージから画像を削除"
+  },
+  "webPane.back": {
+    "defaultMessage": "戻る"
+  },
+  "webPane.close": {
+    "defaultMessage": "Web パネルを閉じる"
+  },
+  "webPane.promptAllow": {
+    "defaultMessage": "開く"
+  },
+  "webPane.promptDeny": {
+    "defaultMessage": "今はしない"
+  },
+  "webPane.promptMessage": {
+    "defaultMessage": "Skink はこのサイトをチャットの横のパネルに表示しようとしています。このサイトについての回答は記憶されます。"
+  },
+  "webPane.promptTitle": {
+    "defaultMessage": "{origin} を開きますか？"
+  },
+  "webPane.reload": {
+    "defaultMessage": "再読み込み"
   },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "最近"

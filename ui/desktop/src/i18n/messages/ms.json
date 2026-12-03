@@ -1665,7 +1665,7 @@
     "defaultMessage": "Bawa tetingkap Goose ke hadapan dari mana-mana sahaja"
   },
   "keyboardShortcuts.focusWindowLabel": {
-    "defaultMessage": "Fokus Tetingkap Goose"
+    "defaultMessage": "Fokus Tetingkap Skink"
   },
   "keyboardShortcuts.loading": {
     "defaultMessage": "Memuatkan..."
@@ -2439,13 +2439,13 @@
     "defaultMessage": "Cuba Semula"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "Ejen AI tempatan anda. Sambungkan penyedia model AI untuk bermula."
+    "defaultMessage": "Ejen peribadi anda. Pilih model untuk bermula."
   },
   "onboardingGuard.welcomeTitle": {
-    "defaultMessage": "Selamat datang ke goose"
+    "defaultMessage": "Selamat datang ke Skink"
   },
   "onboardingSuccess.allSet": {
-    "defaultMessage": "Anda sudah bersedia untuk mula menggunakan goose."
+    "defaultMessage": "Semuanya sudah sedia."
   },
   "onboardingSuccess.connectedTo": {
     "defaultMessage": "Disambungkan ke {providerName}"
@@ -2453,20 +2453,8 @@
   "onboardingSuccess.getStarted": {
     "defaultMessage": "Mulakan"
   },
-  "onboardingSuccess.learnMore": {
-    "defaultMessage": "Ketahui lebih lanjut"
-  },
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Model setempat sedia"
-  },
-  "onboardingSuccess.privacyDescription": {
-    "defaultMessage": "Data penggunaan tanpa nama membantu menambah baik goose. Kami tidak sekali-kali mengumpul perbualan, kod atau data peribadi anda."
-  },
-  "onboardingSuccess.privacyTitle": {
-    "defaultMessage": "Privasi"
-  },
-  "onboardingSuccess.shareUsageData": {
-    "defaultMessage": "Kongsi data penggunaan tanpa nama"
   },
   "parameterInput.defaultValue": {
     "defaultMessage": "Nilai Lalai"
@@ -3950,6 +3938,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "Penjejakan Kos"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "Memberi ejen terminal dan akses kepada fail anda, serta memaparkan alat untuk membina dengannya. Perubahan terpakai pada sembang baharu."
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "Mod pembangun"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "Tunjukkan goose dalam dok"
   },
@@ -4657,6 +4651,27 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Alih keluar imej daripada mesej"
+  },
+  "webPane.back": {
+    "defaultMessage": "Kembali"
+  },
+  "webPane.close": {
+    "defaultMessage": "Tutup panel web"
+  },
+  "webPane.promptAllow": {
+    "defaultMessage": "Buka"
+  },
+  "webPane.promptDeny": {
+    "defaultMessage": "Bukan sekarang"
+  },
+  "webPane.promptMessage": {
+    "defaultMessage": "Skink mahu memaparkan laman ini dalam panel di sebelah sembang. Jawapan anda untuk laman ini akan diingati."
+  },
+  "webPane.promptTitle": {
+    "defaultMessage": "Buka {origin}?"
+  },
+  "webPane.reload": {
+    "defaultMessage": "Muat semula"
   },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "Terkini"

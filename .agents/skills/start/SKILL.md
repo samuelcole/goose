@@ -36,9 +36,9 @@ Rules: [the workflow](../../../distro/agent-workflow.md). This skill prepares a 
      git worktree add --no-track -b sam/skk-<n>-<slug> ../goose-wt/skk-<n>-<slug> fork/skink
      cd ../goose-wt/skk-<n>-<slug>
      source bin/activate-hermit
-     export CARGO_TARGET_DIR=../target-skk-<n>-<slug>
-     pnpm install                                  # if you'll touch or check the desktop app
-     pnpm --filter @aaif/goose-acp-client run build
+     export CARGO_TARGET_DIR="$(cd .. && pwd)/target-skk-<n>-<slug>"   # absolute: see pitfalls
+     (cd ui && pnpm install)                       # if you'll touch or check the desktop app
+     (cd ui && pnpm --filter @aaif/goose-acp-client run build)
      ```
 
    - Don't silence the install, and don't skip install scripts to get past a failure. If it still fails, stop and record the error in the ledger.

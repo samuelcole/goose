@@ -1743,7 +1743,7 @@
     "defaultMessage": "Bring Goose window to front from anywhere"
   },
   "keyboardShortcuts.focusWindowLabel": {
-    "defaultMessage": "Focus Goose Window"
+    "defaultMessage": "Focus Skink Window"
   },
   "keyboardShortcuts.loading": {
     "defaultMessage": "Loading..."
@@ -2532,13 +2532,13 @@
     "defaultMessage": "Retry"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "Your local AI agent. Connect an AI model provider to get started."
+    "defaultMessage": "Your personal agent. Choose a model to get started."
   },
   "onboardingGuard.welcomeTitle": {
-    "defaultMessage": "Welcome to goose"
+    "defaultMessage": "Welcome to Skink"
   },
   "onboardingSuccess.allSet": {
-    "defaultMessage": "You're all set to start using goose."
+    "defaultMessage": "You're all set."
   },
   "onboardingSuccess.connectedTo": {
     "defaultMessage": "Connected to {providerName}"
@@ -2546,20 +2546,8 @@
   "onboardingSuccess.getStarted": {
     "defaultMessage": "Get Started"
   },
-  "onboardingSuccess.learnMore": {
-    "defaultMessage": "Learn more"
-  },
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Local model ready"
-  },
-  "onboardingSuccess.privacyDescription": {
-    "defaultMessage": "Anonymous usage data helps improve goose. We never collect your conversations, code, or personal data."
-  },
-  "onboardingSuccess.privacyTitle": {
-    "defaultMessage": "Privacy"
-  },
-  "onboardingSuccess.shareUsageData": {
-    "defaultMessage": "Share anonymous usage data"
   },
   "parameterInput.defaultValue": {
     "defaultMessage": "Default Value"
@@ -4145,6 +4133,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "Cost Tracking"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "Gives the agent a terminal and access to your files, and shows tools for building with it. Changes apply to new chats."
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "Developer mode"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "Show goose in the dock"
   },
@@ -4852,5 +4846,26 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Remove image from message"
+  },
+  "webPane.back": {
+    "defaultMessage": "Back"
+  },
+  "webPane.close": {
+    "defaultMessage": "Close web pane"
+  },
+  "webPane.promptAllow": {
+    "defaultMessage": "Open"
+  },
+  "webPane.promptDeny": {
+    "defaultMessage": "Not now"
+  },
+  "webPane.promptMessage": {
+    "defaultMessage": "Skink wants to show this site in a pane beside the chat. It will remember your answer for this site."
+  },
+  "webPane.promptTitle": {
+    "defaultMessage": "Open {origin}?"
+  },
+  "webPane.reload": {
+    "defaultMessage": "Reload"
   }
 }

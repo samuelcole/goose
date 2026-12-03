@@ -1665,7 +1665,7 @@
     "defaultMessage": "Đưa cửa sổ Goose lên phía trước từ bất kỳ đâu"
   },
   "keyboardShortcuts.focusWindowLabel": {
-    "defaultMessage": "Lấy nét cửa sổ Goose"
+    "defaultMessage": "Lấy nét cửa sổ Skink"
   },
   "keyboardShortcuts.loading": {
     "defaultMessage": "Đang tải..."
@@ -2439,13 +2439,13 @@
     "defaultMessage": "Thử lại"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "Tác nhân AI cục bộ của bạn. Kết nối một nhà cung cấp mô hình AI để bắt đầu."
+    "defaultMessage": "Tác nhân cá nhân của bạn. Chọn một mô hình để bắt đầu."
   },
   "onboardingGuard.welcomeTitle": {
-    "defaultMessage": "Chào mừng đến với goose"
+    "defaultMessage": "Chào mừng đến với Skink"
   },
   "onboardingSuccess.allSet": {
-    "defaultMessage": "Bạn đã sẵn sàng bắt đầu sử dụng goose."
+    "defaultMessage": "Mọi thứ đã sẵn sàng."
   },
   "onboardingSuccess.connectedTo": {
     "defaultMessage": "Đã kết nối với {providerName}"
@@ -2453,20 +2453,8 @@
   "onboardingSuccess.getStarted": {
     "defaultMessage": "Bắt đầu"
   },
-  "onboardingSuccess.learnMore": {
-    "defaultMessage": "Tìm hiểu thêm"
-  },
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Mô hình cục bộ đã sẵn sàng"
-  },
-  "onboardingSuccess.privacyDescription": {
-    "defaultMessage": "Dữ liệu sử dụng ẩn danh giúp cải thiện goose. Chúng tôi không bao giờ thu thập cuộc trò chuyện, mã nguồn hoặc dữ liệu cá nhân của bạn."
-  },
-  "onboardingSuccess.privacyTitle": {
-    "defaultMessage": "Quyền riêng tư"
-  },
-  "onboardingSuccess.shareUsageData": {
-    "defaultMessage": "Chia sẻ dữ liệu sử dụng ẩn danh"
   },
   "parameterInput.defaultValue": {
     "defaultMessage": "Giá trị mặc định"
@@ -3950,6 +3938,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "Theo dõi chi phí"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "Cung cấp cho tác nhân một terminal và quyền truy cập vào tệp của bạn, đồng thời hiển thị các công cụ để xây dựng cùng nó. Các thay đổi áp dụng cho các cuộc trò chuyện mới."
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "Chế độ nhà phát triển"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "Hiển thị goose trên dock"
   },
@@ -4657,6 +4651,27 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Xóa hình ảnh khỏi tin nhắn"
+  },
+  "webPane.back": {
+    "defaultMessage": "Quay lại"
+  },
+  "webPane.close": {
+    "defaultMessage": "Đóng khung web"
+  },
+  "webPane.promptAllow": {
+    "defaultMessage": "Mở"
+  },
+  "webPane.promptDeny": {
+    "defaultMessage": "Để sau"
+  },
+  "webPane.promptMessage": {
+    "defaultMessage": "Skink muốn hiển thị trang này trong một khung bên cạnh cuộc trò chuyện. Lựa chọn của bạn cho trang này sẽ được ghi nhớ."
+  },
+  "webPane.promptTitle": {
+    "defaultMessage": "Mở {origin}?"
+  },
+  "webPane.reload": {
+    "defaultMessage": "Tải lại"
   },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "Gần đây"

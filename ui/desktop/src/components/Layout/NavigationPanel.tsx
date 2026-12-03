@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { useNavigationContext } from './NavigationContext';
 import { useConfig } from '../ConfigContext';
 import { useNavigationSessions } from '../../hooks/useNavigationSessions';
+import { useDeveloperMode } from '../../skink/developerMode';
 import {
   NAV_ITEMS,
   SETTINGS_NAV_ITEM,
@@ -86,6 +87,8 @@ const i18n = defineMessages({
     defaultMessage: 'Return to active Live voice',
   },
 });
+
+const DEVELOPER_ONLY_NAV_ITEM_IDS = new Set(['recipes', 'skills', 'scheduler', 'extensions']);
 
 const navItemClass = (active: boolean) =>
   cn(
@@ -245,15 +248,17 @@ export const Navigation: React.FC<{
   const { isNavExpanded } = useNavigationContext();
   const location = useLocation();
   const { extensionsList } = useConfig();
+  const { enabled: developerModeEnabled } = useDeveloperMode();
 
   const appsExtensionEnabled = !!extensionsList.find((ext) => ext.name === 'apps')?.enabled;
 
   const visibleItems = useMemo<NavItem[]>(() => {
     return NAV_ITEMS.filter((item) => {
       if (item.path === '/apps') return appsExtensionEnabled;
+      if (DEVELOPER_ONLY_NAV_ITEM_IDS.has(item.id)) return developerModeEnabled;
       return true;
     });
-  }, [appsExtensionEnabled]);
+  }, [appsExtensionEnabled, developerModeEnabled]);
 
   const isActive = useCallback((path: string) => location.pathname === path, [location.pathname]);
 
@@ -367,7 +372,7 @@ export const Navigation: React.FC<{
               <div className="px-3 py-2 text-xs text-text-secondary">
                 {intl.formatMessage(isLoadingSessions ? i18n.loadingChats : i18n.noChats)}
               </div>
-            ) : recentSessionsByProject.length > 1 ? (
+            ) : developerModeEnabled && recentSessionsByProject.length > 1 ? (
               recentSessionsByProject.map((group: ProjectGroup) => {
                 const isCollapsed = collapsedProjects.has(group.path);
                 return (

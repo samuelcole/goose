@@ -418,6 +418,12 @@ impl StateMachineServices {
                 config.name()
             )));
         }
+        if crate::config::developer_mode::is_locked(crate::config::Config::global(), &config) {
+            return Err(ExtensionError::ConfigError(format!(
+                "Extension '{}' needs Developer mode, which the user can turn on in Settings",
+                config.name()
+            )));
+        }
         if crate::agents::platform_extensions::is_platform(&config) {
             self.extension_manager.select(session_id, config).await
         } else {
@@ -473,9 +479,11 @@ impl StateMachineServices {
                 Err(_) => false,
             },
         };
+        let config = crate::config::Config::global();
         let extensions = selection(session)
             .into_iter()
             .filter(|config| !self.is_extension_disabled(config))
+            .filter(|extension| !crate::config::developer_mode::is_locked(config, extension))
             .filter(|config| {
                 !(provider_runs_tool_loop
                     && matches!(

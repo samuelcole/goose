@@ -1665,7 +1665,7 @@
     "defaultMessage": "Вывести окно Goose на передний план из любого места"
   },
   "keyboardShortcuts.focusWindowLabel": {
-    "defaultMessage": "Сфокусировать окно Goose"
+    "defaultMessage": "Сфокусировать окно Skink"
   },
   "keyboardShortcuts.loading": {
     "defaultMessage": "Загрузка..."
@@ -2439,13 +2439,13 @@
     "defaultMessage": "Повторить"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "Ваш локальный ИИ-агент. Подключите провайдера ИИ-модели, чтобы начать."
+    "defaultMessage": "Ваш личный агент. Выберите модель, чтобы начать."
   },
   "onboardingGuard.welcomeTitle": {
-    "defaultMessage": "Добро пожаловать в goose"
+    "defaultMessage": "Добро пожаловать в Skink"
   },
   "onboardingSuccess.allSet": {
-    "defaultMessage": "Все готово для начала работы с goose."
+    "defaultMessage": "Все готово."
   },
   "onboardingSuccess.connectedTo": {
     "defaultMessage": "Подключено к {providerName}"
@@ -2453,20 +2453,8 @@
   "onboardingSuccess.getStarted": {
     "defaultMessage": "Начать"
   },
-  "onboardingSuccess.learnMore": {
-    "defaultMessage": "Подробнее"
-  },
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Локальная модель готова"
-  },
-  "onboardingSuccess.privacyDescription": {
-    "defaultMessage": "Анонимные данные об использовании помогают улучшать goose. Мы никогда не собираем ваши разговоры, код или персональные данные."
-  },
-  "onboardingSuccess.privacyTitle": {
-    "defaultMessage": "Конфиденциальность"
-  },
-  "onboardingSuccess.shareUsageData": {
-    "defaultMessage": "Поделиться анонимными данными об использовании"
   },
   "parameterInput.defaultValue": {
     "defaultMessage": "Значение по умолчанию"
@@ -3950,6 +3938,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "Отслеживание стоимости"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "Предоставляет агенту терминал и доступ к вашим файлам, а также показывает инструменты для разработки с его помощью. Изменения применяются к новым чатам."
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "Режим разработчика"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "Показывать goose в Dock"
   },
@@ -4657,6 +4651,27 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Удалить изображение из сообщения"
+  },
+  "webPane.back": {
+    "defaultMessage": "Назад"
+  },
+  "webPane.close": {
+    "defaultMessage": "Закрыть веб-панель"
+  },
+  "webPane.promptAllow": {
+    "defaultMessage": "Открыть"
+  },
+  "webPane.promptDeny": {
+    "defaultMessage": "Не сейчас"
+  },
+  "webPane.promptMessage": {
+    "defaultMessage": "Skink хочет показать этот сайт на панели рядом с чатом. Ваш ответ для этого сайта будет сохранён."
+  },
+  "webPane.promptTitle": {
+    "defaultMessage": "Открыть {origin}?"
+  },
+  "webPane.reload": {
+    "defaultMessage": "Обновить"
   },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "Недавние"

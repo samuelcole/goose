@@ -11,8 +11,6 @@ import {
   isRecipeParameterScopesUnsupported,
 } from './acp/errors';
 import { toast, ToastContainer } from 'react-toastify';
-import AnnouncementModal from './components/AnnouncementModal';
-import TelemetryConsentPrompt from './components/TelemetryConsentPrompt';
 import OnboardingGuard from './components/onboarding/OnboardingGuard';
 import { createSession } from './sessions';
 import { acpListSessions, acpDeleteSession, acpGetSessionListItem } from './acp/sessions';
@@ -37,6 +35,7 @@ import LauncherView from './components/LauncherView';
 
 import 'react-toastify/dist/ReactToastify.css';
 import { useConfig } from './components/ConfigContext';
+import { useDeveloperMode } from './skink/developerMode';
 import { ModelAndProviderProvider } from './components/ModelAndProviderContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { FeaturesProvider } from './contexts/FeaturesContext';
@@ -333,6 +332,7 @@ const ExtensionsRoute = () => {
 
 export function AppInner() {
   const [fatalError, setFatalError] = useState<string | null>(null);
+  const { enabled: developerModeEnabled } = useDeveloperMode();
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -671,7 +671,9 @@ export function AppInner() {
         closeOnClick
         pauseOnHover
       />
-      <ExtensionInstallModal addExtension={addExtension} setView={setView} />
+      {developerModeEnabled && (
+        <ExtensionInstallModal addExtension={addExtension} setView={setView} />
+      )}
       <RecipeConsentModalContainer />
       <RecipeParamsModalContainer />
       <div className="relative w-screen h-screen overflow-hidden bg-background-secondary flex flex-col">
@@ -735,8 +737,6 @@ export default function App() {
           <HashRouter>
             <AppInner />
           </HashRouter>
-          <AnnouncementModal />
-          <TelemetryConsentPrompt />
         </ModelAndProviderProvider>
       </FeaturesProvider>
     </ThemeProvider>

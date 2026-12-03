@@ -9,6 +9,7 @@ import {
 } from '../acp/extensions';
 import { pruneDeprecatedBundledExtensions, syncBundledExtensions } from './settings/extensions';
 import { nameToKey } from './settings/extensions/utils';
+import { ensureDeveloperModeInitialized } from '../skink/developerMode';
 import type { ExtensionConfig } from '../types/extensions';
 import type { ProviderDetails } from '../types/providers';
 
@@ -172,6 +173,7 @@ export const ConfigProvider: React.FC<ConfigProviderProps> = ({ children }) => {
       try {
         const extensionsResponse = await getConfiguredExtensions();
         let extensions = extensionsResponse.extensions;
+        const extensionsBeforeSync = extensions;
 
         // Always sync bundled extensions from bundled-extensions.json
         // This ensures:
@@ -191,6 +193,7 @@ export const ConfigProvider: React.FC<ConfigProviderProps> = ({ children }) => {
         };
         extensions = await pruneDeprecatedBundledExtensions(extensions, removeExtensionForSync);
         await syncBundledExtensions(extensions, addExtensionForSync);
+        await ensureDeveloperModeInitialized(extensionsBeforeSync);
         // Reload extensions after sync
         const refreshedResponse = await getConfiguredExtensions();
         extensions = refreshedResponse.extensions;

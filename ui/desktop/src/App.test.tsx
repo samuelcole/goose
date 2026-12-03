@@ -6,7 +6,7 @@
 import React from 'react';
 import { screen, render, waitFor } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { AppInner, PairRouteWrapper, resolveSessionInitialMessage } from './App';
+import App, { AppInner, PairRouteWrapper, resolveSessionInitialMessage } from './App';
 import { IntlTestWrapper } from './i18n/test-utils';
 import { FeaturesProvider } from './contexts/FeaturesContext';
 import { reconnectAcpAfterSystemResume } from './acp/acpConnection';
@@ -138,8 +138,28 @@ vi.mock('./components/GoosehintsModal', () => ({
   GoosehintsModal: () => null,
 }));
 
+const { announcementModalMock, telemetryConsentPromptMock } = vi.hoisted(() => ({
+  announcementModalMock: vi.fn(() => null),
+  telemetryConsentPromptMock: vi.fn(() => null),
+}));
 vi.mock('./components/AnnouncementModal', () => ({
-  default: () => null,
+  default: announcementModalMock,
+}));
+
+vi.mock('./components/TelemetryConsentPrompt', () => ({
+  default: telemetryConsentPromptMock,
+}));
+
+const { extensionInstallModalMock, developerModeState } = vi.hoisted(() => ({
+  extensionInstallModalMock: vi.fn(() => null),
+  developerModeState: { enabled: false },
+}));
+vi.mock('./components/ExtensionInstallModal', () => ({
+  ExtensionInstallModal: extensionInstallModalMock,
+}));
+
+vi.mock('./skink/developerMode', () => ({
+  useDeveloperMode: () => ({ enabled: developerModeState.enabled, setEnabled: vi.fn() }),
 }));
 
 // Create mocks that we can track and configure per test
@@ -278,7 +298,7 @@ describe('App Component - Brand New State', () => {
       expect(mockElectron.reactReady).toHaveBeenCalled();
     });
 
-    expect(screen.getByText(/^Welcome to goose/)).toBeInTheDocument();
+    expect(screen.getByText(/^Welcome to Skink/)).toBeInTheDocument();
   });
 
   it('should not redirect when provider is configured', async () => {
@@ -396,6 +416,30 @@ describe('App Component - Brand New State', () => {
     systemResumeHandler?.({} as any);
 
     expect(reconnectAcpAfterSystemResume).toHaveBeenCalledOnce();
+  });
+
+  it('never renders the telemetry consent prompt or the release announcement modal', async () => {
+    render(<App />, { wrapper: IntlTestWrapper });
+
+    await waitFor(() => {
+      expect(mockElectron.reactReady).toHaveBeenCalled();
+    });
+
+    expect(telemetryConsentPromptMock).not.toHaveBeenCalled();
+    expect(announcementModalMock).not.toHaveBeenCalled();
+  });
+
+  it('ignores extension install links unless Developer mode is on', async () => {
+    developerModeState.enabled = false;
+    const { unmount } = render(<App />, { wrapper: IntlTestWrapper });
+    await waitFor(() => expect(mockElectron.reactReady).toHaveBeenCalled());
+    expect(extensionInstallModalMock).not.toHaveBeenCalled();
+    unmount();
+
+    developerModeState.enabled = true;
+    render(<App />, { wrapper: IntlTestWrapper });
+    await waitFor(() => expect(extensionInstallModalMock).toHaveBeenCalled());
+    developerModeState.enabled = false;
   });
 
   it('should seed recipe sessions with the recipe prompt when no initial message is provided', () => {
