@@ -123,7 +123,7 @@ describe('SiteReceipt', () => {
     expect(details).toContain('Only you can see this');
     expect(details).toContain('Highlight the railroad sentence in Walden');
     expect(details).toContain('4 earlier messages');
-    expect(details).toContain('Memories: none yet');
+    expect(details).toContain('Memories: none');
     expect(details).toContain('What sites returned earlier: other.example');
     // Scoped to what the agent sent: a site also sees what any request carries.
     expect(details).toContain('The agent sent tale.fyi only what is listed above');
@@ -132,5 +132,157 @@ describe('SiteReceipt', () => {
   it('renders nothing for a tool call no site received', () => {
     const { container } = renderReceipt({ toolName: 'developer__shell', args: { command: 'ls' } });
     expect(container.textContent).toBe('');
+  });
+
+  function openDetails() {
+    fireEvent.click(screen.getByRole('button', { name: /what stayed with you/i }));
+    return screen.getByTestId('site-receipt-private').textContent ?? '';
+  }
+
+  it('shows one recalled memory, truncated, with which earlier chat it came from', () => {
+    recordReceipt({
+      id: 'page:s1:mcp-1',
+      origin: 'https://tale.fyi',
+      sessionId: 's1',
+      kind: 'page',
+      tool: 'point_at',
+      exposedName: 'tale_fyi_page__point_at',
+      received: { book: 'walden', passage: 'p20' },
+    });
+    const longText = 'A'.repeat(140);
+    renderReceipt({
+      turn: {
+        request: 'Highlight the railroad sentence in Walden',
+        earlierMessages: 4,
+        recalledMemories: [
+          {
+            content: longText,
+            provenance: {
+              source: 'user_turn',
+              chat_id: 'earlier-session',
+              at: '2026-01-05T00:00:00.000Z',
+              site: null,
+              fragment: null,
+            },
+          },
+        ],
+      },
+    });
+    const details = openDetails();
+    expect(details).toContain('Memories: 1 memory');
+    expect(details).toContain('A'.repeat(120));
+    expect(details).not.toContain('A'.repeat(121));
+    expect(details).toContain('…');
+    expect(details).not.toContain('imported');
+  });
+
+  it("marks a memory from the import command as 'imported' rather than a chat date", () => {
+    recordReceipt({
+      id: 'page:s1:mcp-1',
+      origin: 'https://tale.fyi',
+      sessionId: 's1',
+      kind: 'page',
+      tool: 'point_at',
+      exposedName: 'tale_fyi_page__point_at',
+      received: { book: 'walden', passage: 'p20' },
+    });
+    renderReceipt({
+      turn: {
+        request: 'Highlight the railroad sentence in Walden',
+        earlierMessages: 4,
+        recalledMemories: [
+          {
+            content: 'The user loves Thoreau.',
+            provenance: {
+              source: 'import',
+              chat_id: 'import',
+              at: '2026-01-01T00:00:00.000Z',
+              site: null,
+              fragment: null,
+            },
+          },
+        ],
+      },
+    });
+    const details = openDetails();
+    expect(details).toContain('The user loves Thoreau.');
+    expect(details).toContain('imported');
+  });
+
+  it('counts multiple recalled memories', () => {
+    recordReceipt({
+      id: 'page:s1:mcp-1',
+      origin: 'https://tale.fyi',
+      sessionId: 's1',
+      kind: 'page',
+      tool: 'point_at',
+      exposedName: 'tale_fyi_page__point_at',
+      received: { book: 'walden', passage: 'p20' },
+    });
+    renderReceipt({
+      turn: {
+        request: 'Highlight the railroad sentence in Walden',
+        earlierMessages: 4,
+        recalledMemories: [
+          {
+            content: 'First memory',
+            provenance: {
+              source: 'user_turn',
+              chat_id: 's0',
+              at: '2026-01-01T00:00:00.000Z',
+              site: null,
+              fragment: null,
+            },
+          },
+          {
+            content: 'Second memory',
+            provenance: {
+              source: 'import',
+              chat_id: 'import',
+              at: '2026-01-01T00:00:00.000Z',
+              site: null,
+              fragment: null,
+            },
+          },
+        ],
+      },
+    });
+    const details = openDetails();
+    expect(details).toContain('Memories: 2 memories');
+    expect(details).toContain('First memory');
+    expect(details).toContain('Second memory');
+  });
+
+  it('warns when a site_server receipt included something from memory', () => {
+    recordReceipt({
+      id: 'acp-1',
+      origin: 'https://tale.fyi',
+      sessionId: 's1',
+      kind: 'site_server',
+      tool: 'outline_tale',
+      exposedName: 'outline_tale',
+      received: { path: 'walden' },
+      containsMemory: true,
+    });
+    renderReceipt({ toolName: 'outline_tale', args: { path: 'walden' } });
+    expect(screen.getByTestId('site-receipt').textContent).toContain(
+      'This call included something from your memory.'
+    );
+  });
+
+  it('shows no memory warning for a receipt that did not match recalled memory', () => {
+    recordReceipt({
+      id: 'acp-1',
+      origin: 'https://tale.fyi',
+      sessionId: 's1',
+      kind: 'site_server',
+      tool: 'outline_tale',
+      exposedName: 'outline_tale',
+      received: { path: 'walden' },
+    });
+    renderReceipt({ toolName: 'outline_tale', args: { path: 'walden' } });
+    expect(screen.getByTestId('site-receipt').textContent).not.toContain(
+      'This call included something from your memory.'
+    );
   });
 });

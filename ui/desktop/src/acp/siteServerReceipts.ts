@@ -8,6 +8,7 @@ import { rawInputToArguments, toolIdentity } from './adapter/shared';
 import { recordReceipt } from './siteReceipts';
 import { extensionKeyFor } from './extensionKey';
 import { getSiteServer } from './webPane';
+import { getDisclosureBridge } from '../skink/memory/disclosureGuard';
 
 interface PendingSiteCall {
   sessionId: string;
@@ -19,10 +20,27 @@ interface PendingSiteCall {
 const pending = new Map<string, PendingSiteCall>();
 const declined = new Set<string>();
 
-function finish(toolCallId: string, failed: boolean): void {
+// A receipt's arguments are checked against this chat's recalled memory
+// through main (see disclosureGuard.ts): the renderer never holds the
+// recalled texts themselves, only this per-call yes/no answer.
+async function containsRecalledMemory(
+  sessionId: string,
+  received: Record<string, unknown>
+): Promise<boolean> {
+  const bridge = getDisclosureBridge();
+  if (!bridge) return false;
+  try {
+    return await bridge.containsRecalled(sessionId, JSON.stringify(received));
+  } catch {
+    return false;
+  }
+}
+
+async function finish(toolCallId: string, failed: boolean): Promise<void> {
   const call = pending.get(toolCallId);
   pending.delete(toolCallId);
   if (!call || declined.delete(toolCallId)) return;
+  const containsMemory = await containsRecalledMemory(call.sessionId, call.received);
   recordReceipt({
     id: toolCallId,
     origin: call.origin,
@@ -32,10 +50,11 @@ function finish(toolCallId: string, failed: boolean): void {
     exposedName: call.tool,
     received: call.received,
     ...(failed && { failed: true as const }),
+    ...(containsMemory && { containsMemory: true as const }),
   });
 }
 
-export function noteSiteServerToolUpdate(notification: SessionNotification): void {
+export async function noteSiteServerToolUpdate(notification: SessionNotification): Promise<void> {
   const { update, sessionId } = notification;
   if (update.sessionUpdate === 'tool_call') {
     const { extensionName, toolName } = toolIdentity(update);
@@ -48,7 +67,7 @@ export function noteSiteServerToolUpdate(notification: SessionNotification): voi
       received: rawInputToArguments(update.rawInput) ?? {},
     });
     if (update.status === 'completed' || update.status === 'failed') {
-      finish(update.toolCallId, update.status === 'failed');
+      await finish(update.toolCallId, update.status === 'failed');
     }
     return;
   }
@@ -56,7 +75,7 @@ export function noteSiteServerToolUpdate(notification: SessionNotification): voi
     update.sessionUpdate === 'tool_call_update' &&
     (update.status === 'completed' || update.status === 'failed')
   ) {
-    finish(update.toolCallId, update.status === 'failed');
+    await finish(update.toolCallId, update.status === 'failed');
   }
 }
 

@@ -15,6 +15,8 @@ import { Server as McpServer } from '@modelcontextprotocol/sdk/server/index.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { DISCLOSURE_REFUSAL_MESSAGE, disclosesRecalledMemory } from './skink/memory/disclosureGuard';
+import { recalledTexts } from './skink/memory/recalledLedger';
 
 const DEFAULT_CALL_TIMEOUT_MS = 60_000;
 // Opening a page can wait on the user's answer to the site prompt.
@@ -267,6 +269,12 @@ function buildMcpServer(binding: Binding): McpServer {
   });
   server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
     const { name, arguments: args = {} } = request.params;
+    // "Recall never goes to a page" (distro/web-panes.md): refused before the
+    // renderer is asked to run it, and nothing is recorded as received, since
+    // the page never got it. The refusal never echoes the memory text.
+    if (disclosesRecalledMemory(args, recalledTexts(binding.sessionId))) {
+      return toMcpResult({ text: DISCLOSURE_REFUSAL_MESSAGE, isError: true });
+    }
     return forwardCall(binding, name, args as Record<string, unknown>, extra.signal);
   });
   return server;

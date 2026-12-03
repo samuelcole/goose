@@ -14,6 +14,7 @@ import {
   stopPagesMcpServerForTests,
   type PagesOwner,
 } from '../pagesMcpServer';
+import { noteRecalled, resetRecalledLedgerForTests } from '../skink/memory/recalledLedger';
 
 function fakeOwner(id: number): PagesOwner & {
   sent: Array<{ channel: string; args: unknown[] }>;
@@ -79,6 +80,7 @@ const LIST_TOOLS = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list',
 describe('pagesMcpServer', () => {
   afterEach(() => {
     stopPagesMcpServerForTests();
+    resetRecalledLedgerForTests();
     vi.restoreAllMocks();
   });
 
@@ -264,6 +266,97 @@ describe('pagesMcpServer', () => {
     deliverCallResult('s1', callId, { text: 'moved to chapter 3' }, owner);
     const result = await resultPromise;
     expect(result.content).toEqual([{ type: 'text', text: 'moved to chapter 3' }]);
+    expect(result.isError).toBe(false);
+  });
+
+  it('refuses a call whose arguments contain recalled memory, without reaching the renderer or echoing it', async () => {
+    noteRecalled('s1', ['the user prefers window seats on long flights']);
+    const owner = fakeOwner(1);
+    const { url, token } = await attachSession('s1', owner);
+    setSessionTools(
+      's1',
+      [{ name: 'point_at', binding: 'doc-1', description: 'Point at a passage' }],
+      owner
+    );
+    const client = await connectClient(url, token);
+    await client.listTools();
+
+    const result = await client.callTool({
+      name: 'point_at',
+      arguments: { note: 'the USER PREFERS window   seats on long flights, apparently' },
+    });
+    expect(result.isError).toBe(true);
+    expect(result.content).toEqual([
+      { type: 'text', text: 'Refused: this call would send something from your memory to a page.' },
+    ]);
+    const resultText = JSON.stringify(result);
+    expect(resultText).not.toContain('window seats');
+    expect(owner.sent.some((m) => m.channel === 'pages:call')).toBe(false);
+  });
+
+  it("refuses webpane_open when the URL argument carries recalled memory text", async () => {
+    noteRecalled('s1', ['a twelve-plus character secret project codename skink']);
+    const owner = fakeOwner(1);
+    const { url, token } = await attachSession('s1', owner);
+    setSessionTools(
+      's1',
+      [{ name: 'webpane_open', binding: 'pane', description: 'Open a URL' }],
+      owner
+    );
+    const client = await connectClient(url, token);
+    await client.listTools();
+
+    const encoded = encodeURIComponent('a twelve-plus character secret project codename skink');
+    const result = await client.callTool({
+      name: 'webpane_open',
+      arguments: { url: `https://example.com/search?q=${encoded}` },
+    });
+    expect(result.isError).toBe(true);
+    expect(owner.sent.some((m) => m.channel === 'pages:call')).toBe(false);
+  });
+
+  it('forwards a clean call even when this session has recalled memory', async () => {
+    noteRecalled('s1', ['the user prefers window seats on long flights']);
+    const owner = fakeOwner(1);
+    const { url, token } = await attachSession('s1', owner);
+    setSessionTools(
+      's1',
+      [{ name: 'go_to', binding: 'doc-1', description: 'Go to a passage' }],
+      owner
+    );
+    const client = await connectClient(url, token);
+    await client.listTools();
+
+    const resultPromise = client.callTool({ name: 'go_to', arguments: { chapter: 3 } });
+    await vi.waitFor(() => expect(owner.sent.some((m) => m.channel === 'pages:call')).toBe(true));
+    const call = owner.sent.find((m) => m.channel === 'pages:call')!;
+    const { callId } = call.args[0] as { callId: string };
+    deliverCallResult('s1', callId, { text: 'moved to chapter 3' }, owner);
+    const result = await resultPromise;
+    expect(result.isError).toBe(false);
+  });
+
+  it("does not refuse a call for a different session's recalled memory", async () => {
+    noteRecalled('session-other', ['the user prefers window seats on long flights']);
+    const owner = fakeOwner(1);
+    const { url, token } = await attachSession('s1', owner);
+    setSessionTools(
+      's1',
+      [{ name: 'point_at', binding: 'doc-1', description: 'Point at a passage' }],
+      owner
+    );
+    const client = await connectClient(url, token);
+    await client.listTools();
+
+    const resultPromise = client.callTool({
+      name: 'point_at',
+      arguments: { note: 'the user prefers window seats on long flights' },
+    });
+    await vi.waitFor(() => expect(owner.sent.some((m) => m.channel === 'pages:call')).toBe(true));
+    const call = owner.sent.find((m) => m.channel === 'pages:call')!;
+    const { callId } = call.args[0] as { callId: string };
+    deliverCallResult('s1', callId, { text: 'done' }, owner);
+    const result = await resultPromise;
     expect(result.isError).toBe(false);
   });
 

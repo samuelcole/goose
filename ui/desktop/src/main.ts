@@ -69,6 +69,8 @@ import { registerWebPaneIpc } from './webPaneMain';
 import { registerPagesMcpServer } from './pagesMcpServer';
 import { getWindowIconFilename } from './utils/windowIcon';
 import { createMemoryHost, registerMemoryIpc } from './skink/memory/memoryHost';
+import { registerDisclosureIpc } from './skink/memory/disclosureGuard';
+import { recalledTexts } from './skink/memory/recalledLedger';
 
 const windowIconPath = path.join(__dirname, '../images', getWindowIconFilename(process.platform));
 
@@ -1905,6 +1907,7 @@ const memoryHost = createMemoryHost({
   isPackaged: app.isPackaged,
 });
 registerMemoryIpc(ipcMain, memoryHost);
+registerDisclosureIpc(ipcMain, recalledTexts);
 app.whenReady().then(() => {
   void memoryHost.start();
 });
