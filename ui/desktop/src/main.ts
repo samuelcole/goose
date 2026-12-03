@@ -66,6 +66,7 @@ import {
   readSelectedRecipe,
 } from './desktopFileAccess';
 import { registerWebPaneIpc } from './webPaneMain';
+import { registerPagesMcpServer } from './pagesMcpServer';
 import { getWindowIconFilename } from './utils/windowIcon';
 
 const windowIconPath = path.join(__dirname, '../images', getWindowIconFilename(process.platform));
@@ -1892,6 +1893,7 @@ ipcMain.on('react-ready', (event) => {
 });
 
 registerWebPaneIpc();
+registerPagesMcpServer(ipcMain);
 
 ipcMain.handle('open-external', async (event, url: string) => {
   const senderWindow = BrowserWindow.fromWebContents(event.sender) ?? undefined;

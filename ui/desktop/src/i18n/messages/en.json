@@ -4280,6 +4280,18 @@
   "settings.preventSleep.title": {
     "defaultMessage": "Prevent Sleep"
   },
+  "settings.siteAccess.description": {
+    "defaultMessage": "Sites the agent can always open and use the tools of, in the web pane"
+  },
+  "settings.siteAccess.empty": {
+    "defaultMessage": "You haven't always-allowed any site yet"
+  },
+  "settings.siteAccess.remove": {
+    "defaultMessage": "Remove"
+  },
+  "settings.siteAccess.title": {
+    "defaultMessage": "Site access"
+  },
   "settings.theme.description": {
     "defaultMessage": "Customize the look and feel of goose"
   },
@@ -4850,22 +4862,34 @@
   "webPane.back": {
     "defaultMessage": "Back"
   },
+  "webPane.bannerAlways": {
+    "defaultMessage": "Always"
+  },
+  "webPane.bannerOffer": {
+    "defaultMessage": "{origin} offers tools to the agent. Allow?"
+  },
+  "webPane.bannerSession": {
+    "defaultMessage": "This session"
+  },
   "webPane.close": {
     "defaultMessage": "Close web pane"
   },
-  "webPane.promptAllow": {
-    "defaultMessage": "Open"
+  "webPane.promptAlways": {
+    "defaultMessage": "Always"
   },
-  "webPane.promptDeny": {
-    "defaultMessage": "Not now"
+  "webPane.promptNo": {
+    "defaultMessage": "No"
   },
-  "webPane.promptMessage": {
-    "defaultMessage": "Skink wants to show this site in a pane beside the chat. It will remember your answer for this site."
+  "webPane.promptSession": {
+    "defaultMessage": "This session"
   },
   "webPane.promptTitle": {
-    "defaultMessage": "Open {origin}?"
+    "defaultMessage": "Let the agent open {origin} and use what it offers?"
   },
   "webPane.reload": {
     "defaultMessage": "Reload"
+  },
+  "webPane.revoke": {
+    "defaultMessage": "Revoke access"
   }
 }

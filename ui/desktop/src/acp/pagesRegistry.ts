@@ -1,0 +1,323 @@
+// The renderer-side registry of tools offered to the agent's "pages" MCP
+// server: the two pane tools plus whatever the open page or MCP App fragments
+// have registered. This is the source of truth the main process's MCP server
+// defers to (see ../pagesMcpServer.ts): it owns naming, document binding and
+// call routing, and pushes the composed list to main over IPC.
+//
+// Ported from the exposed-name and validation rules in
+// crates/goose/src/agents/app_tools.rs, so a tool a page registers keeps the
+// same shape it had when goose hosted this registry.
+import { pageToolsSchema, type PageToolDescriptor } from './pageTool';
+import type { PagesIpcResult, PagesIpcTool } from './pagesIpc';
+
+export const MAX_TOOLS_PER_DOCUMENT = 64;
+const MAX_TOOL_NAME_LEN = 128;
+const MAX_DESCRIPTION_BYTES = 4 * 1024;
+const MAX_INPUT_SCHEMA_BYTES = 64 * 1024;
+const MAX_EXPOSED_NAME_LEN = 48;
+export const CALL_TIMEOUT_MS = 60_000;
+// Opening a page can wait on the user's answer to the site prompt.
+export const OPEN_CALL_TIMEOUT_MS = 120_000;
+
+const TOOL_NAME_PATTERN = /^[A-Za-z0-9_.-]{1,128}$/;
+
+export type PagesToolResult = PagesIpcResult;
+
+export interface ToolHandler {
+  call: (name: string, args: Record<string, unknown>, callId: string) => Promise<PagesToolResult>;
+  cancel: (callId: string) => void;
+}
+
+export type { PagesIpcTool };
+
+interface Entry {
+  documentId: string;
+  // null for the pane's own tools, which are exposed under their literal
+  // name rather than folded under a page's namespace.
+  namespace: string | null;
+  tools: PageToolDescriptor[];
+  handler: ToolHandler;
+  syncedAt: number;
+}
+
+interface ExposedTool {
+  exposedName: string;
+  documentId: string;
+  toolName: string;
+  descriptor: PageToolDescriptor;
+}
+
+let syncCounter = 0;
+const sessions = new Map<string, Map<string, Entry>>();
+const callIndexBySession = new Map<string, Map<string, ExposedTool>>();
+interface PendingCall {
+  sessionId: string;
+  documentId: string;
+  handler: ToolHandler;
+  fail: (result: PagesToolResult) => void;
+}
+const pendingCalls = new Map<string, PendingCall>();
+
+function byteLength(value: unknown): number {
+  return new TextEncoder().encode(JSON.stringify(value)).length;
+}
+
+function validate(tools: PageToolDescriptor[]): void {
+  if (tools.length > MAX_TOOLS_PER_DOCUMENT) {
+    throw new Error(`a page or app may register at most ${MAX_TOOLS_PER_DOCUMENT} tools`);
+  }
+  const seen = new Set<string>();
+  for (const tool of tools) {
+    if (!TOOL_NAME_PATTERN.test(tool.name) || tool.name.length > MAX_TOOL_NAME_LEN) {
+      throw new Error(`invalid page tool name: ${tool.name}`);
+    }
+    if (seen.has(tool.name)) {
+      throw new Error(`duplicate page tool name: ${tool.name}`);
+    }
+    seen.add(tool.name);
+    const descriptionBytes = byteLength(tool.description);
+    if (!tool.description.trim() || descriptionBytes > MAX_DESCRIPTION_BYTES) {
+      throw new Error(`page tool description must be 1 to ${MAX_DESCRIPTION_BYTES} bytes`);
+    }
+    if (tool.inputSchema && byteLength(tool.inputSchema) > MAX_INPUT_SCHEMA_BYTES) {
+      throw new Error(`page tool input schema exceeds ${MAX_INPUT_SCHEMA_BYTES} bytes`);
+    }
+  }
+}
+
+function foldToToolAlphabet(value: string): string {
+  return value.replace(/[^A-Za-z0-9_-]/g, '_');
+}
+
+// A stable, synchronous, non-cryptographic hash is enough here: it only needs
+// to keep long, folded namespaces apart from one another.
+function stableHash(value: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0').slice(0, 6);
+}
+
+// Provider tool names allow only [A-Za-z0-9_-] and are length-limited, so the
+// namespace (e.g. "tale.fyi page") and the tool's name are folded into that
+// alphabet as `namespace__tool`. When that is too long (long hosts such as
+// preview deployments), the namespace is shortened rather than the tool's
+// name, and a hash of the full pair keeps the result unique.
+export function exposedToolName(namespace: string, toolName: string): string {
+  const tool = foldToToolAlphabet(toolName);
+  const full = `${foldToToolAlphabet(namespace)}__${tool}`;
+  if (full.length <= MAX_EXPOSED_NAME_LEN) {
+    return full;
+  }
+  const hash = stableHash(`${namespace}\0${toolName}`);
+  const namespaceRoom = MAX_EXPOSED_NAME_LEN - (tool.length + hash.length + 3);
+  if (namespaceRoom > 0) {
+    const shortNamespace = foldToToolAlphabet(namespace).slice(0, namespaceRoom);
+    return `${shortNamespace}_${hash}__${tool}`;
+  }
+  const shortTool = tool.slice(0, Math.max(0, MAX_EXPOSED_NAME_LEN - hash.length - 2));
+  return `${hash}__${shortTool}`;
+}
+
+function paneDocumentId(sessionId: string): string {
+  return `__pane__:${sessionId}`;
+}
+
+function pushToolsToMain(sessionId: string): void {
+  const composed = compose(sessionId);
+  void window.electron.pages.setTools(sessionId, composed.ipcTools).catch((error: unknown) => {
+    console.error('[pagesRegistry] Failed to push the tool list to main:', error);
+  });
+}
+
+function compose(sessionId: string): { ipcTools: PagesIpcTool[] } {
+  const documents = sessions.get(sessionId);
+  const callIndex = new Map<string, ExposedTool>();
+  const ipcTools: PagesIpcTool[] = [];
+  if (documents) {
+    const entries = [...documents.values()].sort((a, b) => b.syncedAt - a.syncedAt);
+    for (const entry of entries) {
+      for (const tool of entry.tools) {
+        const exposedName =
+          entry.namespace === null ? tool.name : exposedToolName(entry.namespace, tool.name);
+        if (callIndex.has(exposedName)) continue;
+        callIndex.set(exposedName, {
+          exposedName,
+          documentId: entry.documentId,
+          toolName: tool.name,
+          descriptor: tool,
+        });
+      }
+    }
+  }
+  const exposed = [...callIndex.values()].sort((a, b) =>
+    a.exposedName.localeCompare(b.exposedName)
+  );
+  for (const tool of exposed) {
+    ipcTools.push({
+      name: tool.exposedName,
+      binding: tool.documentId,
+      description: tool.descriptor.description,
+      inputSchema: tool.descriptor.inputSchema,
+      annotations: tool.descriptor.annotations,
+    });
+  }
+  callIndexBySession.set(sessionId, callIndex);
+  return { ipcTools };
+}
+
+// A withdrawn document (closed, replaced, or its grant revoked) must not go
+// on answering the agent, so its calls are cancelled rather than left to run.
+function failCallsInFlight(sessionId: string, documentId: string): void {
+  for (const [callId, call] of pendingCalls) {
+    if (call.sessionId !== sessionId || call.documentId !== documentId) continue;
+    pendingCalls.delete(callId);
+    call.handler.cancel(callId);
+    call.fail({
+      text: 'The page or app stopped offering this tool before the call finished.',
+      isError: true,
+    });
+  }
+}
+
+function setEntry(
+  sessionId: string,
+  documentId: string,
+  namespace: string | null,
+  tools: PageToolDescriptor[],
+  handler: ToolHandler
+): void {
+  const parsed = pageToolsSchema.parse(tools);
+  validate(parsed);
+  const documents = sessions.get(sessionId) ?? new Map<string, Entry>();
+  sessions.set(sessionId, documents);
+  if (parsed.length === 0) {
+    documents.delete(documentId);
+    failCallsInFlight(sessionId, documentId);
+    if (documents.size === 0) sessions.delete(sessionId);
+  } else {
+    syncCounter += 1;
+    documents.set(documentId, {
+      documentId,
+      namespace,
+      tools: parsed,
+      handler,
+      syncedAt: syncCounter,
+    });
+  }
+  pushToolsToMain(sessionId);
+}
+
+/** Replaces a document's (or fragment's) whole tool list; an empty list withdraws it. */
+export function setDocumentTools(
+  sessionId: string,
+  documentId: string,
+  namespace: string,
+  tools: PageToolDescriptor[],
+  handler: ToolHandler
+): void {
+  setEntry(sessionId, documentId, namespace, tools, handler);
+}
+
+export function removeDocumentTools(sessionId: string, documentId: string): void {
+  setEntry(sessionId, documentId, null, [], {
+    call: async () => ({ text: '', isError: true }),
+    cancel: () => {},
+  });
+}
+
+/** The pane's own tools (webpane_open, webpane_close), offered as soon as a session attaches. */
+export function setPaneTools(
+  sessionId: string,
+  tools: PageToolDescriptor[],
+  handler: ToolHandler
+): void {
+  setEntry(sessionId, paneDocumentId(sessionId), null, tools, handler);
+}
+
+async function callWithTimeout(
+  sessionId: string,
+  documentId: string,
+  handler: ToolHandler,
+  toolName: string,
+  args: Record<string, unknown>,
+  callId: string,
+  timeoutMs: number
+): Promise<PagesToolResult> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const timeout = new Promise<PagesToolResult>((resolve) => {
+      timer = setTimeout(() => {
+        handler.cancel(callId);
+        resolve({ text: `${toolName} timed out`, isError: true });
+      }, timeoutMs);
+    });
+    const withdrawn = new Promise<PagesToolResult>((resolve) => {
+      pendingCalls.set(callId, { sessionId, documentId, handler, fail: resolve });
+    });
+    return await Promise.race([handler.call(toolName, args, callId), timeout, withdrawn]);
+  } catch (error) {
+    return { text: String(error instanceof Error ? error.message : error), isError: true };
+  } finally {
+    if (timer) clearTimeout(timer);
+    pendingCalls.delete(callId);
+  }
+}
+
+/**
+ * Runs a call from main against the document the agent was shown (`binding`),
+ * never against whatever registered the same name since.
+ */
+export async function handleCall(
+  sessionId: string,
+  callId: string,
+  name: string,
+  args: Record<string, unknown>,
+  binding: string
+): Promise<PagesToolResult> {
+  const exposed = callIndexBySession.get(sessionId)?.get(name);
+  const entry = sessions.get(sessionId)?.get(binding);
+  if (!exposed || exposed.documentId !== binding || !entry) {
+    return {
+      text: `The page or app that offered ${name} has changed or closed. Check the current tools and try again.`,
+      isError: true,
+    };
+  }
+  const timeoutMs = exposed.exposedName === 'webpane_open' ? OPEN_CALL_TIMEOUT_MS : CALL_TIMEOUT_MS;
+  return callWithTimeout(
+    sessionId,
+    binding,
+    entry.handler,
+    exposed.toolName,
+    args,
+    callId,
+    timeoutMs
+  );
+}
+
+export function handleCancel(sessionId: string, callId: string): void {
+  const call = pendingCalls.get(callId);
+  if (call?.sessionId === sessionId) call.handler.cancel(callId);
+}
+
+let wired = false;
+
+/** Wires main's forwarded calls and cancellations into this registry. Idempotent. */
+export function wirePagesRegistry(): void {
+  if (wired) return;
+  wired = true;
+  window.electron.pages.onCall((sessionId, callId, name, args, binding) =>
+    handleCall(sessionId, callId, name, args, binding)
+  );
+  window.electron.pages.onCancel((sessionId, callId) => handleCancel(sessionId, callId));
+}
+
+export function resetPagesRegistryForTests(): void {
+  sessions.clear();
+  callIndexBySession.clear();
+  pendingCalls.clear();
+  syncCounter = 0;
+  wired = false;
+}

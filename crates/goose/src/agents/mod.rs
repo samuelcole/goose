@@ -1,5 +1,4 @@
 mod active_run;
-pub mod app_tools;
 pub mod context_report;
 pub mod execute_commands;
 pub mod extension;
@@ -31,7 +30,6 @@ pub mod tool_execution;
 pub mod tool_snapshot;
 pub mod types;
 pub mod validate_extensions;
-pub mod web_pane;
 
 pub use active_run::ActiveRunRegistry;
 pub(crate) use active_run::StartRunError;

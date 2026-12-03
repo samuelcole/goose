@@ -1,6 +1,4 @@
-pub mod app_tools;
 mod registry;
-pub mod web_pane;
 pub(crate) use registry::is_platform;
 pub use registry::PlatformExtensions;
 #[cfg(feature = "tree-sitter")]
@@ -190,33 +188,6 @@ pub static PLATFORM_EXTENSIONS: Lazy<HashMap<&'static str, PlatformExtensionDef>
         );
 
         map.insert(
-            app_tools::EXTENSION_NAME,
-            PlatformExtensionDef {
-                name: app_tools::EXTENSION_NAME,
-                display_name: "App Tools",
-                description: "Tools offered by the pages and apps open in the chat",
-                default_enabled: true,
-                // Tools are already named by the page or app that offers them.
-                unprefixed_tools: true,
-                hidden: false,
-                client_factory: |ctx| Some(Box::new(app_tools::AppToolsClient::new(ctx).unwrap())),
-            },
-        );
-
-        map.insert(
-            web_pane::EXTENSION_NAME,
-            PlatformExtensionDef {
-                name: web_pane::EXTENSION_NAME,
-                display_name: "Web Pane",
-                description: "Open web pages in a pane beside the chat",
-                default_enabled: true,
-                unprefixed_tools: false,
-                hidden: false,
-                client_factory: |ctx| Some(Box::new(web_pane::WebPaneClient::new(ctx).unwrap())),
-            },
-        );
-
-        map.insert(
             tom::EXTENSION_NAME,
             PlatformExtensionDef {
                 name: tom::EXTENSION_NAME,
@@ -331,13 +302,6 @@ pub fn is_unprefixed_extension(name: &str) -> bool {
     PLATFORM_EXTENSIONS
         .get(crate::config::extensions::name_to_key(name).as_str())
         .is_some_and(|def| def.unprefixed_tools)
-}
-
-/// Tools that drive what the user is looking at, a web pane or a page inside
-/// it, stay direct during code execution mode, like MCP App tools that show UI.
-pub fn is_interactive_extension(name: &str) -> bool {
-    let key = crate::config::extensions::name_to_key(name);
-    key == web_pane::EXTENSION_NAME || key == app_tools::EXTENSION_NAME
 }
 
 pub fn is_hidden_extension(name: &str) -> bool {

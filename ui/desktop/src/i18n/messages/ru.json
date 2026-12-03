@@ -4085,6 +4085,18 @@
   "settings.preventSleep.title": {
     "defaultMessage": "Запретить сон"
   },
+  "settings.siteAccess.description": {
+    "defaultMessage": "Sites the agent can always open and use the tools of, in the web pane"
+  },
+  "settings.siteAccess.empty": {
+    "defaultMessage": "You haven't always-allowed any site yet"
+  },
+  "settings.siteAccess.remove": {
+    "defaultMessage": "Remove"
+  },
+  "settings.siteAccess.title": {
+    "defaultMessage": "Site access"
+  },
   "settings.theme.description": {
     "defaultMessage": "Настройте внешний вид и ощущения goose"
   },
@@ -4655,23 +4667,35 @@
   "webPane.back": {
     "defaultMessage": "Назад"
   },
+  "webPane.bannerAlways": {
+    "defaultMessage": "Always"
+  },
+  "webPane.bannerOffer": {
+    "defaultMessage": "{origin} offers tools to the agent. Allow?"
+  },
+  "webPane.bannerSession": {
+    "defaultMessage": "This session"
+  },
   "webPane.close": {
     "defaultMessage": "Закрыть веб-панель"
   },
-  "webPane.promptAllow": {
-    "defaultMessage": "Открыть"
+  "webPane.promptAlways": {
+    "defaultMessage": "Always"
   },
-  "webPane.promptDeny": {
-    "defaultMessage": "Не сейчас"
+  "webPane.promptNo": {
+    "defaultMessage": "No"
   },
-  "webPane.promptMessage": {
-    "defaultMessage": "Skink хочет показать этот сайт на панели рядом с чатом. Ваш ответ для этого сайта будет сохранён."
+  "webPane.promptSession": {
+    "defaultMessage": "This session"
   },
   "webPane.promptTitle": {
     "defaultMessage": "Открыть {origin}?"
   },
   "webPane.reload": {
     "defaultMessage": "Обновить"
+  },
+  "webPane.revoke": {
+    "defaultMessage": "Revoke access"
   },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "Недавние"

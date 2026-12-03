@@ -18,8 +18,6 @@ import {
   type GooseAcpCallbacks,
   type GooseAcpClient,
 } from './gooseAcpClient';
-import { callAppTool, cancelAppToolCall } from './appTools';
-import { closeWebPane, openWebPane } from './webPane';
 import { requestAcpPermission } from './permissionRequests';
 import { requestAcpRecipeParams } from './recipeParamRequests';
 
@@ -223,13 +221,9 @@ function createClientCallbacks(isManagedBackend: boolean): GooseAcpCallbacks {
     requestPermission: requestAcpPermission,
     createElicitation: (request) => requestAcpElicitation(request, isManagedBackend),
     unstable_sessionRecipeRequestParams: requestAcpRecipeParams,
-    unstable_sessionAppToolsCall: callAppTool,
-    unstable_sessionWebPaneOpen: openWebPane,
-    unstable_sessionWebPaneClose: closeWebPane,
     sessionUpdate: handleAcpSessionNotification,
     unstable_sessionUpdate: handleAcpGooseSessionNotification,
     unstable_providerDeviceCode: handleAcpProviderDeviceCodeNotification,
-    unstable_sessionAppToolsCancel: cancelAppToolCall,
   };
 }
 

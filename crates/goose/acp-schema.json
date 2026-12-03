@@ -414,7 +414,7 @@
     "EmptyResponse": {
       "type": "object",
       "description": "Empty success response for operations that return no data.",
-      "x-side": "client"
+      "x-side": "agent"
     },
     "RemoveSessionExtensionRequest_unstable": {
       "type": "object",
@@ -1343,98 +1343,6 @@
         "ready",
         "unavailable"
       ]
-    },
-    "RegisterWebPaneRequest_unstable": {
-      "type": "object",
-      "properties": {
-        "sessionId": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "sessionId"
-      ],
-      "description": "Tell the agent this client can show a web pane beside the given chat, so the\nagent is offered tools to open pages there.",
-      "x-side": "agent",
-      "x-method": "_goose/unstable/session/web-pane/register"
-    },
-    "SetWebPaneSiteServerRequest_unstable": {
-      "type": "object",
-      "properties": {
-        "sessionId": {
-          "type": "string"
-        },
-        "url": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The server's streamable HTTP URL, or none to drop the current one."
-        },
-        "title": {
-          "type": "string",
-          "default": ""
-        }
-      },
-      "required": [
-        "sessionId"
-      ],
-      "description": "Set or clear the MCP server of the site open in a chat's web pane, which a\npage names with `<link rel=\"mcp-server\">`. Its tools are offered while the\npane stays on that site.",
-      "x-side": "agent",
-      "x-method": "_goose/unstable/session/web-pane/site-server"
-    },
-    "SyncAppToolsRequest_unstable": {
-      "type": "object",
-      "properties": {
-        "sessionId": {
-          "type": "string"
-        },
-        "appInstanceId": {
-          "type": "string",
-          "description": "Identifies one loaded fragment document. A reload gets a new id."
-        },
-        "extensionName": {
-          "type": "string"
-        },
-        "tools": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/AppToolDescriptor"
-          },
-          "default": []
-        }
-      },
-      "required": [
-        "sessionId",
-        "appInstanceId",
-        "extensionName"
-      ],
-      "description": "Replace the tools one MCP App fragment offers the agent. An empty list\nwithdraws them, e.g. when the fragment's document goes away.",
-      "x-side": "agent",
-      "x-method": "_goose/unstable/session/app-tools/sync"
-    },
-    "AppToolDescriptor": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "inputSchema": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "name",
-        "description"
-      ],
-      "description": "A tool an MCP App fragment registered with WebMCP's `registerTool`."
     },
     "LiveVoiceStartRequest_unstable": {
       "type": "object",
@@ -7247,28 +7155,6 @@
       "x-side": "agent",
       "x-method": "_goose/unstable/providers/authentication/device-code"
     },
-    "CancelAppToolCallNotification_unstable": {
-      "type": "object",
-      "properties": {
-        "sessionId": {
-          "type": "string"
-        },
-        "appInstanceId": {
-          "type": "string"
-        },
-        "callId": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "sessionId",
-        "appInstanceId",
-        "callId"
-      ],
-      "description": "Tells the client to abort an app tool call the agent no longer waits for,\nbecause the turn was cancelled or the call timed out.",
-      "x-side": "agent",
-      "x-method": "_goose/unstable/session/app-tools/cancel"
-    },
     "RequestRecipeParams_unstable": {
       "type": "object",
       "properties": {
@@ -7320,121 +7206,6 @@
         "submit",
         "cancel"
       ]
-    },
-    "RequestAppToolCall_unstable": {
-      "type": "object",
-      "properties": {
-        "sessionId": {
-          "type": "string"
-        },
-        "appInstanceId": {
-          "type": "string"
-        },
-        "callId": {
-          "type": "string",
-          "description": "Names this call in a later `app-tools/cancel` notification."
-        },
-        "name": {
-          "type": "string"
-        },
-        "arguments": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "sessionId",
-        "appInstanceId",
-        "callId",
-        "name"
-      ],
-      "description": "Ask the client to run a tool inside the fragment that registered it.",
-      "x-side": "client",
-      "x-method": "_goose/unstable/session/app-tools/call"
-    },
-    "AppToolCallResponse_unstable": {
-      "type": "object",
-      "properties": {
-        "text": {
-          "type": "string",
-          "default": ""
-        },
-        "structuredContent": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": {}
-        },
-        "isError": {
-          "type": "boolean",
-          "default": false
-        }
-      },
-      "x-side": "client",
-      "x-method": "_goose/unstable/session/app-tools/call"
-    },
-    "RequestWebPaneOpen_unstable": {
-      "type": "object",
-      "properties": {
-        "sessionId": {
-          "type": "string"
-        },
-        "url": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "sessionId",
-        "url"
-      ],
-      "description": "Ask the client to load a URL into the chat's web pane, opening it if needed.",
-      "x-side": "client",
-      "x-method": "_goose/unstable/session/web-pane/open"
-    },
-    "WebPaneOpenResponse_unstable": {
-      "type": "object",
-      "properties": {
-        "url": {
-          "type": "string",
-          "description": "Where the pane ended up after redirects."
-        },
-        "title": {
-          "type": "string",
-          "default": ""
-        },
-        "status": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "description": "HTTP status of the page's main document, when the client knows it.",
-          "minimum": 0,
-          "maximum": 65535
-        }
-      },
-      "required": [
-        "url"
-      ],
-      "x-side": "client",
-      "x-method": "_goose/unstable/session/web-pane/open"
-    },
-    "RequestWebPaneClose_unstable": {
-      "type": "object",
-      "properties": {
-        "sessionId": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "sessionId"
-      ],
-      "description": "Ask the client to close the chat's web pane.",
-      "x-side": "client",
-      "x-method": "_goose/unstable/session/web-pane/close"
     },
     "ExtRequest": {
       "properties": {
@@ -7573,33 +7344,6 @@
                   ],
                   "description": "Params for _goose/unstable/session/live-voice/availability",
                   "title": "LiveVoiceAvailabilityRequest_unstable"
-                },
-                {
-                  "allOf": [
-                    {
-                      "$ref": "#/$defs/RegisterWebPaneRequest_unstable"
-                    }
-                  ],
-                  "description": "Params for _goose/unstable/session/web-pane/register",
-                  "title": "RegisterWebPaneRequest_unstable"
-                },
-                {
-                  "allOf": [
-                    {
-                      "$ref": "#/$defs/SetWebPaneSiteServerRequest_unstable"
-                    }
-                  ],
-                  "description": "Params for _goose/unstable/session/web-pane/site-server",
-                  "title": "SetWebPaneSiteServerRequest_unstable"
-                },
-                {
-                  "allOf": [
-                    {
-                      "$ref": "#/$defs/SyncAppToolsRequest_unstable"
-                    }
-                  ],
-                  "description": "Params for _goose/unstable/session/app-tools/sync",
-                  "title": "SyncAppToolsRequest_unstable"
                 },
                 {
                   "allOf": [
@@ -9192,15 +8936,6 @@
                   ],
                   "description": "Params for _goose/unstable/providers/authentication/device-code",
                   "title": "ProviderDeviceCodeNotification_unstable"
-                },
-                {
-                  "allOf": [
-                    {
-                      "$ref": "#/$defs/CancelAppToolCallNotification_unstable"
-                    }
-                  ],
-                  "description": "Params for _goose/unstable/session/app-tools/cancel",
-                  "title": "CancelAppToolCallNotification_unstable"
                 }
               ]
             },
@@ -9240,33 +8975,6 @@
                   ],
                   "description": "Params for _goose/unstable/session/recipe/request-params",
                   "title": "RequestRecipeParams_unstable"
-                },
-                {
-                  "allOf": [
-                    {
-                      "$ref": "#/$defs/RequestAppToolCall_unstable"
-                    }
-                  ],
-                  "description": "Params for _goose/unstable/session/app-tools/call",
-                  "title": "RequestAppToolCall_unstable"
-                },
-                {
-                  "allOf": [
-                    {
-                      "$ref": "#/$defs/RequestWebPaneOpen_unstable"
-                    }
-                  ],
-                  "description": "Params for _goose/unstable/session/web-pane/open",
-                  "title": "RequestWebPaneOpen_unstable"
-                },
-                {
-                  "allOf": [
-                    {
-                      "$ref": "#/$defs/RequestWebPaneClose_unstable"
-                    }
-                  ],
-                  "description": "Params for _goose/unstable/session/web-pane/close",
-                  "title": "RequestWebPaneClose_unstable"
                 }
               ]
             },
@@ -9305,30 +9013,6 @@
                         }
                       ],
                       "title": "RecipeParamsResponse_unstable"
-                    },
-                    {
-                      "allOf": [
-                        {
-                          "$ref": "#/$defs/AppToolCallResponse_unstable"
-                        }
-                      ],
-                      "title": "AppToolCallResponse_unstable"
-                    },
-                    {
-                      "allOf": [
-                        {
-                          "$ref": "#/$defs/WebPaneOpenResponse_unstable"
-                        }
-                      ],
-                      "title": "WebPaneOpenResponse_unstable"
-                    },
-                    {
-                      "allOf": [
-                        {
-                          "$ref": "#/$defs/EmptyResponse"
-                        }
-                      ],
-                      "title": "EmptyResponse"
                     }
                   ]
                 },

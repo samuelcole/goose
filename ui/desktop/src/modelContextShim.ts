@@ -24,6 +24,7 @@ const CORE_SOURCE = `(function (sendSync, maxResultChars) {
       sendSync(Array.from(tools.values(), function (t) {
         var d = { name: t.name, description: t.description };
         if (t.inputSchema) d.inputSchema = t.inputSchema;
+        if (t.annotations) d.annotations = t.annotations;
         return d;
       }));
     });
@@ -53,6 +54,7 @@ const CORE_SOURCE = `(function (sendSync, maxResultChars) {
       name: tool.name,
       description: tool.description,
       inputSchema: isPlainObject(tool.inputSchema) ? tool.inputSchema : undefined,
+      annotations: isPlainObject(tool.annotations) ? tool.annotations : undefined,
       execute: function (input, callOptions) { return execute.call(tool, input, callOptions); }
     };
     tools.set(entry.name, entry);

@@ -102,7 +102,6 @@ use self::tool_calls::enrichment::{spawn_chain_summary_enrichment, spawn_tool_ti
 mod agent_requests;
 pub use agent_requests::agent_request_schemas;
 mod agent_mentions;
-mod app_tools;
 use crate::agents::{ActiveRunRegistry, StartRunError};
 mod apps;
 mod config;
@@ -340,8 +339,6 @@ pub struct AcpConnection {
 
 impl Drop for AcpConnection {
     fn drop(&mut self) {
-        crate::agents::app_tools::APP_TOOLS.drop_connection(self.connection_id);
-        crate::agents::web_pane::WEB_PANES.drop_connection(self.connection_id);
         if let Ok(handle) = tokio::runtime::Handle::try_current() {
             let services = Arc::clone(&self.services);
             let connection_id = self.connection_id;

@@ -1,0 +1,24 @@
+# Stock-binary ledger
+
+Every change Skink makes under `crates/`, which keeps Skink from running the stock goose binary instead of one built from this fork. The goal is an empty list: then Skink's desktop app can run the goose release it was synced with.
+
+Check it with:
+
+```sh
+git diff --stat $(git merge-base HEAD origin/main) HEAD -- crates/
+```
+
+Update this file whenever a change under `crates/` lands on `skink`.
+
+| Change | Files | Why it exists | Path to removal |
+| --- | --- | --- | --- |
+| Tool-name suggestion | `crates/oi-kit-agent/src/inference.rs`, `crates/oi-kit-agent/tests/unadvertised_tools.rs` | When a model calls a tool by a wrong prefix (e.g. `site__point_at` for `pages__site_point_at`), the error names the tool it most likely meant. That matters more now that page tools carry the `pages__` prefix. | Generic. Offer it upstream (maintainer's call), or drop it if models stop guessing prefixes. Skink works without it, just with more failed calls. |
+| Consumer-mode extension lock | `crates/goose/src/config/developer_mode.rs`; checks in `agents/services.rs` (`enable_extension`, `session_tools`) and `acp/server.rs` (initial session extensions); test `crates/goose/tests/developer_mode_lock.rs` | Hiding developer UI isn't enough: the agent, or a recipe, could enable the developer, analyze or computer-control extensions and run shell commands. The lock refuses them in the runtime unless Developer mode is on, including in saved, reopened, loaded and copied chats and in the CLI. It's a denylist, so the desktop app's `pages` server and `site_<host>` servers pass. | Propose a generic, config-driven extension allowlist or denylist upstream. Until then it stays, because capability limits must hold in the runtime. |
+
+## What no longer needs the fork
+
+The web pane, page tools (WebMCP), MCP App fragment tools and site MCP servers used to reach the agent through custom `_goose/unstable/session/app-tools/*` and `web-pane/*` ACP methods, backed by about 2k lines of Rust. The desktop app now offers them as a standard MCP server it hosts itself, attached with `_goose/unstable/session/extensions/add`. That works on stock goose: it was verified with goose 1.61.1 from npm before the change.
+
+## Running a stock binary
+
+When the table above is empty, or holds only changes Skink can live without, the desktop app can use the matching upstream release (for example `@aaif/goose-acp` at the version `main` was synced to) instead of building `crates/`. The desktop app's ACP client must match that goose version, since it uses goose's `_goose/unstable/*` methods.

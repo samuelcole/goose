@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { defineMessages, useIntl } from '../../../i18n';
 import { Switch } from '../../ui/switch';
 import { Button } from '../../ui/button';
-import { ChevronDown, Settings } from 'lucide-react';
+import { ChevronDown, Settings, X } from 'lucide-react';
+import { listAlwaysOrigins, revokeGrant, subscribeToGrants } from '../../../acp/pageGrants';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog';
 import {
   DropdownMenu,
@@ -72,6 +73,16 @@ const i18n = defineMessages({
     id: 'settings.theme.description',
     defaultMessage: 'Customize the look and feel of goose',
   },
+  siteAccessTitle: { id: 'settings.siteAccess.title', defaultMessage: 'Site access' },
+  siteAccessDesc: {
+    id: 'settings.siteAccess.description',
+    defaultMessage: 'Sites the agent can always open and use the tools of, in the web pane',
+  },
+  siteAccessEmpty: {
+    id: 'settings.siteAccess.empty',
+    defaultMessage: "You haven't always-allowed any site yet",
+  },
+  siteAccessRemove: { id: 'settings.siteAccess.remove', defaultMessage: 'Remove' },
   languageTitle: { id: 'settings.language.title', defaultMessage: 'Language' },
   languageDesc: {
     id: 'settings.language.description',
@@ -201,6 +212,7 @@ export default function AppSettingsSection({ scrollToSection }: AppSettingsSecti
   const [isDarkMode, setIsDarkMode] = useState(false);
   const updateSectionRef = useRef<HTMLDivElement>(null);
   const shouldShowUpdates = !window.appConfig.get('GOOSE_VERSION');
+  const alwaysOrigins = useSyncExternalStore(subscribeToGrants, listAlwaysOrigins);
 
   useEffect(() => {
     setIsMacOS(window.electron.platform === 'darwin');
@@ -508,6 +520,38 @@ export default function AppSettingsSection({ scrollToSection }: AppSettingsSecti
         </CardHeader>
         <CardContent className="pt-4 px-4">
           <ThemeSelector className="w-auto" hideTitle horizontal />
+        </CardContent>
+      </Card>
+
+      <Card className="rounded-lg">
+        <CardHeader className="pb-0">
+          <CardTitle className="mb-1">{intl.formatMessage(i18n.siteAccessTitle)}</CardTitle>
+          <CardDescription>{intl.formatMessage(i18n.siteAccessDesc)}</CardDescription>
+        </CardHeader>
+        <CardContent className="pt-4 px-4">
+          {alwaysOrigins.length === 0 ? (
+            <p className="text-sm text-text-muted">{intl.formatMessage(i18n.siteAccessEmpty)}</p>
+          ) : (
+            <ul className="space-y-2">
+              {alwaysOrigins.map((origin) => (
+                <li
+                  key={origin}
+                  className="flex items-center justify-between gap-2 rounded-md border border-border-primary px-3 py-2"
+                >
+                  <span className="truncate text-sm text-text-primary">{origin}</span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => revokeGrant(origin)}
+                    className="flex items-center gap-2"
+                  >
+                    <X className="h-4 w-4" />
+                    {intl.formatMessage(i18n.siteAccessRemove)}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
         </CardContent>
       </Card>
 

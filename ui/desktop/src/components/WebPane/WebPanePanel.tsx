@@ -1,59 +1,117 @@
-import { ArrowLeft, RotateCw, X } from 'lucide-react';
+import { ArrowLeft, RotateCw, ShieldOff, X } from 'lucide-react';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { getWebPane, subscribeToWebPanes, closeWebPane } from '../../acp/webPane';
 import {
-  getWebPane,
-  getWebPaneOriginPrompt,
-  subscribeToWebPanes,
-  closeWebPane,
-} from '../../acp/webPane';
+  answerBanner,
+  getBanner,
+  getGrantPrompt,
+  revokeGrant,
+  hasGrant,
+  subscribeToGrants,
+} from '../../acp/pageGrants';
 import { defineMessages, useIntl } from '../../i18n';
-import { ConfirmationModal } from '../ui/ConfirmationModal';
+import { Button } from '../ui/button';
 
 const i18n = defineMessages({
   back: { id: 'webPane.back', defaultMessage: 'Back' },
   reload: { id: 'webPane.reload', defaultMessage: 'Reload' },
   close: { id: 'webPane.close', defaultMessage: 'Close web pane' },
-  promptTitle: { id: 'webPane.promptTitle', defaultMessage: 'Open {origin}?' },
-  promptMessage: {
-    id: 'webPane.promptMessage',
-    defaultMessage:
-      'Skink wants to show this site in a pane beside the chat. It will remember your answer for this site.',
+  promptTitle: {
+    id: 'webPane.promptTitle',
+    defaultMessage: 'Let the agent open {origin} and use what it offers?',
   },
-  promptAllow: { id: 'webPane.promptAllow', defaultMessage: 'Open' },
-  promptDeny: { id: 'webPane.promptDeny', defaultMessage: 'Not now' },
+  promptSession: { id: 'webPane.promptSession', defaultMessage: 'This session' },
+  promptAlways: { id: 'webPane.promptAlways', defaultMessage: 'Always' },
+  promptNo: { id: 'webPane.promptNo', defaultMessage: 'No' },
+  bannerOffer: {
+    id: 'webPane.bannerOffer',
+    defaultMessage: '{origin} offers tools to the agent. Allow?',
+  },
+  bannerSession: { id: 'webPane.bannerSession', defaultMessage: 'This session' },
+  bannerAlways: { id: 'webPane.bannerAlways', defaultMessage: 'Always' },
+  revoke: { id: 'webPane.revoke', defaultMessage: 'Revoke access' },
 });
 
 function useWebPane(sessionId: string) {
   return useSyncExternalStore(subscribeToWebPanes, () => getWebPane(sessionId));
 }
 
-function useOriginPrompt() {
-  return useSyncExternalStore(subscribeToWebPanes, getWebPaneOriginPrompt);
+function useGrantPrompt() {
+  return useSyncExternalStore(subscribeToGrants, getGrantPrompt);
+}
+
+function useBanner(sessionId: string) {
+  return useSyncExternalStore(subscribeToGrants, () => getBanner(sessionId));
+}
+
+function useHasGrant(sessionId: string, origin: string | undefined) {
+  return useSyncExternalStore(subscribeToGrants, () => !!origin && hasGrant(sessionId, origin));
 }
 
 export function WebPaneOriginPrompt({ sessionId }: { sessionId: string }) {
   const intl = useIntl();
-  const prompt = useOriginPrompt();
+  const prompt = useGrantPrompt();
   if (!prompt || prompt.sessionId !== sessionId) return null;
   return (
-    <ConfirmationModal
-      isOpen
-      title={intl.formatMessage(i18n.promptTitle, { origin: prompt.origin })}
-      message={intl.formatMessage(i18n.promptMessage)}
-      confirmLabel={intl.formatMessage(i18n.promptAllow)}
-      cancelLabel={intl.formatMessage(i18n.promptDeny)}
-      onConfirm={() => prompt.answer(true)}
-      onCancel={() => prompt.answer(false)}
-    />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <div className="w-full max-w-sm rounded-lg bg-background-primary p-4 shadow-lg">
+        <p className="text-sm text-text-primary">
+          {intl.formatMessage(i18n.promptTitle, { origin: prompt.origin })}
+        </p>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="ghost" size="sm" onClick={() => prompt.answer('no')}>
+            {intl.formatMessage(i18n.promptNo)}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => prompt.answer('always')}>
+            {intl.formatMessage(i18n.promptAlways)}
+          </Button>
+          <Button size="sm" onClick={() => prompt.answer('session')}>
+            {intl.formatMessage(i18n.promptSession)}
+          </Button>
+        </div>
+      </div>
+    </div>
   );
+}
+
+function OriginOfferBanner({ sessionId }: { sessionId: string }) {
+  const intl = useIntl();
+  const banner = useBanner(sessionId);
+  if (!banner) return null;
+  return (
+    <div className="flex items-center justify-between gap-2 border-b border-border-primary bg-background-secondary px-3 py-1.5 text-xs text-text-secondary">
+      <span className="truncate">
+        {intl.formatMessage(i18n.bannerOffer, { origin: banner.origin })}
+      </span>
+      <div className="flex shrink-0 gap-2">
+        <button className="underline" onClick={() => answerBanner(sessionId, 'session')}>
+          {intl.formatMessage(i18n.bannerSession)}
+        </button>
+        <button className="underline" onClick={() => answerBanner(sessionId, 'always')}>
+          {intl.formatMessage(i18n.bannerAlways)}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function originOf(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  try {
+    return new URL(url).origin;
+  } catch {
+    return undefined;
+  }
 }
 
 export default function WebPanePanel({ sessionId }: { sessionId: string }) {
   const intl = useIntl();
   const pane = useWebPane(sessionId);
-  const prompt = useOriginPrompt();
+  const prompt = useGrantPrompt();
   const bodyRef = useRef<HTMLDivElement>(null);
   const isOpen = pane !== undefined;
+  const origin = originOf(pane?.url);
+  const originGranted = useHasGrant(sessionId, origin);
 
   // The page is a native view layered over this window, so it follows the body's
   // box and hides while a dialog needs the space.
@@ -108,6 +166,17 @@ export default function WebPanePanel({ sessionId }: { sessionId: string }) {
           <div className="truncate text-sm text-text-primary">{pane.title || pane.url}</div>
           <div className="truncate text-xs text-text-secondary">{pane.url}</div>
         </div>
+        {origin && originGranted && (
+          <button
+            className={button}
+            onClick={() => revokeGrant(origin)}
+            title={intl.formatMessage(i18n.revoke)}
+            aria-label={intl.formatMessage(i18n.revoke)}
+            data-testid="web-pane-revoke"
+          >
+            <ShieldOff size={16} />
+          </button>
+        )}
         <button
           className={button}
           onClick={() => void closeWebPane({ sessionId })}
@@ -118,6 +187,7 @@ export default function WebPanePanel({ sessionId }: { sessionId: string }) {
           <X size={16} />
         </button>
       </div>
+      <OriginOfferBanner sessionId={sessionId} />
       <div ref={bodyRef} className="min-h-0 flex-1" data-testid="web-pane-body" />
     </div>
   );
