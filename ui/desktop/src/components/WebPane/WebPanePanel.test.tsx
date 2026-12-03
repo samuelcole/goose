@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IntlTestWrapper } from '../../i18n/test-utils';
@@ -244,6 +245,47 @@ describe('WebPanePanel', () => {
     await act(async () => paneStore.set('open'));
     expect(screen.getByTestId('nav-state')).toHaveTextContent('expanded');
 
+    await act(async () => paneStore.set('closed'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('expanded');
+  });
+
+  it("keeps the user's own sidebar choice made while the page was up when the page closes", async () => {
+    act(() => paneStore.set('closed'));
+    function ToggleSidebar() {
+      const { isNavExpanded, setIsNavExpanded } = useNavigationContext();
+      return <button onClick={() => setIsNavExpanded(!isNavExpanded)}>toggle</button>;
+    }
+    render(
+      <NavigationProvider>
+        <NavState />
+        <ToggleSidebar />
+        <WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />
+      </NavigationProvider>,
+      { wrapper: IntlTestWrapper }
+    );
+    act(() => paneStore.set('open'));
+    fireEvent.click(screen.getByText('toggle'));
+    fireEvent.click(screen.getByText('toggle'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('collapsed');
+
+    await act(async () => paneStore.set('closed'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('collapsed');
+    expect(localStorage.getItem('navigation_expanded')).toBe('false');
+  });
+
+  it('folds and restores the sidebar under StrictMode, which runs effects twice', async () => {
+    act(() => paneStore.set('closed'));
+    render(
+      <StrictMode>
+        <NavigationProvider>
+          <NavState />
+          <WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />
+        </NavigationProvider>
+      </StrictMode>,
+      { wrapper: IntlTestWrapper }
+    );
+    await act(async () => paneStore.set('open'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('collapsed');
     await act(async () => paneStore.set('closed'));
     expect(screen.getByTestId('nav-state')).toHaveTextContent('expanded');
   });

@@ -117,8 +117,8 @@ function originOf(url: string | undefined): string | undefined {
 // view has a page open. Every open chat stays mounted and they share one
 // sidebar, so the fold has a single owner: switching between chats with pages
 // hands it over, and the sidebar comes back only when no chat in view still
-// wants it folded, and only if a page folded it. A sidebar the user reopens
-// while the page is up stays open.
+// wants it folded, and only if a page folded it and the user hasn't reopened
+// it since.
 const sidebarFold = { folded: false, owner: null as string | null };
 
 function releaseSidebarFold(sessionId: string, setNavExpanded: (expanded: boolean) => void) {
@@ -136,8 +136,10 @@ function releaseSidebarFold(sessionId: string, setNavExpanded: (expanded: boolea
 function useFoldSidebarWhileOpen(sessionId: string, wantsFold: boolean) {
   const nav = useNavigationContextSafe();
   const setNavExpanded = nav?.setIsNavExpanded;
-  const navExpandedRef = useRef(nav?.isNavExpanded ?? false);
-  navExpandedRef.current = nav?.isNavExpanded ?? false;
+  const navExpanded = nav?.isNavExpanded ?? false;
+  const navExpandedRef = useRef(navExpanded);
+  navExpandedRef.current = navExpanded;
+  const wasNavExpanded = useRef(navExpanded);
 
   useEffect(() => {
     if (!setNavExpanded) return;
@@ -156,6 +158,17 @@ function useFoldSidebarWhileOpen(sessionId: string, wantsFold: boolean) {
       releaseSidebarFold(sessionId, setNavExpanded);
     }
   }, [sessionId, wantsFold, setNavExpanded]);
+
+  // The user reopened the sidebar while the page folded it: from here the
+  // sidebar is theirs, and closing the page leaves it as they last set it.
+  useEffect(() => {
+    const reopened = navExpanded && !wasNavExpanded.current;
+    wasNavExpanded.current = navExpanded;
+    if (reopened && sidebarFold.folded && sidebarFold.owner === sessionId) {
+      sidebarFold.folded = false;
+      sidebarFold.owner = null;
+    }
+  }, [navExpanded, sessionId]);
 
   useEffect(() => {
     if (!setNavExpanded) return;
