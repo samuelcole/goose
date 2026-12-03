@@ -17,7 +17,7 @@ const i18n = defineMessages({
   description: {
     id: 'settings.siteHistory.description',
     defaultMessage:
-      'Everything the agent has sent to each site, kept on this computer until you clear it.',
+      'What the agent has sent to each site: the latest 500 items per site, kept on this computer until you clear them.',
   },
   empty: {
     id: 'settings.siteHistory.empty',

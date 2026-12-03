@@ -4299,7 +4299,7 @@
     "defaultMessage": "Clear {site}"
   },
   "settings.siteHistory.description": {
-    "defaultMessage": "Everything the agent has sent to each site, kept on this computer until you clear it."
+    "defaultMessage": "What the agent has sent to each site: the latest 500 items per site, kept on this computer until you clear them."
   },
   "settings.siteHistory.empty": {
     "defaultMessage": "No site has received anything from the agent yet."
@@ -4404,7 +4404,7 @@
     "defaultMessage": "a call to {tool}, with nothing else"
   },
   "siteReceipt.onlyListed": {
-    "defaultMessage": "{site} received only what is listed above."
+    "defaultMessage": "The agent sent {site} only what is listed above."
   },
   "siteReceipt.onlyYou": {
     "defaultMessage": "Only you can see this."

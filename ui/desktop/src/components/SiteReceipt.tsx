@@ -35,7 +35,7 @@ const i18n = defineMessages({
   },
   onlyListed: {
     id: 'siteReceipt.onlyListed',
-    defaultMessage: '{site} received only what is listed above.',
+    defaultMessage: 'The agent sent {site} only what is listed above.',
   },
 });
 

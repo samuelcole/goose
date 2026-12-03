@@ -55,9 +55,13 @@ export function noteSiteServerToolUpdate(notification: SessionNotification): voi
   }
 }
 
-/** The user declined this call, so the site never received it. */
+/**
+ * The user declined this call, or it was cancelled while awaiting approval, so
+ * the site never received it. Kept even when the call isn't known yet, so the
+ * order the two reports arrive in doesn't matter.
+ */
 export function noteToolCallDeclined(toolCallId: string): void {
-  if (pending.has(toolCallId)) declined.add(toolCallId);
+  declined.add(toolCallId);
 }
 
 export function resetSiteServerReceiptsForTests(): void {

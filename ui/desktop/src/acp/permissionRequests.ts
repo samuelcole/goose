@@ -62,6 +62,7 @@ export function cancelAcpPermissionRequestsForSession(sessionId: string): void {
   for (const [key, pending] of pendingRequests) {
     if (pending.request.sessionId === sessionId) {
       pendingRequests.delete(key);
+      noteToolCallDeclined(pending.request.toolCall.toolCallId);
       acpChatSessionActions.cancelPermissionRequest(
         sessionId,
         pending.request.toolCall.toolCallId,
