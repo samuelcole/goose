@@ -38,4 +38,28 @@ def build_memory_system(
     from heams_memory_milamem.milamem import MilaMemConfig, MilaMemMemorySystem
 
     config = override_milamem_models(MilaMemConfig(), llm=llm, embedding=embedding)
+    _warm_embedder(config.recall_strategy.embed_model)
     return MilaMemMemorySystem(config=config, storage_dir=storage_dir)
+
+
+_SENTENCE_TRANSFORMERS_PREFIX = "st:"
+
+
+def _warm_embedder(embed_model: str) -> None:
+    """Loads the embedding model into memory now, so the server's own first
+    answer to `recall` doesn't pay for it against CONTRACT.md's turn-recall
+    timeout (measured: ~9s cold vs ~0.1s once loaded). Touches nothing in
+    `storage_dir`: it only computes a throwaway embedding, never retain()
+    or recall(), so it can't create or change a stored memory.
+
+    Only `st:` (in-process sentence-transformers) ids are warmed. Any other
+    `embed_model` names a remote embedding API; calling it here would make a
+    network call this warm-up isn't meant to make, so it's left for the
+    first real recall to pay for instead.
+    """
+    if not embed_model.startswith(_SENTENCE_TRANSFORMERS_PREFIX):
+        return
+
+    from heams_memory_milamem.recall_strategies import embed_texts
+
+    embed_texts(embed_model, ["warm up the embedding model"])
