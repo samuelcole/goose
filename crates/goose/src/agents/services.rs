@@ -479,9 +479,11 @@ impl StateMachineServices {
                 Err(_) => false,
             },
         };
+        let config = crate::config::Config::global();
         let extensions = selection(session)
             .into_iter()
             .filter(|config| !self.is_extension_disabled(config))
+            .filter(|extension| !crate::config::developer_mode::is_locked(config, extension))
             .filter(|config| {
                 !(provider_runs_tool_loop
                     && matches!(

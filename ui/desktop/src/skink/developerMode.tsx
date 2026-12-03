@@ -107,8 +107,8 @@ export function DeveloperModeProvider({ children }: { children: ReactNode }) {
 
   const setEnabled = useCallback(
     async (value: boolean) => {
-      await window.electron.setSetting('developerMode', value);
       await acpUpsertConfig(DEVELOPER_MODE_CONFIG_KEY, value, false);
+      await window.electron.setSetting('developerMode', value);
       await setExtensionEnabled(DEVELOPER_EXTENSION_KEY, value);
       await setExtensionEnabled(ANALYZE_EXTENSION_KEY, value);
       setEnabledState(value);

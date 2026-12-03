@@ -15,7 +15,7 @@ Extension Manager, Scheduler and Summon stay enabled in both modes; only their s
 
 ## The lock in the core
 
-Hiding the screens isn't enough: goose's Extension Manager lets the agent enable extensions itself, and recipes can bring their own. So the desktop also writes `SKINK_DEVELOPER_MODE` to the goose config. While it's `false`, goose refuses to enable **Developer**, **Analyze** or **Computer Controller**, whoever asks (the agent, a recipe, a scheduled job or a session request), and new sessions drop them from recipe and client selections. The agent gets "needs Developer mode, which the user can turn on in Settings". It can still enable other extensions. When the key is unset, as in plain goose, nothing is locked (`crates/goose/src/config/developer_mode.rs`).
+Hiding the screens isn't enough: goose's Extension Manager lets the agent enable extensions itself, and recipes can bring their own. So the desktop also writes `SKINK_DEVELOPER_MODE` to the goose config. While it's `false`, goose refuses to enable **Developer**, **Analyze** or **Computer Controller**, whoever asks (the agent, a recipe, a scheduled job or a session request), new sessions drop them from recipe and client selections, and goose won't serve them to any chat, including one saved while Developer mode was on and reopened, loaded or copied afterwards, or one started from the goose CLI. The agent gets "needs Developer mode, which the user can turn on in Settings". It can still enable other extensions. When the key is unset, as in plain goose, nothing is locked (`crates/goose/src/config/developer_mode.rs`).
 
 `goose://` extension install links are ignored while Developer mode is off.
 
@@ -38,5 +38,5 @@ goose reports `developer` and `analyze` as enabled even when nothing is saved, s
 ## Where it lives
 
 - `ui/desktop/src/skink/developerMode.tsx`: first-launch setup, `DeveloperModeProvider` and `useDeveloperMode`.
-- `crates/goose/src/config/developer_mode.rs`: the lock. Checked in `enable_extension` (`agents/services.rs`) and in new-session selection (`acp/server.rs`).
+- `crates/goose/src/config/developer_mode.rs`: the lock. Checked in `enable_extension` and where a chat's tools are served (`session_tools`, both in `agents/services.rs`), and in new-session selection (`acp/server.rs`). Only the literal `false` locks: `SKINK_DEVELOPER_MODE=0` reads as unset.
 - Upstream desktop files touched, each with a render-site conditional or a filter entry: `ConfigContext.tsx`, `renderer.tsx`, `App.tsx`, `NavigationPanel.tsx`, `ChatInput.tsx`, `settings/app/AppSettingsSection.tsx`, `onboarding/OnboardingSuccess.tsx`, `utils/settings.ts` and `main.ts` (the settings allowlist).
