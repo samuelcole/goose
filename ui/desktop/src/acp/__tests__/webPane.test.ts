@@ -48,6 +48,7 @@ Object.defineProperty(window, 'electron', {
 
 const webPane = await import('../webPane');
 const grants = await import('../pageGrants');
+const receipts = await import('../siteReceipts');
 
 async function answerPrompt(choice: 'session' | 'always' | 'no') {
   await vi.waitFor(() => expect(webPane.getWebPaneOriginPrompt()).not.toBeNull());
@@ -66,8 +67,55 @@ describe('web pane', () => {
   beforeEach(() => {
     localStorage.clear();
     grants.resetPageGrantsForTests();
+    receipts.resetSiteReceiptsForTests();
     webPane.resetWebPaneForTests();
     vi.clearAllMocks();
+  });
+
+  it("records the agent's visit once the user allows the site, and nothing when they decline", async () => {
+    await webPane.attachPagesSession('s1');
+    const opened = callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' });
+    await answerPrompt('session');
+    await opened;
+    expect(receipts.receiptsForOrigin('https://tale.fyi')).toEqual([
+      expect.objectContaining({
+        sessionId: 's1',
+        kind: 'visit',
+        tool: 'webpane_open',
+        exposedName: 'webpane_open',
+        received: { url: 'https://tale.fyi/walden' },
+      }),
+    ]);
+
+    const declined = callPaneTool('webpane_open', { url: 'https://example.com/' });
+    await answerPrompt('no');
+    await declined;
+    expect(receipts.receiptOrigins()).toEqual(['https://tale.fyi']);
+  });
+
+  it("names the site server attached for a session, so its calls can be credited to that site", async () => {
+    await webPane.attachPagesSession('s1');
+    grants.requestGrant('s1', 'https://tale.fyi');
+    grants.getGrantPrompt()!.answer('always');
+    expect(webPane.getSiteServer('s1')).toBeUndefined();
+    emit({
+      type: 'document',
+      sessionId: 's1',
+      documentId: 'doc-1',
+      host: 'tale.fyi',
+      origin: 'https://tale.fyi',
+    });
+    emit({
+      type: 'mcpServer',
+      sessionId: 's1',
+      documentId: 'doc-1',
+      url: 'https://tale.fyi/api/mcp',
+      title: 'tale.fyi',
+    });
+    expect(webPane.getSiteServer('s1')).toEqual({
+      origin: 'https://tale.fyi',
+      key: 'site_tale_fyi',
+    });
   });
 
   it('attaches the pages server and offers the pane tools', async () => {
@@ -173,7 +221,8 @@ describe('web pane', () => {
       'doc-1',
       'tale.fyi page',
       [{ name: 'go_to', description: 'Go to a passage' }],
-      expect.any(Object)
+      expect.any(Object),
+      'https://tale.fyi'
     );
 
     emit({ type: 'tools', sessionId: 's1', documentId: 'stale-doc', tools: [] });
