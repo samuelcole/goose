@@ -29,9 +29,9 @@ const i18n = defineMessages({
       'This conversation: {count, plural, one {# earlier message} other {# earlier messages}}',
   },
   memories: { id: 'siteReceipt.memories', defaultMessage: 'Memories: none yet' },
-  otherSites: {
-    id: 'siteReceipt.otherSites',
-    defaultMessage: 'What other sites returned: {sites}',
+  earlierSites: {
+    id: 'siteReceipt.earlierSites',
+    defaultMessage: 'What sites returned earlier: {sites}',
   },
   onlyListed: {
     id: 'siteReceipt.onlyListed',
@@ -39,12 +39,11 @@ const i18n = defineMessages({
   },
 });
 
-// Sites that received something earlier in this chat, so their results were
-// also available to the agent.
+// Sites the agent called earlier in this chat, so what they returned was
+// also available to it.
 function earlierSites(receipt: SiteReceiptRecord): string[] {
   const sites: string[] = [];
   for (const origin of receiptOrigins()) {
-    if (origin === receipt.origin) continue;
     const earlier = receiptsForOrigin(origin).some(
       (r) => r.sessionId === receipt.sessionId && r.at < receipt.at
     );
@@ -111,7 +110,7 @@ export default function SiteReceipt({
           <p>{intl.formatMessage(i18n.conversation, { count: turn?.earlierMessages ?? 0 })}</p>
           <p>{intl.formatMessage(i18n.memories)}</p>
           {others.length > 0 && (
-            <p>{intl.formatMessage(i18n.otherSites, { sites: others.join(', ') })}</p>
+            <p>{intl.formatMessage(i18n.earlierSites, { sites: others.join(', ') })}</p>
           )}
           <p className="text-text-primary">{intl.formatMessage(i18n.onlyListed, { site })}</p>
         </div>

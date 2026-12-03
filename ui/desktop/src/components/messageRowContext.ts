@@ -133,12 +133,12 @@ export function deriveMessageRowContexts(messages: Message[]): MessageRowContext
 
   return messages.map((message, messageIndex) => {
     const turn: TurnContext = { request, earlierMessages };
-    if (message.metadata.userVisible) {
+    const text = message.metadata.userVisible
+      ? getTextAndImageContent(message).textContent.trim()
+      : '';
+    if (text) {
       earlierMessages += 1;
-      if (message.role === 'user') {
-        const text = getTextAndImageContent(message).textContent.trim();
-        if (text) request = text;
-      }
+      if (message.role === 'user') request = text;
     }
 
     const currentModel = inferenceModel(message);

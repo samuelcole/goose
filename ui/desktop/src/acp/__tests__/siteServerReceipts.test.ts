@@ -79,7 +79,7 @@ describe('site server receipts', () => {
     expect(receipts.receiptOrigins()).toEqual([]);
   });
 
-  it("names the tool as the site knows it when goose reports only the prefixed title", () => {
+  it('names the tool as the site knows it when goose reports only the prefixed title', () => {
     noteSiteServerToolUpdate({
       sessionId: 's1',
       update: {

@@ -4196,6 +4196,9 @@
   "siteReceipt.conversation": {
     "defaultMessage": "{count,plural,one{This conversation: # earlier message} other{This conversation: # earlier messages}}"
   },
+  "siteReceipt.earlierSites": {
+    "defaultMessage": "What sites returned earlier: {sites}"
+  },
   "siteReceipt.memories": {
     "defaultMessage": "Memories: none yet"
   },
@@ -4210,9 +4213,6 @@
   },
   "siteReceipt.onlyYou": {
     "defaultMessage": "Only you can see this."
-  },
-  "siteReceipt.otherSites": {
-    "defaultMessage": "What other sites returned: {sites}"
   },
   "siteReceipt.received": {
     "defaultMessage": "{site} received:"

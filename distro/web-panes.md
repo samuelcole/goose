@@ -31,7 +31,7 @@ Every time the agent sends something to a site, the app records a receipt: which
 - **A visit**: the agent opening a page, once the user has allowed the site. The site sees the visit and its URL.
 - **A call to the site's own MCP server.** goose calls that server directly, so the app learns of it from the chat's tool call stream (`acp/siteServerReceipts.ts`). It records the arguments goose reported, once the call has run. Calls the user declined and replays of a loaded chat aren't recorded.
 
-In the chat, each such step shows "tale.fyi received: …". Below it, a collapsed **What stayed with you** section shows what the agent had to work with: the request that started the turn, how much of the conversation came before, memories (none yet), and which other sites' results it had. It makes no claim about which of these led to the call; the agent's reasoning isn't visible to the app.
+In the chat, each such step shows "tale.fyi received: …". Below it, a collapsed **What stayed with you** section shows what the agent had to work with: the request that started the turn, how much of the conversation came before, memories (none yet), and which sites it had called earlier, since what they returned was available to it. Tool steps don't count as conversation. It makes no claim about which of these led to the call; the agent's reasoning isn't visible to the app.
 
 Settings → What sites received lists everything each site has received. It's kept on this computer, up to 500 entries per site, until the user clears that site.
 
