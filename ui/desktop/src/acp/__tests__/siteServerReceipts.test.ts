@@ -79,6 +79,21 @@ describe('site server receipts', () => {
     expect(receipts.receiptOrigins()).toEqual([]);
   });
 
+  it("names the tool as the site knows it when goose reports only the prefixed title", () => {
+    noteSiteServerToolUpdate({
+      sessionId: 's1',
+      update: {
+        sessionUpdate: 'tool_call',
+        toolCallId: 'c9',
+        title: 'site_tale_fyi__outline_tale',
+        status: 'completed',
+        rawInput: { path: 'walden' },
+        _meta: { goose: { toolCall: { extensionName: 'site_tale_fyi' } } },
+      },
+    } as SessionNotification);
+    expect(receipts.receiptsForOrigin('https://tale.fyi')[0].tool).toBe('outline_tale');
+  });
+
   it('records a call reported already finished', () => {
     noteSiteServerToolUpdate(toolCall('c1', 'site_tale.fyi', { q: 'railroad' }, 'completed'));
     expect(receipts.receiptsForOrigin('https://tale.fyi')).toHaveLength(1);
