@@ -360,11 +360,41 @@ async function attach(sessionId: string): Promise<void> {
   setPaneTools(sessionId, PANE_TOOLS, paneToolHandler(sessionId));
 }
 
+const pendingAttaches = new Map<string, Promise<void>>();
+
 /** Attaches the pages MCP server to this chat session, offering it the pane tools. */
 export async function attachPagesSession(sessionId: string): Promise<void> {
   wire();
   attachedSessions.add(sessionId);
-  await attach(sessionId);
+  const attaching = attach(sessionId);
+  pendingAttaches.set(sessionId, attaching);
+  try {
+    await attaching;
+  } finally {
+    if (pendingAttaches.get(sessionId) === attaching) pendingAttaches.delete(sessionId);
+  }
+}
+
+const ATTACH_WAIT_LIMIT_MS = 3000;
+
+// A chat's first message can be sent the moment its session loads, which is
+// also when the pages server is being attached; without this the agent's first
+// step doesn't see the pane tools. Capped, and never failing, so chat is never
+// held up by the pane.
+export async function whenPagesAttached(
+  sessionId: string,
+  limitMs = ATTACH_WAIT_LIMIT_MS
+): Promise<void> {
+  const attaching = pendingAttaches.get(sessionId);
+  if (!attaching) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    attaching.catch(() => {}),
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, limitMs);
+    }),
+  ]);
+  clearTimeout(timer);
 }
 
 export async function closeWebPane(request: { sessionId: string }): Promise<Record<string, never>> {
@@ -377,4 +407,5 @@ export function resetWebPaneForTests(): void {
   documents.clear();
   siteServers.clear();
   attachedSessions.clear();
+  pendingAttaches.clear();
 }

@@ -36,7 +36,7 @@ import SessionActionsHeader from './SessionActionsHeader';
 import { isAcpRecovering, subscribeToAcpRecovery } from '../acp/acpConnection';
 import type { LiveVoiceAvailabilityResponse_unstable } from '@aaif/goose-acp-client';
 import { acpGetLiveVoiceAvailability } from '../acp/liveVoice';
-import { attachPagesSession } from '../acp/webPane';
+import { attachPagesSession, whenPagesAttached } from '../acp/webPane';
 import WebPanePanel, { WebPaneOriginPrompt } from './WebPane/WebPanePanel';
 import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
 
@@ -150,7 +150,7 @@ export default function BaseChat({
     chatState,
     progressMessage,
     updateSession,
-    handleSubmit,
+    handleSubmit: submitNow,
     onSteerQueuedMessage,
     submitElicitationResponse,
     stopStreaming,
@@ -167,6 +167,13 @@ export default function BaseChat({
     sessionId,
     onStreamFinish,
   });
+  const handleSubmit = useCallback(
+    async (input: UserInput) => {
+      await whenPagesAttached(sessionId);
+      return submitNow(input);
+    },
+    [sessionId, submitNow]
+  );
   const appendToChat = useCallback(
     (text: string) => handleSubmit({ msg: text, images: [] }),
     [handleSubmit]

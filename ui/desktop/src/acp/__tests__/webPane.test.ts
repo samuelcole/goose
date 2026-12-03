@@ -94,7 +94,8 @@ describe('web pane', () => {
     electronPages.attach.mockImplementationOnce(
       (sessionId: string) =>
         new Promise((resolve) => {
-          finishAttach = () => resolve({ url: `http://127.0.0.1:0/pages/${sessionId}/mcp`, token: 't' });
+          finishAttach = () =>
+            resolve({ url: `http://127.0.0.1:0/pages/${sessionId}/mcp`, token: 't' });
         })
     );
     void webPane.attachPagesSession('s1');
