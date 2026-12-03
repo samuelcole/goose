@@ -48,7 +48,8 @@ function fakeOwner(id: number): PagesOwner & {
       for (const listener of destroyedListeners) listener();
     },
     navigate: (isMainFrame = true, isSameDocument = false) => {
-      for (const listener of navigationListeners) listener({}, 'https://example.com', isSameDocument, isMainFrame);
+      for (const listener of navigationListeners)
+        listener({}, 'https://example.com', isSameDocument, isMainFrame);
     },
   };
 }
@@ -74,7 +75,10 @@ describe('pagesMcpServer', () => {
 
     const noAuth = await fetch(url, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
     });
     expect(noAuth.status).toBe(401);
@@ -143,7 +147,11 @@ describe('pagesMcpServer', () => {
     let initial = await client.listTools();
     expect(initial.tools).toEqual([]);
 
-    setSessionTools('s1', [{ name: 'go_to', binding: 'doc-1', description: 'Go to a passage' }], owner);
+    setSessionTools(
+      's1',
+      [{ name: 'go_to', binding: 'doc-1', description: 'Go to a passage' }],
+      owner
+    );
     await vi.waitFor(() => expect(notifications).toContain('notifications/tools/list_changed'));
 
     initial = await client.listTools();
@@ -168,7 +176,11 @@ describe('pagesMcpServer', () => {
     // in the background after connect() resolves, so resend on every retry
     // rather than racing a single send against that handshake.
     await vi.waitFor(() => {
-      setSessionTools('s1', [{ name: 'go_to', binding: 'doc-1', description: 'Go to a passage' }], owner);
+      setSessionTools(
+        's1',
+        [{ name: 'go_to', binding: 'doc-1', description: 'Go to a passage' }],
+        owner
+      );
       expect(seenByA).toContain('notifications/tools/list_changed');
       expect(seenByB).toContain('notifications/tools/list_changed');
     });
@@ -177,7 +189,11 @@ describe('pagesMcpServer', () => {
   it('forwards a call to the owning renderer and returns its result', async () => {
     const owner = fakeOwner(1);
     const { url, token } = await attachSession('s1', owner);
-    setSessionTools('s1', [{ name: 'go_to', binding: 'doc-1', description: 'Go to a passage' }], owner);
+    setSessionTools(
+      's1',
+      [{ name: 'go_to', binding: 'doc-1', description: 'Go to a passage' }],
+      owner
+    );
     const client = await connectClient(url, token);
     await client.listTools();
 
@@ -198,13 +214,19 @@ describe('pagesMcpServer', () => {
     const owner = fakeOwner(1);
     const other = fakeOwner(2);
     const { url, token } = await attachSession('s1', owner);
-    setSessionTools('s1', [{ name: 'go_to', binding: 'doc-1', description: 'Go to a passage' }], owner);
+    setSessionTools(
+      's1',
+      [{ name: 'go_to', binding: 'doc-1', description: 'Go to a passage' }],
+      owner
+    );
     const client = await connectClient(url, token);
     await client.listTools();
 
     const resultPromise = client.callTool({ name: 'go_to', arguments: {} });
     await vi.waitFor(() => expect(owner.sent.some((m) => m.channel === 'pages:call')).toBe(true));
-    const { callId } = owner.sent.find((m) => m.channel === 'pages:call')!.args[0] as { callId: string };
+    const { callId } = owner.sent.find((m) => m.channel === 'pages:call')!.args[0] as {
+      callId: string;
+    };
 
     deliverCallResult('s1', callId, { text: 'from an impostor' }, other);
     deliverCallResult('s1', callId, { text: 'the real result' }, owner);
@@ -215,16 +237,18 @@ describe('pagesMcpServer', () => {
   it('cancelling the MCP call tells the renderer to cancel', async () => {
     const owner = fakeOwner(1);
     const { url, token } = await attachSession('s1', owner);
-    setSessionTools('s1', [{ name: 'slow', binding: 'doc-1', description: 'Takes a while' }], owner);
+    setSessionTools(
+      's1',
+      [{ name: 'slow', binding: 'doc-1', description: 'Takes a while' }],
+      owner
+    );
     const client = await connectClient(url, token);
     await client.listTools();
 
     const controller = new AbortController();
-    const resultPromise = client.callTool(
-      { name: 'slow', arguments: {} },
-      undefined,
-      { signal: controller.signal }
-    );
+    const resultPromise = client.callTool({ name: 'slow', arguments: {} }, undefined, {
+      signal: controller.signal,
+    });
     resultPromise.catch(() => {});
     await vi.waitFor(() => expect(owner.sent.some((m) => m.channel === 'pages:call')).toBe(true));
     controller.abort();
@@ -237,7 +261,11 @@ describe('pagesMcpServer', () => {
     setCallTimeoutMsForTests(50);
     const owner = fakeOwner(1);
     const { url, token } = await attachSession('s1', owner);
-    setSessionTools('s1', [{ name: 'slow', binding: 'doc-1', description: 'Takes a while' }], owner);
+    setSessionTools(
+      's1',
+      [{ name: 'slow', binding: 'doc-1', description: 'Takes a while' }],
+      owner
+    );
     const client = await connectClient(url, token);
     await client.listTools();
 
@@ -274,10 +302,14 @@ describe('pagesMcpServer', () => {
     expect(openElapsed).toBeGreaterThanOrEqual(200);
   });
 
-  it("rejects a call for a name outside the last tools/list, without reaching the renderer", async () => {
+  it('rejects a call for a name outside the last tools/list, without reaching the renderer', async () => {
     const owner = fakeOwner(1);
     const { url, token } = await attachSession('s1', owner);
-    setSessionTools('s1', [{ name: 'go_to', binding: 'doc-1', description: 'Go to a passage' }], owner);
+    setSessionTools(
+      's1',
+      [{ name: 'go_to', binding: 'doc-1', description: 'Go to a passage' }],
+      owner
+    );
     const client = await connectClient(url, token);
     await client.listTools();
 
@@ -290,7 +322,11 @@ describe('pagesMcpServer', () => {
     const owner = fakeOwner(1);
     const impostor = fakeOwner(2);
     const { url, token } = await attachSession('s1', owner);
-    setSessionTools('s1', [{ name: 'go_to', binding: 'doc-1', description: 'Go to a passage' }], owner);
+    setSessionTools(
+      's1',
+      [{ name: 'go_to', binding: 'doc-1', description: 'Go to a passage' }],
+      owner
+    );
 
     setSessionTools(
       's1',
@@ -317,7 +353,11 @@ describe('pagesMcpServer', () => {
   it('drops a binding and its tools when the owning renderer is destroyed', async () => {
     const owner = fakeOwner(1);
     const { url, token } = await attachSession('s1', owner);
-    setSessionTools('s1', [{ name: 'go_to', binding: 'doc-1', description: 'Go to a passage' }], owner);
+    setSessionTools(
+      's1',
+      [{ name: 'go_to', binding: 'doc-1', description: 'Go to a passage' }],
+      owner
+    );
     await connectClient(url, token);
 
     owner.destroy();

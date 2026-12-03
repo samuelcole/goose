@@ -29,7 +29,10 @@ Object.defineProperty(window, 'electron', {
 
 const registry = await import('../pagesRegistry');
 
-function tool(name: string, overrides: Partial<Parameters<typeof registry.setDocumentTools>[3][number]> = {}) {
+function tool(
+  name: string,
+  overrides: Partial<Parameters<typeof registry.setDocumentTools>[3][number]> = {}
+) {
   return { name, description: 'does a thing', ...overrides };
 }
 
@@ -80,7 +83,13 @@ describe('pagesRegistry', () => {
 
     const pushed = setTools.mock.calls.at(-1)![1];
     expect(pushed).toEqual([
-      { name: 'tale__position', binding: 'doc-new', description: 'does a thing', inputSchema: undefined, annotations: undefined },
+      {
+        name: 'tale__position',
+        binding: 'doc-new',
+        description: 'does a thing',
+        inputSchema: undefined,
+        annotations: undefined,
+      },
     ]);
 
     const result = await registry.handleCall('s1', 'c1', 'tale__position', {}, 'doc-new');
@@ -91,7 +100,13 @@ describe('pagesRegistry', () => {
     const first = echoHandler('first');
     registry.setDocumentTools('s1', 'doc-1', 'tale', [tool('position')], first.handler);
     registry.removeDocumentTools('s1', 'doc-1');
-    registry.setDocumentTools('s1', 'doc-2', 'tale', [tool('other')], echoHandler('second').handler);
+    registry.setDocumentTools(
+      's1',
+      'doc-2',
+      'tale',
+      [tool('other')],
+      echoHandler('second').handler
+    );
 
     const result = await registry.handleCall('s1', 'c1', 'tale__position', {}, 'doc-1');
     expect(result.isError).toBe(true);
@@ -158,13 +173,10 @@ describe('pagesRegistry', () => {
   it('a call that times out tells the handler to cancel', async () => {
     vi.useFakeTimers();
     const cancelled: string[] = [];
-    registry.setDocumentTools(
-      's1',
-      'doc-1',
-      'tale',
-      [tool('slow')],
-      { call: () => new Promise(() => {}), cancel: (callId) => cancelled.push(callId) }
-    );
+    registry.setDocumentTools('s1', 'doc-1', 'tale', [tool('slow')], {
+      call: () => new Promise(() => {}),
+      cancel: (callId) => cancelled.push(callId),
+    });
     const resultPromise = registry.handleCall('s1', 'call-1', 'tale__slow', {}, 'doc-1');
     await vi.advanceTimersByTimeAsync(registry.CALL_TIMEOUT_MS);
     const result = await resultPromise;
@@ -192,13 +204,10 @@ describe('pagesRegistry', () => {
 
   it('forwards a cancellation from main to the handler that is in flight', async () => {
     const cancelled: string[] = [];
-    registry.setDocumentTools(
-      's1',
-      'doc-1',
-      'tale',
-      [tool('slow')],
-      { call: () => new Promise(() => {}), cancel: (callId) => cancelled.push(callId) }
-    );
+    registry.setDocumentTools('s1', 'doc-1', 'tale', [tool('slow')], {
+      call: () => new Promise(() => {}),
+      cancel: (callId) => cancelled.push(callId),
+    });
     void registry.handleCall('s1', 'call-1', 'tale__slow', {}, 'doc-1');
     registry.handleCancel('s1', 'call-1');
     expect(cancelled).toEqual(['call-1']);

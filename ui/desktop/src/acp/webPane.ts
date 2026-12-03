@@ -87,7 +87,8 @@ function extensionKeyFor(name: string): string {
 
 function pageToolHandler(sessionId: string, documentId: string): ToolHandler {
   return {
-    call: (name, args, callId) => window.electron.webPane.callTool(sessionId, documentId, callId, name, args),
+    call: (name, args, callId) =>
+      window.electron.webPane.callTool(sessionId, documentId, callId, name, args),
     cancel: (callId) => {
       void window.electron.webPane.cancelTool(sessionId, callId);
     },
@@ -166,9 +167,11 @@ function reconcileDocument(sessionId: string): void {
       parseWebUrl(doc.siteServer.url)?.origin === doc.origin &&
       siteServers.get(sessionId)?.origin !== doc.origin
     ) {
-      attachSiteServer(sessionId, doc.siteServer.url, doc.siteServer.title).catch((error: unknown) => {
-        console.error("[webPane] Failed to attach the site's MCP server:", error);
-      });
+      attachSiteServer(sessionId, doc.siteServer.url, doc.siteServer.title).catch(
+        (error: unknown) => {
+          console.error("[webPane] Failed to attach the site's MCP server:", error);
+        }
+      );
     }
   } else {
     if (doc.offered) {
@@ -334,7 +337,9 @@ async function pageSettled(sessionId: string): Promise<void> {
   while (!documents.get(sessionId)?.settled && Date.now() < graceEnd) {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  await new Promise((resolve) => setTimeout(resolve, Math.max(0, Math.min(200, deadline - Date.now()))));
+  await new Promise((resolve) =>
+    setTimeout(resolve, Math.max(0, Math.min(200, deadline - Date.now())))
+  );
 }
 
 async function attach(sessionId: string): Promise<void> {
@@ -344,7 +349,12 @@ async function attach(sessionId: string): Promise<void> {
     sessionId,
     extension: {
       type: 'mcp',
-      server: { type: 'http', name: 'pages', url, headers: [{ name: 'Authorization', value: `Bearer ${token}` }] },
+      server: {
+        type: 'http',
+        name: 'pages',
+        url,
+        headers: [{ name: 'Authorization', value: `Bearer ${token}` }],
+      },
     },
   });
   setPaneTools(sessionId, PANE_TOOLS, paneToolHandler(sessionId));

@@ -45,10 +45,7 @@ export interface IpcMainLike {
     channel: string,
     listener: (event: { sender: PagesOwner }, ...args: unknown[]) => unknown
   ): void;
-  on(
-    channel: string,
-    listener: (event: { sender: PagesOwner }, ...args: unknown[]) => void
-  ): void;
+  on(channel: string, listener: (event: { sender: PagesOwner }, ...args: unknown[]) => void): void;
 }
 
 export interface PagesCallResult {
@@ -135,7 +132,8 @@ async function handleHttpRequest(
   for await (const chunk of req) chunks.push(chunk as Buffer);
   const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : undefined;
   const mcpSessionId = req.headers['mcp-session-id'];
-  let transport = typeof mcpSessionId === 'string' ? binding.transports.get(mcpSessionId) : undefined;
+  let transport =
+    typeof mcpSessionId === 'string' ? binding.transports.get(mcpSessionId) : undefined;
   if (!transport) {
     // One MCP server per transport: an SDK server holds a single transport.
     const server = buildMcpServer(binding);
@@ -197,10 +195,13 @@ function forwardCall(
     };
 
     binding.pendingCalls.set(callId, finish);
-    timer = setTimeout(() => {
-      finish({ text: `${name} timed out`, isError: true });
-      sendCancel();
-    }, name === 'webpane_open' ? openTimeoutMs : callTimeoutMs);
+    timer = setTimeout(
+      () => {
+        finish({ text: `${name} timed out`, isError: true });
+        sendCancel();
+      },
+      name === 'webpane_open' ? openTimeoutMs : callTimeoutMs
+    );
     signal?.addEventListener('abort', () => {
       finish({ text: `${name} was cancelled`, isError: true });
       sendCancel();
@@ -277,7 +278,10 @@ export interface PagesBindingInfo {
   token: string;
 }
 
-export async function attachSession(sessionId: string, owner: PagesOwner): Promise<PagesBindingInfo> {
+export async function attachSession(
+  sessionId: string,
+  owner: PagesOwner
+): Promise<PagesBindingInfo> {
   const port = await ensureHttpServer();
   // Attaching is repeated (a chat shown again, ACP recovery, React's double
   // effects in development); rotating here would break a connect in flight.
@@ -323,7 +327,12 @@ export function setSessionTools(sessionId: string, tools: unknown, sender: Pages
   }
 }
 
-export function deliverCallResult(sessionId: string, callId: string, result: unknown, sender: PagesOwner): void {
+export function deliverCallResult(
+  sessionId: string,
+  callId: string,
+  result: unknown,
+  sender: PagesOwner
+): void {
   const binding = ownedBinding(sessionId, sender);
   if (!binding) return;
   const parsed = pagesCallResultSchema.safeParse(result);
@@ -332,7 +341,9 @@ export function deliverCallResult(sessionId: string, callId: string, result: unk
 }
 
 export function registerPagesMcpServer(ipcMain: IpcMainLike): void {
-  ipcMain.handle('pages:attach', (event, sessionId) => attachSession(sessionId as string, event.sender));
+  ipcMain.handle('pages:attach', (event, sessionId) =>
+    attachSession(sessionId as string, event.sender)
+  );
   ipcMain.handle('pages:set-tools', (event, sessionId, tools) => {
     setSessionTools(sessionId as string, tools, event.sender);
   });

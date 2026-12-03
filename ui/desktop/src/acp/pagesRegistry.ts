@@ -24,11 +24,7 @@ const TOOL_NAME_PATTERN = /^[A-Za-z0-9_.-]{1,128}$/;
 export type PagesToolResult = PagesIpcResult;
 
 export interface ToolHandler {
-  call: (
-    name: string,
-    args: Record<string, unknown>,
-    callId: string
-  ) => Promise<PagesToolResult>;
+  call: (name: string, args: Record<string, unknown>, callId: string) => Promise<PagesToolResult>;
   cancel: (callId: string) => void;
 }
 
@@ -150,7 +146,9 @@ function compose(sessionId: string): { ipcTools: PagesIpcTool[] } {
       }
     }
   }
-  const exposed = [...callIndex.values()].sort((a, b) => a.exposedName.localeCompare(b.exposedName));
+  const exposed = [...callIndex.values()].sort((a, b) =>
+    a.exposedName.localeCompare(b.exposedName)
+  );
   for (const tool of exposed) {
     ipcTools.push({
       name: tool.exposedName,

@@ -16,7 +16,10 @@ const i18n = defineMessages({
   back: { id: 'webPane.back', defaultMessage: 'Back' },
   reload: { id: 'webPane.reload', defaultMessage: 'Reload' },
   close: { id: 'webPane.close', defaultMessage: 'Close web pane' },
-  promptTitle: { id: 'webPane.promptTitle', defaultMessage: 'Let the agent open {origin} and use what it offers?' },
+  promptTitle: {
+    id: 'webPane.promptTitle',
+    defaultMessage: 'Let the agent open {origin} and use what it offers?',
+  },
   promptSession: { id: 'webPane.promptSession', defaultMessage: 'This session' },
   promptAlways: { id: 'webPane.promptAlways', defaultMessage: 'Always' },
   promptNo: { id: 'webPane.promptNo', defaultMessage: 'No' },
@@ -77,7 +80,9 @@ function OriginOfferBanner({ sessionId }: { sessionId: string }) {
   if (!banner) return null;
   return (
     <div className="flex items-center justify-between gap-2 border-b border-border-primary bg-background-secondary px-3 py-1.5 text-xs text-text-secondary">
-      <span className="truncate">{intl.formatMessage(i18n.bannerOffer, { origin: banner.origin })}</span>
+      <span className="truncate">
+        {intl.formatMessage(i18n.bannerOffer, { origin: banner.origin })}
+      </span>
       <div className="flex shrink-0 gap-2">
         <button className="underline" onClick={() => answerBanner(sessionId, 'session')}>
           {intl.formatMessage(i18n.bannerSession)}
