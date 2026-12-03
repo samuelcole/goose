@@ -93,4 +93,38 @@ describe('pageGrants', () => {
     expect(grants.getBanner('s1')).toBeNull();
     expect(grants.hasGrant('s1', 'https://example.com')).toBe(true);
   });
+
+  it('a withdrawn prompt grants nothing, even if its buttons are clicked afterwards', async () => {
+    vi.resetModules();
+    const grants = await import('../pageGrants');
+    grants.resetPageGrantsForTests();
+    const asked = grants.requestGrant('s1', 'https://tale.fyi');
+    const shown = grants.getGrantPrompt()!;
+    grants.withdrawGrantPrompt('s1', 'https://tale.fyi');
+    expect(await asked).toBe('no');
+
+    shown.answer('always');
+    expect(grants.hasGrant('s1', 'https://tale.fyi')).toBe(false);
+    expect(grants.listAlwaysOrigins()).toEqual([]);
+  });
+
+  it('answering a prompt that a newer ask replaced neither grants nor takes down the newer prompt', async () => {
+    vi.resetModules();
+    const grants = await import('../pageGrants');
+    grants.resetPageGrantsForTests();
+    const first = grants.requestGrant('s1', 'https://tale.fyi');
+    const firstShown = grants.getGrantPrompt()!;
+    const second = grants.requestGrant('s1', 'https://tale.fyi');
+    expect(await first).toBe('no');
+
+    firstShown.answer('always');
+    expect(grants.hasGrant('s1', 'https://tale.fyi')).toBe(false);
+    const current = grants.getGrantPrompt();
+    expect(current).not.toBeNull();
+    expect(current).not.toBe(firstShown);
+
+    current!.answer('session');
+    expect(await second).toBe('session');
+    expect(grants.hasGrant('s1', 'https://tale.fyi')).toBe(true);
+  });
 });

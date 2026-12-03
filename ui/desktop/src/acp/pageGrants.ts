@@ -95,16 +95,23 @@ export function requestGrant(sessionId: string, origin: string): Promise<GrantAn
   if (hasGrant(sessionId, origin)) return Promise.resolve('session');
   return new Promise((resolve) => {
     prompt?.answer('no');
-    prompt = {
+    // A prompt answers once. A click on one already withdrawn or replaced
+    // (its buttons can outlive it by a render) grants nothing and leaves
+    // whatever prompt is current alone.
+    let answered = false;
+    const asked: GrantPrompt = {
       sessionId,
       origin,
       answer: (choice) => {
-        if (prompt?.sessionId === sessionId && prompt?.origin === origin) prompt = null;
+        if (answered) return;
+        answered = true;
+        if (prompt === asked) prompt = null;
         if (choice !== 'no') grantOrigin(sessionId, origin, choice);
         notify();
         resolve(choice);
       },
     };
+    prompt = asked;
     notify();
   });
 }
