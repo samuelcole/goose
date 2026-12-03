@@ -67,7 +67,13 @@ describe('pagesRegistry', () => {
       page.handler,
       'https://tale.fyi'
     );
-    await registry.handleCall('s1', 'mcp-1', 'tale_fyi_page__point_at', { passage: 'p20' }, 'doc-1');
+    await registry.handleCall(
+      's1',
+      'mcp-1',
+      'tale_fyi_page__point_at',
+      { passage: 'p20' },
+      'doc-1'
+    );
 
     expect(receipts.receiptsForOrigin('https://tale.fyi')).toEqual([
       expect.objectContaining({

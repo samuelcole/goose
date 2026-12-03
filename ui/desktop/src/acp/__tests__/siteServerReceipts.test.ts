@@ -64,6 +64,13 @@ describe('site server receipts', () => {
     expect(receipts.receiptOrigins()).toEqual([]);
   });
 
+  it('records nothing for a declined call even when the decline arrives first', () => {
+    noteToolCallDeclined('c1');
+    noteSiteServerToolUpdate(toolCall('c1', 'site_tale.fyi', { q: 'railroad' }));
+    noteSiteServerToolUpdate(finished('c1', 'failed'));
+    expect(receipts.receiptOrigins()).toEqual([]);
+  });
+
   it('records nothing for other extensions, or when the session has no site server attached', () => {
     noteSiteServerToolUpdate(toolCall('c1', 'developer', { command: 'ls' }));
     noteSiteServerToolUpdate(finished('c1', 'completed'));

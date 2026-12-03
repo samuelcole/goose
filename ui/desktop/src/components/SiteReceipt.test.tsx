@@ -89,7 +89,8 @@ describe('SiteReceipt', () => {
     expect(details).toContain('4 earlier messages');
     expect(details).toContain('Memories: none yet');
     expect(details).toContain('What sites returned earlier: other.example');
-    expect(details).toContain('tale.fyi received only what is listed above');
+    // Scoped to what the agent sent: a site also sees what any request carries.
+    expect(details).toContain('The agent sent tale.fyi only what is listed above');
   });
 
   it('renders nothing for a tool call no site received', () => {

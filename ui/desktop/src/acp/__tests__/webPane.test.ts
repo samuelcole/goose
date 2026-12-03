@@ -93,7 +93,37 @@ describe('web pane', () => {
     expect(receipts.receiptOrigins()).toEqual(['https://tale.fyi']);
   });
 
-  it("names the site server attached for a session, so its calls can be credited to that site", async () => {
+  it('credits a visit that redirects to the site it lands on as well', async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.open.mockResolvedValueOnce({
+      url: 'https://landing.example/walden',
+      title: 'Walden',
+      status: 200,
+    });
+    const opened = callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' });
+    await answerPrompt('session');
+    await opened;
+    expect(receipts.receiptsForOrigin('https://tale.fyi')[0].received).toEqual({
+      url: 'https://tale.fyi/walden',
+    });
+    expect(receipts.receiptsForOrigin('https://landing.example')[0]).toEqual(
+      expect.objectContaining({
+        kind: 'visit',
+        received: { url: 'https://landing.example/walden' },
+      })
+    );
+  });
+
+  it('records no visit when the page fails to load', async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.open.mockRejectedValueOnce(new Error('net::ERR_NAME_NOT_RESOLVED'));
+    const opened = callPaneTool('webpane_open', { url: 'https://nowhere.example/' });
+    await answerPrompt('session');
+    await opened;
+    expect(receipts.receiptOrigins()).toEqual([]);
+  });
+
+  it('names the site server attached for a session, so its calls can be credited to that site', async () => {
     await webPane.attachPagesSession('s1');
     grants.requestGrant('s1', 'https://tale.fyi');
     grants.getGrantPrompt()!.answer('always');
