@@ -1,0 +1,172 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const setTools = vi.fn().mockResolvedValue(undefined);
+let onCallHandler: (
+  sessionId: string,
+  callId: string,
+  name: string,
+  args: Record<string, unknown>
+) => Promise<unknown> = async () => ({ text: '', isError: true });
+let onCancelHandler: (sessionId: string, callId: string) => void = () => {};
+Object.defineProperty(window, 'electron', {
+  value: {
+    pages: {
+      attach: vi.fn(),
+      detach: vi.fn(),
+      setTools,
+      onCall: (handler: typeof onCallHandler) => {
+        onCallHandler = handler;
+        return () => {};
+      },
+      onCancel: (handler: typeof onCancelHandler) => {
+        onCancelHandler = handler;
+        return () => {};
+      },
+    },
+  },
+  writable: true,
+});
+
+const registry = await import('../pagesRegistry');
+
+function tool(name: string, overrides: Partial<Parameters<typeof registry.setDocumentTools>[3][number]> = {}) {
+  return { name, description: 'does a thing', ...overrides };
+}
+
+function echoHandler(prefix: string) {
+  const cancelled: string[] = [];
+  return {
+    handler: {
+      call: async (name: string, args: Record<string, unknown>, callId: string) => ({
+        text: `${prefix}:${name}:${JSON.stringify(args)}:${callId}`,
+      }),
+      cancel: (callId: string) => cancelled.push(callId),
+    },
+    cancelled,
+  };
+}
+
+describe('pagesRegistry', () => {
+  beforeEach(() => {
+    registry.resetPagesRegistryForTests();
+    setTools.mockClear();
+  });
+
+  it('exposes tool names as namespace__tool, folded to the provider alphabet', () => {
+    expect(registry.exposedToolName('tale.fyi page', 'reading.position')).toBe(
+      'tale_fyi_page__reading_position'
+    );
+  });
+
+  it('shortens a long namespace with a stable hash rather than truncating the tool name', () => {
+    const host = 'tale-git-tal-586-page-tools-samuelcole.vercel.app';
+    const tools = ['reading_position', 'go_to', 'point_at', 'mark', 'unmark', 'play', 'pause'];
+    const names = tools.map((t) => registry.exposedToolName(host, t));
+    for (const [name, toolName] of names.map((n, i) => [n, tools[i]] as const)) {
+      expect(name.length).toBeLessThanOrEqual(48);
+      expect(name.endsWith(`__${toolName}`)).toBe(true);
+    }
+    expect(new Set(names).size).toBe(tools.length);
+    expect(registry.exposedToolName(`${host}a`, 'mark')).not.toBe(
+      registry.exposedToolName(`${host}b`, 'mark')
+    );
+  });
+
+  it('the most recently synced document wins a name collision, and calls route to it', async () => {
+    const old = echoHandler('old');
+    const next = echoHandler('new');
+    registry.setDocumentTools('s1', 'doc-old', 'tale', [tool('position')], old.handler);
+    registry.setDocumentTools('s1', 'doc-new', 'tale', [tool('position')], next.handler);
+
+    const pushed = setTools.mock.calls.at(-1)![1];
+    expect(pushed).toEqual([{ name: 'tale__position', description: 'does a thing', inputSchema: undefined, annotations: undefined }]);
+
+    const result = await registry.handleCall('s1', 'c1', 'tale__position', {});
+    expect(result.text).toContain('new:position');
+  });
+
+  it('a call whose document has been replaced fails instead of reaching a different document', async () => {
+    const first = echoHandler('first');
+    registry.setDocumentTools('s1', 'doc-1', 'tale', [tool('position')], first.handler);
+    registry.removeDocumentTools('s1', 'doc-1');
+    registry.setDocumentTools('s1', 'doc-2', 'tale', [tool('other')], echoHandler('second').handler);
+
+    const result = await registry.handleCall('s1', 'c1', 'tale__position', {});
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/no longer offers/);
+  });
+
+  it('rejects a whole batch when any tool in it is invalid', () => {
+    const { handler } = echoHandler('x');
+    expect(() =>
+      registry.setDocumentTools('s1', 'doc-1', 'tale', [tool('ok'), tool('has space')], handler)
+    ).toThrow();
+    expect(() =>
+      registry.setDocumentTools('s1', 'doc-1', 'tale', [tool('dup'), tool('dup')], handler)
+    ).toThrow();
+    const tooMany = Array.from({ length: registry.MAX_TOOLS_PER_DOCUMENT + 1 }, (_, i) =>
+      tool(`t${i}`)
+    );
+    expect(() => registry.setDocumentTools('s1', 'doc-1', 'tale', tooMany, handler)).toThrow();
+  });
+
+  it('exposes the pane tools under their literal name, without folding', () => {
+    const { handler } = echoHandler('pane');
+    registry.setPaneTools('s1', [tool('webpane_open'), tool('webpane_close')], handler);
+    const pushed = setTools.mock.calls.at(-1)![1] as Array<{ name: string }>;
+    expect(pushed.map((t) => t.name).sort()).toEqual(['webpane_close', 'webpane_open']);
+  });
+
+  it('passes annotations through once validated', () => {
+    const { handler } = echoHandler('x');
+    registry.setDocumentTools(
+      's1',
+      'doc-1',
+      'tale',
+      [tool('mark', { annotations: { readOnlyHint: true } })],
+      handler
+    );
+    const pushed = setTools.mock.calls.at(-1)![1] as Array<{ annotations?: unknown }>;
+    expect(pushed[0].annotations).toEqual({ readOnlyHint: true });
+  });
+
+  it('a call that times out tells the handler to cancel', async () => {
+    vi.useFakeTimers();
+    const cancelled: string[] = [];
+    registry.setDocumentTools(
+      's1',
+      'doc-1',
+      'tale',
+      [tool('slow')],
+      { call: () => new Promise(() => {}), cancel: (callId) => cancelled.push(callId) }
+    );
+    const resultPromise = registry.handleCall('s1', 'call-1', 'tale__slow', {});
+    await vi.advanceTimersByTimeAsync(registry.CALL_TIMEOUT_MS);
+    const result = await resultPromise;
+    expect(result.isError).toBe(true);
+    expect(cancelled).toEqual(['call-1']);
+    vi.useRealTimers();
+  });
+
+  it('forwards a cancellation from main to the handler that is in flight', async () => {
+    const cancelled: string[] = [];
+    registry.setDocumentTools(
+      's1',
+      'doc-1',
+      'tale',
+      [tool('slow')],
+      { call: () => new Promise(() => {}), cancel: (callId) => cancelled.push(callId) }
+    );
+    void registry.handleCall('s1', 'call-1', 'tale__slow', {});
+    registry.handleCancel('s1', 'call-1');
+    expect(cancelled).toEqual(['call-1']);
+  });
+
+  it('wires main-forwarded calls into handleCall via window.electron.pages', async () => {
+    registry.wirePagesRegistry();
+    const { handler } = echoHandler('wired');
+    registry.setDocumentTools('s1', 'doc-1', 'tale', [tool('go')], handler);
+    const result = await onCallHandler('s1', 'c1', 'tale__go', { x: 1 });
+    expect((result as { text: string }).text).toContain('wired:go');
+  });
+});
