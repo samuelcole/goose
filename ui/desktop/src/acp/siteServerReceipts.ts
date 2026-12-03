@@ -41,7 +41,7 @@ export function noteSiteServerToolUpdate(notification: SessionNotification): voi
     pending.set(update.toolCallId, {
       sessionId,
       origin: server.origin,
-      tool: toolName ?? update.title.replace(new RegExp(`^${server.key}__`), ''),
+      tool: (toolName ?? update.title).replace(new RegExp(`^${server.key}__`), ''),
       received: rawInputToArguments(update.rawInput) ?? {},
     });
     if (update.status === 'completed' || update.status === 'failed') finish(update.toolCallId);
