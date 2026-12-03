@@ -211,7 +211,7 @@ describe('web pane', () => {
     expect(grants.hasGrant('s2', 'https://tale.fyi')).toBe(false);
   });
 
-  it('a webpane_open cancelled while the site prompt is open never opens the page', async () => {
+  it('a webpane_open cancelled while the site prompt is open withdraws the prompt and never opens the page', async () => {
     await webPane.attachPagesSession('s1');
     const handler = setPaneTools.mock.calls.at(-1)![2] as {
       call: (name: string, args: Record<string, unknown>, callId: string) => Promise<unknown>;
@@ -220,10 +220,12 @@ describe('web pane', () => {
     const opening = handler.call('webpane_open', { url: 'https://tale.fyi/walden' }, 'call-1');
     await vi.waitFor(() => expect(webPane.getWebPaneOriginPrompt()).not.toBeNull());
     handler.cancel('call-1');
-    webPane.getWebPaneOriginPrompt()!.answer('session');
 
     const result = (await opening) as { isError?: boolean; text: string };
     expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/cancelled/);
+    expect(webPane.getWebPaneOriginPrompt()).toBeNull();
+    expect(grants.hasGrant('s1', 'https://tale.fyi')).toBe(false);
     expect(electronWebPane.open).not.toHaveBeenCalled();
     expect(webPane.getWebPane('s1')).toBeUndefined();
   });

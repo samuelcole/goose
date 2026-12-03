@@ -109,6 +109,11 @@ export function requestGrant(sessionId: string, origin: string): Promise<GrantAn
   });
 }
 
+/** The agent's request was cancelled before the user answered: take the question down and grant nothing. */
+export function withdrawGrantPrompt(sessionId: string, origin: string): void {
+  if (prompt?.sessionId === sessionId && prompt.origin === origin) prompt.answer('no');
+}
+
 /** The user navigated the pane themselves to a page that offers tools or a server, with no grant yet. */
 export function noteUngrantedOffer(sessionId: string, origin: string): void {
   if (hasGrant(sessionId, origin)) {

@@ -222,4 +222,29 @@ describe('WebPanePanel', () => {
     expect(screen.getByTestId('nav-state')).toHaveTextContent('collapsed');
     expect(localStorage.getItem('navigation_expanded')).toBe('true');
   });
+
+  it('leaves a sidebar the user reopens while the page is up open, including after the page closes', async () => {
+    act(() => paneStore.set('closed'));
+    function ReopenSidebar() {
+      const { setIsNavExpanded } = useNavigationContext();
+      return <button onClick={() => setIsNavExpanded(true)}>reopen</button>;
+    }
+    render(
+      <NavigationProvider>
+        <NavState />
+        <ReopenSidebar />
+        <WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />
+      </NavigationProvider>,
+      { wrapper: IntlTestWrapper }
+    );
+    act(() => paneStore.set('open'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('collapsed');
+
+    fireEvent.click(screen.getByText('reopen'));
+    await act(async () => paneStore.set('open'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('expanded');
+
+    await act(async () => paneStore.set('closed'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('expanded');
+  });
 });

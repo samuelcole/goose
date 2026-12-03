@@ -7,6 +7,7 @@ import {
   noteUngrantedOffer,
   clearBanner,
   requestGrant,
+  withdrawGrantPrompt,
   subscribeToGrants,
   type GrantPrompt,
 } from './pageGrants';
@@ -318,19 +319,21 @@ async function openWebPaneTool(
   sessionId: string,
   args: Record<string, unknown>,
   callId: string,
-  cancelled: Set<string>
+  calls: PaneCalls
 ): Promise<PagesToolResult> {
   const url = typeof args.url === 'string' ? args.url : '';
   const parsed = parseWebUrl(url);
   if (!parsed) {
     return { text: 'webpane_open requires an http(s) url.', isError: true };
   }
+  calls.asking.set(callId, parsed.origin);
   const choice = await requestGrant(sessionId, parsed.origin);
+  calls.asking.delete(callId);
+  if (calls.cancelled.has(callId)) {
+    return { text: 'webpane_open was cancelled before the page opened.', isError: true };
+  }
   if (choice === 'no') {
     return { text: `The user declined to let the agent open ${parsed.origin}.`, isError: true };
-  }
-  if (cancelled.has(callId)) {
-    return { text: 'webpane_open was cancelled before the page opened.', isError: true };
   }
   if (!panes.has(sessionId)) {
     panes.set(sessionId, { url, title: '', canGoBack: false });
@@ -359,20 +362,29 @@ async function closeWebPaneTool(sessionId: string): Promise<PagesToolResult> {
   return { text: 'Web pane closed.' };
 }
 
+interface PaneCalls {
+  cancelled: Set<string>;
+  // Calls waiting on the site prompt, by the origin they asked for.
+  asking: Map<string, string>;
+}
+
 function paneToolHandler(sessionId: string): ToolHandler {
-  const cancelled = new Set<string>();
+  const calls: PaneCalls = { cancelled: new Set(), asking: new Map() };
   return {
     call: async (name, args, callId) => {
       try {
-        if (name === 'webpane_open')
-          return await openWebPaneTool(sessionId, args, callId, cancelled);
+        if (name === 'webpane_open') return await openWebPaneTool(sessionId, args, callId, calls);
         if (name === 'webpane_close') return await closeWebPaneTool(sessionId);
         return { text: `Unknown pane tool: ${name}`, isError: true };
       } finally {
-        cancelled.delete(callId);
+        calls.cancelled.delete(callId);
       }
     },
-    cancel: (callId) => cancelled.add(callId),
+    cancel: (callId) => {
+      calls.cancelled.add(callId);
+      const origin = calls.asking.get(callId);
+      if (origin) withdrawGrantPrompt(sessionId, origin);
+    },
   };
 }
 
