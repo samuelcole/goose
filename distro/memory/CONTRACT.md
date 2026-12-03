@@ -40,7 +40,8 @@ Every `retain` call must carry provenance in the request's `_meta`, set by the a
 }
 ```
 
-- `source` must be `user_turn` in this version. Any other source, missing provenance or malformed provenance is refused with `isError` and nothing is stored.
+- Over MCP, `source` must be `user_turn`. Any other source, missing provenance or malformed provenance is refused with `isError` and nothing is stored.
+- Memories loaded with the import command (below) carry `"source": "import"`, with `chat_id` set to `"import"` and `at` set to the import time. Import isn't an MCP tool, so neither the agent nor a page can reach it.
 - Provenance in tool arguments is ignored.
 - Recalled memories return their provenance unchanged.
 
@@ -57,3 +58,22 @@ Every `retain` call must carry provenance in the request's `_meta`, set by the a
 - Content over a limit is refused, not truncated.
 - Errors are `isError` results with a short message and no stack traces.
 - A client checks `tools/list` for all four tools before use, and treats the server as unavailable otherwise.
+
+## Importing memories
+
+To start a demo from the same memories in either backend, load a facts file, one fact per paragraph:
+
+```sh
+uv run --frozen --project distro/memory skink-memory import facts.md --to milamem --storage <dir> [--llm ...] [--embedding ...]
+uv run --frozen --project distro/memory skink-memory import facts.md --to goose --goose-memory-dir <dir>
+```
+
+`--to goose` appends the facts to `<dir>/skink-import.txt` in the format goose's built-in memory extension reads. That extension loads every global memory into its instructions at startup. Pass goose's real global memory directory (`~/.config/goose/memory` on macOS) only on purpose; there is no default.
+
+## Choosing a backend
+
+The desktop app's `skinkMemory.backend` setting picks one memory system for new chats:
+
+- `milamem` (the default) runs this server, in the mode set by `skinkMemory.mode`: `turn` (recall before each typed turn, retain after it), `tools` (the agent may call `recall`; retain still happens after each turn), or `both`. goose's built-in memory extension stays off for the chat.
+- `goose` adds goose's built-in memory extension to the chat, and this server isn't used.
+- `off` uses neither.
