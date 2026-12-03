@@ -418,6 +418,12 @@ impl StateMachineServices {
                 config.name()
             )));
         }
+        if crate::config::developer_mode::is_locked(crate::config::Config::global(), &config) {
+            return Err(ExtensionError::ConfigError(format!(
+                "Extension '{}' needs Developer mode, which the user can turn on in Settings",
+                config.name()
+            )));
+        }
         if crate::agents::platform_extensions::is_platform(&config) {
             self.extension_manager.select(session_id, config).await
         } else {
@@ -1606,6 +1612,27 @@ fn selection(session: &Session) -> Vec<ExtensionConfig> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn developer_tools_cannot_be_enabled_while_developer_mode_is_off() -> Result<()> {
+        let data_dir = tempfile::tempdir()?;
+        let services = StateMachineServices::for_tool_tests(data_dir.path().to_path_buf());
+        let developer: ExtensionConfig = serde_json::from_value(serde_json::json!({
+            "type": "builtin",
+            "name": "developer",
+        }))?;
+
+        std::env::set_var(crate::config::developer_mode::DEVELOPER_MODE_KEY, "false");
+        let result = services.enable_extension("any-session", developer).await;
+        std::env::remove_var(crate::config::developer_mode::DEVELOPER_MODE_KEY);
+
+        assert!(
+            matches!(&result, Err(ExtensionError::ConfigError(message)) if message.contains("Developer mode")),
+            "{result:?}"
+        );
+        Ok(())
+    }
 
     #[tokio::test]
     async fn cli_resume_filters_tools_without_removing_saved_extensions() -> Result<()> {

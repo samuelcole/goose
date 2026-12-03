@@ -15,6 +15,7 @@ import type { ExtensionConfig } from '../types/extensions';
 export const DEVELOPER_EXTENSION_KEY = 'developer';
 export const ANALYZE_EXTENSION_KEY = 'analyze';
 const TELEMETRY_CONFIG_KEY = 'GOOSE_TELEMETRY_ENABLED';
+const DEVELOPER_MODE_CONFIG_KEY = 'SKINK_DEVELOPER_MODE';
 
 const developerExtensionConfig = (): ExtensionConfig => ({
   type: 'builtin',
@@ -70,6 +71,7 @@ export async function ensureDeveloperModeInitialized(
   }
 
   await acpUpsertConfig(TELEMETRY_CONFIG_KEY, false, false);
+  await acpUpsertConfig(DEVELOPER_MODE_CONFIG_KEY, developerModeEnabled, false);
   await window.electron.setSetting('developerMode', developerModeEnabled);
 }
 
@@ -106,6 +108,7 @@ export function DeveloperModeProvider({ children }: { children: ReactNode }) {
   const setEnabled = useCallback(
     async (value: boolean) => {
       await window.electron.setSetting('developerMode', value);
+      await acpUpsertConfig(DEVELOPER_MODE_CONFIG_KEY, value, false);
       await setExtensionEnabled(DEVELOPER_EXTENSION_KEY, value);
       await setExtensionEnabled(ANALYZE_EXTENSION_KEY, value);
       setEnabledState(value);

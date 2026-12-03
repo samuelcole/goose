@@ -80,6 +80,7 @@ describe('ensureDeveloperModeInitialized', () => {
       false
     );
     expect(acpUpsertConfigMock).toHaveBeenCalledWith('GOOSE_TELEMETRY_ENABLED', false, false);
+    expect(acpUpsertConfigMock).toHaveBeenCalledWith('SKINK_DEVELOPER_MODE', false, false);
     expect(setSetting).toHaveBeenCalledWith('developerMode', false);
   });
 
@@ -91,6 +92,7 @@ describe('ensureDeveloperModeInitialized', () => {
 
     expect(addConfigExtensionMock).not.toHaveBeenCalled();
     expect(acpUpsertConfigMock).toHaveBeenCalledWith('GOOSE_TELEMETRY_ENABLED', false, false);
+    expect(acpUpsertConfigMock).toHaveBeenCalledWith('SKINK_DEVELOPER_MODE', true, false);
     expect(setSetting).toHaveBeenCalledWith('developerMode', true);
   });
 
@@ -126,6 +128,7 @@ describe('useDeveloperMode', () => {
     expect(setExtensionEnabledMock).toHaveBeenCalledWith('developer', true);
     expect(setExtensionEnabledMock).toHaveBeenCalledWith('analyze', true);
     expect(window.electron.setSetting).toHaveBeenCalledWith('developerMode', true);
+    expect(acpUpsertConfigMock).toHaveBeenCalledWith('SKINK_DEVELOPER_MODE', true, false);
     expect(result.current.enabled).toBe(true);
   });
 
@@ -143,6 +146,7 @@ describe('useDeveloperMode', () => {
     expect(setExtensionEnabledMock).toHaveBeenCalledWith('developer', false);
     expect(setExtensionEnabledMock).toHaveBeenCalledWith('analyze', false);
     expect(window.electron.setSetting).toHaveBeenCalledWith('developerMode', false);
+    expect(acpUpsertConfigMock).toHaveBeenCalledWith('SKINK_DEVELOPER_MODE', false, false);
     expect(result.current.enabled).toBe(false);
   });
 

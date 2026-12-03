@@ -20,6 +20,7 @@ use crate::agents::{
     StateMachineServices, StateMachineServicesConfig,
 };
 use crate::config::base::CONFIG_YAML_NAME;
+use crate::config::developer_mode;
 use crate::config::extensions::{configured_enabled_state, get_enabled_extensions_with_config};
 use crate::config::paths::Paths;
 use crate::config::permission::PermissionManager;
@@ -649,6 +650,7 @@ fn initial_session_extensions(
         for extension in extensions::goose_extensions_to_configs(goose_extensions)? {
             push_or_replace_extension(&mut selected, extension);
         }
+        selected.retain(|extension| !developer_mode::is_locked(config, extension));
         return Ok(selected);
     }
 
@@ -669,6 +671,7 @@ fn initial_session_extensions(
         add_mcp_servers(&mut extensions, mcp_servers)?;
     }
 
+    extensions.retain(|extension| !developer_mode::is_locked(config, extension));
     Ok(extensions)
 }
 
@@ -2929,6 +2932,57 @@ extensions:
         assert!(extensions
             .iter()
             .any(|extension| extension.name() == "zed-mcp"));
+    }
+
+    #[test]
+    fn recipes_and_client_selections_cannot_add_developer_tools_while_developer_mode_is_off() {
+        let (config, _c, _s) = config_with_yaml("SKINK_DEVELOPER_MODE: false\n");
+        let project_root = tempfile::tempdir().unwrap();
+        let recipe_extensions = vec![builtin_to_extension_config("developer")];
+
+        let from_recipe = initial_session_extensions(
+            &config,
+            &AcpBuiltinSelection::from_requested(Vec::new()),
+            project_root.path(),
+            Vec::new(),
+            None,
+            Some(&recipe_extensions),
+        )
+        .unwrap();
+        let from_client = initial_session_extensions(
+            &config,
+            &AcpBuiltinSelection::from_requested(Vec::new()),
+            project_root.path(),
+            Vec::new(),
+            Some(vec![
+                requested_builtin("developer"),
+                requested_builtin("analyze"),
+            ]),
+            None,
+        )
+        .unwrap();
+
+        assert!(!has_developer(&from_recipe));
+        assert!(from_client.is_empty());
+    }
+
+    #[test]
+    fn recipes_keep_developer_tools_when_developer_mode_is_on() {
+        let (config, _c, _s) = config_with_yaml("SKINK_DEVELOPER_MODE: true\n");
+        let project_root = tempfile::tempdir().unwrap();
+        let recipe_extensions = vec![builtin_to_extension_config("developer")];
+
+        let extensions = initial_session_extensions(
+            &config,
+            &AcpBuiltinSelection::from_requested(Vec::new()),
+            project_root.path(),
+            Vec::new(),
+            None,
+            Some(&recipe_extensions),
+        )
+        .unwrap();
+
+        assert!(has_developer(&extensions));
     }
 
     fn requested_builtin(name: &str) -> GooseExtension {

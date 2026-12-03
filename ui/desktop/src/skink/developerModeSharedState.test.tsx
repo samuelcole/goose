@@ -15,6 +15,10 @@ const { setExtensionEnabledMock } = vi.hoisted(() => ({
   setExtensionEnabledMock: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock('../acp/config', () => ({
+  acpUpsertConfig: vi.fn().mockResolvedValue(undefined),
+}));
+
 const stableExtensionsList = vi.hoisted(() => [] as unknown[]);
 
 vi.mock('../components/ConfigContext', () => ({
