@@ -33,6 +33,7 @@ import { acpGetLiveVoiceAvailability } from '../acp/liveVoice';
 import type { LiveVoiceAvailabilityResponse_unstable } from '@aaif/goose-acp-client';
 import { subscribeToAcpRecovery } from '../acp/acpConnection';
 import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
+import { markTypedSubmission } from '../skink/memory/turnMemory';
 
 const i18n = defineMessages({
   goodMorning: { id: 'hub.goodMorning', defaultMessage: 'Good morning' },
@@ -179,6 +180,12 @@ export default function Hub({
     const draftAtSubmit = draftRef.current;
     const session = await createHubSession();
     if (!session) return;
+
+    // The hub's input is typed by the user; BaseChat's own ChatInput marks
+    // its submits the same way, right before sending. This is the first
+    // message of every new chat, so without this mark it can never recall
+    // or retain (see turnMemory.ts).
+    markTypedSubmission(session.id, userMessage);
 
     window.dispatchEvent(new CustomEvent(AppEvents.SESSION_CREATED));
     window.dispatchEvent(
