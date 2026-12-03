@@ -12,6 +12,7 @@ import {
 } from '../../acp/pageGrants';
 import { defineMessages, useIntl } from '../../i18n';
 import { Button } from '../ui/button';
+import { useNavigationContextSafe } from '../Layout/NavigationContext';
 
 const i18n = defineMessages({
   back: { id: 'webPane.back', defaultMessage: 'Back' },
@@ -112,6 +113,28 @@ function originOf(url: string | undefined): string | undefined {
   }
 }
 
+// The page needs the room, so the app's sidebar folds away while one is open.
+// It comes back on close only if the pane folded it, and a sidebar the user
+// reopens while the page is up stays open.
+function useFoldSidebarWhileOpen(isOpen: boolean) {
+  const nav = useNavigationContextSafe();
+  const setNavExpanded = nav?.setIsNavExpanded;
+  const navExpandedRef = useRef(nav?.isNavExpanded ?? false);
+  navExpandedRef.current = nav?.isNavExpanded ?? false;
+  const foldedByPane = useRef(false);
+
+  useEffect(() => {
+    if (!setNavExpanded) return;
+    if (isOpen && navExpandedRef.current) {
+      foldedByPane.current = true;
+      setNavExpanded(false);
+    } else if (!isOpen && foldedByPane.current) {
+      foldedByPane.current = false;
+      setNavExpanded(true);
+    }
+  }, [isOpen, setNavExpanded]);
+}
+
 function AgentActivity({ sessionId, onStop }: { sessionId: string; onStop: () => void }) {
   const intl = useIntl();
   const activity = usePageActivity(sessionId);
@@ -162,6 +185,7 @@ export default function WebPanePanel({
   const prompt = useGrantPrompt();
   const bodyRef = useRef<HTMLDivElement>(null);
   const isOpen = pane !== undefined;
+  useFoldSidebarWhileOpen(isOpen);
   const origin = originOf(pane?.url);
   const originGranted = useHasGrant(sessionId, origin);
 

@@ -2,14 +2,28 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IntlTestWrapper } from '../../i18n/test-utils';
 
-vi.mock('../../acp/webPane', () => {
-  const pane = { url: 'https://tale.fyi/read/1', title: 'Chapter one', canGoBack: false };
+const paneStore = vi.hoisted(() => {
+  const open = { url: 'https://tale.fyi/read/1', title: 'Chapter one', canGoBack: false };
+  let pane: typeof open | undefined = open;
+  const listeners = new Set<() => void>();
   return {
-    getWebPane: () => pane,
-    subscribeToWebPanes: () => () => {},
-    closeWebPane: vi.fn(),
+    get: () => pane,
+    set(next: 'open' | 'closed') {
+      pane = next === 'open' ? open : undefined;
+      listeners.forEach((listener) => listener());
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
   };
 });
+
+vi.mock('../../acp/webPane', () => ({
+  getWebPane: () => paneStore.get(),
+  subscribeToWebPanes: paneStore.subscribe,
+  closeWebPane: vi.fn(),
+}));
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -21,6 +35,8 @@ vi.stubGlobal(
 
 Object.defineProperty(window, 'electron', {
   value: {
+    on: vi.fn(),
+    off: vi.fn(),
     webPane: { setBounds: vi.fn().mockResolvedValue(undefined), navigate: vi.fn() },
     pages: { setTools: vi.fn().mockResolvedValue(undefined) },
   },
@@ -29,6 +45,15 @@ Object.defineProperty(window, 'electron', {
 
 const registry = await import('../../acp/pagesRegistry');
 const { default: WebPanePanel } = await import('./WebPanePanel');
+const { NavigationProvider, useNavigationContext } = await import('../Layout/NavigationContext');
+
+function NavState() {
+  return (
+    <span data-testid="nav-state">
+      {useNavigationContext().isNavExpanded ? 'expanded' : 'collapsed'}
+    </span>
+  );
+}
 
 function startPageCall(sessionId: string, cancelled: string[]) {
   registry.setDocumentTools(
@@ -52,6 +77,8 @@ function startPageCall(sessionId: string, cancelled: string[]) {
 describe('WebPanePanel', () => {
   beforeEach(() => {
     registry.resetPagesRegistryForTests();
+    localStorage.clear();
+    act(() => paneStore.set('open'));
   });
 
   it('shows no agent activity or stop control while the agent is not working in the page', () => {
@@ -97,5 +124,38 @@ describe('WebPanePanel', () => {
     const pane = container.firstElementChild as HTMLElement;
     expect(pane).toHaveClass('flex-1');
     expect(pane).not.toHaveClass('basis-1/2');
+  });
+
+  it("folds the app's sidebar away while a page is open, and brings it back when the page closes", () => {
+    act(() => paneStore.set('closed'));
+    render(
+      <NavigationProvider>
+        <NavState />
+        <WebPanePanel sessionId="s1" onStop={vi.fn()} />
+      </NavigationProvider>,
+      { wrapper: IntlTestWrapper }
+    );
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('expanded');
+
+    act(() => paneStore.set('open'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('collapsed');
+
+    act(() => paneStore.set('closed'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('expanded');
+  });
+
+  it('leaves the sidebar collapsed after the page closes if it was collapsed before', () => {
+    localStorage.setItem('navigation_expanded', 'false');
+    act(() => paneStore.set('closed'));
+    render(
+      <NavigationProvider>
+        <NavState />
+        <WebPanePanel sessionId="s1" onStop={vi.fn()} />
+      </NavigationProvider>,
+      { wrapper: IntlTestWrapper }
+    );
+    act(() => paneStore.set('open'));
+    act(() => paneStore.set('closed'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('collapsed');
   });
 });
