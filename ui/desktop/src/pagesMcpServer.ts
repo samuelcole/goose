@@ -278,8 +278,14 @@ export interface PagesBindingInfo {
 }
 
 export async function attachSession(sessionId: string, owner: PagesOwner): Promise<PagesBindingInfo> {
-  dropBinding(sessionId);
   const port = await ensureHttpServer();
+  // Attaching is repeated (a chat shown again, ACP recovery, React's double
+  // effects in development); rotating here would break a connect in flight.
+  const existing = bindingsBySession.get(sessionId);
+  if (existing?.owner === owner) {
+    return { url: `http://127.0.0.1:${port}${existing.path}`, token: existing.token };
+  }
+  dropBinding(sessionId);
   const path = `/pages/${randomUUID()}/mcp`;
   const token = randomBytes(24).toString('hex');
   const binding: Binding = {

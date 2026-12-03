@@ -39,7 +39,8 @@ interface DocumentState {
   tools: PageToolDescriptor[];
   settled: boolean;
   siteServer?: { url: string; title: string };
-  exposed: boolean;
+  // The tool list last handed to the registry, or null when none is offered.
+  offered: PageToolDescriptor[] | null;
 }
 
 const documents = new Map<string, DocumentState>();
@@ -141,7 +142,10 @@ function reconcileDocument(sessionId: string): void {
   const granted = hasGrant(sessionId, doc.origin);
   if (granted) {
     clearBanner(sessionId);
-    if (doc.tools.length > 0 && !doc.exposed) {
+    if (doc.tools.length === 0) {
+      if (doc.offered) withdrawDocument(sessionId, doc.documentId);
+      doc.offered = null;
+    } else if (doc.offered !== doc.tools) {
       try {
         setDocumentTools(
           sessionId,
@@ -150,9 +154,11 @@ function reconcileDocument(sessionId: string): void {
           doc.tools,
           pageToolHandler(sessionId, doc.documentId)
         );
-        doc.exposed = true;
+        doc.offered = doc.tools;
       } catch (error) {
         console.error('[webPane] Rejected an invalid batch of page tools:', error);
+        withdrawDocument(sessionId, doc.documentId);
+        doc.offered = null;
       }
     }
     if (
@@ -165,8 +171,8 @@ function reconcileDocument(sessionId: string): void {
       });
     }
   } else {
-    if (doc.exposed) {
-      doc.exposed = false;
+    if (doc.offered) {
+      doc.offered = null;
       withdrawDocument(sessionId, doc.documentId);
     }
     if (siteServers.get(sessionId)?.origin === doc.origin) detachSiteServerInBackground(sessionId);
@@ -198,7 +204,7 @@ function handleEvent(event: WebPaneEvent): void {
         origin: event.origin,
         tools: [],
         settled: false,
-        exposed: false,
+        offered: null,
       });
       break;
     }
