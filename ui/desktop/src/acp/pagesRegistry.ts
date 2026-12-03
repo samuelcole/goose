@@ -78,25 +78,36 @@ const activitySnapshots = new Map<string, readonly PageActivity[]>();
 
 function setPendingCall(callId: string, call: PendingCall): void {
   pendingCalls.set(callId, call);
-  activityChanged();
+  activityChanged(call.sessionId);
 }
 
 function deletePendingCall(callId: string): boolean {
-  const deleted = pendingCalls.delete(callId);
-  if (deleted) activityChanged();
-  return deleted;
+  const call = pendingCalls.get(callId);
+  if (!call) return false;
+  pendingCalls.delete(callId);
+  activityChanged(call.sessionId);
+  return true;
 }
 
-function activityChanged(): void {
-  activitySnapshots.clear();
+function activityChanged(sessionId: string): void {
+  activitySnapshots.delete(sessionId);
   for (const listener of activityListeners) listener();
+}
+
+// The pane's own tools and the page it shows act in the pane; an app
+// fragment in the chat (no origin) doesn't, so it's neither shown nor stopped there.
+function actsInPane(call: PendingCall, sessionId: string): boolean {
+  return (
+    call.sessionId === sessionId &&
+    (call.origin !== undefined || call.documentId === paneDocumentId(sessionId))
+  );
 }
 
 export function getPageActivity(sessionId: string): readonly PageActivity[] {
   let snapshot = activitySnapshots.get(sessionId);
   if (!snapshot) {
     const calls = [...pendingCalls]
-      .filter(([, call]) => call.sessionId === sessionId)
+      .filter(([, call]) => actsInPane(call, sessionId))
       .map(([callId, call]) => ({ callId, tool: call.tool, origin: call.origin }));
     snapshot = calls.length > 0 ? calls : NO_ACTIVITY;
     activitySnapshots.set(sessionId, snapshot);
@@ -109,10 +120,10 @@ export function subscribeToPageActivity(listener: () => void): () => void {
   return () => activityListeners.delete(listener);
 }
 
-/** The user's stop: every page call this session has in flight is cancelled and fails. */
+/** The user's stop: every call acting in this session's pane is cancelled and fails. */
 export function stopPageCalls(sessionId: string): void {
   for (const [callId, call] of [...pendingCalls]) {
-    if (call.sessionId !== sessionId) continue;
+    if (!actsInPane(call, sessionId)) continue;
     deletePendingCall(callId);
     call.handler.cancel(callId);
     call.fail({ text: 'The user stopped this before it finished.', isError: true });

@@ -375,9 +375,9 @@ describe('pagesRegistry', () => {
         call: () => new Promise<{ text: string }>(() => {}),
         cancel: (callId: string) => cancelled.push(callId),
       };
-      registry.setDocumentTools('s1', 'doc-1', 'tale', [tool('slow')], hang);
+      registry.setDocumentTools('s1', 'doc-1', 'tale', [tool('slow')], hang, 'https://tale.fyi');
       registry.setPaneTools('s1', [tool('webpane_open')], hang);
-      registry.setDocumentTools('s2', 'doc-2', 'tale', [tool('slow')], hang);
+      registry.setDocumentTools('s2', 'doc-2', 'tale', [tool('slow')], hang, 'https://tale.fyi');
 
       const pageCall = registry.handleCall('s1', 'call-1', 'tale__slow', {}, 'doc-1');
       const paneCall = registry.handleCall('s1', 'call-2', 'webpane_open', {}, '__pane__:s1');

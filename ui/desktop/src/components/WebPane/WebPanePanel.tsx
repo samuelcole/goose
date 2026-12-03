@@ -121,9 +121,11 @@ function AgentActivity({ sessionId, onStop }: { sessionId: string; onStop: () =>
     activity.length === 1
       ? intl.formatMessage(i18n.activity, { tool: latest.tool })
       : intl.formatMessage(i18n.activityMore, { tool: latest.tool, count: activity.length - 1 });
+  // Cancel the turn before failing the page calls, so the agent doesn't see a
+  // failed call and act again before the cancellation reaches it.
   const stop = () => {
-    stopPageCalls(sessionId);
     onStop();
+    stopPageCalls(sessionId);
   };
   return (
     <div
@@ -132,7 +134,9 @@ function AgentActivity({ sessionId, onStop }: { sessionId: string; onStop: () =>
       data-testid="web-pane-activity"
     >
       <span className="size-2 shrink-0 animate-pulse rounded-full bg-blue-500" />
-      <span className="max-w-[16rem] truncate">{label}</span>
+      <span className="max-w-[16rem] truncate" title={label}>
+        {label}
+      </span>
       <button
         className="no-drag flex shrink-0 items-center gap-1 rounded-full px-2 py-1 hover:bg-black/10 dark:hover:bg-white/10"
         onClick={stop}

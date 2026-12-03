@@ -317,7 +317,8 @@ function recordVisits(
 async function openWebPaneTool(
   sessionId: string,
   args: Record<string, unknown>,
-  callId: string
+  callId: string,
+  cancelled: Set<string>
 ): Promise<PagesToolResult> {
   const url = typeof args.url === 'string' ? args.url : '';
   const parsed = parseWebUrl(url);
@@ -327,6 +328,9 @@ async function openWebPaneTool(
   const choice = await requestGrant(sessionId, parsed.origin);
   if (choice === 'no') {
     return { text: `The user declined to let the agent open ${parsed.origin}.`, isError: true };
+  }
+  if (cancelled.has(callId)) {
+    return { text: 'webpane_open was cancelled before the page opened.', isError: true };
   }
   if (!panes.has(sessionId)) {
     panes.set(sessionId, { url, title: '', canGoBack: false });
@@ -356,13 +360,19 @@ async function closeWebPaneTool(sessionId: string): Promise<PagesToolResult> {
 }
 
 function paneToolHandler(sessionId: string): ToolHandler {
+  const cancelled = new Set<string>();
   return {
     call: async (name, args, callId) => {
-      if (name === 'webpane_open') return openWebPaneTool(sessionId, args, callId);
-      if (name === 'webpane_close') return closeWebPaneTool(sessionId);
-      return { text: `Unknown pane tool: ${name}`, isError: true };
+      try {
+        if (name === 'webpane_open')
+          return await openWebPaneTool(sessionId, args, callId, cancelled);
+        if (name === 'webpane_close') return await closeWebPaneTool(sessionId);
+        return { text: `Unknown pane tool: ${name}`, isError: true };
+      } finally {
+        cancelled.delete(callId);
+      }
     },
-    cancel: () => {},
+    cancel: (callId) => cancelled.add(callId),
   };
 }
 
