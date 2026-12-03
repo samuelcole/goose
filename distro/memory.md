@@ -55,6 +55,8 @@ uv run skink-memory import demo/facts.md --to goose --goose-memory-dir ~/.config
 
 The app's memory directory is `skink-memory` inside its user data directory (`~/Library/Application Support/Goose` on macOS). goose's built-in extension reads `~/.config/goose/memory`, or `$XDG_CONFIG_HOME/goose/memory`. Imported memories are marked as imported, not as something you said in a chat.
 
+To compare the systems, import `demo/facts.md` (a fictional reader), set `backend` to `milamem`, `goose` or `off`, and ask the same question in a new chat each time, such as "Open tale.fyi and point me at something I'd enjoy reading tonight. Tell me why you picked it." With either memory system the pick ties into the facts; with `off` it doesn't.
+
 To forget everything, quit the app and delete the `skink-memory` directory. A view of what Skink remembers comes later.
 
 ## Swapping in another memory system
@@ -66,3 +68,5 @@ Set `SKINK_MEMORY_COMMAND` to a JSON array with the command that starts your ser
 - The server takes several seconds to start, longer the first time while it downloads the embedding model. A message sent before it's ready gets no memories, and isn't stored.
 - Recall can't tell where a memory was stored if the backend merges records; MilaMem's merging is off without a language model.
 - The quick launcher's message doesn't recall or store.
+- With the `goose` backend, receipts show no memories, because goose's extension puts them in the agent's instructions where the app can't see them.
+- What the agent asks a site can still reflect a memory, even though no memory text is sent. In the demo, a recalled wish for a cabin by a lake led the agent to search tale.fyi for "Walden".
