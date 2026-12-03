@@ -79,7 +79,7 @@ describe('site server receipts', () => {
     expect(receipts.receiptOrigins()).toEqual([]);
   });
 
-  it('names the tool as the site knows it when goose reports only the prefixed title', () => {
+  it("names the tool as the site knows it, without goose's extension prefix", () => {
     noteSiteServerToolUpdate({
       sessionId: 's1',
       update: {
@@ -88,7 +88,11 @@ describe('site server receipts', () => {
         title: 'site_tale_fyi__outline_tale',
         status: 'completed',
         rawInput: { path: 'walden' },
-        _meta: { goose: { toolCall: { extensionName: 'site_tale_fyi' } } },
+        _meta: {
+          goose: {
+            toolCall: { toolName: 'site_tale_fyi__outline_tale', extensionName: 'site_tale_fyi' },
+          },
+        },
       },
     } as SessionNotification);
     expect(receipts.receiptsForOrigin('https://tale.fyi')[0].tool).toBe('outline_tale');
