@@ -138,6 +138,36 @@ describe('web pane', () => {
     expect(removeDocumentTools).toHaveBeenCalledWith('s1', 'doc-2');
   });
 
+  it('offers tools a granted document registers later, and withdraws them when it unregisters all of them', async () => {
+    await webPane.attachPagesSession('s1');
+    grants.requestGrant('s1', 'https://tale.fyi');
+    grants.getGrantPrompt()!.answer('session');
+    emit({ type: 'navigated', sessionId: 's1', url: 'https://tale.fyi/walden', title: '', canGoBack: false });
+    emit({ type: 'document', sessionId: 's1', documentId: 'doc-1', host: 'tale.fyi', origin: 'https://tale.fyi' });
+    const shelf = [{ name: 'search_tales', description: 'Search' }];
+    const reader = [...shelf, { name: 'highlight', description: 'Highlight a passage' }];
+    emit({ type: 'tools', sessionId: 's1', documentId: 'doc-1', tools: shelf });
+    emit({ type: 'tools', sessionId: 's1', documentId: 'doc-1', tools: reader });
+    expect(setDocumentTools).toHaveBeenLastCalledWith('s1', 'doc-1', 'tale.fyi page', reader, expect.any(Object));
+
+    emit({ type: 'tools', sessionId: 's1', documentId: 'doc-1', tools: [] });
+    expect(removeDocumentTools).toHaveBeenLastCalledWith('s1', 'doc-1');
+  });
+
+  it('withdraws what a document offered when its next batch of tools is invalid', async () => {
+    await webPane.attachPagesSession('s1');
+    grants.requestGrant('s1', 'https://tale.fyi');
+    grants.getGrantPrompt()!.answer('session');
+    emit({ type: 'navigated', sessionId: 's1', url: 'https://tale.fyi/walden', title: '', canGoBack: false });
+    emit({ type: 'document', sessionId: 's1', documentId: 'doc-1', host: 'tale.fyi', origin: 'https://tale.fyi' });
+    emit({ type: 'tools', sessionId: 's1', documentId: 'doc-1', tools: [{ name: 'ok', description: 'Fine' }] });
+    setDocumentTools.mockImplementationOnce(() => {
+      throw new Error('invalid page tool name');
+    });
+    emit({ type: 'tools', sessionId: 's1', documentId: 'doc-1', tools: [{ name: 'bad name', description: 'x' }] });
+    expect(removeDocumentTools).toHaveBeenLastCalledWith('s1', 'doc-1');
+  });
+
   it('does not expose tools for an origin with no grant, and surfaces a banner instead', async () => {
     await webPane.attachPagesSession('s1');
     emit({ type: 'navigated', sessionId: 's1', url: 'https://example.com/', title: '', canGoBack: false });

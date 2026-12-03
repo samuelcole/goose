@@ -370,6 +370,23 @@ describe('pagesMcpServer', () => {
     ).toBe(404);
   });
 
+  it('re-attaching from the same renderer keeps the binding live, so an in-flight connect still lands', async () => {
+    const owner = fakeOwner(1);
+    const first = await attachSession('s1', owner);
+    const client = await connectClient(first.url, first.token);
+    const again = await attachSession('s1', owner);
+    expect(again).toEqual(first);
+    setSessionTools('s1', [{ name: 'webpane_open', description: 'Open', binding: 'pane' }], owner);
+    await expect(client.listTools()).resolves.toMatchObject({ tools: [{ name: 'webpane_open' }] });
+  });
+
+  it('attaching from another renderer replaces the binding and its token', async () => {
+    const first = await attachSession('s1', fakeOwner(1));
+    const second = await attachSession('s1', fakeOwner(2));
+    expect(second.token).not.toBe(first.token);
+    await expect(connectClient(first.url, first.token)).rejects.toThrow();
+  });
+
   it('detachSession drops the binding', async () => {
     const owner = fakeOwner(1);
     const { url, token } = await attachSession('s1', owner);
