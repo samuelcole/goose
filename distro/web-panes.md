@@ -15,7 +15,7 @@ With a page open, the page is the main surface and the chat is a narrow thread b
 
 While the agent has calls in flight that act in the pane (the page's tools and the pane's own `webpane_open` and `webpane_close`), the pane's toolbar shows what it's doing ("Agent: highlight_passage") with a stop control. The name shown is the page's own tool name. An MCP App fragment in the chat isn't the pane, so its calls aren't shown or stopped there. The registry keeps this list (`getPageActivity`, `stopPageCalls`).
 
-Stop runs the chat input's own stop: it cancels the turn and pauses any queued messages, which the queue then offers to send. It then cancels and fails the pane's calls in flight, so the page is told to abort and the agent gets an error rather than waiting out the timeout. A `webpane_open` cancelled while the user is answering the site prompt doesn't open the page afterward. The chat's own stop button pauses the queue too.
+Stop runs the chat input's own stop: it cancels the turn and pauses any queued messages, which the queue then offers to send. It then cancels and fails the pane's calls in flight, so the page is told to abort and the agent gets an error rather than waiting out the timeout. If a `webpane_open` ends while its site prompt is up (it times out, or goose cancels the call along with the turn), the prompt comes down, nothing is granted and the page doesn't open. The chat's own stop button pauses the queue too.
 
 The pane's toolbar sits above the window's titlebar drag strip (`.titlebar-drag-region`, the top 32px), which otherwise takes the clicks meant for its buttons. The site prompt sits above the toolbar.
 
