@@ -22,7 +22,7 @@ To bring in upstream goose, use the [sync-upstream](../.agents/skills/sync-upstr
 ## Pieces
 
 - **Consumer mode**: goose's developer tooling hidden and the agent kept away from your shell and files until you turn on Developer mode. See [consumer-mode.md](consumer-mode.md).
-- **Web panes**: real pages and MCP App fragments beside the chat, with page tools offered to the agent.
+- **Web panes**: real pages and MCP App fragments beside the chat, with page tools offered to the agent once you let a site in. See [web-panes.md](web-panes.md).
 - **Otari**: Mozilla.ai's model gateway as the default provider.
 - **Memory**: a separate memory system with the four HEAMS operations (retain, recall, delete, consolidate), provenance, and retention and recall policies.
 

@@ -69,7 +69,7 @@ This workflow sits under the root `AGENTS.md` (code quality, the `Never` list, s
 | --- | --- |
 | Any change | `AGENTS.md`, this document, `distro/README.md` |
 | Agent loop, ACP server | `crates/goose/src/agents/`, `crates/goose/src/acp/` |
-| Web panes, MCP Apps, page tools | `ui/desktop/src/webPaneMain.ts`, `crates/goose/src/goose_apps/` |
+| Web panes, MCP Apps, page tools | `distro/web-panes.md`, `ui/desktop/src/pagesMcpServer.ts`, `ui/desktop/src/acp/{webPane,pagesRegistry,pageGrants}.ts`, `ui/desktop/src/webPaneMain.ts`, `crates/goose/src/goose_apps/` |
 | Providers, Otari | `crates/oi-kit-providers/src/declarative/`, `CUSTOM_DISTROS.md` |
 | Memory | `crates/goose-mcp/src/memory/`, the HEAMS paper and repo (public; see the SKK-5 links) |
 | Scheduler, heartbeats | `crates/goose/src/scheduler/` |
@@ -152,6 +152,9 @@ Each of these has cost a real session time or produced a wrong result. They're r
 - **Give each worktree its own Cargo target directory.** If several worktrees share one, Cargo can reuse another checkout's build and report its results as this one's. Use an absolute path, `CARGO_TARGET_DIR=/abs/path/goose-wt/target-<worktree>`, and check that the test count matches the branch. A relative path resolves from wherever cargo runs: `just check-acp-artifacts` runs cargo inside `crates/`, so `../target-…` lands in `crates/`, where the `crates/*` workspace glob then fails to load it as a member.
 - **Never use `git stash`** to compare against the base or to capture red evidence. The stash stack is shared by every worktree, so `stash pop` in one can pop another's. Use a detached worktree (`git worktree add --detach <dir> <base>`) or `git show <base>:<path>`. Read-only roles must not run `stash`, `reset`, `checkout` or anything else that changes git state.
 - **zsh doesn't split variables on spaces.** Pass separate arguments, or use arrays, when scripting `git worktree add` and similar commands.
+- **Rendered checks of the desktop app run under React's StrictMode.** Effects run twice in development, so anything an effect starts (attaching a server, registering a session) must be safe to repeat. A double attach that rotated a token broke goose's connection mid-handshake, and only the running app showed it.
+- **A throwaway `GOOSE_PATH_ROOT` doesn't isolate everything.** The desktop app's own data (`localStorage`, settings) lives in Electron's user data directory: pass `-- --user-data-dir=<temp dir>` to `pnpm run start-gui`. goose also starts in your home directory and can find skills there, so a rendered check's agent may reach for them.
+- **Playwright can't click the desktop app's title bar buttons.** The window's drag region sits over them. Click from the page instead: `locator.evaluate((el) => el.click())`. The web pane is its own CDP target: find it among the browser's pages by URL to read or screenshot it.
 - **Agent presets aren't always available right away.** A running session picks up new or changed `skink-*` presets on its own schedule, and loses them on a branch without them. A restart loads them. If you can't wait, run a built-in agent at the preset's model with the role brief, and record the deviation.
 
 ## Leave it better than you found it
