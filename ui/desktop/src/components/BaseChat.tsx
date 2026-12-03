@@ -39,6 +39,8 @@ import { acpGetLiveVoiceAvailability } from '../acp/liveVoice';
 import { attachPagesSession, whenPagesAttached } from '../acp/webPane';
 import WebPanePanel, { WebPaneOriginPrompt } from './WebPane/WebPanePanel';
 import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
+import { syncGooseMemoryExtension } from '../skink/memory/gooseMemoryExtension';
+import { markNonTypedSubmission, markTypedSubmission } from '../skink/memory/turnMemory';
 
 const NEW_LIVE_VOICE_GREETING = 'Hello! What can I help you with?';
 
@@ -175,8 +177,11 @@ export default function BaseChat({
     [sessionId, submitNow]
   );
   const appendToChat = useCallback(
-    (text: string) => handleSubmit({ msg: text, images: [] }),
-    [handleSubmit]
+    (text: string) => {
+      markNonTypedSubmission(sessionId, text);
+      return handleSubmit({ msg: text, images: [] });
+    },
+    [handleSubmit, sessionId]
   );
 
   const sessionLoaded = session !== undefined;
@@ -186,6 +191,13 @@ export default function BaseChat({
     if (!sessionLoaded || isSubagentSession) return;
     attachPagesSession(sessionId).catch((error: unknown) => {
       console.error('Failed to attach the pages MCP server for this chat:', error);
+    });
+  }, [sessionId, sessionLoaded, isSubagentSession]);
+
+  useEffect(() => {
+    if (!sessionLoaded || isSubagentSession) return;
+    syncGooseMemoryExtension(sessionId).catch((error: unknown) => {
+      console.error('Failed to sync the memory extension for this chat:', error);
     });
   }, [sessionId, sessionLoaded, isSubagentSession]);
   const liveVoiceChatBusy = chatState !== ChatState.Idle;
@@ -320,6 +332,7 @@ export default function BaseChat({
     if (recipe && input.msg.trim()) {
       setHasStartedUsingRecipe(true);
     }
+    markTypedSubmission(sessionId, input.msg);
     handleSubmit(input);
   };
 
