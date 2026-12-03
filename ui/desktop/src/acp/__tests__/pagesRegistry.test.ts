@@ -202,6 +202,33 @@ describe('pagesRegistry', () => {
     vi.useRealTimers();
   });
 
+  it('withdrawing a document (say, on revocation) cancels and fails its calls in flight', async () => {
+    const cancelled: string[] = [];
+    registry.setDocumentTools('s1', 'doc-1', 'tale', [tool('slow')], {
+      call: () => new Promise(() => {}),
+      cancel: (callId) => cancelled.push(callId),
+    });
+    const pending = registry.handleCall('s1', 'call-1', 'tale__slow', {}, 'doc-1');
+    registry.removeDocumentTools('s1', 'doc-1');
+    await expect(pending).resolves.toMatchObject({ isError: true });
+    expect(cancelled).toEqual(['call-1']);
+  });
+
+  it('a new tool list for the same document leaves its calls in flight alone', async () => {
+    const cancelled: string[] = [];
+    let finish: (value: { text: string }) => void = () => {};
+    const handler = {
+      call: () => new Promise<{ text: string }>((resolve) => (finish = resolve)),
+      cancel: (callId: string) => cancelled.push(callId),
+    };
+    registry.setDocumentTools('s1', 'doc-1', 'tale', [tool('slow')], handler);
+    const pending = registry.handleCall('s1', 'call-1', 'tale__slow', {}, 'doc-1');
+    registry.setDocumentTools('s1', 'doc-1', 'tale', [tool('slow'), tool('other')], handler);
+    finish({ text: 'done' });
+    await expect(pending).resolves.toEqual({ text: 'done' });
+    expect(cancelled).toEqual([]);
+  });
+
   it('forwards a cancellation from main to the handler that is in flight', async () => {
     const cancelled: string[] = [];
     registry.setDocumentTools('s1', 'doc-1', 'tale', [tool('slow')], {
