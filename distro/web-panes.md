@@ -15,13 +15,27 @@ There are three separate permissions. Granting one never grants another.
 
 1. **Expose**: may this site offer its capabilities to the agent? One answer per origin covers both the page's own tools and the site's MCP server. The agent opening a site asks "Let the agent open tale.fyi and use what it offers?" with **This session** (the default), **Always** or **No**. A site the user navigates to in the pane offers nothing until granted; a banner asks. Grants are revoked from the pane or from Settings → Site access, and revocation takes effect in running chats at once (`acp/pageGrants.ts`).
 2. **Execute**: may the agent run this tool? That's goose's normal tool approval. An expose grant doesn't skip it.
-3. **Disclose**: may the agent send personal context to this site? Defined, not built yet; it belongs with memory and receipts.
+3. **Disclose**: may the agent send personal context to this site? Defined, not built yet; it belongs with memory. Receipts (below) already show what each site received.
 
 A site's MCP server is added as `site_<host>` only with an expose grant, and only when it's on the page's own origin. It's removed when the pane leaves that origin, closes or loses its grant.
 
 Tools are dropped when their document goes away: on navigation, on a change of origin, when the page is destroyed and when the grant is revoked. Each call is pinned to the document the agent was shown. A call that arrives after that document is gone fails; it never runs on whatever registered the same name since. A page's tool annotations, such as `readOnlyHint`, are its own claim: the app validates them but doesn't offer them to goose, because goose's Smart approve mode runs a tool marked read-only without asking. Tool results are untrusted page content.
 
 MCP App fragments come from extensions the user installed, so their tools are offered without an origin grant.
+
+## Receipts
+
+Every time the agent sends something to a site, the app records a receipt: which site, and exactly what it received (`acp/siteReceipts.ts`). Three things count:
+
+- **A page tool call**, recorded by the registry as it hands the call to the page, with the arguments the page gets. Fragment tools get no receipt: they belong to an installed extension, not a site.
+- **A visit**: the agent opening a page, once the user has allowed the site. The site sees the visit and its URL.
+- **A call to the site's own MCP server.** goose calls that server directly, so the app learns of it from the chat's tool call stream (`acp/siteServerReceipts.ts`). It records the arguments goose reported, once the call has run. Calls the user declined and replays of a loaded chat aren't recorded.
+
+In the chat, each such step shows "tale.fyi received: …". Below it, a collapsed **What stayed with you** section shows what the agent had to work with: the request that started the turn, how much of the conversation came before, memories (none yet), and which other sites' results it had. It makes no claim about which of these led to the call; the agent's reasoning isn't visible to the app.
+
+Settings → What sites received lists everything each site has received. It's kept on this computer, up to 500 entries per site, until the user clears that site.
+
+Receipts cover what the agent sends. They don't cover what a page learns some other way, such as the user browsing it in the pane, or its cookies.
 
 ## Accepted risk
 
