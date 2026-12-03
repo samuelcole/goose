@@ -22,7 +22,7 @@ import MessageCopyLink from './MessageCopyLink';
 import MessageUsageStats from './MessageUsageStats';
 import { getTextDirection } from '../utils/textDirection';
 import { cn } from '../utils';
-import type { ToolRenderState } from './messageRowContext';
+import type { ToolRenderState, TurnContext } from './messageRowContext';
 import {
   STREAMING_RENDER_COOLDOWN_MS,
   useThrottledStreamingText,
@@ -45,6 +45,7 @@ interface GooseMessageProps {
   toolStates: readonly ToolRenderState[];
   toolNotifications: readonly (NotificationEvent[] | undefined)[];
   toolConfirmationShownInline: boolean;
+  turn?: TurnContext;
   append: (value: string) => void;
   isStreaming: boolean;
   submitElicitationResponse?: (
@@ -60,6 +61,7 @@ function GooseMessage({
   toolStates,
   toolNotifications,
   toolConfirmationShownInline,
+  turn,
   append,
   isStreaming,
   submitElicitationResponse,
@@ -206,6 +208,7 @@ function GooseMessage({
                           append={append}
                           confirmationContent={toolState.confirmation}
                           isApprovalClicked={isApprovalClicked}
+                          turn={turn}
                         />
                       )}
                     </div>

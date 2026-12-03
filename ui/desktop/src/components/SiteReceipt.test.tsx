@@ -25,7 +25,7 @@ describe('SiteReceipt', () => {
     resetSiteReceiptsForTests();
   });
 
-  it("names the site and exactly what it received", () => {
+  it('names the site and exactly what it received', () => {
     recordReceipt({
       id: 'page:s1:mcp-1',
       origin: 'https://tale.fyi',

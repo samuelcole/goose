@@ -142,6 +142,7 @@ function MessageRowComponent({
             toolStates={rowContext.toolStates}
             toolNotifications={toolNotifications}
             toolConfirmationShownInline={rowContext.toolConfirmationShownInline}
+            turn={rowContext.turn}
             append={append}
             isStreaming={isStreaming}
             submitElicitationResponse={submitElicitationResponse}

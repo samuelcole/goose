@@ -39,7 +39,7 @@ describe('SiteHistoryCard', () => {
       </IntlTestWrapper>
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /tale\.fyi/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^tale\.fyi/ }));
     expect(screen.getByTestId('site-history-https://tale.fyi').textContent).toContain(
       'passage = p20'
     );

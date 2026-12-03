@@ -3,6 +3,7 @@ import {
   getPendingToolConfirmationIds,
   getToolConfirmationContent,
   getToolRequests,
+  getTextAndImageContent,
   getToolResponses,
   type Message,
   type ToolConfirmationData,
@@ -24,12 +25,19 @@ export interface InferenceModel {
   confirmed: boolean;
 }
 
+/** What the agent had when it took a step: the request that started the turn, and what came before. */
+export interface TurnContext {
+  request: string | null;
+  earlierMessages: number;
+}
+
 export interface MessageRowContext {
   hideTimestamp: boolean;
   isInToolCallChain: boolean;
   previousModel: InferenceModel | null;
   toolStates: readonly ToolRenderState[];
   toolConfirmationShownInline: boolean;
+  turn: TurnContext;
 }
 
 export function inferenceModel(message: Message): InferenceModel | null {
@@ -120,8 +128,19 @@ export function deriveMessageRowContexts(messages: Message[]): MessageRowContext
   }
 
   let previousModel: InferenceModel | null = null;
+  let request: string | null = null;
+  let earlierMessages = 0;
 
   return messages.map((message, messageIndex) => {
+    const turn: TurnContext = { request, earlierMessages };
+    if (message.metadata.userVisible) {
+      earlierMessages += 1;
+      if (message.role === 'user') {
+        const text = getTextAndImageContent(message).textContent.trim();
+        if (text) request = text;
+      }
+    }
+
     const currentModel = inferenceModel(message);
     const rowPreviousModel = currentModel ? previousModel : null;
     if (currentModel && !keepsPreviousModel(previousModel, currentModel)) {
@@ -139,6 +158,7 @@ export function deriveMessageRowContexts(messages: Message[]): MessageRowContext
       toolConfirmationShownInline: Boolean(
         toolConfirmation && confirmationData && toolRequestIds.has(confirmationData.id)
       ),
+      turn,
     };
   });
 }

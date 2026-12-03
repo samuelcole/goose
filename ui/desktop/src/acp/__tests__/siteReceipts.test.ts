@@ -38,7 +38,13 @@ describe('siteReceipts', () => {
 
   it('keeps the history across restarts until the user clears that site', async () => {
     let receipts = await load();
-    const base = { sessionId: 's1', kind: 'page' as const, tool: 't', exposedName: 't', received: {} };
+    const base = {
+      sessionId: 's1',
+      kind: 'page' as const,
+      tool: 't',
+      exposedName: 't',
+      received: {},
+    };
     receipts.recordReceipt({ ...base, id: 'a', origin: 'https://tale.fyi' });
     receipts.recordReceipt({ ...base, id: 'b', origin: 'https://other.example' });
 

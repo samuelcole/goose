@@ -64,7 +64,7 @@ describe('site server receipts', () => {
     expect(receipts.receiptOrigins()).toEqual([]);
   });
 
-  it("records nothing for other extensions, or when the session has no site server attached", () => {
+  it('records nothing for other extensions, or when the session has no site server attached', () => {
     noteSiteServerToolUpdate(toolCall('c1', 'developer', { command: 'ls' }));
     noteSiteServerToolUpdate(finished('c1', 'completed'));
 

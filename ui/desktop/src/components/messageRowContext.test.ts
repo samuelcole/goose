@@ -245,7 +245,8 @@ describe('deriveMessageRowContexts turn', () => {
       request: 'Highlight the railroad sentence',
       earlierMessages: 4,
     });
-    expect(deriveMessageRowContexts([message('a0', 'assistant', [toolRequest('t0')])])[0].turn)
-      .toEqual({ request: null, earlierMessages: 0 });
+    expect(
+      deriveMessageRowContexts([message('a0', 'assistant', [toolRequest('t0')])])[0].turn
+    ).toEqual({ request: null, earlierMessages: 0 });
   });
 });

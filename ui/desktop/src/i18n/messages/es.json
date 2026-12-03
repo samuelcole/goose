@@ -4097,6 +4097,30 @@
   "settings.siteAccess.title": {
     "defaultMessage": "Site access"
   },
+  "settings.siteHistory.call": {
+    "defaultMessage": "{tool}: {details}"
+  },
+  "settings.siteHistory.clear": {
+    "defaultMessage": "Clear {site}"
+  },
+  "settings.siteHistory.description": {
+    "defaultMessage": "Everything the agent has sent to each site, kept on this computer until you clear it."
+  },
+  "settings.siteHistory.empty": {
+    "defaultMessage": "No site has received anything from the agent yet."
+  },
+  "settings.siteHistory.nothing": {
+    "defaultMessage": "nothing else"
+  },
+  "settings.siteHistory.siteSummary": {
+    "defaultMessage": "{count,plural,one{{site}, # item} other{{site}, # items}}"
+  },
+  "settings.siteHistory.title": {
+    "defaultMessage": "What sites received"
+  },
+  "settings.siteHistory.visit": {
+    "defaultMessage": "A visit to {url}"
+  },
   "settings.theme.description": {
     "defaultMessage": "Personaliza la apariencia de goose"
   },
@@ -4168,6 +4192,39 @@
   },
   "showThinkingSetting.title": {
     "defaultMessage": "Mostrar pensamiento"
+  },
+  "siteReceipt.conversation": {
+    "defaultMessage": "{count,plural,one{This conversation: # earlier message} other{This conversation: # earlier messages}}"
+  },
+  "siteReceipt.memories": {
+    "defaultMessage": "Memories: none yet"
+  },
+  "siteReceipt.noRequest": {
+    "defaultMessage": "Your request: none yet"
+  },
+  "siteReceipt.nothing": {
+    "defaultMessage": "a call to {tool}, with nothing else"
+  },
+  "siteReceipt.onlyListed": {
+    "defaultMessage": "{site} received only what is listed above."
+  },
+  "siteReceipt.onlyYou": {
+    "defaultMessage": "Only you can see this."
+  },
+  "siteReceipt.otherSites": {
+    "defaultMessage": "What other sites returned: {sites}"
+  },
+  "siteReceipt.received": {
+    "defaultMessage": "{site} received:"
+  },
+  "siteReceipt.request": {
+    "defaultMessage": "Your request: “{request}”"
+  },
+  "siteReceipt.toggle": {
+    "defaultMessage": "What stayed with you"
+  },
+  "siteReceipt.visit": {
+    "defaultMessage": "a visit to {url}"
   },
   "skillsView.addSkill": {
     "defaultMessage": "Agregar Skill"
