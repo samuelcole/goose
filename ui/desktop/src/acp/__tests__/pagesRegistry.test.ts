@@ -391,5 +391,19 @@ describe('pagesRegistry', () => {
       expect(registry.getPageActivity('s1')).toEqual([]);
       expect(registry.getPageActivity('s2')).toHaveLength(1);
     });
+
+    it("an in-chat app fragment's calls are not the pane's: neither shown nor stopped there", async () => {
+      const cancelled: string[] = [];
+      const hang = {
+        call: () => new Promise<{ text: string }>(() => {}),
+        cancel: (callId: string) => cancelled.push(callId),
+      };
+      registry.setDocumentTools('s1', 'fragment-1', 'weather app', [tool('forecast')], hang);
+      void registry.handleCall('s1', 'call-1', 'weather_app__forecast', {}, 'fragment-1');
+
+      expect(registry.getPageActivity('s1')).toEqual([]);
+      registry.stopPageCalls('s1');
+      expect(cancelled).toEqual([]);
+    });
   });
 });

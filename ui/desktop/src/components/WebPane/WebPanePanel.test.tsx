@@ -63,11 +63,18 @@ describe('WebPanePanel', () => {
     render(<WebPanePanel sessionId="s1" onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
     void startPageCall('s1', []);
     expect(screen.getByTestId('web-pane-activity')).toHaveTextContent('point_at');
+    expect(screen.getByText('Agent: point_at')).toHaveAttribute('title', 'Agent: point_at');
   });
 
-  it('stop ends the turn and the page call in flight, and the activity clears', async () => {
-    const onStop = vi.fn();
+  it('stop ends the turn first, then the page call in flight, and the activity clears', async () => {
+    const stopOrder: string[] = [];
+    const onStop = vi.fn(() => stopOrder.push('turn'));
     const cancelled: string[] = [];
+    const push = cancelled.push.bind(cancelled);
+    cancelled.push = (...ids: string[]) => {
+      stopOrder.push('page');
+      return push(...ids);
+    };
     render(<WebPanePanel sessionId="s1" onStop={onStop} />, { wrapper: IntlTestWrapper });
     const pending = startPageCall('s1', cancelled);
 
@@ -77,7 +84,8 @@ describe('WebPanePanel', () => {
     });
 
     expect(onStop).toHaveBeenCalledTimes(1);
-    expect(cancelled).toEqual(['call-1']);
+    expect([...cancelled]).toEqual(['call-1']);
+    expect(stopOrder).toEqual(['turn', 'page']);
     await expect(pending).resolves.toMatchObject({ isError: true });
     expect(screen.queryByTestId('web-pane-activity')).not.toBeInTheDocument();
   });
