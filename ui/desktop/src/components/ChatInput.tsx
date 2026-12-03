@@ -167,6 +167,8 @@ interface ChatInputProps {
   onStop?: () => void;
   onSteerQueuedMessage?: (input: UserInput) => Promise<boolean>;
   pauseQueueOnStop?: boolean;
+  // Lets a stop control outside the input (the web pane's) stop the same way, queue included.
+  stopRef?: React.MutableRefObject<(() => void) | null>;
   queueProcessingBlocked?: boolean;
   commandHistory?: string[];
   initialValue?: string;
@@ -212,6 +214,7 @@ export default function ChatInput({
   onStop,
   onSteerQueuedMessage,
   pauseQueueOnStop = false,
+  stopRef,
   queueProcessingBlocked = false,
   commandHistory = [],
   initialValue = '',
@@ -1459,6 +1462,7 @@ export default function ChatInput({
     }
     if (onStop) onStop();
   };
+  if (stopRef) stopRef.current = handleStop;
 
   const handleResumeQueue = () => {
     queuePausedRef.current = false;

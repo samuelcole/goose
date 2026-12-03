@@ -182,6 +182,7 @@ export default function BaseChat({
   const sessionLoaded = session !== undefined;
   const isSubagentSession = session?.session_type === 'sub_agent';
   const pageFirst = useWebPane(sessionId) !== undefined && !isSubagentSession;
+  const chatStopRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (!sessionLoaded || isSubagentSession) return;
@@ -609,6 +610,7 @@ export default function BaseChat({
                 chatState={chatState}
                 hasActiveRun={hasActiveRun}
                 onStop={stopStreaming}
+                stopRef={chatStopRef}
                 onSteerQueuedMessage={onSteerQueuedMessage}
                 pauseQueueOnStop={pauseQueueOnStop}
                 queueProcessingBlocked={queueProcessingBlocked || acpRecovering}
@@ -658,7 +660,12 @@ export default function BaseChat({
           )}
         </MainPanelLayout>
       </div>
-      {!isSubagentSession && <WebPanePanel sessionId={sessionId} onStop={stopStreaming} />}
+      {!isSubagentSession && (
+        <WebPanePanel
+          sessionId={sessionId}
+          onStop={() => (chatStopRef.current ?? stopStreaming)()}
+        />
+      )}
       {!isSubagentSession && <WebPaneOriginPrompt sessionId={sessionId} />}
     </div>
   );
