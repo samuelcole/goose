@@ -20,8 +20,8 @@ export const pageToolSchema = z.object({
   name: z.string(),
   description: z.string(),
   inputSchema: z.record(z.string(), z.unknown()).optional(),
-  // The site's own claim about the tool; it never widens what the app lets it
-  // do, so it is passed through once validated rather than trusted.
+  // The site's own claim about the tool. Validated and kept in the app, but
+  // the pages server doesn't offer it to goose, whose approval policy trusts it.
   annotations: annotationsSchema.optional(),
 });
 

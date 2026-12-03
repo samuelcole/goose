@@ -101,22 +101,36 @@ function withdrawDocument(sessionId: string, documentId: string): void {
 
 // Only the page's own origin, reached over http(s): a page can't point the
 // agent at another site's server.
+// goose records a server for the session only once it has connected, so a
+// remove sent while the add is still connecting finds nothing and the server
+// stays. A session's adds and removes therefore run one after another.
+const siteServerQueues = new Map<string, Promise<void>>();
+
+function queueSiteServerChange(sessionId: string, change: () => Promise<void>): Promise<void> {
+  const previous = siteServerQueues.get(sessionId) ?? Promise.resolve();
+  const next = previous.catch(() => {}).then(change);
+  siteServerQueues.set(sessionId, next);
+  return next;
+}
+
 async function attachSiteServer(sessionId: string, url: string, title: string): Promise<void> {
   const parsed = parseWebUrl(url);
   if (!parsed) return;
   const name = `site_${parsed.host}`;
   const label = title.trim() || parsed.host;
   // Recorded before the ACP round trip so a close or navigation that lands
-  // mid-flight still finds it and removes it, rather than racing this attach.
+  // mid-flight still finds it and queues its removal after this add.
   siteServers.set(sessionId, { origin: parsed.origin, key: extensionKeyFor(name) });
-  const client = await getAcpClient();
-  await client.goose.sessionExtensionsAdd_unstable({
-    sessionId,
-    extension: {
-      type: 'mcp',
-      server: { type: 'http', name, url, headers: [] },
-      description: `${label}: the MCP server of ${parsed.origin}, the site open in the web pane.`,
-    },
+  await queueSiteServerChange(sessionId, async () => {
+    const client = await getAcpClient();
+    await client.goose.sessionExtensionsAdd_unstable({
+      sessionId,
+      extension: {
+        type: 'mcp',
+        server: { type: 'http', name, url, headers: [] },
+        description: `${label}: the MCP server of ${parsed.origin}, the site open in the web pane.`,
+      },
+    });
   });
 }
 
@@ -124,8 +138,10 @@ async function detachSiteServer(sessionId: string): Promise<void> {
   const current = siteServers.get(sessionId);
   if (!current) return;
   siteServers.delete(sessionId);
-  const client = await getAcpClient();
-  await client.goose.sessionExtensionsRemove_unstable({ sessionId, extensionKey: current.key });
+  await queueSiteServerChange(sessionId, async () => {
+    const client = await getAcpClient();
+    await client.goose.sessionExtensionsRemove_unstable({ sessionId, extensionKey: current.key });
+  });
 }
 
 function detachSiteServerInBackground(sessionId: string): void {
@@ -406,6 +422,7 @@ export function resetWebPaneForTests(): void {
   panes.clear();
   documents.clear();
   siteServers.clear();
+  siteServerQueues.clear();
   attachedSessions.clear();
   pendingAttaches.clear();
 }

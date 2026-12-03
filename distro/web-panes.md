@@ -19,7 +19,7 @@ There are three separate permissions. Granting one never grants another.
 
 A site's MCP server is added as `site_<host>` only with an expose grant, and only when it's on the page's own origin. It's removed when the pane leaves that origin, closes or loses its grant.
 
-Tools are dropped when their document goes away: on navigation, on a change of origin, when the page is destroyed and when the grant is revoked. Each call is pinned to the document the agent was shown. A call that arrives after that document is gone fails; it never runs on whatever registered the same name since. Tool annotations such as `readOnlyHint` are passed through as the site's claim, never trusted, and tool results are untrusted page content.
+Tools are dropped when their document goes away: on navigation, on a change of origin, when the page is destroyed and when the grant is revoked. Each call is pinned to the document the agent was shown. A call that arrives after that document is gone fails; it never runs on whatever registered the same name since. A page's tool annotations, such as `readOnlyHint`, are its own claim: the app validates them but doesn't offer them to goose, because goose's Smart approve mode runs a tool marked read-only without asking. Tool results are untrusted page content.
 
 MCP App fragments come from extensions the user installed, so their tools are offered without an origin grant.
 

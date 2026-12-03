@@ -253,6 +253,8 @@ function buildMcpServer(binding: Binding): McpServer {
     { name: 'pages', version: '0.0.1' },
     { capabilities: { tools: { listChanged: true } } }
   );
+  // A page's annotations are its own claim, and goose's Smart approve runs a
+  // tool marked readOnlyHint without asking, so they never reach goose.
   server.setRequestHandler(ListToolsRequestSchema, async () => {
     binding.listed = new Map(binding.tools.map((tool) => [tool.name, tool.binding]));
     return {
@@ -260,7 +262,6 @@ function buildMcpServer(binding: Binding): McpServer {
         name: tool.name,
         description: tool.description,
         inputSchema: tool.inputSchema ?? { type: 'object', properties: {} },
-        ...(tool.annotations ? { annotations: tool.annotations } : {}),
       })),
     };
   });
