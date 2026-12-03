@@ -20,8 +20,13 @@ vi.mock('../acp/config', () => ({
   acpUpsertConfig: acpUpsertConfigMock,
 }));
 
+const configState = vi.hoisted(() => ({ extensionsList: [] as unknown[] }));
+
 vi.mock('../components/ConfigContext', () => ({
-  useConfig: () => ({ setExtensionEnabled: setExtensionEnabledMock }),
+  useConfig: () => ({
+    setExtensionEnabled: setExtensionEnabledMock,
+    extensionsList: configState.extensionsList,
+  }),
 }));
 
 import {
@@ -184,5 +189,33 @@ describe('DeveloperModeProvider', () => {
     });
 
     await waitFor(() => expect(screen.getByText('display:enabled')).toBeInTheDocument());
+  });
+
+  it('picks up the mode that first-run setup writes after the provider mounted', async () => {
+    let stored: boolean | undefined = undefined;
+    vi.spyOn(window.electron, 'getSetting').mockImplementation(async () => stored as never);
+    configState.extensionsList = [];
+
+    function Probe() {
+      const { enabled } = useDeveloperMode();
+      return <span>{enabled ? 'on' : 'off'}</span>;
+    }
+
+    const view = render(
+      <DeveloperModeProvider>
+        <Probe />
+      </DeveloperModeProvider>
+    );
+    await waitFor(() => expect(screen.getByText('off')).toBeInTheDocument());
+
+    stored = true;
+    configState.extensionsList = [builtinDeveloperEntry(true)];
+    view.rerender(
+      <DeveloperModeProvider>
+        <Probe />
+      </DeveloperModeProvider>
+    );
+
+    await waitFor(() => expect(screen.getByText('on')).toBeInTheDocument());
   });
 });

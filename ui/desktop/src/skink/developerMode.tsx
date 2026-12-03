@@ -81,14 +81,16 @@ export interface UseDeveloperModeResult {
 const DeveloperModeContext = createContext<UseDeveloperModeResult | null>(null);
 
 /**
- * Loads the `developerMode` setting once and shares it with every consumer,
+ * Loads the `developerMode` setting and shares it with every consumer,
  * so a change made in Settings is reflected everywhere else (e.g. the nav)
  * without a reload. Until the setting loads, Developer mode reads as off.
  */
 export function DeveloperModeProvider({ children }: { children: ReactNode }) {
-  const { setExtensionEnabled } = useConfig();
+  const { setExtensionEnabled, extensionsList } = useConfig();
   const [enabled, setEnabledState] = useState(false);
 
+  // First-run setup writes the setting after this provider mounts, then
+  // ConfigContext refreshes the extension list, so re-read on each refresh.
   useEffect(() => {
     let mounted = true;
     window.electron.getSetting('developerMode').then((value) => {
@@ -99,7 +101,7 @@ export function DeveloperModeProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [extensionsList]);
 
   const setEnabled = useCallback(
     async (value: boolean) => {

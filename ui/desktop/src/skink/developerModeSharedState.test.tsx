@@ -15,8 +15,13 @@ const { setExtensionEnabledMock } = vi.hoisted(() => ({
   setExtensionEnabledMock: vi.fn().mockResolvedValue(undefined),
 }));
 
+const stableExtensionsList = vi.hoisted(() => [] as unknown[]);
+
 vi.mock('../components/ConfigContext', () => ({
-  useConfig: () => ({ setExtensionEnabled: setExtensionEnabledMock, extensionsList: [] }),
+  useConfig: () => ({
+    setExtensionEnabled: setExtensionEnabledMock,
+    extensionsList: stableExtensionsList,
+  }),
 }));
 
 vi.mock('../acp/sessions', () => ({
@@ -70,11 +75,13 @@ function renderSettingsAndNav() {
 
 describe('Developer mode switch and navigation share state', () => {
   beforeEach(() => {
-    vi.spyOn(window.electron, 'getSetting').mockImplementation((key: string) => {
-      if (key === 'developerMode') return Promise.resolve(false);
-      return Promise.resolve(undefined);
+    const settings: Record<string, unknown> = { developerMode: false };
+    vi.spyOn(window.electron, 'getSetting').mockImplementation(
+      (key: string) => Promise.resolve(settings[key]) as never
+    );
+    vi.spyOn(window.electron, 'setSetting').mockImplementation(async (key: string, value) => {
+      settings[key] = value;
     });
-    vi.spyOn(window.electron, 'setSetting').mockResolvedValue(undefined);
     window.electron.getMenuBarIconState = vi.fn().mockResolvedValue(true);
     window.electron.getWakelockState = vi.fn().mockResolvedValue(true);
     window.electron.getDockIconState = vi.fn().mockResolvedValue(true);
