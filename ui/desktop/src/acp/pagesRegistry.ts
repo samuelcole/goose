@@ -50,7 +50,13 @@ interface ExposedTool {
 let syncCounter = 0;
 const sessions = new Map<string, Map<string, Entry>>();
 const callIndexBySession = new Map<string, Map<string, ExposedTool>>();
-const pendingCalls = new Map<string, ToolHandler>();
+interface PendingCall {
+  sessionId: string;
+  documentId: string;
+  handler: ToolHandler;
+  fail: (result: PagesToolResult) => void;
+}
+const pendingCalls = new Map<string, PendingCall>();
 
 function byteLength(value: unknown): number {
   return new TextEncoder().encode(JSON.stringify(value)).length;
@@ -162,6 +168,20 @@ function compose(sessionId: string): { ipcTools: PagesIpcTool[] } {
   return { ipcTools };
 }
 
+// A withdrawn document (closed, replaced, or its grant revoked) must not go
+// on answering the agent, so its calls are cancelled rather than left to run.
+function failCallsInFlight(sessionId: string, documentId: string): void {
+  for (const [callId, call] of pendingCalls) {
+    if (call.sessionId !== sessionId || call.documentId !== documentId) continue;
+    pendingCalls.delete(callId);
+    call.handler.cancel(callId);
+    call.fail({
+      text: 'The page or app stopped offering this tool before the call finished.',
+      isError: true,
+    });
+  }
+}
+
 function setEntry(
   sessionId: string,
   documentId: string,
@@ -175,6 +195,7 @@ function setEntry(
   sessions.set(sessionId, documents);
   if (parsed.length === 0) {
     documents.delete(documentId);
+    failCallsInFlight(sessionId, documentId);
     if (documents.size === 0) sessions.delete(sessionId);
   } else {
     syncCounter += 1;
@@ -216,19 +237,15 @@ export function setPaneTools(
   setEntry(sessionId, paneDocumentId(sessionId), null, tools, handler);
 }
 
-export function detachSession(sessionId: string): void {
-  sessions.delete(sessionId);
-  callIndexBySession.delete(sessionId);
-}
-
 async function callWithTimeout(
+  sessionId: string,
+  documentId: string,
   handler: ToolHandler,
   toolName: string,
   args: Record<string, unknown>,
   callId: string,
   timeoutMs: number
 ): Promise<PagesToolResult> {
-  pendingCalls.set(callId, handler);
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const timeout = new Promise<PagesToolResult>((resolve) => {
@@ -237,7 +254,10 @@ async function callWithTimeout(
         resolve({ text: `${toolName} timed out`, isError: true });
       }, timeoutMs);
     });
-    return await Promise.race([handler.call(toolName, args, callId), timeout]);
+    const withdrawn = new Promise<PagesToolResult>((resolve) => {
+      pendingCalls.set(callId, { sessionId, documentId, handler, fail: resolve });
+    });
+    return await Promise.race([handler.call(toolName, args, callId), timeout, withdrawn]);
   } catch (error) {
     return { text: String(error instanceof Error ? error.message : error), isError: true };
   } finally {
@@ -266,11 +286,19 @@ export async function handleCall(
     };
   }
   const timeoutMs = exposed.exposedName === 'webpane_open' ? OPEN_CALL_TIMEOUT_MS : CALL_TIMEOUT_MS;
-  return callWithTimeout(entry.handler, exposed.toolName, args, callId, timeoutMs);
+  return callWithTimeout(
+    sessionId,
+    binding,
+    entry.handler,
+    exposed.toolName,
+    args,
+    callId,
+    timeoutMs
+  );
 }
 
 export function handleCancel(_sessionId: string, callId: string): void {
-  pendingCalls.get(callId)?.cancel(callId);
+  pendingCalls.get(callId)?.handler.cancel(callId);
 }
 
 let wired = false;
