@@ -9,6 +9,16 @@ Skink opens real web pages beside the chat, and lets a page, and the MCP App fra
 - **Attaching**: when a chat is shown, the desktop app adds the server to the session with `_goose/unstable/session/extensions/add` (`acp/webPane.ts`). It adds it again after an ACP reconnect, and a chat's first message waits briefly for it. Attaching again from the same window keeps the same binding. goose prefixes the tools, so the agent sees `pages__webpane_open` and `pages__tale_fyi_page__point_at`.
 - **The pane** itself is a `WebContentsView` (`webPaneMain.ts`, `webPanePreload.ts`). Pages register tools with WebMCP's `document.modelContext.registerTool` (`modelContextShim.ts`) and can name their site's MCP server with `<link rel="mcp">` or `rel="mcp-server"`.
 
+## Layout and stop
+
+With a page open, the page is the main surface and the chat is a narrow thread beside it (`components/BaseChat.tsx`): 32% of the row, held between 320 and 420px. The app's sidebar folds away while the chat in view has a page open, and comes back when no chat in view has one, but only if a page folded it. The user can reopen it at any time; from then on it's theirs, and closing the page leaves it as they last set it. Every open chat stays mounted and they share one sidebar, so the fold has a single owner that passes between chats; a page opened by a chat in the background doesn't fold it. The fold isn't saved as the user's sidebar preference (`components/WebPane/WebPanePanel.tsx`). The thread's input drops into the chat input's existing narrow mode: model, voice, mic and send. With no page open, nothing changes.
+
+While the agent has calls in flight that act in the pane (the page's tools and the pane's own `webpane_open` and `webpane_close`), the pane's toolbar shows what it's doing ("Agent: highlight_passage") with a stop control. The name shown is the page's own tool name. An MCP App fragment in the chat isn't the pane, so its calls aren't shown or stopped there. The registry keeps this list (`getPageActivity`, `stopPageCalls`).
+
+Stop runs the chat input's own stop: it cancels the turn and pauses any queued messages, which the queue then offers to send. It then cancels and fails the pane's calls in flight, so the page is told to abort and the agent gets an error rather than waiting out the timeout. If a `webpane_open` ends while its site prompt is up (it times out, or goose cancels the call along with the turn), the prompt comes down, nothing is granted and the page doesn't open. The chat's own stop button pauses the queue too.
+
+The pane's toolbar sits above the window's titlebar drag strip (`.titlebar-drag-region`, the top 32px), which otherwise takes the clicks meant for its buttons. The site prompt sits above the toolbar.
+
 ## What a site may reach
 
 There are three separate permissions. Granting one never grants another.

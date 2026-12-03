@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IntlTestWrapper } from '../i18n/test-utils';
 import ChatInput from './ChatInput';
@@ -146,5 +146,39 @@ describe('ChatInput bottom bar', () => {
     expect(screen.getByTestId('git-branch-indicator')).toBeInTheDocument();
     expect(screen.getByTestId('cost-tracker')).toBeInTheDocument();
     expect(screen.getByTestId('extension-selection')).toBeInTheDocument();
+  });
+});
+
+describe('ChatInput stop', () => {
+  it('a stop from outside the input (the web pane) pauses queued messages instead of sending them', () => {
+    const handleSubmit = vi.fn();
+    const onStop = vi.fn();
+    const stopRef: { current: (() => void) | null } = { current: null };
+    const props = {
+      sessionId: 's1',
+      handleSubmit,
+      onStop,
+      pauseQueueOnStop: true,
+      stopRef,
+      setView: vi.fn(),
+      onWorkingDirChange: vi.fn(),
+      workingDir: '/projects/website',
+    };
+    const { rerender } = render(
+      <ChatInput {...props} chatState={ChatState.Streaming} hasActiveRun />,
+      { wrapper: IntlTestWrapper }
+    );
+
+    const input = screen.getByTestId('chat-input');
+    fireEvent.change(input, { target: { value: 'and then highlight the next paragraph' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(handleSubmit).not.toHaveBeenCalled();
+
+    act(() => stopRef.current?.());
+    expect(onStop).toHaveBeenCalledTimes(1);
+
+    rerender(<ChatInput {...props} chatState={ChatState.Idle} hasActiveRun={false} />);
+    expect(handleSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText('and then highlight the next paragraph')).toBeInTheDocument();
   });
 });

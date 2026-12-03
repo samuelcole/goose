@@ -366,7 +366,7 @@ export function useChatSession({
     refreshSession,
     tokenState,
     notifications: notificationsMap,
-    pauseQueueOnStop: false,
+    pauseQueueOnStop: true,
     queueProcessingBlocked,
     hasActiveRun,
     onMessageUpdate,

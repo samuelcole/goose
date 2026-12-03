@@ -37,7 +37,7 @@ import { isAcpRecovering, subscribeToAcpRecovery } from '../acp/acpConnection';
 import type { LiveVoiceAvailabilityResponse_unstable } from '@aaif/goose-acp-client';
 import { acpGetLiveVoiceAvailability } from '../acp/liveVoice';
 import { attachPagesSession, whenPagesAttached } from '../acp/webPane';
-import WebPanePanel, { WebPaneOriginPrompt } from './WebPane/WebPanePanel';
+import WebPanePanel, { useWebPane, WebPaneOriginPrompt } from './WebPane/WebPanePanel';
 import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
 
 const NEW_LIVE_VOICE_GREETING = 'Hello! What can I help you with?';
@@ -181,6 +181,8 @@ export default function BaseChat({
 
   const sessionLoaded = session !== undefined;
   const isSubagentSession = session?.session_type === 'sub_agent';
+  const pageFirst = useWebPane(sessionId) !== undefined && !isSubagentSession;
+  const chatStopRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (!sessionLoaded || isSubagentSession) return;
@@ -474,7 +476,12 @@ export default function BaseChat({
 
   return (
     <div className="h-full flex flex-row min-h-0">
-      <div className="h-full flex flex-col min-h-0 min-w-0 flex-1">
+      <div
+        className={cn(
+          'h-full flex flex-col min-h-0 min-w-0',
+          pageFirst ? 'w-[clamp(320px,32%,420px)] shrink-0' : 'flex-1'
+        )}
+      >
         <MainPanelLayout backgroundColor={'bg-background-primary'} removeTopPadding={true}>
           {/* Chat container with sticky recipe header */}
           <div className="flex flex-col flex-1 min-h-0 relative">
@@ -494,7 +501,15 @@ export default function BaseChat({
               <EnvironmentBadge className="translate-y-px" />
             </div>
 
-            <SessionActionsHeader session={session} onSessionChange={updateSession} />
+            <SessionActionsHeader
+              session={session}
+              onSessionChange={updateSession}
+              className={
+                pageFirst
+                  ? 'left-auto right-[6.5rem] max-w-[calc(100%-15rem)] translate-x-0'
+                  : undefined
+              }
+            />
 
             <ScrollArea
               ref={scrollRef}
@@ -595,6 +610,7 @@ export default function BaseChat({
                 chatState={chatState}
                 hasActiveRun={hasActiveRun}
                 onStop={stopStreaming}
+                stopRef={chatStopRef}
                 onSteerQueuedMessage={onSteerQueuedMessage}
                 pauseQueueOnStop={pauseQueueOnStop}
                 queueProcessingBlocked={queueProcessingBlocked || acpRecovering}
@@ -644,7 +660,13 @@ export default function BaseChat({
           )}
         </MainPanelLayout>
       </div>
-      {!isSubagentSession && <WebPanePanel sessionId={sessionId} />}
+      {!isSubagentSession && (
+        <WebPanePanel
+          sessionId={sessionId}
+          isActive={isActiveSession}
+          onStop={() => (chatStopRef.current ?? stopStreaming)()}
+        />
+      )}
       {!isSubagentSession && <WebPaneOriginPrompt sessionId={sessionId} />}
     </div>
   );
