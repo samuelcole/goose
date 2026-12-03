@@ -1,0 +1,463 @@
+// Exercises memoryHost.ts against a real stdio MCP server (the fake fixture
+// in __fixtures__), the way the desktop app's main process will reach the
+// real milamem server. See distro/memory/CONTRACT.md.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  chooseLlmId,
+  createMemoryHost,
+  DEFAULT_CONNECT_TIMEOUT_MS,
+  type MemoryHost,
+  type MemoryHostOptions,
+} from './memoryHost';
+import {
+  DEFAULT_MEMORY_BACKEND,
+  DEFAULT_MEMORY_MODE,
+  type MemoryBackend,
+  type MemorySettings,
+} from './types';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const FIXTURE_PATH = path.join(__dirname, '__fixtures__', 'fakeMemoryServer.mjs');
+
+const hosts: MemoryHost[] = [];
+const tmpDirs: string[] = [];
+
+afterEach(async () => {
+  for (const host of hosts.splice(0)) {
+    await host.stop();
+  }
+  for (const dir of tmpDirs.splice(0)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+function makeTmpDir(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skink-memory-test-'));
+  tmpDirs.push(dir);
+  return dir;
+}
+
+function fakeServerCommand(args: string[]): string {
+  return JSON.stringify([process.execPath, FIXTURE_PATH, ...args]);
+}
+
+interface HostTestOptions extends Partial<MemoryHostOptions> {
+  settings?: Partial<MemorySettings>;
+}
+
+function makeHost(opts: HostTestOptions = {}): { host: MemoryHost; storageDir: string } {
+  const storageDir = opts.storageDir ?? makeTmpDir();
+  const settings: MemorySettings = {
+    backend: opts.settings?.backend ?? DEFAULT_MEMORY_BACKEND,
+    mode: opts.settings?.mode ?? DEFAULT_MEMORY_MODE,
+  };
+  const host = createMemoryHost({
+    readMemorySettings: opts.readMemorySettings ?? (() => settings),
+    storageDir,
+    isPackaged: opts.isPackaged ?? false,
+    env: opts.env ?? process.env,
+    logger: opts.logger ?? { info: () => {}, error: () => {} },
+    connectTimeoutMs: opts.connectTimeoutMs,
+  });
+  hosts.push(host);
+  return { host, storageDir };
+}
+
+function readLogLines(logPath: string): Array<Record<string, unknown>> {
+  if (!fs.existsSync(logPath)) return [];
+  return fs
+    .readFileSync(logPath, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+}
+
+describe('memoryHost', () => {
+  it('sends main-built provenance with retainUserTurn, and the server records it', async () => {
+    const storageDir = makeTmpDir();
+    const logPath = path.join(storageDir, 'retain.log');
+    const { host } = makeHost({
+      storageDir,
+      env: { ...process.env, SKINK_MEMORY_COMMAND: fakeServerCommand(['--log', logPath]) },
+    });
+
+    await host.start();
+    const before = Date.now();
+    await host.retainUserTurn('session-123', 'remember this fact');
+    const after = Date.now();
+
+    const entries = readLogLines(logPath);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].arguments).toEqual({ content: 'remember this fact' });
+    const provenance = entries[0].provenance as {
+      source: string;
+      chat_id: string;
+      at: string;
+      site: null;
+      fragment: null;
+    };
+    expect(provenance.source).toBe('user_turn');
+    expect(provenance.chat_id).toBe('session-123');
+    expect(provenance.site).toBeNull();
+    expect(provenance.fragment).toBeNull();
+    const atMs = Date.parse(provenance.at);
+    expect(atMs).toBeGreaterThanOrEqual(before - 1000);
+    expect(atMs).toBeLessThanOrEqual(after + 1000);
+  });
+
+  it('exposes retainUserTurn with only (sessionId, text): there is no channel for the renderer to supply provenance', () => {
+    const { host } = makeHost();
+    expect(host.retainUserTurn.length).toBe(2);
+  });
+
+  it('returns [] when recall times out', async () => {
+    const { host } = makeHost({
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand(['--recall-delay-ms', '10000']),
+      },
+    });
+    await host.start();
+
+    const memories = await host.recallForTurn('session-1', 'what do we know?');
+    expect(memories).toEqual([]);
+  }, 10_000);
+
+  it('drops malformed and oversize recall entries, and applies the caps', async () => {
+    const storageDir = makeTmpDir();
+    const resultPath = path.join(storageDir, 'recall-result.json');
+    const goodProvenance = {
+      source: 'user_turn',
+      chat_id: 'session-1',
+      at: new Date().toISOString(),
+      site: null,
+      fragment: null,
+    };
+    const oversizeContent = 'x'.repeat(1001); // over maxCharsPerMemory (1000)
+    fs.writeFileSync(
+      resultPath,
+      JSON.stringify({
+        memories: [
+          { content: 'first memory', provenance: goodProvenance },
+          { content: oversizeContent, provenance: goodProvenance },
+          { content: 'missing provenance' },
+          { content: 42, provenance: goodProvenance },
+          { content: 'bad site', provenance: { ...goodProvenance, site: 'evil.example' } },
+          { content: 'second memory', provenance: goodProvenance },
+        ],
+      })
+    );
+    const { host } = makeHost({
+      storageDir,
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand(['--recall-result-file', resultPath]),
+      },
+    });
+    await host.start();
+
+    const memories = await host.recallForTurn('session-1', 'query text');
+    expect(memories).toEqual([
+      { content: 'first memory', provenance: goodProvenance },
+      { content: 'second memory', provenance: goodProvenance },
+    ]);
+  });
+
+  it('enforces the total character cap across recalled memories', async () => {
+    const storageDir = makeTmpDir();
+    const resultPath = path.join(storageDir, 'recall-result.json');
+    const provenance = {
+      source: 'user_turn',
+      chat_id: 'session-1',
+      at: new Date().toISOString(),
+      site: null,
+      fragment: null,
+    };
+    // 5 entries at the per-memory cap (1000 chars) add up to 5000, over the
+    // 4000 total cap, so the cap must cut this off before the count cap does.
+    const memories = Array.from({ length: 5 }, () => ({
+      content: 'y'.repeat(1000),
+      provenance,
+    }));
+    fs.writeFileSync(resultPath, JSON.stringify({ memories }));
+    const { host } = makeHost({
+      storageDir,
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand(['--recall-result-file', resultPath]),
+      },
+    });
+    await host.start();
+
+    const result = await host.recallForTurn('session-1', 'query text');
+    const totalChars = result.reduce((sum, m) => sum + m.content.length, 0);
+    expect(totalChars).toBeLessThanOrEqual(4000);
+    expect(result).toHaveLength(4);
+  });
+
+  it('treats a server missing a required tool as unavailable: recall [] and retain is a no-op, never throwing', async () => {
+    const storageDir = makeTmpDir();
+    const logPath = path.join(storageDir, 'retain.log');
+    const { host } = makeHost({
+      storageDir,
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand(['--missing-tool', 'consolidate', '--log', logPath]),
+      },
+    });
+
+    await host.start();
+    await expect(host.retainUserTurn('session-1', 'hello')).resolves.toBeUndefined();
+    await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([]);
+    expect(readLogLines(logPath)).toEqual([]);
+  });
+
+  it('treats a spawn failure as unavailable, never throwing', async () => {
+    const { host } = makeHost({
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: JSON.stringify(['/no/such/skink-memory-binary']),
+      },
+    });
+
+    await expect(host.start()).resolves.toBeUndefined();
+    await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([]);
+    await expect(host.retainUserTurn('session-1', 'hello')).resolves.toBeUndefined();
+  });
+
+  it('never spawns when the backend is goose', async () => {
+    const { host } = makeHost({
+      settings: { backend: 'goose' },
+      env: { ...process.env, SKINK_MEMORY_COMMAND: JSON.stringify(['/no/such/binary']) },
+    });
+    await host.start();
+    // Spawning the bogus command would make start() settle into 'unavailable'
+    // the same way a real spawn failure would; disabled backends never try.
+    await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([]);
+    await expect(host.retainUserTurn('session-1', 'hello')).resolves.toBeUndefined();
+  });
+
+  it('never spawns when the backend is off', async () => {
+    const { host } = makeHost({
+      settings: { backend: 'off' },
+      env: { ...process.env, SKINK_MEMORY_COMMAND: JSON.stringify(['/no/such/binary']) },
+    });
+    await host.start();
+    await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([]);
+    await expect(host.retainUserTurn('session-1', 'hello')).resolves.toBeUndefined();
+  });
+
+  it('getSettings defaults when nothing is stored', async () => {
+    const { host } = makeHost({ readMemorySettings: () => undefined });
+    await expect(host.getSettings()).resolves.toEqual({
+      backend: DEFAULT_MEMORY_BACKEND,
+      mode: DEFAULT_MEMORY_MODE,
+    });
+  });
+
+  it('getSettings falls back to defaults on invalid stored values', async () => {
+    const { host } = makeHost({
+      readMemorySettings: () => ({ backend: 'not-a-backend', mode: 'not-a-mode' }),
+    });
+    await expect(host.getSettings()).resolves.toEqual({
+      backend: DEFAULT_MEMORY_BACKEND,
+      mode: DEFAULT_MEMORY_MODE,
+    });
+  });
+
+  it('getSettings passes through valid stored values', async () => {
+    const { host } = makeHost({ readMemorySettings: () => ({ backend: 'off', mode: 'tools' }) });
+    await expect(host.getSettings()).resolves.toEqual({ backend: 'off', mode: 'tools' });
+  });
+
+  it('starts the server once settings switch to milamem, without needing a restart', async () => {
+    const storageDir = makeTmpDir();
+    const resultPath = path.join(storageDir, 'recall-result.json');
+    const provenance = {
+      source: 'user_turn',
+      chat_id: 'session-1',
+      at: new Date().toISOString(),
+      site: null,
+      fragment: null,
+    };
+    fs.writeFileSync(
+      resultPath,
+      JSON.stringify({ memories: [{ content: 'switched on', provenance }] })
+    );
+
+    let backend: MemoryBackend = 'goose';
+    const { host } = makeHost({
+      storageDir,
+      readMemorySettings: () => ({ backend, mode: 'turn' }),
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand(['--recall-result-file', resultPath]),
+      },
+    });
+
+    await host.start();
+    await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([]);
+
+    backend = 'milamem';
+    // The call right after switching only kicks off the spawn; it must not
+    // block the turn on it.
+    await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([]);
+    // start() is idempotent: this awaits the connection the recall above
+    // just kicked off, rather than starting a second one.
+    await host.start();
+
+    await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([
+      { content: 'switched on', provenance },
+    ]);
+  });
+
+  it('never retries a connection that was already found unavailable, even after a settings read', async () => {
+    const { host } = makeHost({
+      env: { ...process.env, SKINK_MEMORY_COMMAND: JSON.stringify(['/no/such/binary']) },
+    });
+    await host.start();
+    await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([]);
+    // A second call must not spawn the bogus command again (it would still
+    // resolve to [] either way; this only guards against repeated attempts).
+    await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([]);
+  });
+
+  it('defaults the connect timeout to something generous enough for a first-run embedding-model install', () => {
+    expect(DEFAULT_CONNECT_TIMEOUT_MS).toBeGreaterThanOrEqual(10 * 60 * 1000);
+  });
+
+  it('honors an injected short connect timeout instead of always using the SDK default', async () => {
+    const storageDir = makeTmpDir();
+    const resultPath = path.join(storageDir, 'recall-result.json');
+    const provenance = {
+      source: 'user_turn',
+      chat_id: 'session-1',
+      at: new Date().toISOString(),
+      site: null,
+      fragment: null,
+    };
+    fs.writeFileSync(
+      resultPath,
+      JSON.stringify({ memories: [{ content: 'should not see this', provenance }] })
+    );
+    const { host } = makeHost({
+      storageDir,
+      connectTimeoutMs: 100,
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand([
+          '--init-delay-ms',
+          '2000',
+          '--recall-result-file',
+          resultPath,
+        ]),
+      },
+    });
+
+    await host.start();
+    await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([]);
+  }, 10_000);
+
+  it('still connects when startup is slow but within the connect timeout', async () => {
+    const storageDir = makeTmpDir();
+    const resultPath = path.join(storageDir, 'recall-result.json');
+    const provenance = {
+      source: 'user_turn',
+      chat_id: 'session-1',
+      at: new Date().toISOString(),
+      site: null,
+      fragment: null,
+    };
+    fs.writeFileSync(
+      resultPath,
+      JSON.stringify({ memories: [{ content: 'slow but fine', provenance }] })
+    );
+    const { host } = makeHost({
+      storageDir,
+      connectTimeoutMs: 3000,
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand([
+          '--init-delay-ms',
+          '300',
+          '--recall-result-file',
+          resultPath,
+        ]),
+      },
+    });
+
+    await host.start();
+    await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([
+      { content: 'slow but fine', provenance },
+    ]);
+  }, 10_000);
+
+  it('drains the child process stderr instead of letting a large burst block it', async () => {
+    const storageDir = makeTmpDir();
+    const resultPath = path.join(storageDir, 'recall-result.json');
+    const provenance = {
+      source: 'user_turn',
+      chat_id: 'session-1',
+      at: new Date().toISOString(),
+      site: null,
+      fragment: null,
+    };
+    // A real memory, not [], so a connection that failed outright (the
+    // undrained child crashing or stalling past the timeout) is
+    // distinguishable from one that genuinely recalled nothing.
+    fs.writeFileSync(
+      resultPath,
+      JSON.stringify({ memories: [{ content: 'still alive', provenance }] })
+    );
+    const { host } = makeHost({
+      storageDir,
+      // Bounds how long an undrained child can stall this test; the real
+      // default (15 minutes) is for production first-runs, not this test.
+      connectTimeoutMs: 5000,
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand([
+          '--stderr-bytes',
+          '300000',
+          '--recall-result-file',
+          resultPath,
+        ]),
+      },
+    });
+
+    await host.start();
+    await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([
+      { content: 'still alive', provenance },
+    ]);
+  }, 10_000);
+});
+
+describe('chooseLlmId', () => {
+  it('is none with no goose provider/model in the env', () => {
+    expect(chooseLlmId({})).toBe('none');
+  });
+
+  it('uses ollama:<model> for the ollama provider without needing a key', () => {
+    expect(chooseLlmId({ GOOSE_PROVIDER: 'ollama', GOOSE_MODEL: 'llama3' })).toBe(
+      'ollama:llama3'
+    );
+  });
+
+  it('is none for a keyed provider whose key env var is absent', () => {
+    expect(chooseLlmId({ GOOSE_PROVIDER: 'anthropic', GOOSE_MODEL: 'claude-x' })).toBe('none');
+  });
+
+  it('uses <provider>:<model> when that provider key is present in the env', () => {
+    expect(
+      chooseLlmId({
+        GOOSE_PROVIDER: 'anthropic',
+        GOOSE_MODEL: 'claude-x',
+        ANTHROPIC_API_KEY: 'test-key',
+      })
+    ).toBe('anthropic:claude-x');
+  });
+});

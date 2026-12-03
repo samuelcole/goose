@@ -68,6 +68,7 @@ import {
 import { registerWebPaneIpc } from './webPaneMain';
 import { registerPagesMcpServer } from './pagesMcpServer';
 import { getWindowIconFilename } from './utils/windowIcon';
+import { createMemoryHost, registerMemoryIpc } from './skink/memory/memoryHost';
 
 const windowIconPath = path.join(__dirname, '../images', getWindowIconFilename(process.platform));
 
@@ -1895,6 +1896,19 @@ ipcMain.on('react-ready', (event) => {
 registerWebPaneIpc();
 registerPagesMcpServer(ipcMain);
 
+// Skink's memory server (distro/memory/CONTRACT.md): one stdio MCP client
+// for the app's lifetime, started non-blocking at app ready since the first
+// run can take minutes to install its embedding model.
+const memoryHost = createMemoryHost({
+  readMemorySettings: () => getSettings().skinkMemory,
+  storageDir: path.join(app.getPath('userData'), 'skink-memory'),
+  isPackaged: app.isPackaged,
+});
+registerMemoryIpc(ipcMain, memoryHost);
+app.whenReady().then(() => {
+  void memoryHost.start();
+});
+
 ipcMain.handle('open-external', async (event, url: string) => {
   const senderWindow = BrowserWindow.fromWebContents(event.sender) ?? undefined;
   return openExternalUrl(url, senderWindow, getConfiguredGooseLocale());
@@ -1946,6 +1960,7 @@ const validSettingKeys: Set<string> = new Set([
   'recentModels',
   'showThinking',
   'developerMode',
+  'skinkMemory',
 ]);
 
 ipcMain.handle('set-setting', (_event, key: SettingKey, value: unknown) => {
@@ -3106,6 +3121,8 @@ async function getAllowList(): Promise<string[] | null> {
 }
 
 app.on('will-quit', async () => {
+  await memoryHost.stop();
+
   const gooseServeLeaseCount = gooseServeLeases.activeLeaseCount();
   if (gooseServeLeaseCount > 0) {
     log.info(`App quitting, cleaning up ${gooseServeLeaseCount} backend lease(s)`);
