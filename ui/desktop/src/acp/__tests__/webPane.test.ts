@@ -414,6 +414,49 @@ describe('web pane', () => {
     await vi.waitFor(() => expect(sessionExtensionsRemove_unstable).toHaveBeenCalledTimes(2));
   });
 
+  it('removes a site server even when access is revoked while goose is still adding it', async () => {
+    let finishAdd: () => void = () => {};
+    await webPane.attachPagesSession('s1');
+    sessionExtensionsAdd_unstable.mockImplementationOnce(
+      () => new Promise<void>((resolve) => (finishAdd = resolve))
+    );
+    grants.requestGrant('s1', 'https://tale.fyi');
+    grants.getGrantPrompt()!.answer('session');
+    emit({
+      type: 'navigated',
+      sessionId: 's1',
+      url: 'https://tale.fyi/',
+      title: '',
+      canGoBack: false,
+    });
+    emit({
+      type: 'document',
+      sessionId: 's1',
+      documentId: 'doc-1',
+      host: 'tale.fyi',
+      origin: 'https://tale.fyi',
+    });
+    emit({
+      type: 'mcpServer',
+      sessionId: 's1',
+      documentId: 'doc-1',
+      url: 'https://tale.fyi/api/mcp',
+      title: '',
+    });
+    await vi.waitFor(() => expect(sessionExtensionsAdd_unstable).toHaveBeenCalledTimes(2));
+
+    grants.revokeGrant('https://tale.fyi');
+    await Promise.resolve();
+    expect(sessionExtensionsRemove_unstable).not.toHaveBeenCalled();
+    finishAdd();
+    await vi.waitFor(() =>
+      expect(sessionExtensionsRemove_unstable).toHaveBeenCalledWith({
+        sessionId: 's1',
+        extensionKey: 'site_tale_fyi',
+      })
+    );
+  });
+
   it('revoking a grant drops that origin’s tools and site server live', async () => {
     await webPane.attachPagesSession('s1');
     grants.requestGrant('s1', 'https://tale.fyi');
