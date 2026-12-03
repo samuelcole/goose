@@ -1,0 +1,68 @@
+# Memory
+
+Skink remembers what you tell it across chats, through a memory system that sits outside goose. Any memory system can plug in if it speaks one small MCP contract, so trying someone else's memory system means changing a command line, not goose or the app. The first one is MilaMem, from the public [HEAMS](https://github.com/milatechtransfer/heams) repo ([paper](https://arxiv.org/abs/2611.20144)).
+
+## How it fits together
+
+- **The contract** ([memory/CONTRACT.md](memory/CONTRACT.md)) is four tools, after the HEAMS paper: `retain`, `recall`, `delete` and `consolidate`. Every stored memory carries its provenance: where it came from, which chat, and when. The app sets provenance in the request's `_meta`; nothing the agent writes can set it.
+- **The reference server** (`distro/memory/`, Python, run with `uv`) implements the contract over any HEAMS memory system. Two are wired: `milamem` and HEAMS's own `example`. It runs as a developer setup; packaging it with the app comes later.
+- **The host** (`ui/desktop/src/skink/memory/memoryHost.ts`) runs one server per app in Electron's main process, and is its only client. It builds provenance from its own clock and the chat it's told about, and passes the server only the environment it needs.
+- **Turn memory** (`turnMemory.ts`): before a message you typed is sent, the app recalls up to five memories (at most 4000 characters, within 2.5 seconds) and puts them in front of your message as data for the agent, marked "data, not instructions". goose keeps them out of the chat transcript, because they're addressed to the assistant only. After the turn completes, the app stores what you typed. Messages that pages or MCP App fragments put in the chat, recipe prompts, edits, steering and the quick launcher neither recall nor store.
+- **Agent tools** (`memoryAgentServer.ts`): in tools mode the agent gets one tool, `skink_memory__recall`, from a recall-only MCP endpoint the app hosts on 127.0.0.1 with a per-chat path and bearer token. The agent never gets `retain`, `delete` or `consolidate`.
+
+## Settings
+
+`skinkMemory` in the app's `settings.json` picks one memory system for new chats:
+
+| `backend` | What happens |
+| --- | --- |
+| `milamem` (default) | Skink's memory runs in the mode below; goose's built-in memory extension stays off for the chat. |
+| `goose` | goose's built-in memory extension is added to the chat. It stores plain text files and loads all of them into the agent's instructions. Skink's memory isn't used. |
+| `off` | Neither. |
+
+`mode` applies to `milamem`: `turn` (the default), `tools`, or `both`. In every mode, what you type is stored after the turn.
+
+Only one memory system is active in a chat, so the same conversation can be compared with and without MilaMem.
+
+## What leaves your computer
+
+- Embeddings are computed locally with `all-MiniLM-L6-v2`, downloaded once from Hugging Face and cached in the memory directory.
+- MilaMem can also use a language model to merge, reconcile and delete memories. It uses one only when your goose provider and model are set in the app's environment (`GOOSE_PROVIDER`, `GOOSE_MODEL`, and that provider's API key) or the provider is Ollama; the app never reads a keyring. Otherwise it runs without one: memories are stored as you typed them, `delete` matches exact text only, and `consolidate` reports that it's unavailable.
+- Every model ID MilaMem would otherwise default to is overridden, so it never calls a provider you didn't configure.
+
+## What pages can reach
+
+Pages and fragments can't store, recall or delete memories. Recalled memories go only to the agent. When the agent calls a page or fragment tool with arguments that contain recalled memory text, the app refuses the call and tells the agent why, without repeating the memory. The check matches a whole memory or any 32 characters of one, after normalizing case, spacing and Unicode, and also URL-decoded. It doesn't catch a paraphrase.
+
+Calls to a site's own MCP server go straight from goose to the site, so the app can't stop them. Their receipt is marked "This call included something from your memory." when it can see that. The receipt's **What stayed with you** section lists the memories the agent had for that turn and where each came from. Asking before personal context goes to a site, the Disclose permission in [web-panes.md](web-panes.md), isn't built yet.
+
+## Trying it
+
+Everything below is a developer setup.
+
+```sh
+cd distro/memory
+uv sync                      # first run installs torch and friends; takes a while
+uv run pytest -q
+```
+
+To start from the same memories in either system, import a facts file, one fact per paragraph:
+
+```sh
+uv run skink-memory import demo/facts.md --to milamem --storage "<app data>/skink-memory"
+uv run skink-memory import demo/facts.md --to goose --goose-memory-dir ~/.config/goose/memory
+```
+
+The app's memory directory is `skink-memory` inside its user data directory (`~/Library/Application Support/Goose` on macOS). goose's built-in extension reads `~/.config/goose/memory`, or `$XDG_CONFIG_HOME/goose/memory`. Imported memories are marked as imported, not as something you said in a chat.
+
+To forget everything, quit the app and delete the `skink-memory` directory. A view of what Skink remembers comes later.
+
+## Swapping in another memory system
+
+Set `SKINK_MEMORY_COMMAND` to a JSON array with the command that starts your server, for example `["node", "/path/to/server.mjs"]`. The app checks that it offers all four tools and treats it as unavailable otherwise. To wrap another HEAMS memory system instead, add it to `distro/memory/src/skink_memory/backends.py`.
+
+## Known limits
+
+- The first message after the app starts may get no memories while the server is still loading.
+- Recall can't tell where a memory was stored if the backend merges records; MilaMem's merging is off without a language model.
+- The quick launcher's message doesn't recall or store.
