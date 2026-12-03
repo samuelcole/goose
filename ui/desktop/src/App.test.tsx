@@ -150,6 +150,18 @@ vi.mock('./components/TelemetryConsentPrompt', () => ({
   default: telemetryConsentPromptMock,
 }));
 
+const { extensionInstallModalMock, developerModeState } = vi.hoisted(() => ({
+  extensionInstallModalMock: vi.fn(() => null),
+  developerModeState: { enabled: false },
+}));
+vi.mock('./components/ExtensionInstallModal', () => ({
+  ExtensionInstallModal: extensionInstallModalMock,
+}));
+
+vi.mock('./skink/developerMode', () => ({
+  useDeveloperMode: () => ({ enabled: developerModeState.enabled, setEnabled: vi.fn() }),
+}));
+
 // Create mocks that we can track and configure per test
 const mockNavigate = vi.fn();
 const mockSearchParams = new URLSearchParams();
@@ -415,6 +427,19 @@ describe('App Component - Brand New State', () => {
 
     expect(telemetryConsentPromptMock).not.toHaveBeenCalled();
     expect(announcementModalMock).not.toHaveBeenCalled();
+  });
+
+  it('ignores extension install links unless Developer mode is on', async () => {
+    developerModeState.enabled = false;
+    const { unmount } = render(<App />, { wrapper: IntlTestWrapper });
+    await waitFor(() => expect(mockElectron.reactReady).toHaveBeenCalled());
+    expect(extensionInstallModalMock).not.toHaveBeenCalled();
+    unmount();
+
+    developerModeState.enabled = true;
+    render(<App />, { wrapper: IntlTestWrapper });
+    await waitFor(() => expect(extensionInstallModalMock).toHaveBeenCalled());
+    developerModeState.enabled = false;
   });
 
   it('should seed recipe sessions with the recipe prompt when no initial message is provided', () => {

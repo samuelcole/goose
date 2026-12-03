@@ -60,7 +60,7 @@ export interface Settings {
   showThinking: ShowThinking;
 
   // Skink: undefined means this install hasn't been initialized into
-  // consumer or developer mode yet. See ui/desktop/src/skink/developerMode.ts.
+  // consumer or developer mode yet. See ui/desktop/src/skink/developerMode.tsx.
   developerMode?: boolean;
 }
 

@@ -110,4 +110,11 @@ describe('Developer mode switch and navigation share state', () => {
     expect(screen.getByText('Scheduler')).toBeInTheDocument();
     expect(screen.getByText('Extensions')).toBeInTheDocument();
   });
+
+  it('offers no telemetry opt-in in Settings', async () => {
+    renderSettingsAndNav();
+
+    await screen.findByRole('switch', { name: 'Developer mode' });
+    expect(screen.queryByText('Anonymous usage data')).not.toBeInTheDocument();
+  });
 });

@@ -35,6 +35,7 @@ import LauncherView from './components/LauncherView';
 
 import 'react-toastify/dist/ReactToastify.css';
 import { useConfig } from './components/ConfigContext';
+import { useDeveloperMode } from './skink/developerMode';
 import { ModelAndProviderProvider } from './components/ModelAndProviderContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { FeaturesProvider } from './contexts/FeaturesContext';
@@ -331,6 +332,7 @@ const ExtensionsRoute = () => {
 
 export function AppInner() {
   const [fatalError, setFatalError] = useState<string | null>(null);
+  const { enabled: developerModeEnabled } = useDeveloperMode();
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -669,7 +671,9 @@ export function AppInner() {
         closeOnClick
         pauseOnHover
       />
-      <ExtensionInstallModal addExtension={addExtension} setView={setView} />
+      {developerModeEnabled && (
+        <ExtensionInstallModal addExtension={addExtension} setView={setView} />
+      )}
       <RecipeConsentModalContainer />
       <RecipeParamsModalContainer />
       <div className="relative w-screen h-screen overflow-hidden bg-background-secondary flex flex-col">
