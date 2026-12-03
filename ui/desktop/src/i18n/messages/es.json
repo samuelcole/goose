@@ -4975,5 +4975,14 @@
   },
   "contextXray.autoCompactionPending": {
     "defaultMessage": "Se superó el umbral de compactación automática: la conversación se compacta antes de enviar la siguiente solicitud."
+  },
+  "webPane.activity": {
+    "defaultMessage": "Agent: {tool}"
+  },
+  "webPane.activityMore": {
+    "defaultMessage": "Agent: {tool} and {count} more"
+  },
+  "webPane.stop": {
+    "defaultMessage": "Stop the agent"
   }
 }

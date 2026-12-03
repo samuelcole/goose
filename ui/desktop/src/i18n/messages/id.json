@@ -4975,5 +4975,14 @@
   },
   "contextXray.autoCompactionPending": {
     "defaultMessage": "Melewati ambang pemadatan otomatis: percakapan dipadatkan sebelum permintaan berikutnya dikirim."
+  },
+  "webPane.activity": {
+    "defaultMessage": "Agent: {tool}"
+  },
+  "webPane.activityMore": {
+    "defaultMessage": "Agent: {tool} and {count} more"
+  },
+  "webPane.stop": {
+    "defaultMessage": "Stop the agent"
   }
 }

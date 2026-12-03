@@ -1,0 +1,292 @@
+import { StrictMode } from 'react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { IntlTestWrapper } from '../../i18n/test-utils';
+
+const paneStore = vi.hoisted(() => {
+  const open = { url: 'https://tale.fyi/read/1', title: 'Chapter one', canGoBack: false };
+  const panes = new Map<string, typeof open>([['s1', open]]);
+  const listeners = new Set<() => void>();
+  return {
+    get: (sessionId: string) => panes.get(sessionId),
+    set(next: 'open' | 'closed', sessionId = 's1') {
+      if (next === 'open') panes.set(sessionId, open);
+      else panes.delete(sessionId);
+      listeners.forEach((listener) => listener());
+    },
+    reset() {
+      panes.clear();
+      panes.set('s1', open);
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+});
+
+vi.mock('../../acp/webPane', () => ({
+  getWebPane: (sessionId: string) => paneStore.get(sessionId),
+  subscribeToWebPanes: paneStore.subscribe,
+  closeWebPane: vi.fn(),
+}));
+
+vi.stubGlobal(
+  'ResizeObserver',
+  class {
+    observe() {}
+    disconnect() {}
+  }
+);
+
+Object.defineProperty(window, 'electron', {
+  value: {
+    on: vi.fn(),
+    off: vi.fn(),
+    webPane: { setBounds: vi.fn().mockResolvedValue(undefined), navigate: vi.fn() },
+    pages: { setTools: vi.fn().mockResolvedValue(undefined) },
+  },
+  writable: true,
+});
+
+const registry = await import('../../acp/pagesRegistry');
+const { default: WebPanePanel, resetSidebarFoldForTests } = await import('./WebPanePanel');
+const { NavigationProvider, useNavigationContext } = await import('../Layout/NavigationContext');
+
+function NavState() {
+  return (
+    <span data-testid="nav-state">
+      {useNavigationContext().isNavExpanded ? 'expanded' : 'collapsed'}
+    </span>
+  );
+}
+
+function startPageCall(sessionId: string, cancelled: string[]) {
+  registry.setDocumentTools(
+    sessionId,
+    'doc-1',
+    'tale.fyi page',
+    [{ name: 'point_at', description: 'points at a passage' }],
+    {
+      call: () => new Promise<{ text: string }>(() => {}),
+      cancel: (callId) => cancelled.push(callId),
+    },
+    'https://tale.fyi'
+  );
+  let pending!: ReturnType<typeof registry.handleCall>;
+  act(() => {
+    pending = registry.handleCall(sessionId, 'call-1', 'tale_fyi_page__point_at', {}, 'doc-1');
+  });
+  return pending;
+}
+
+describe('WebPanePanel', () => {
+  beforeEach(() => {
+    registry.resetPagesRegistryForTests();
+    paneStore.reset();
+    resetSidebarFoldForTests();
+    localStorage.clear();
+    act(() => paneStore.set('open'));
+  });
+
+  it('shows no agent activity or stop control while the agent is not working in the page', () => {
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    expect(screen.queryByTestId('web-pane-activity')).not.toBeInTheDocument();
+  });
+
+  it('shows what the agent is doing in the page while a page call is in flight', () => {
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    void startPageCall('s1', []);
+    expect(screen.getByTestId('web-pane-activity')).toHaveTextContent('point_at');
+    expect(screen.getByText('Agent: point_at')).toHaveAttribute('title', 'Agent: point_at');
+  });
+
+  it('stop ends the turn first, then the page call in flight, and the activity clears', async () => {
+    const stopOrder: string[] = [];
+    const onStop = vi.fn(() => stopOrder.push('turn'));
+    const cancelled: string[] = [];
+    const push = cancelled.push.bind(cancelled);
+    cancelled.push = (...ids: string[]) => {
+      stopOrder.push('page');
+      return push(...ids);
+    };
+    render(<WebPanePanel sessionId="s1" isActive onStop={onStop} />, { wrapper: IntlTestWrapper });
+    const pending = startPageCall('s1', cancelled);
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('web-pane-stop'));
+      await pending;
+    });
+
+    expect(onStop).toHaveBeenCalledTimes(1);
+    expect([...cancelled]).toEqual(['call-1']);
+    expect(stopOrder).toEqual(['turn', 'page']);
+    await expect(pending).resolves.toMatchObject({ isError: true });
+    expect(screen.queryByTestId('web-pane-activity')).not.toBeInTheDocument();
+  });
+
+  it('gives the page the main surface: the pane grows to fill the row', () => {
+    const { container } = render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, {
+      wrapper: IntlTestWrapper,
+    });
+    const pane = container.firstElementChild as HTMLElement;
+    expect(pane).toHaveClass('flex-1');
+    expect(pane).not.toHaveClass('basis-1/2');
+  });
+
+  it("folds the app's sidebar away while a page is open, and brings it back when the page closes", async () => {
+    act(() => paneStore.set('closed'));
+    render(
+      <NavigationProvider>
+        <NavState />
+        <WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />
+      </NavigationProvider>,
+      { wrapper: IntlTestWrapper }
+    );
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('expanded');
+
+    act(() => paneStore.set('open'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('collapsed');
+
+    await act(async () => paneStore.set('closed'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('expanded');
+  });
+
+  it('leaves the sidebar collapsed after the page closes if it was collapsed before', () => {
+    localStorage.setItem('navigation_expanded', 'false');
+    act(() => paneStore.set('closed'));
+    render(
+      <NavigationProvider>
+        <NavState />
+        <WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />
+      </NavigationProvider>,
+      { wrapper: IntlTestWrapper }
+    );
+    act(() => paneStore.set('open'));
+    act(() => paneStore.set('closed'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('collapsed');
+  });
+
+  it("doesn't fold the sidebar for a page opened in a chat in the background", () => {
+    render(
+      <NavigationProvider>
+        <NavState />
+        <WebPanePanel sessionId="s2" isActive={false} onStop={vi.fn()} />
+      </NavigationProvider>,
+      { wrapper: IntlTestWrapper }
+    );
+    act(() => paneStore.set('open', 's2'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('expanded');
+  });
+
+  it('keeps the sidebar folded while switching between chats that both have a page open', async () => {
+    act(() => paneStore.set('closed', 's1'));
+    // Every open chat stays mounted, and their effects run in this order, so
+    // switching each way covers both the leaving and the arriving chat going first.
+    const chats = (active: string) => (
+      <NavigationProvider>
+        <NavState />
+        <WebPanePanel sessionId="s2" isActive={active === 's2'} onStop={vi.fn()} />
+        <WebPanePanel sessionId="s1" isActive={active === 's1'} onStop={vi.fn()} />
+      </NavigationProvider>
+    );
+    const { rerender } = render(chats('s1'), { wrapper: IntlTestWrapper });
+    const nav = () => screen.getByTestId('nav-state');
+
+    await act(async () => paneStore.set('open', 's1'));
+    expect(nav()).toHaveTextContent('collapsed');
+    await act(async () => paneStore.set('open', 's2'));
+
+    await act(async () => rerender(chats('s2')));
+    expect(nav()).toHaveTextContent('collapsed');
+    await act(async () => rerender(chats('s1')));
+    expect(nav()).toHaveTextContent('collapsed');
+    await act(async () => rerender(chats('s2')));
+
+    await act(async () => paneStore.set('closed', 's1'));
+    expect(nav()).toHaveTextContent('collapsed');
+
+    await act(async () => rerender(chats('s1')));
+    expect(nav()).toHaveTextContent('expanded');
+  });
+
+  it("doesn't save the fold as the user's sidebar preference", () => {
+    act(() => paneStore.set('closed'));
+    render(
+      <NavigationProvider>
+        <NavState />
+        <WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />
+      </NavigationProvider>,
+      { wrapper: IntlTestWrapper }
+    );
+    act(() => paneStore.set('open'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('collapsed');
+    expect(localStorage.getItem('navigation_expanded')).toBe('true');
+  });
+
+  it('leaves a sidebar the user reopens while the page is up open, including after the page closes', async () => {
+    act(() => paneStore.set('closed'));
+    function ReopenSidebar() {
+      const { setIsNavExpanded } = useNavigationContext();
+      return <button onClick={() => setIsNavExpanded(true)}>reopen</button>;
+    }
+    render(
+      <NavigationProvider>
+        <NavState />
+        <ReopenSidebar />
+        <WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />
+      </NavigationProvider>,
+      { wrapper: IntlTestWrapper }
+    );
+    act(() => paneStore.set('open'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('collapsed');
+
+    fireEvent.click(screen.getByText('reopen'));
+    await act(async () => paneStore.set('open'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('expanded');
+
+    await act(async () => paneStore.set('closed'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('expanded');
+  });
+
+  it("keeps the user's own sidebar choice made while the page was up when the page closes", async () => {
+    act(() => paneStore.set('closed'));
+    function ToggleSidebar() {
+      const { isNavExpanded, setIsNavExpanded } = useNavigationContext();
+      return <button onClick={() => setIsNavExpanded(!isNavExpanded)}>toggle</button>;
+    }
+    render(
+      <NavigationProvider>
+        <NavState />
+        <ToggleSidebar />
+        <WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />
+      </NavigationProvider>,
+      { wrapper: IntlTestWrapper }
+    );
+    act(() => paneStore.set('open'));
+    fireEvent.click(screen.getByText('toggle'));
+    fireEvent.click(screen.getByText('toggle'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('collapsed');
+
+    await act(async () => paneStore.set('closed'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('collapsed');
+    expect(localStorage.getItem('navigation_expanded')).toBe('false');
+  });
+
+  it('folds and restores the sidebar under StrictMode, which runs effects twice', async () => {
+    act(() => paneStore.set('closed'));
+    render(
+      <StrictMode>
+        <NavigationProvider>
+          <NavState />
+          <WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />
+        </NavigationProvider>
+      </StrictMode>,
+      { wrapper: IntlTestWrapper }
+    );
+    await act(async () => paneStore.set('open'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('collapsed');
+    await act(async () => paneStore.set('closed'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('expanded');
+  });
+});

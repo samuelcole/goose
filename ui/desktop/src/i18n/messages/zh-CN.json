@@ -4975,5 +4975,14 @@
   },
   "contextXray.autoCompactionPending": {
     "defaultMessage": "已超过自动压缩阈值：在发送下一个请求之前会先压缩对话。"
+  },
+  "webPane.activity": {
+    "defaultMessage": "Agent: {tool}"
+  },
+  "webPane.activityMore": {
+    "defaultMessage": "Agent: {tool} and {count} more"
+  },
+  "webPane.stop": {
+    "defaultMessage": "Stop the agent"
   }
 }

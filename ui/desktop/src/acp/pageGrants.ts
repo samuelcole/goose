@@ -95,18 +95,30 @@ export function requestGrant(sessionId: string, origin: string): Promise<GrantAn
   if (hasGrant(sessionId, origin)) return Promise.resolve('session');
   return new Promise((resolve) => {
     prompt?.answer('no');
-    prompt = {
+    // A prompt answers once. A click on one already withdrawn or replaced
+    // (its buttons can outlive it by a render) grants nothing and leaves
+    // whatever prompt is current alone.
+    let answered = false;
+    const asked: GrantPrompt = {
       sessionId,
       origin,
       answer: (choice) => {
-        if (prompt?.sessionId === sessionId && prompt?.origin === origin) prompt = null;
+        if (answered) return;
+        answered = true;
+        if (prompt === asked) prompt = null;
         if (choice !== 'no') grantOrigin(sessionId, origin, choice);
         notify();
         resolve(choice);
       },
     };
+    prompt = asked;
     notify();
   });
+}
+
+/** The agent's request was cancelled before the user answered: take the question down and grant nothing. */
+export function withdrawGrantPrompt(sessionId: string, origin: string): void {
+  if (prompt?.sessionId === sessionId && prompt.origin === origin) prompt.answer('no');
 }
 
 /** The user navigated the pane themselves to a page that offers tools or a server, with no grant yet. */

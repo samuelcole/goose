@@ -78,3 +78,10 @@ describe('useChatSession handleSubmit', () => {
     expect(mocks.submitMessage).toHaveBeenCalledWith('sess-1', question, expect.anything());
   });
 });
+
+describe('useChatSession stop', () => {
+  it('pauses queued messages when the user stops the agent', () => {
+    const { result } = renderChatSession([]);
+    expect(result.current.pauseQueueOnStop).toBe(true);
+  });
+});

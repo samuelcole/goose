@@ -1,6 +1,7 @@
-import { ArrowLeft, RotateCw, ShieldOff, X } from 'lucide-react';
+import { ArrowLeft, RotateCw, ShieldOff, Square, X } from 'lucide-react';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { getWebPane, subscribeToWebPanes, closeWebPane } from '../../acp/webPane';
+import { getPageActivity, stopPageCalls, subscribeToPageActivity } from '../../acp/pagesRegistry';
 import {
   answerBanner,
   getBanner,
@@ -11,6 +12,7 @@ import {
 } from '../../acp/pageGrants';
 import { defineMessages, useIntl } from '../../i18n';
 import { Button } from '../ui/button';
+import { useNavigationContextSafe } from '../Layout/NavigationContext';
 
 const i18n = defineMessages({
   back: { id: 'webPane.back', defaultMessage: 'Back' },
@@ -30,10 +32,17 @@ const i18n = defineMessages({
   bannerSession: { id: 'webPane.bannerSession', defaultMessage: 'This session' },
   bannerAlways: { id: 'webPane.bannerAlways', defaultMessage: 'Always' },
   revoke: { id: 'webPane.revoke', defaultMessage: 'Revoke access' },
+  activity: { id: 'webPane.activity', defaultMessage: 'Agent: {tool}' },
+  activityMore: { id: 'webPane.activityMore', defaultMessage: 'Agent: {tool} and {count} more' },
+  stop: { id: 'webPane.stop', defaultMessage: 'Stop the agent' },
 });
 
-function useWebPane(sessionId: string) {
+export function useWebPane(sessionId: string) {
   return useSyncExternalStore(subscribeToWebPanes, () => getWebPane(sessionId));
+}
+
+function usePageActivity(sessionId: string) {
+  return useSyncExternalStore(subscribeToPageActivity, () => getPageActivity(sessionId));
 }
 
 function useGrantPrompt() {
@@ -53,7 +62,7 @@ export function WebPaneOriginPrompt({ sessionId }: { sessionId: string }) {
   const prompt = useGrantPrompt();
   if (!prompt || prompt.sessionId !== sessionId) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
       <div className="w-full max-w-sm rounded-lg bg-background-primary p-4 shadow-lg">
         <p className="text-sm text-text-primary">
           {intl.formatMessage(i18n.promptTitle, { origin: prompt.origin })}
@@ -104,12 +113,127 @@ function originOf(url: string | undefined): string | undefined {
   }
 }
 
-export default function WebPanePanel({ sessionId }: { sessionId: string }) {
+// The page needs the room, so the app's sidebar folds away while the chat in
+// view has a page open. Every open chat stays mounted and they share one
+// sidebar, so the fold has a single owner: switching between chats with pages
+// hands it over, and the sidebar comes back only when no chat in view still
+// wants it folded, and only if a page folded it and the user hasn't reopened
+// it since.
+const sidebarFold = { folded: false, owner: null as string | null };
+
+function releaseSidebarFold(sessionId: string, setNavExpanded: (expanded: boolean) => void) {
+  if (sidebarFold.owner !== sessionId) return;
+  sidebarFold.owner = null;
+  // Another chat may take the fold over later in this same commit.
+  window.queueMicrotask(() => {
+    if (sidebarFold.folded && sidebarFold.owner === null) {
+      sidebarFold.folded = false;
+      setNavExpanded(true);
+    }
+  });
+}
+
+function useFoldSidebarWhileOpen(sessionId: string, wantsFold: boolean) {
+  const nav = useNavigationContextSafe();
+  const setNavExpanded = nav?.setIsNavExpanded;
+  const navExpanded = nav?.isNavExpanded ?? false;
+  const navExpandedRef = useRef(navExpanded);
+  navExpandedRef.current = navExpanded;
+  const wasNavExpanded = useRef(navExpanded);
+
+  useEffect(() => {
+    if (!setNavExpanded) return;
+    if (wantsFold) {
+      if (sidebarFold.folded) {
+        sidebarFold.owner = sessionId;
+      } else if (navExpandedRef.current) {
+        sidebarFold.folded = true;
+        sidebarFold.owner = sessionId;
+        setNavExpanded(false);
+        // The fold is temporary: keep the user's saved preference, so a reload
+        // or crash with a page open doesn't leave the sidebar folded for good.
+        localStorage.setItem('navigation_expanded', 'true');
+      }
+    } else {
+      releaseSidebarFold(sessionId, setNavExpanded);
+    }
+  }, [sessionId, wantsFold, setNavExpanded]);
+
+  // The user reopened the sidebar while the page folded it: from here the
+  // sidebar is theirs, and closing the page leaves it as they last set it.
+  useEffect(() => {
+    const reopened = navExpanded && !wasNavExpanded.current;
+    wasNavExpanded.current = navExpanded;
+    if (reopened && sidebarFold.folded && sidebarFold.owner === sessionId) {
+      sidebarFold.folded = false;
+      sidebarFold.owner = null;
+    }
+  }, [navExpanded, sessionId]);
+
+  useEffect(() => {
+    if (!setNavExpanded) return;
+    return () => releaseSidebarFold(sessionId, setNavExpanded);
+  }, [sessionId, setNavExpanded]);
+}
+
+export function resetSidebarFoldForTests() {
+  sidebarFold.folded = false;
+  sidebarFold.owner = null;
+}
+
+function AgentActivity({ sessionId, onStop }: { sessionId: string; onStop: () => void }) {
+  const intl = useIntl();
+  const activity = usePageActivity(sessionId);
+  if (activity.length === 0) return null;
+  const latest = activity[activity.length - 1];
+  const label =
+    activity.length === 1
+      ? intl.formatMessage(i18n.activity, { tool: latest.tool })
+      : intl.formatMessage(i18n.activityMore, { tool: latest.tool, count: activity.length - 1 });
+  // Cancel the turn before failing the page calls, so the agent doesn't see a
+  // failed call and act again before the cancellation reaches it.
+  const stop = () => {
+    onStop();
+    stopPageCalls(sessionId);
+  };
+  return (
+    <div
+      role="status"
+      className="flex min-w-0 shrink items-center gap-1.5 rounded-full bg-background-secondary py-0.5 pl-2.5 pr-0.5 text-xs text-text-primary"
+      data-testid="web-pane-activity"
+    >
+      <span className="size-2 shrink-0 animate-pulse rounded-full bg-blue-500" />
+      <span className="max-w-[16rem] truncate" title={label}>
+        {label}
+      </span>
+      <button
+        className="no-drag flex shrink-0 items-center gap-1 rounded-full px-2 py-1 hover:bg-black/10 dark:hover:bg-white/10"
+        onClick={stop}
+        title={intl.formatMessage(i18n.stop)}
+        aria-label={intl.formatMessage(i18n.stop)}
+        data-testid="web-pane-stop"
+      >
+        <Square size={10} className="fill-current" />
+      </button>
+    </div>
+  );
+}
+
+export default function WebPanePanel({
+  sessionId,
+  isActive,
+  onStop,
+}: {
+  sessionId: string;
+  isActive: boolean;
+  onStop: () => void;
+}) {
   const intl = useIntl();
   const pane = useWebPane(sessionId);
   const prompt = useGrantPrompt();
   const bodyRef = useRef<HTMLDivElement>(null);
   const isOpen = pane !== undefined;
+  useFoldSidebarWhileOpen(sessionId, isOpen && isActive);
   const origin = originOf(pane?.url);
   const originGranted = useHasGrant(sessionId, origin);
 
@@ -143,8 +267,10 @@ export default function WebPanePanel({ sessionId }: { sessionId: string }) {
     'no-drag rounded-md p-1.5 text-text-secondary hover:bg-black/10 hover:text-text-primary disabled:opacity-40 dark:hover:bg-white/10';
 
   return (
-    <div className="flex h-full min-w-[360px] basis-1/2 flex-col border-l border-border-primary bg-background-primary">
-      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border-primary px-2">
+    <div className="flex h-full min-w-0 flex-1 flex-col border-l border-border-primary bg-background-primary">
+      {/* Above the window's titlebar drag strip (z-50), which would otherwise take the
+          clicks meant for these buttons. */}
+      <div className="relative z-[60] flex h-12 shrink-0 items-center gap-1 border-b border-border-primary px-2">
         <button
           className={button}
           disabled={!pane.canGoBack}
@@ -166,6 +292,7 @@ export default function WebPanePanel({ sessionId }: { sessionId: string }) {
           <div className="truncate text-sm text-text-primary">{pane.title || pane.url}</div>
           <div className="truncate text-xs text-text-secondary">{pane.url}</div>
         </div>
+        <AgentActivity sessionId={sessionId} onStop={onStop} />
         {origin && originGranted && (
           <button
             className={button}
