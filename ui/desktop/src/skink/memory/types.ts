@@ -37,16 +37,16 @@ export const TURN_RECALL_LIMITS = {
 export const RETAIN_MAX_CHARS = 4000;
 export const RECALL_QUERY_MAX_CHARS = 1000;
 
-// Exposed on window.electron.memory by the preload script. Every call
-// resolves; when memory is off, not ready or failing, recall gives [] and
-// retain does nothing. Both are no-ops unless the backend is 'milamem'. The
-// main process sets provenance from the session it is told about and its own
-// clock.
 export interface MemorySettings {
   backend: MemoryBackend;
   mode: MemoryMode;
 }
 
+// Exposed on window.electron.memory by the preload script. Every call
+// resolves; when memory is off, not ready or failing, recall gives [] and
+// retain does nothing. Both are no-ops unless the backend is 'milamem'. The
+// main process sets provenance from the session it is told about and its own
+// clock.
 export interface MemoryBridge {
   getSettings(): Promise<MemorySettings>;
   recallForTurn(sessionId: string, text: string): Promise<RecalledMemory[]>;
