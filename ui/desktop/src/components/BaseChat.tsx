@@ -500,7 +500,15 @@ export default function BaseChat({
               <EnvironmentBadge className="translate-y-px" />
             </div>
 
-            <SessionActionsHeader session={session} onSessionChange={updateSession} />
+            <SessionActionsHeader
+              session={session}
+              onSessionChange={updateSession}
+              className={
+                pageFirst
+                  ? 'left-auto right-[6.5rem] max-w-[calc(100%-15rem)] translate-x-0'
+                  : undefined
+              }
+            />
 
             <ScrollArea
               ref={scrollRef}

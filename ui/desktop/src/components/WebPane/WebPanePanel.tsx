@@ -62,7 +62,7 @@ export function WebPaneOriginPrompt({ sessionId }: { sessionId: string }) {
   const prompt = useGrantPrompt();
   if (!prompt || prompt.sessionId !== sessionId) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
       <div className="w-full max-w-sm rounded-lg bg-background-primary p-4 shadow-lg">
         <p className="text-sm text-text-primary">
           {intl.formatMessage(i18n.promptTitle, { origin: prompt.origin })}
@@ -220,7 +220,9 @@ export default function WebPanePanel({
 
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col border-l border-border-primary bg-background-primary">
-      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border-primary px-2">
+      {/* Above the window's titlebar drag strip (z-50), which would otherwise take the
+          clicks meant for these buttons. */}
+      <div className="relative z-[60] flex h-12 shrink-0 items-center gap-1 border-b border-border-primary px-2">
         <button
           className={button}
           disabled={!pane.canGoBack}
