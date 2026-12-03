@@ -144,6 +144,8 @@ Worktrees isolate source, not the machine. These are shared, so take turns with 
 
 Each of these has cost a real session time or produced a wrong result. They're recorded so they don't happen again.
 
+- **A new desktop setting needs an entry in `main.ts`'s `validSettingKeys`.** Without one, `setSetting` drops the value silently, and vitest won't notice because it mocks `window.electron`. Put `main.ts` in the brief of any unit that adds a setting.
+- **New UI strings need every locale.** `pnpm run i18n:check` fails when `en.json` is out of date with the source, or when any of the 16 locale files lacks a key. Run `i18n:extract`, then insert translations in sorted position without reordering existing keys.
 - **The pnpm workspace is `ui/`, not the repo root.** Run `pnpm install` and `pnpm --filter ...` from `ui/`; at the root they fail with "No package.json found".
 - **The desktop app reads a built copy of the ACP client.** `ui/desktop` imports `@aaif/goose-acp-client` from its `dist/`, not its source. After a merge or any ACP type change, the typecheck reports properties missing from types whose source clearly has them. Run `pnpm --filter @aaif/goose-acp-client run build` and check again.
 - **Give each worktree its own Cargo target directory.** If several worktrees share one, Cargo can reuse another checkout's build and report its results as this one's. Use `CARGO_TARGET_DIR=../goose-wt/target-<worktree>`, and check that the test count matches the branch.
