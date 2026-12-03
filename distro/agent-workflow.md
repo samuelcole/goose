@@ -113,7 +113,7 @@ These areas are deep at minimum, whatever the diff size: what pages and fragment
 ```sh
 cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings
-GOOSE_DISABLE_KEYRING=1 cargo test -p <each changed crate>
+GOOSE_PATH_ROOT=$(mktemp -d) GOOSE_DISABLE_KEYRING=1 cargo test -p <each changed crate> --no-fail-fast
 just check-acp-artifacts                     # when ACP types or the schema change
 (cd ui && pnpm --filter @aaif/goose-acp-client run build)   # before any desktop check
 cd ui/desktop && pnpm run lint:check && pnpm run test:run
@@ -144,6 +144,7 @@ Worktrees isolate source, not the machine. These are shared, so take turns with 
 
 Each of these has cost a real session time or produced a wrong result. They're recorded so they don't happen again.
 
+- **Run goose's Rust tests with a throwaway `GOOSE_PATH_ROOT`.** Some tests read and write the global config; without it they use the maintainer's real `~/.config/goose` and fail on local settings (an `OLLAMA_TIMEOUT`, say). Use `--no-fail-fast`: otherwise one failing test binary hides the rest. A test that sets an environment variable belongs in its own file under `tests/`, which builds its own binary; in a lib test the variable leaks into tests running in parallel.
 - **A new desktop setting needs an entry in `main.ts`'s `validSettingKeys`.** Without one, `setSetting` drops the value silently, and vitest won't notice because it mocks `window.electron`. Put `main.ts` in the brief of any unit that adds a setting.
 - **New UI strings need every locale.** `pnpm run i18n:check` fails when `en.json` is out of date with the source, or when any of the 16 locale files lacks a key. Run `i18n:extract`, then insert translations in sorted position without reordering existing keys.
 - **The pnpm workspace is `ui/`, not the repo root.** Run `pnpm install` and `pnpm --filter ...` from `ui/`; at the root they fail with "No package.json found".
