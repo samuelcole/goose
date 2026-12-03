@@ -315,4 +315,81 @@ describe('pagesRegistry', () => {
     onCancelHandler('s1', 'c1');
     expect(cancelled).toEqual(['c1']);
   });
+
+  describe('page activity', () => {
+    it("lists a call in flight by the page's own tool name and site, until it settles", async () => {
+      let finish: (value: { text: string }) => void = () => {};
+      registry.setDocumentTools(
+        's1',
+        'doc-1',
+        'tale.fyi page',
+        [tool('point_at')],
+        {
+          call: () => new Promise<{ text: string }>((resolve) => (finish = resolve)),
+          cancel: () => {},
+        },
+        'https://tale.fyi'
+      );
+      expect(registry.getPageActivity('s1')).toEqual([]);
+
+      const pending = registry.handleCall('s1', 'call-1', 'tale_fyi_page__point_at', {}, 'doc-1');
+      expect(registry.getPageActivity('s1')).toEqual([
+        { callId: 'call-1', tool: 'point_at', origin: 'https://tale.fyi' },
+      ]);
+      expect(registry.getPageActivity('s2')).toEqual([]);
+
+      finish({ text: 'done' });
+      await pending;
+      expect(registry.getPageActivity('s1')).toEqual([]);
+    });
+
+    it('keeps the same snapshot between changes and notifies subscribers on each change', async () => {
+      let finish: (value: { text: string }) => void = () => {};
+      registry.setDocumentTools('s1', 'doc-1', 'tale', [tool('slow')], {
+        call: () => new Promise<{ text: string }>((resolve) => (finish = resolve)),
+        cancel: () => {},
+      });
+      const listener = vi.fn();
+      const unsubscribe = registry.subscribeToPageActivity(listener);
+
+      const idle = registry.getPageActivity('s1');
+      expect(registry.getPageActivity('s1')).toBe(idle);
+
+      const pending = registry.handleCall('s1', 'call-1', 'tale__slow', {}, 'doc-1');
+      expect(listener).toHaveBeenCalledTimes(1);
+      const busy = registry.getPageActivity('s1');
+      expect(registry.getPageActivity('s1')).toBe(busy);
+
+      finish({ text: 'done' });
+      await pending;
+      expect(listener).toHaveBeenCalledTimes(2);
+
+      unsubscribe();
+      void registry.handleCall('s1', 'call-2', 'tale__slow', {}, 'doc-1');
+      expect(listener).toHaveBeenCalledTimes(2);
+    });
+
+    it("stopping a session cancels and fails all of its page calls, and leaves other sessions' alone", async () => {
+      const cancelled: string[] = [];
+      const hang = {
+        call: () => new Promise<{ text: string }>(() => {}),
+        cancel: (callId: string) => cancelled.push(callId),
+      };
+      registry.setDocumentTools('s1', 'doc-1', 'tale', [tool('slow')], hang);
+      registry.setPaneTools('s1', [tool('webpane_open')], hang);
+      registry.setDocumentTools('s2', 'doc-2', 'tale', [tool('slow')], hang);
+
+      const pageCall = registry.handleCall('s1', 'call-1', 'tale__slow', {}, 'doc-1');
+      const paneCall = registry.handleCall('s1', 'call-2', 'webpane_open', {}, '__pane__:s1');
+      void registry.handleCall('s2', 'call-3', 'tale__slow', {}, 'doc-2');
+
+      registry.stopPageCalls('s1');
+
+      await expect(pageCall).resolves.toMatchObject({ isError: true });
+      await expect(paneCall).resolves.toMatchObject({ isError: true });
+      expect(cancelled.sort()).toEqual(['call-1', 'call-2']);
+      expect(registry.getPageActivity('s1')).toEqual([]);
+      expect(registry.getPageActivity('s2')).toHaveLength(1);
+    });
+  });
 });
