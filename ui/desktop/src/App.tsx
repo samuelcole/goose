@@ -11,8 +11,6 @@ import {
   isRecipeParameterScopesUnsupported,
 } from './acp/errors';
 import { toast, ToastContainer } from 'react-toastify';
-import AnnouncementModal from './components/AnnouncementModal';
-import TelemetryConsentPrompt from './components/TelemetryConsentPrompt';
 import OnboardingGuard from './components/onboarding/OnboardingGuard';
 import { createSession } from './sessions';
 import { acpListSessions, acpDeleteSession, acpGetSessionListItem } from './acp/sessions';
@@ -735,8 +733,6 @@ export default function App() {
           <HashRouter>
             <AppInner />
           </HashRouter>
-          <AnnouncementModal />
-          <TelemetryConsentPrompt />
         </ModelAndProviderProvider>
       </FeaturesProvider>
     </ThemeProvider>

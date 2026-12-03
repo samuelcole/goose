@@ -4145,6 +4145,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "Kosten bijhouden"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "Geeft de agent een terminal en toegang tot je bestanden, en toont tools om ermee te bouwen. Wijzigingen zijn van toepassing op nieuwe chats."
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "Ontwikkelaarsmodus"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "goose in het dock laten zien"
   },

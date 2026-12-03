@@ -3950,6 +3950,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "コスト管理"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "エージェントにターミナルとファイルへのアクセスを与え、それを使って開発するためのツールを表示します。変更は新しいチャットに適用されます。"
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "開発者モード"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "Dockにgooseを表示します"
   },

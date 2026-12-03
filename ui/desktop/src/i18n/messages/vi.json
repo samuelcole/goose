@@ -3950,6 +3950,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "Theo dõi chi phí"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "Cung cấp cho tác nhân một terminal và quyền truy cập vào tệp của bạn, đồng thời hiển thị các công cụ để xây dựng cùng nó. Các thay đổi áp dụng cho các cuộc trò chuyện mới."
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "Chế độ nhà phát triển"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "Hiển thị goose trên dock"
   },

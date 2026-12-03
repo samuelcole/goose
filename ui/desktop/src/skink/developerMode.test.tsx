@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ConfiguredExtensionEntry } from '../acp/extensions';
 
 const { addConfigExtensionMock } = vi.hoisted(() => ({
@@ -24,7 +24,11 @@ vi.mock('../components/ConfigContext', () => ({
   useConfig: () => ({ setExtensionEnabled: setExtensionEnabledMock }),
 }));
 
-import { ensureDeveloperModeInitialized, useDeveloperMode } from './developerMode';
+import {
+  DeveloperModeProvider,
+  ensureDeveloperModeInitialized,
+  useDeveloperMode,
+} from './developerMode';
 
 function builtinDeveloperEntry(enabled: boolean): ConfiguredExtensionEntry {
   return {
@@ -107,7 +111,7 @@ describe('useDeveloperMode', () => {
     vi.spyOn(window.electron, 'getSetting').mockResolvedValue(false);
     vi.spyOn(window.electron, 'setSetting').mockResolvedValue(undefined);
 
-    const { result } = renderHook(() => useDeveloperMode());
+    const { result } = renderHook(() => useDeveloperMode(), { wrapper: DeveloperModeProvider });
     await waitFor(() => expect(result.current.enabled).toBe(false));
 
     await act(async () => {
@@ -124,7 +128,7 @@ describe('useDeveloperMode', () => {
     vi.spyOn(window.electron, 'getSetting').mockResolvedValue(true);
     vi.spyOn(window.electron, 'setSetting').mockResolvedValue(undefined);
 
-    const { result } = renderHook(() => useDeveloperMode());
+    const { result } = renderHook(() => useDeveloperMode(), { wrapper: DeveloperModeProvider });
     await waitFor(() => expect(result.current.enabled).toBe(true));
 
     await act(async () => {
@@ -135,5 +139,50 @@ describe('useDeveloperMode', () => {
     expect(setExtensionEnabledMock).toHaveBeenCalledWith('analyze', false);
     expect(window.electron.setSetting).toHaveBeenCalledWith('developerMode', false);
     expect(result.current.enabled).toBe(false);
+  });
+
+  it('throws when used outside the provider', () => {
+    expect(() => renderHook(() => useDeveloperMode())).toThrow(
+      /must be used within a DeveloperModeProvider/
+    );
+  });
+});
+
+describe('DeveloperModeProvider', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setExtensionEnabledMock.mockResolvedValue(undefined);
+  });
+
+  function Toggle() {
+    const { enabled, setEnabled } = useDeveloperMode();
+    return (
+      <button onClick={() => setEnabled(!enabled)}>{enabled ? 'enabled' : 'disabled'}</button>
+    );
+  }
+
+  function Display() {
+    const { enabled } = useDeveloperMode();
+    return <div>display:{enabled ? 'enabled' : 'disabled'}</div>;
+  }
+
+  it('shares state between every consumer under one provider', async () => {
+    vi.spyOn(window.electron, 'getSetting').mockResolvedValue(false);
+    vi.spyOn(window.electron, 'setSetting').mockResolvedValue(undefined);
+
+    render(
+      <DeveloperModeProvider>
+        <Toggle />
+        <Display />
+      </DeveloperModeProvider>
+    );
+
+    await waitFor(() => expect(screen.getByText('display:disabled')).toBeInTheDocument());
+
+    await act(async () => {
+      screen.getByRole('button').click();
+    });
+
+    await waitFor(() => expect(screen.getByText('display:enabled')).toBeInTheDocument());
   });
 });

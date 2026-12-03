@@ -3950,6 +3950,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "費用追蹤"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "為代理提供終端機和對您檔案的存取權限，並顯示用於以此進行開發的工具。變更僅適用於新對話。"
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "開發者模式"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "在 Dock 中顯示 goose"
   },

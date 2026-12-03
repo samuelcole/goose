@@ -6,6 +6,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import SuspenseLoader from './suspense-loader';
 import { applyThemeTokens } from './theme/theme-tokens';
 import { currentLocale, currentMessageLocale, loadMessages } from './i18n';
+import { DeveloperModeProvider } from './skink/developerMode';
 
 // Apply theme tokens to :root before first paint.
 applyThemeTokens();
@@ -39,9 +40,11 @@ function handleIntlError(err: { code: string; message?: string }) {
       >
         <Suspense fallback={SuspenseLoader()}>
           <ConfigProvider>
-            <ErrorBoundary>
-              <App />
-            </ErrorBoundary>
+            <DeveloperModeProvider>
+              <ErrorBoundary>
+                <App />
+              </ErrorBoundary>
+            </DeveloperModeProvider>
           </ConfigProvider>
         </Suspense>
       </IntlProvider>

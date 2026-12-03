@@ -3950,6 +3950,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "लागत ट्रैकिंग"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "एजेंट को एक टर्मिनल और आपकी फ़ाइलों तक पहुंच देता है, और इसके साथ बनाने के लिए टूल दिखाता है। बदलाव नई चैट पर लागू होते हैं।"
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "डेवलपर मोड"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "गोदी में goose दिखाएँ"
   },

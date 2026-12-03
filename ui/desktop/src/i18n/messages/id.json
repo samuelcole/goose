@@ -3950,6 +3950,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "Pelacakan Biaya"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "Memberi agen terminal dan akses ke berkas Anda, serta menampilkan alat untuk membangun dengannya. Perubahan berlaku untuk obrolan baru."
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "Mode pengembang"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "Tampilkan goose di dock"
   },

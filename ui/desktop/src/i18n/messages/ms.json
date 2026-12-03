@@ -3950,6 +3950,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "Penjejakan Kos"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "Memberi ejen terminal dan akses kepada fail anda, serta memaparkan alat untuk membina dengannya. Perubahan terpakai pada sembang baharu."
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "Mod pembangun"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "Tunjukkan goose dalam dok"
   },

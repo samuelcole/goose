@@ -3950,6 +3950,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "Monitoraggio dei costi"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "Offre all'agente un terminale e l'accesso ai tuoi file, e mostra gli strumenti per sviluppare con esso. Le modifiche si applicano alle nuove chat."
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "Modalità sviluppatore"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "Mostra goose nel dock"
   },

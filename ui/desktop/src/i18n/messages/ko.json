@@ -3950,6 +3950,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "비용 추적"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "에이전트에게 터미널과 파일 액세스 권한을 부여하고, 이를 활용해 개발할 수 있는 도구를 표시합니다. 변경 사항은 새 채팅에 적용됩니다."
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "개발자 모드"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "Dock에 goose를 표시합니다."
   },

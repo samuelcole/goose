@@ -3950,6 +3950,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "Maliyet Takibi"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "Ajana bir terminal ve dosyalarınıza erişim verir, onunla geliştirme yapmak için araçlar gösterir. Değişiklikler yeni sohbetlere uygulanır."
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "Geliştirici modu"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "Dock'ta goose'yi göster"
   },

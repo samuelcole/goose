@@ -3950,6 +3950,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "费用跟踪"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "为代理提供终端和对您文件的访问权限，并显示用于基于它构建的工具。更改仅适用于新聊天。"
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "开发者模式"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "在 Dock 中显示 goose"
   },

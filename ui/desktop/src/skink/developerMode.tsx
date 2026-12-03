@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useConfig } from '../components/ConfigContext';
 import { acpUpsertConfig } from '../acp/config';
 import { addConfigExtension, type ConfiguredExtensionEntry } from '../acp/extensions';
@@ -71,7 +78,14 @@ export interface UseDeveloperModeResult {
   setEnabled: (value: boolean) => Promise<void>;
 }
 
-export function useDeveloperMode(): UseDeveloperModeResult {
+const DeveloperModeContext = createContext<UseDeveloperModeResult | null>(null);
+
+/**
+ * Loads the `developerMode` setting once and shares it with every consumer,
+ * so a change made in Settings is reflected everywhere else (e.g. the nav)
+ * without a reload. Until the setting loads, Developer mode reads as off.
+ */
+export function DeveloperModeProvider({ children }: { children: ReactNode }) {
   const { setExtensionEnabled } = useConfig();
   const [enabled, setEnabledState] = useState(false);
 
@@ -97,5 +111,17 @@ export function useDeveloperMode(): UseDeveloperModeResult {
     [setExtensionEnabled]
   );
 
-  return { enabled, setEnabled };
+  return (
+    <DeveloperModeContext.Provider value={{ enabled, setEnabled }}>
+      {children}
+    </DeveloperModeContext.Provider>
+  );
+}
+
+export function useDeveloperMode(): UseDeveloperModeResult {
+  const context = useContext(DeveloperModeContext);
+  if (!context) {
+    throw new Error('useDeveloperMode must be used within a DeveloperModeProvider');
+  }
+  return context;
 }

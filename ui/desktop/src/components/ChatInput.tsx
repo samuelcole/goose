@@ -38,6 +38,7 @@ import { compressImageDataUrl } from '../utils/conversionUtils';
 import { fetchCanonicalModelInfo } from '../utils/canonical';
 import { getTextDirection } from '../utils/textDirection';
 import { defineMessages, useIntl } from '../i18n';
+import { useDeveloperMode } from '../skink/developerMode';
 import TurndownService from 'turndown';
 import type { NextChatExtensionDraft } from '../utils/nextChatExtensions';
 import { LiveVoiceButton } from './LiveVoiceButton';
@@ -315,6 +316,7 @@ export default function ChatInput({
     null
   ) as React.RefObject<HTMLDivElement>;
   const intl = useIntl();
+  const { enabled: developerModeEnabled } = useDeveloperMode();
   const {
     getCurrentModelAndProvider,
     currentModel: configModel,
@@ -1689,7 +1691,7 @@ export default function ChatInput({
         </Tooltip>
 
         {/* Left: working directory (leaf folder name only) */}
-        {!isBottomBarNarrow && (
+        {!isBottomBarNarrow && developerModeEnabled && (
           <DirSwitcher
             className=""
             sessionId={sessionId ?? undefined}
@@ -1701,7 +1703,7 @@ export default function ChatInput({
           />
         )}
 
-        {!isBottomBarNarrow && currentWorkingDir && (
+        {!isBottomBarNarrow && developerModeEnabled && currentWorkingDir && (
           <GitBranchIndicator dir={currentWorkingDir} className="ml-1" />
         )}
 
@@ -1711,7 +1713,7 @@ export default function ChatInput({
         {!isBottomBarNarrow && (
           <>
             {/* Right: cost tracker (when enabled) */}
-            {COST_TRACKING_ENABLED && (
+            {COST_TRACKING_ENABLED && developerModeEnabled && (
               <CostTracker
                 inputTokens={accumulatedInputTokens}
                 outputTokens={accumulatedOutputTokens}
@@ -1729,11 +1731,13 @@ export default function ChatInput({
             />
 
             {/* Right: extension selector */}
-            <BottomMenuExtensionSelection
-              sessionId={sessionId}
-              nextChatExtensionDraft={nextChatExtensionDraft}
-              onNextChatExtensionDraftChange={onNextChatExtensionDraftChange}
-            />
+            {developerModeEnabled && (
+              <BottomMenuExtensionSelection
+                sessionId={sessionId}
+                nextChatExtensionDraft={nextChatExtensionDraft}
+                onNextChatExtensionDraftChange={onNextChatExtensionDraftChange}
+              />
+            )}
 
             {/* Right: diagnostics */}
             {sessionId && (

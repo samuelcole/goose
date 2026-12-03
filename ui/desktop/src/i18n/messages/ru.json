@@ -3950,6 +3950,12 @@
   "settings.costTracking.title": {
     "defaultMessage": "Отслеживание стоимости"
   },
+  "settings.developerMode.description": {
+    "defaultMessage": "Предоставляет агенту терминал и доступ к вашим файлам, а также показывает инструменты для разработки с его помощью. Изменения применяются к новым чатам."
+  },
+  "settings.developerMode.title": {
+    "defaultMessage": "Режим разработчика"
+  },
   "settings.dockIcon.description": {
     "defaultMessage": "Показывать goose в Dock"
   },
