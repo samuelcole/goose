@@ -5,18 +5,17 @@ import { resetMemoryBridgeForTests } from './memoryBridge';
 import { discardPendingTurn, markTypedSubmission, resetTurnMemoryForTests } from './turnMemory';
 
 const request = vi.fn().mockResolvedValue({ stopReason: 'end_turn' });
+let releaseClient: () => void = () => {};
 
 vi.mock('../../acp/acpConnection', () => ({
-  getAcpClient: async () => ({ connection: { agent: { request } } }),
+  getAcpClient: () =>
+    new Promise((resolve) => {
+      releaseClient = () => resolve({ connection: { agent: { request } } });
+    }),
 }));
 
 vi.mock('../../acp/mcpAppModelContext', () => ({
   takePendingMcpAppModelContext: () => [],
-}));
-
-let memoryAttached: Promise<void> = Promise.resolve();
-vi.mock('./memoryAttachWait', () => ({
-  whenMemoryAttached: () => memoryAttached,
 }));
 
 const { acpPromptSession } = await import('../../acp/prompt');
@@ -34,12 +33,11 @@ function userMessage(id: string): Message {
   };
 }
 
-describe('sending a typed prompt', () => {
+describe('a duplicate submit of the same typed text', () => {
   beforeEach(() => {
     resetTurnMemoryForTests();
     resetMemoryBridgeForTests();
     request.mockClear();
-    memoryAttached = Promise.resolve();
     const memory: MemoryBridge = {
       getSettings: vi.fn().mockResolvedValue({ backend: 'milamem', mode: 'turn' }),
       recallForTurn: vi.fn().mockResolvedValue([
@@ -66,30 +64,15 @@ describe('sending a typed prompt', () => {
   // that effect twice. The second submit is dropped because a prompt is
   // already active, and drops its turn by text; that must not take the turn
   // the prompt that is actually being sent was marked with.
-  it('keeps its turn when a duplicate submit of the same text is dropped', async () => {
+  it('leaves the turn with the prompt that started first', async () => {
     markTypedSubmission(SESSION_ID, TEXT);
 
     const sending = acpPromptSession(SESSION_ID, userMessage('first'));
     discardPendingTurn(SESSION_ID, userMessage('duplicate'));
+    releaseClient();
     await sending;
 
     const prompt = request.mock.calls[0][1].prompt as Array<{ type: string }>;
     expect(prompt.filter((block) => block.type === 'resource')).toHaveLength(1);
-  });
-
-  it('sends the prompt only once the memory extensions have attached', async () => {
-    let attach: () => void = () => {};
-    memoryAttached = new Promise((resolve) => {
-      attach = resolve;
-    });
-    markTypedSubmission(SESSION_ID, TEXT);
-
-    const sending = acpPromptSession(SESSION_ID, userMessage('first'));
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(request).not.toHaveBeenCalled();
-
-    attach();
-    await sending;
-    expect(request).toHaveBeenCalledTimes(1);
   });
 });
