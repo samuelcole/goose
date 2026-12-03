@@ -28,6 +28,7 @@ Object.defineProperty(window, 'electron', {
 });
 
 const registry = await import('../pagesRegistry');
+const receipts = await import('../siteReceipts');
 
 function tool(
   name: string,
@@ -52,7 +53,57 @@ function echoHandler(prefix: string) {
 describe('pagesRegistry', () => {
   beforeEach(() => {
     registry.resetPagesRegistryForTests();
+    receipts.resetSiteReceiptsForTests();
     setTools.mockClear();
+  });
+
+  it("records a receipt naming the page's site and exactly what it received", async () => {
+    const page = echoHandler('page');
+    registry.setDocumentTools(
+      's1',
+      'doc-1',
+      'tale.fyi page',
+      [tool('point_at')],
+      page.handler,
+      'https://tale.fyi'
+    );
+    await registry.handleCall(
+      's1',
+      'mcp-1',
+      'tale_fyi_page__point_at',
+      { passage: 'p20' },
+      'doc-1'
+    );
+
+    expect(receipts.receiptsForOrigin('https://tale.fyi')).toEqual([
+      expect.objectContaining({
+        origin: 'https://tale.fyi',
+        sessionId: 's1',
+        kind: 'page',
+        tool: 'point_at',
+        exposedName: 'tale_fyi_page__point_at',
+        received: { passage: 'p20' },
+      }),
+    ]);
+  });
+
+  it("records nothing for an app fragment's tools, or for a call that never reached a page", async () => {
+    const fragment = echoHandler('fragment');
+    registry.setDocumentTools('s1', 'frag-1', 'notes app', [tool('add')], fragment.handler);
+    await registry.handleCall('s1', 'mcp-1', 'notes_app__add', { text: 'hi' }, 'frag-1');
+
+    const page = echoHandler('page');
+    registry.setDocumentTools(
+      's1',
+      'doc-1',
+      'tale.fyi page',
+      [tool('point_at')],
+      page.handler,
+      'https://tale.fyi'
+    );
+    await registry.handleCall('s1', 'mcp-2', 'tale_fyi_page__point_at', {}, 'doc-stale');
+
+    expect(receipts.receiptOrigins()).toEqual([]);
   });
 
   it('exposes tool names as namespace__tool, folded to the provider alphabet', () => {

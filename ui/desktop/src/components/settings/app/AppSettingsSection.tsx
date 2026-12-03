@@ -16,6 +16,7 @@ import UpdateSection from './UpdateSection';
 
 import { COST_TRACKING_ENABLED, UPDATES_ENABLED } from '../../../updates';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../ui/card';
+import SiteHistoryCard from './SiteHistoryCard';
 import ThemeSelector from '../../GooseSidebar/ThemeSelector';
 import BlockLogoBlack from './icons/block-lockup_black.png';
 import BlockLogoWhite from './icons/block-lockup_white.png';
@@ -554,6 +555,8 @@ export default function AppSettingsSection({ scrollToSection }: AppSettingsSecti
           )}
         </CardContent>
       </Card>
+
+      <SiteHistoryCard />
 
       <Card className="rounded-lg">
         <CardHeader className="pb-0">

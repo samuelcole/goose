@@ -229,3 +229,25 @@ describe('isModelChange', () => {
     expect(isModelChange(requested('model-a'), requested('model-b'))).toBe(true);
   });
 });
+
+describe('deriveMessageRowContexts turn', () => {
+  it("gives each row the user's request that started its turn and how much came before", () => {
+    const messages = [
+      message('u1', 'user', [{ type: 'text', text: 'Open Walden' }]),
+      message('a1', 'assistant', [toolRequest('t1')]),
+      message('r1', 'user', [toolResponse('t1', 'opened')]),
+      message('u2', 'user', [{ type: 'text', text: 'Highlight the railroad sentence' }]),
+      message('a2', 'assistant', [toolRequest('t2')]),
+    ];
+    const contexts = deriveMessageRowContexts(messages);
+    // Only what was said counts as conversation; tool steps don't.
+    expect(contexts[1].turn).toEqual({ request: 'Open Walden', earlierMessages: 1 });
+    expect(contexts[4].turn).toEqual({
+      request: 'Highlight the railroad sentence',
+      earlierMessages: 2,
+    });
+    expect(
+      deriveMessageRowContexts([message('a0', 'assistant', [toolRequest('t0')])])[0].turn
+    ).toEqual({ request: null, earlierMessages: 0 });
+  });
+});

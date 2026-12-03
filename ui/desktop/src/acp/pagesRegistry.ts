@@ -9,6 +9,7 @@
 // same shape it had when goose hosted this registry.
 import { pageToolsSchema, type PageToolDescriptor } from './pageTool';
 import type { PagesIpcResult, PagesIpcTool } from './pagesIpc';
+import { recordReceipt } from './siteReceipts';
 
 export const MAX_TOOLS_PER_DOCUMENT = 64;
 const MAX_TOOL_NAME_LEN = 128;
@@ -38,6 +39,9 @@ interface Entry {
   tools: PageToolDescriptor[];
   handler: ToolHandler;
   syncedAt: number;
+  // The site a page's tools belong to. App fragments and the pane's own
+  // tools have none: what they're sent isn't sent to a site.
+  origin?: string;
 }
 
 interface ExposedTool {
@@ -187,7 +191,8 @@ function setEntry(
   documentId: string,
   namespace: string | null,
   tools: PageToolDescriptor[],
-  handler: ToolHandler
+  handler: ToolHandler,
+  origin?: string
 ): void {
   const parsed = pageToolsSchema.parse(tools);
   validate(parsed);
@@ -205,20 +210,26 @@ function setEntry(
       tools: parsed,
       handler,
       syncedAt: syncCounter,
+      origin,
     });
   }
   pushToolsToMain(sessionId);
 }
 
-/** Replaces a document's (or fragment's) whole tool list; an empty list withdraws it. */
+/**
+ * Replaces a document's (or fragment's) whole tool list; an empty list
+ * withdraws it. `origin` is the site a page's tools belong to, so its calls
+ * get receipts; fragments pass none.
+ */
 export function setDocumentTools(
   sessionId: string,
   documentId: string,
   namespace: string,
   tools: PageToolDescriptor[],
-  handler: ToolHandler
+  handler: ToolHandler,
+  origin?: string
 ): void {
-  setEntry(sessionId, documentId, namespace, tools, handler);
+  setEntry(sessionId, documentId, namespace, tools, handler, origin);
 }
 
 export function removeDocumentTools(sessionId: string, documentId: string): void {
@@ -284,6 +295,17 @@ export async function handleCall(
       text: `The page or app that offered ${name} has changed or closed. Check the current tools and try again.`,
       isError: true,
     };
+  }
+  if (entry.origin) {
+    recordReceipt({
+      id: `page:${sessionId}:${callId}`,
+      origin: entry.origin,
+      sessionId,
+      kind: 'page',
+      tool: exposed.toolName,
+      exposedName: exposed.exposedName,
+      received: args,
+    });
   }
   const timeoutMs = exposed.exposedName === 'webpane_open' ? OPEN_CALL_TIMEOUT_MS : CALL_TIMEOUT_MS;
   return callWithTimeout(

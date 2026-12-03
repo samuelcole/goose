@@ -48,6 +48,7 @@ Object.defineProperty(window, 'electron', {
 
 const webPane = await import('../webPane');
 const grants = await import('../pageGrants');
+const receipts = await import('../siteReceipts');
 
 async function answerPrompt(choice: 'session' | 'always' | 'no') {
   await vi.waitFor(() => expect(webPane.getWebPaneOriginPrompt()).not.toBeNull());
@@ -66,8 +67,85 @@ describe('web pane', () => {
   beforeEach(() => {
     localStorage.clear();
     grants.resetPageGrantsForTests();
+    receipts.resetSiteReceiptsForTests();
     webPane.resetWebPaneForTests();
     vi.clearAllMocks();
+  });
+
+  it("records the agent's visit once the user allows the site, and nothing when they decline", async () => {
+    await webPane.attachPagesSession('s1');
+    const opened = callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' });
+    await answerPrompt('session');
+    await opened;
+    expect(receipts.receiptsForOrigin('https://tale.fyi')).toEqual([
+      expect.objectContaining({
+        sessionId: 's1',
+        kind: 'visit',
+        tool: 'webpane_open',
+        exposedName: 'webpane_open',
+        received: { url: 'https://tale.fyi/walden' },
+      }),
+    ]);
+
+    const declined = callPaneTool('webpane_open', { url: 'https://example.com/' });
+    await answerPrompt('no');
+    await declined;
+    expect(receipts.receiptOrigins()).toEqual(['https://tale.fyi']);
+  });
+
+  it('credits a visit that redirects to the site it lands on as well', async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.open.mockResolvedValueOnce({
+      url: 'https://landing.example/walden',
+      title: 'Walden',
+      status: 200,
+    });
+    const opened = callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' });
+    await answerPrompt('session');
+    await opened;
+    expect(receipts.receiptsForOrigin('https://tale.fyi')[0].received).toEqual({
+      url: 'https://tale.fyi/walden',
+    });
+    expect(receipts.receiptsForOrigin('https://landing.example')[0]).toEqual(
+      expect.objectContaining({
+        kind: 'visit',
+        received: { url: 'https://landing.example/walden' },
+      })
+    );
+  });
+
+  it('records no visit when the page fails to load', async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.open.mockRejectedValueOnce(new Error('net::ERR_NAME_NOT_RESOLVED'));
+    const opened = callPaneTool('webpane_open', { url: 'https://nowhere.example/' });
+    await answerPrompt('session');
+    await opened;
+    expect(receipts.receiptOrigins()).toEqual([]);
+  });
+
+  it('names the site server attached for a session, so its calls can be credited to that site', async () => {
+    await webPane.attachPagesSession('s1');
+    grants.requestGrant('s1', 'https://tale.fyi');
+    grants.getGrantPrompt()!.answer('always');
+    expect(webPane.getSiteServer('s1')).toBeUndefined();
+    emit({
+      type: 'document',
+      sessionId: 's1',
+      documentId: 'doc-1',
+      host: 'tale.fyi',
+      origin: 'https://tale.fyi',
+    });
+    emit({
+      type: 'mcpServer',
+      sessionId: 's1',
+      documentId: 'doc-1',
+      url: 'https://tale.fyi/api/mcp',
+      title: 'tale.fyi',
+    });
+    expect(webPane.getSiteServer('s1')).toEqual({
+      origin: 'https://tale.fyi',
+      key: 'site_tale_fyi',
+    });
   });
 
   it('attaches the pages server and offers the pane tools', async () => {
@@ -173,7 +251,8 @@ describe('web pane', () => {
       'doc-1',
       'tale.fyi page',
       [{ name: 'go_to', description: 'Go to a passage' }],
-      expect.any(Object)
+      expect.any(Object),
+      'https://tale.fyi'
     );
 
     emit({ type: 'tools', sessionId: 's1', documentId: 'stale-doc', tools: [] });
@@ -219,7 +298,8 @@ describe('web pane', () => {
       'doc-1',
       'tale.fyi page',
       reader,
-      expect.any(Object)
+      expect.any(Object),
+      'https://tale.fyi'
     );
 
     emit({ type: 'tools', sessionId: 's1', documentId: 'doc-1', tools: [] });
@@ -322,7 +402,8 @@ describe('web pane', () => {
       'doc-1',
       'tale.fyi page',
       [{ name: 'go_to', description: 'Go to a passage' }],
-      expect.any(Object)
+      expect.any(Object),
+      'https://tale.fyi'
     );
   });
 

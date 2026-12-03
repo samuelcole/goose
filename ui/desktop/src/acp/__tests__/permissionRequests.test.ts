@@ -9,6 +9,9 @@ import {
   resolveAcpPermissionRequest,
 } from '../permissionRequests';
 import { acpChatSessionActions } from '../chatSessionStore';
+import { noteToolCallDeclined } from '../siteServerReceipts';
+
+vi.mock('../siteServerReceipts', () => ({ noteToolCallDeclined: vi.fn() }));
 
 vi.mock('../chatSessionStore', () => ({
   acpPermissionUserInputRequestId: (toolCallId: string) => `permission:${toolCallId}`,
@@ -94,6 +97,19 @@ describe('ACP permission requests', () => {
         optionId: 'allow-once',
       },
     });
+  });
+
+  it('tells receipts a call never ran when its approval is denied or cancelled', async () => {
+    void requestAcpPermission(permissionRequest('session-1', 'denied'));
+    void requestAcpPermission(permissionRequest('session-1', 'stopped'));
+    const generation = vi
+      .mocked(acpChatSessionActions.applyPermissionRequest)
+      .mock.calls.find(([request]) => request.request.toolCall.toolCallId === 'denied')![0]
+      .generation;
+    resolveAcpPermissionRequest('session-1', 'denied', generation, 'deny_once');
+    cancelAcpPermissionRequestsForSession('session-1');
+    expect(noteToolCallDeclined).toHaveBeenCalledWith('denied');
+    expect(noteToolCallDeclined).toHaveBeenCalledWith('stopped');
   });
 
   it('cancels only pending requests for the requested session', async () => {

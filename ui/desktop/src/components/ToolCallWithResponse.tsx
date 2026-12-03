@@ -20,6 +20,8 @@ import type { ContentBlock } from '../types/message';
 
 import McpAppRenderer from './McpApps/McpAppRenderer';
 import ToolApprovalButtons from './ToolApprovalButtons';
+import SiteReceipt from './SiteReceipt';
+import type { TurnContext } from './messageRowContext';
 import { defineMessages, useIntl } from '../i18n';
 
 type LoadingStatus = 'loading' | 'success' | 'error';
@@ -111,6 +113,7 @@ interface ToolCallWithResponseProps {
   append?: (value: string) => void;
   confirmationContent?: ToolConfirmationData;
   isApprovalClicked?: boolean;
+  turn?: TurnContext;
 }
 
 function getSubagentSessionId(
@@ -239,6 +242,7 @@ export default function ToolCallWithResponse({
   append,
   confirmationContent,
   isApprovalClicked,
+  turn,
 }: ToolCallWithResponseProps) {
   // Handle both the wrapped ToolResult format and the unwrapped format
   // The server serializes ToolResult<T> as { status: "success", value: T } or { status: "error", error: string }
@@ -276,6 +280,15 @@ export default function ToolCallWithResponse({
             isStreamingMessage,
           }}
         />
+        {sessionId && !isPendingApproval && (
+          <SiteReceipt
+            sessionId={sessionId}
+            toolCallId={toolRequest.id}
+            toolName={toolCall.name}
+            args={toolCall.arguments ?? {}}
+            turn={turn}
+          />
+        )}
         {/* Inline approval UI */}
         {showInlineApproval && (
           <div className="border-t border-amber-500/30">

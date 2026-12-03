@@ -18,6 +18,8 @@ import {
   type PagesToolResult,
   type ToolHandler,
 } from './pagesRegistry';
+import { recordReceipt } from './siteReceipts';
+import { extensionKeyFor } from './extensionKey';
 
 export interface WebPaneState {
   url: string;
@@ -72,17 +74,6 @@ function parseWebUrl(url: string): URL | null {
   } catch {
     return null;
   }
-}
-
-// goose replaces an extension by key, so re-adding "pages" or a site's server
-// always wins over whatever a forked or reloaded session inherited.
-function extensionKeyFor(name: string): string {
-  let result = '';
-  for (const char of name) {
-    if (/[A-Za-z0-9_-]/.test(char)) result += char;
-    else if (!/\s/.test(char)) result += '_';
-  }
-  return result.toLowerCase();
 }
 
 function pageToolHandler(sessionId: string, documentId: string): ToolHandler {
@@ -169,7 +160,8 @@ function reconcileDocument(sessionId: string): void {
           doc.documentId,
           `${doc.host} page`,
           doc.tools,
-          pageToolHandler(sessionId, doc.documentId)
+          pageToolHandler(sessionId, doc.documentId),
+          doc.origin
         );
         doc.offered = doc.tools;
       } catch (error) {
@@ -292,9 +284,40 @@ const PANE_TOOLS: PageToolDescriptor[] = [
   },
 ];
 
+/** The site server attached to a session, if any, so its calls can be credited to that site. */
+export function getSiteServer(sessionId: string): { origin: string; key: string } | undefined {
+  return siteServers.get(sessionId);
+}
+
+// The requested site receives the visit and its URL; if it redirects to
+// another site, that one receives a visit too.
+function recordVisits(
+  sessionId: string,
+  callId: string,
+  requested: { origin: string; url: string },
+  finalUrl: string
+): void {
+  const visit = (origin: string, url: string, id: string) =>
+    recordReceipt({
+      id,
+      origin,
+      sessionId,
+      kind: 'visit',
+      tool: 'webpane_open',
+      exposedName: 'webpane_open',
+      received: { url },
+    });
+  visit(requested.origin, requested.url, `visit:${sessionId}:${callId}`);
+  const landed = parseWebUrl(finalUrl);
+  if (landed && landed.origin !== requested.origin) {
+    visit(landed.origin, finalUrl, `visit:${sessionId}:${callId}:landed`);
+  }
+}
+
 async function openWebPaneTool(
   sessionId: string,
-  args: Record<string, unknown>
+  args: Record<string, unknown>,
+  callId: string
 ): Promise<PagesToolResult> {
   const url = typeof args.url === 'string' ? args.url : '';
   const parsed = parseWebUrl(url);
@@ -315,6 +338,7 @@ async function openWebPaneTool(
   } catch (error) {
     return { text: String(error instanceof Error ? error.message : error), isError: true };
   }
+  recordVisits(sessionId, callId, { origin: parsed.origin, url }, page.url);
   await pageSettled(sessionId);
   const result: Record<string, unknown> = { url: page.url, title: page.title };
   if (page.status !== undefined) {
@@ -333,8 +357,8 @@ async function closeWebPaneTool(sessionId: string): Promise<PagesToolResult> {
 
 function paneToolHandler(sessionId: string): ToolHandler {
   return {
-    call: async (name, args) => {
-      if (name === 'webpane_open') return openWebPaneTool(sessionId, args);
+    call: async (name, args, callId) => {
+      if (name === 'webpane_open') return openWebPaneTool(sessionId, args, callId);
       if (name === 'webpane_close') return closeWebPaneTool(sessionId);
       return { text: `Unknown pane tool: ${name}`, isError: true };
     },
