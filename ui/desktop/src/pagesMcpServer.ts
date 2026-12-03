@@ -16,11 +16,16 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
-let callTimeoutMs = 60_000;
+const DEFAULT_CALL_TIMEOUT_MS = 60_000;
+// Opening a page can wait on the user's answer to the site prompt.
+const DEFAULT_OPEN_TIMEOUT_MS = 120_000;
+let callTimeoutMs = DEFAULT_CALL_TIMEOUT_MS;
+let openTimeoutMs = DEFAULT_OPEN_TIMEOUT_MS;
 
-/** Only for tests: the real timeout is 60s, far too slow to exercise directly. */
-export function setCallTimeoutMsForTests(ms: number): void {
+/** Only for tests: the real timeouts are far too slow to exercise directly. */
+export function setCallTimeoutMsForTests(ms: number, openMs = ms): void {
   callTimeoutMs = ms;
+  openTimeoutMs = openMs;
 }
 
 /** The minimum of Electron.WebContents this module needs; kept structural so tests don't need Electron. */
@@ -54,6 +59,7 @@ export interface PagesCallResult {
 
 const pagesToolSchema = z.object({
   name: z.string().min(1).max(128),
+  binding: z.string().min(1).max(256),
   description: z.string().min(1),
   inputSchema: z.record(z.string(), z.unknown()).optional(),
   annotations: z.record(z.string(), z.unknown()).optional(),
@@ -73,7 +79,10 @@ interface Binding {
   path: string;
   owner: PagesOwner;
   tools: PagesTool[];
-  mcp: McpServer;
+  // What goose was last shown: exposed name -> the document behind it. A call
+  // is pinned to that document, so a page replaced since can't receive it.
+  listed: Map<string, string>;
+  servers: Set<McpServer>;
   transports: Map<string, StreamableHTTPServerTransport>;
   pendingCalls: Map<string, (result: PagesCallResult) => void>;
 }
@@ -128,6 +137,8 @@ async function handleHttpRequest(
   const mcpSessionId = req.headers['mcp-session-id'];
   let transport = typeof mcpSessionId === 'string' ? binding.transports.get(mcpSessionId) : undefined;
   if (!transport) {
+    // One MCP server per transport: an SDK server holds a single transport.
+    const server = buildMcpServer(binding);
     const created: StreamableHTTPServerTransport = new StreamableHTTPServerTransport({
       sessionIdGenerator: () => randomUUID(),
       onsessioninitialized: (id) => {
@@ -135,11 +146,13 @@ async function handleHttpRequest(
       },
     });
     created.onclose = () => {
+      binding.servers.delete(server);
       for (const [id, t] of binding.transports) {
         if (t === created) binding.transports.delete(id);
       }
     };
-    await binding.mcp.connect(created);
+    binding.servers.add(server);
+    await server.connect(created);
     transport = created;
   }
   await transport.handleRequest(req, res, body);
@@ -159,6 +172,15 @@ function forwardCall(
   args: Record<string, unknown>,
   signal: AbortSignal | undefined
 ): Promise<ReturnType<typeof toMcpResult>> {
+  const pinned = binding.listed.get(name);
+  if (!pinned) {
+    return Promise.resolve(
+      toMcpResult({
+        text: `${name} isn't among the tools currently offered. Check the current tools and try again.`,
+        isError: true,
+      })
+    );
+  }
   return new Promise((resolve) => {
     const callId = randomUUID();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -178,7 +200,7 @@ function forwardCall(
     timer = setTimeout(() => {
       finish({ text: `${name} timed out`, isError: true });
       sendCancel();
-    }, callTimeoutMs);
+    }, name === 'webpane_open' ? openTimeoutMs : callTimeoutMs);
     signal?.addEventListener('abort', () => {
       finish({ text: `${name} was cancelled`, isError: true });
       sendCancel();
@@ -188,7 +210,13 @@ function forwardCall(
       finish({ text: 'The chat window is gone.', isError: true });
       return;
     }
-    binding.owner.send('pages:call', { sessionId: binding.sessionId, callId, name, args });
+    binding.owner.send('pages:call', {
+      sessionId: binding.sessionId,
+      callId,
+      name,
+      args,
+      binding: pinned,
+    });
   });
 }
 
@@ -197,14 +225,17 @@ function buildMcpServer(binding: Binding): McpServer {
     { name: 'pages', version: '0.0.1' },
     { capabilities: { tools: { listChanged: true } } }
   );
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: binding.tools.map((tool) => ({
-      name: tool.name,
-      description: tool.description,
-      inputSchema: tool.inputSchema ?? { type: 'object', properties: {} },
-      ...(tool.annotations ? { annotations: tool.annotations } : {}),
-    })),
-  }));
+  server.setRequestHandler(ListToolsRequestSchema, async () => {
+    binding.listed = new Map(binding.tools.map((tool) => [tool.name, tool.binding]));
+    return {
+      tools: binding.tools.map((tool) => ({
+        name: tool.name,
+        description: tool.description,
+        inputSchema: tool.inputSchema ?? { type: 'object', properties: {} },
+        ...(tool.annotations ? { annotations: tool.annotations } : {}),
+      })),
+    };
+  });
   server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
     const { name, arguments: args = {} } = request.params;
     return forwardCall(binding, name, args as Record<string, unknown>, extra.signal);
@@ -220,6 +251,7 @@ function dropBinding(sessionId: string): void {
   for (const transport of binding.transports.values()) {
     void transport.close();
   }
+  binding.servers.clear();
   for (const finish of binding.pendingCalls.values()) {
     finish({ text: 'The chat window closed before this call finished.', isError: true });
   }
@@ -256,31 +288,38 @@ export async function attachSession(sessionId: string, owner: PagesOwner): Promi
     path,
     owner,
     tools: [],
-    mcp: undefined as unknown as McpServer,
+    listed: new Map(),
+    servers: new Set(),
     transports: new Map(),
     pendingCalls: new Map(),
   };
-  binding.mcp = buildMcpServer(binding);
   bindingsBySession.set(sessionId, binding);
   bindingsByPath.set(path, binding);
   watchOwner(owner);
   return { url: `http://127.0.0.1:${port}${path}`, token };
 }
 
-export function detachSession(sessionId: string): void {
-  dropBinding(sessionId);
+function ownedBinding(sessionId: string, sender: PagesOwner): Binding | undefined {
+  const binding = bindingsBySession.get(sessionId);
+  return binding && binding.owner === sender ? binding : undefined;
 }
 
-export function setSessionTools(sessionId: string, tools: unknown): void {
-  const binding = bindingsBySession.get(sessionId);
+export function detachSession(sessionId: string, sender: PagesOwner): void {
+  if (ownedBinding(sessionId, sender)) dropBinding(sessionId);
+}
+
+export function setSessionTools(sessionId: string, tools: unknown, sender: PagesOwner): void {
+  const binding = ownedBinding(sessionId, sender);
   if (!binding) return;
   binding.tools = pagesToolsSchema.catch([]).parse(tools);
-  void binding.mcp.sendToolListChanged().catch(() => {});
+  for (const server of binding.servers) {
+    void server.sendToolListChanged().catch(() => {});
+  }
 }
 
 export function deliverCallResult(sessionId: string, callId: string, result: unknown, sender: PagesOwner): void {
-  const binding = bindingsBySession.get(sessionId);
-  if (!binding || binding.owner !== sender) return;
+  const binding = ownedBinding(sessionId, sender);
+  if (!binding) return;
   const parsed = pagesCallResultSchema.safeParse(result);
   if (!parsed.success) return;
   binding.pendingCalls.get(callId)?.(parsed.data);
@@ -288,11 +327,11 @@ export function deliverCallResult(sessionId: string, callId: string, result: unk
 
 export function registerPagesMcpServer(ipcMain: IpcMainLike): void {
   ipcMain.handle('pages:attach', (event, sessionId) => attachSession(sessionId as string, event.sender));
-  ipcMain.handle('pages:detach', (_event, sessionId) => {
-    detachSession(sessionId as string);
+  ipcMain.handle('pages:detach', (event, sessionId) => {
+    detachSession(sessionId as string, event.sender);
   });
-  ipcMain.handle('pages:set-tools', (_event, sessionId, tools) => {
-    setSessionTools(sessionId as string, tools);
+  ipcMain.handle('pages:set-tools', (event, sessionId, tools) => {
+    setSessionTools(sessionId as string, tools, event.sender);
   });
   ipcMain.on('pages:call-result', (event, sessionId, callId, result) => {
     deliverCallResult(sessionId as string, callId as string, result, event.sender);
@@ -302,7 +341,8 @@ export function registerPagesMcpServer(ipcMain: IpcMainLike): void {
 export function stopPagesMcpServerForTests(): void {
   for (const sessionId of [...bindingsBySession.keys()]) dropBinding(sessionId);
   watchedOwners.clear();
-  callTimeoutMs = 60_000;
+  callTimeoutMs = DEFAULT_CALL_TIMEOUT_MS;
+  openTimeoutMs = DEFAULT_OPEN_TIMEOUT_MS;
   httpServer?.close();
   httpServer = null;
   httpServerPort = null;

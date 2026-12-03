@@ -25,7 +25,7 @@ export interface WebPaneBounds {
 
 export type WebPaneEvent =
   | { type: 'navigated'; sessionId: string; url: string; title: string; canGoBack: boolean }
-  | { type: 'document'; sessionId: string; documentId: string; host: string }
+  | { type: 'document'; sessionId: string; documentId: string; host: string; origin: string }
   | { type: 'tools'; sessionId: string; documentId: string; tools: unknown }
   | { type: 'mcpServer'; sessionId: string; documentId: string; url: string; title: string }
   | { type: 'closed'; sessionId: string };
@@ -255,7 +255,15 @@ export function registerWebPaneIpc(): void {
     if (!pane) return;
     failPendingCalls(pane, 'The page navigated away before answering.');
     pane.documentId = documentId;
-    emit(pane, { type: 'document', sessionId: pane.sessionId, documentId, host });
+    // The origin comes from the page's committed URL, not from the page or a
+    // later navigation event, so a grant can't be judged against another site.
+    let origin: string;
+    try {
+      origin = new URL(event.sender.getURL()).origin;
+    } catch {
+      return;
+    }
+    emit(pane, { type: 'document', sessionId: pane.sessionId, documentId, host, origin });
   });
 
   ipcMain.on('web-pane-page:sync', (event, documentId: string, tools: unknown) => {

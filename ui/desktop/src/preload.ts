@@ -194,7 +194,8 @@ type ElectronAPI = {
         sessionId: string,
         callId: string,
         name: string,
-        args: Record<string, unknown>
+        args: Record<string, unknown>,
+        binding: string
       ) => Promise<PagesIpcResult>
     ) => () => void;
     onCancel: (handler: (sessionId: string, callId: string) => void) => () => void;
@@ -368,9 +369,21 @@ const electronAPI: ElectronAPI = {
     onCall: (handler) => {
       const listener = (
         _event: Electron.IpcRendererEvent,
-        payload: { sessionId: string; callId: string; name: string; args: Record<string, unknown> }
+        payload: {
+          sessionId: string;
+          callId: string;
+          name: string;
+          args: Record<string, unknown>;
+          binding: string;
+        }
       ) => {
-        void handler(payload.sessionId, payload.callId, payload.name, payload.args).then((result) =>
+        void handler(
+          payload.sessionId,
+          payload.callId,
+          payload.name,
+          payload.args,
+          payload.binding
+        ).then((result) =>
           ipcRenderer.send('pages:call-result', payload.sessionId, payload.callId, result)
         );
       };

@@ -157,7 +157,11 @@ function reconcileDocument(sessionId: string): void {
         console.error('[webPane] Rejected an invalid batch of page tools:', error);
       }
     }
-    if (doc.siteServer && siteServers.get(sessionId)?.origin !== doc.origin) {
+    if (
+      doc.siteServer &&
+      parseWebUrl(doc.siteServer.url)?.origin === doc.origin &&
+      siteServers.get(sessionId)?.origin !== doc.origin
+    ) {
       attachSiteServer(sessionId, doc.siteServer.url, doc.siteServer.title).catch((error: unknown) => {
         console.error("[webPane] Failed to attach the site's MCP server:", error);
       });
@@ -170,12 +174,6 @@ function reconcileDocument(sessionId: string): void {
     if (siteServers.get(sessionId)?.origin === doc.origin) detachSiteServerInBackground(sessionId);
     if (doc.tools.length > 0 || doc.siteServer) noteUngrantedOffer(sessionId, doc.origin);
   }
-}
-
-function currentOrigin(sessionId: string): string | null {
-  const url = panes.get(sessionId)?.url;
-  if (!url) return null;
-  return parseWebUrl(url)?.origin ?? null;
 }
 
 function handleEvent(event: WebPaneEvent): void {
@@ -199,7 +197,7 @@ function handleEvent(event: WebPaneEvent): void {
       documents.set(sessionId, {
         documentId: event.documentId,
         host: event.host,
-        origin: currentOrigin(sessionId) ?? `https://${event.host}`,
+        origin: event.origin,
         tools: [],
         settled: false,
         exposed: false,

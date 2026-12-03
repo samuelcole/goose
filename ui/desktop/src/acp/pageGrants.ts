@@ -3,7 +3,6 @@
 // trust invariant). A grant widens what the agent can reach, so only the
 // user's own answer -- "This session", "Always" or "No" -- can create one.
 const ALWAYS_ORIGINS_KEY = 'goose.pages.alwaysOrigins';
-const LEGACY_ALLOWED_ORIGINS_KEY = 'goose.webPane.allowedOrigins';
 
 export type GrantAnswer = 'session' | 'always' | 'no';
 
@@ -27,17 +26,9 @@ function readOrigins(key: string): Set<string> {
   }
 }
 
-function migrateLegacyAllowedOrigins(): Set<string> {
-  const current = readOrigins(ALWAYS_ORIGINS_KEY);
-  const legacy = readOrigins(LEGACY_ALLOWED_ORIGINS_KEY);
-  if (legacy.size === 0) return current;
-  for (const origin of legacy) current.add(origin);
-  localStorage.setItem(ALWAYS_ORIGINS_KEY, JSON.stringify([...current]));
-  localStorage.removeItem(LEGACY_ALLOWED_ORIGINS_KEY);
-  return current;
-}
-
-let alwaysOrigins = migrateLegacyAllowedOrigins();
+// The old "may the agent open this site?" answers aren't carried over: an
+// expose grant covers more, so each site is asked again.
+let alwaysOrigins = readOrigins(ALWAYS_ORIGINS_KEY);
 const sessionOrigins = new Map<string, Set<string>>();
 const banners = new Map<string, PendingBanner>();
 let prompt: GrantPrompt | null = null;
@@ -154,5 +145,4 @@ export function resetPageGrantsForTests(): void {
   banners.clear();
   prompt = null;
   localStorage.removeItem(ALWAYS_ORIGINS_KEY);
-  localStorage.removeItem(LEGACY_ALLOWED_ORIGINS_KEY);
 }

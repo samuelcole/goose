@@ -16,6 +16,8 @@ const MAX_DESCRIPTION_BYTES = 4 * 1024;
 const MAX_INPUT_SCHEMA_BYTES = 64 * 1024;
 const MAX_EXPOSED_NAME_LEN = 48;
 export const CALL_TIMEOUT_MS = 60_000;
+// Opening a page can wait on the user's answer to the site prompt.
+export const OPEN_CALL_TIMEOUT_MS = 120_000;
 
 const TOOL_NAME_PATTERN = /^[A-Za-z0-9_.-]{1,128}$/;
 
@@ -152,6 +154,7 @@ function compose(sessionId: string): { ipcTools: PagesIpcTool[] } {
   for (const tool of exposed) {
     ipcTools.push({
       name: tool.exposedName,
+      binding: tool.documentId,
       description: tool.descriptor.description,
       inputSchema: tool.descriptor.inputSchema,
       annotations: tool.descriptor.annotations,
@@ -224,7 +227,8 @@ async function callWithTimeout(
   handler: ToolHandler,
   toolName: string,
   args: Record<string, unknown>,
-  callId: string
+  callId: string,
+  timeoutMs: number
 ): Promise<PagesToolResult> {
   pendingCalls.set(callId, handler);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -233,7 +237,7 @@ async function callWithTimeout(
       timer = setTimeout(() => {
         handler.cancel(callId);
         resolve({ text: `${toolName} timed out`, isError: true });
-      }, CALL_TIMEOUT_MS);
+      }, timeoutMs);
     });
     return await Promise.race([handler.call(toolName, args, callId), timeout]);
   } catch (error) {
@@ -244,22 +248,27 @@ async function callWithTimeout(
   }
 }
 
-/** Forwards a call from main to the document that registered the exposed tool. */
+/**
+ * Runs a call from main against the document the agent was shown (`binding`),
+ * never against whatever registered the same name since.
+ */
 export async function handleCall(
   sessionId: string,
   callId: string,
   name: string,
-  args: Record<string, unknown>
+  args: Record<string, unknown>,
+  binding: string
 ): Promise<PagesToolResult> {
   const exposed = callIndexBySession.get(sessionId)?.get(name);
-  if (!exposed) {
-    return { text: `This session no longer offers a tool named ${name}.`, isError: true };
+  const entry = sessions.get(sessionId)?.get(binding);
+  if (!exposed || exposed.documentId !== binding || !entry) {
+    return {
+      text: `The page or app that offered ${name} has changed or closed. Check the current tools and try again.`,
+      isError: true,
+    };
   }
-  const entry = sessions.get(sessionId)?.get(exposed.documentId);
-  if (!entry) {
-    return { text: `The page or app that registered ${name} is no longer open.`, isError: true };
-  }
-  return callWithTimeout(entry.handler, exposed.toolName, args, callId);
+  const timeoutMs = exposed.exposedName === 'webpane_open' ? OPEN_CALL_TIMEOUT_MS : CALL_TIMEOUT_MS;
+  return callWithTimeout(entry.handler, exposed.toolName, args, callId, timeoutMs);
 }
 
 export function handleCancel(_sessionId: string, callId: string): void {
@@ -272,8 +281,8 @@ let wired = false;
 export function wirePagesRegistry(): void {
   if (wired) return;
   wired = true;
-  window.electron.pages.onCall((sessionId, callId, name, args) =>
-    handleCall(sessionId, callId, name, args)
+  window.electron.pages.onCall((sessionId, callId, name, args, binding) =>
+    handleCall(sessionId, callId, name, args, binding)
   );
   window.electron.pages.onCancel((sessionId, callId) => handleCancel(sessionId, callId));
 }
