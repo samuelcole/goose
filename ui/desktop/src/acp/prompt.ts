@@ -16,8 +16,11 @@ export async function acpPromptSession(
   sessionId: string,
   message: Message
 ): Promise<PromptResponse> {
+  // Started before any await, so this prompt claims its typed turn before a
+  // dropped duplicate submit of the same text can discard it.
+  const recalling = takeTurnRecallBlocks(sessionId, message);
   const client = await getAcpClient();
-  const recallBlocks = await takeTurnRecallBlocks(sessionId, message);
+  const recallBlocks = await recalling;
   return client.connection.agent.request(methods.agent.session.prompt, {
     sessionId,
     prompt: [...recallBlocks, ...promptWithAppContext(sessionId, message)],
