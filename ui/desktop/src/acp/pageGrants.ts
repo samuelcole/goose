@@ -124,6 +124,10 @@ export function noteUngrantedOffer(sessionId: string, origin: string): void {
     if (banners.delete(sessionId)) notify();
     return;
   }
+  const existing = banners.get(sessionId);
+  // Idempotent: a listener (e.g. reconcileDocument) may re-report the same
+  // unanswered offer on every grants change, which must not re-notify forever.
+  if (existing?.origin === origin) return;
   banners.set(sessionId, { sessionId, origin });
   notify();
 }

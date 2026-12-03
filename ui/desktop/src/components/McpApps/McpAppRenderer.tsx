@@ -40,9 +40,9 @@ import {
 import { Maximize2, PictureInPicture2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { v7 as uuidv7 } from 'uuid';
-import type { AppToolDescriptor } from '@aaif/goose-acp-client';
+import { pageToolsSchema, type PageToolDescriptor } from '../../acp/pageTool';
 import { z } from 'zod';
-import { registerAppToolHandler, syncAppTools, type AppToolHandler } from '../../acp/appTools';
+import { removeDocumentTools, setDocumentTools, type ToolHandler } from '../../acp/pagesRegistry';
 import { callMcpAppTool, readMcpAppResource } from '../../acp/mcp-apps';
 import { setMcpAppModelContext } from '../../acp/mcpAppModelContext';
 import { httpBaseFromAcpWebSocketUrl, isLoopbackAcpWebSocketUrl } from '../../acp/url';
@@ -201,15 +201,7 @@ const appToolCallResultSchema = z.object({
   isError: z.boolean().default(false),
 });
 
-const appToolDescriptorsSchema = z
-  .array(
-    z.object({
-      name: z.string(),
-      description: z.string(),
-      inputSchema: z.record(z.string(), z.unknown()).optional(),
-    })
-  )
-  .catch([]);
+const appToolDescriptorsSchema = pageToolsSchema;
 
 interface GooseAppFrameProps {
   html: string;
@@ -238,8 +230,8 @@ interface GooseAppFrameProps {
   // Called per loaded fragment document; an empty list withdraws its tools.
   onAppToolsChanged: (
     documentId: string,
-    tools: AppToolDescriptor[],
-    callTool: AppToolHandler | null
+    tools: PageToolDescriptor[],
+    callTool: ToolHandler | null
   ) => void;
   onFallbackRequest: (
     request: JSONRPCRequest,
@@ -449,7 +441,7 @@ function GooseAppFrame({
     // Aborting a bridge request makes the SDK send notifications/cancelled to the
     // fragment, which the shim turns into an abort of that call's signal.
     const inFlight = new Map<string, AbortController>();
-    const callTool: AppToolHandler = {
+    const callTool: ToolHandler = {
       call: async (name, args, callId) => {
         const controller = new AbortController();
         inFlight.set(callId, controller);
@@ -918,18 +910,18 @@ export default function McpAppRenderer({
     [sessionId, extensionName, resourceUri]
   );
 
-  const appToolUnregistersRef = useRef(new Map<string, () => void>());
   const handleAppToolsChanged = useCallback(
-    (documentId: string, tools: AppToolDescriptor[], callTool: AppToolHandler | null) => {
+    (documentId: string, tools: PageToolDescriptor[], callTool: ToolHandler | null) => {
       if (!sessionId) return;
-      appToolUnregistersRef.current.get(documentId)?.();
-      appToolUnregistersRef.current.delete(documentId);
       if (callTool && tools.length > 0) {
-        appToolUnregistersRef.current.set(documentId, registerAppToolHandler(documentId, callTool));
+        try {
+          setDocumentTools(sessionId, documentId, `${extensionName} app`, tools, callTool);
+        } catch (error) {
+          console.error('[McpAppRenderer] Failed to sync app tools:', error);
+        }
+      } else {
+        removeDocumentTools(sessionId, documentId);
       }
-      syncAppTools(sessionId, documentId, `${extensionName} app`, tools).catch((error: unknown) => {
-        console.error('[McpAppRenderer] Failed to sync app tools:', error);
-      });
     },
     [sessionId, extensionName]
   );

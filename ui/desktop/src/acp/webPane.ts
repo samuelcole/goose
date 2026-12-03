@@ -1,12 +1,25 @@
-import type {
-  RequestWebPaneClose_unstable,
-  RequestWebPaneOpen_unstable,
-  WebPaneOpenResponse_unstable,
-} from '@aaif/goose-acp-client';
-import { z } from 'zod';
 import type { WebPaneEvent } from '../webPaneMain';
+import { pageToolsSchema, type PageToolDescriptor } from './pageTool';
 import { getAcpClient, subscribeToAcpRecovery } from './acpConnection';
-import { registerAppToolHandler, syncAppTools } from './appTools';
+import {
+  getGrantPrompt,
+  hasGrant,
+  noteUngrantedOffer,
+  clearBanner,
+  requestGrant,
+  subscribeToGrants,
+  endSession as endGrantSession,
+  type GrantPrompt,
+} from './pageGrants';
+import {
+  removeDocumentTools,
+  setDocumentTools,
+  setPaneTools,
+  detachSession as detachRegistrySession,
+  wirePagesRegistry,
+  type PagesToolResult,
+  type ToolHandler,
+} from './pagesRegistry';
 
 export interface WebPaneState {
   url: string;
@@ -14,34 +27,25 @@ export interface WebPaneState {
   canGoBack: boolean;
 }
 
-export interface WebPaneOriginPrompt {
-  sessionId: string;
-  origin: string;
-  answer: (allowed: boolean) => void;
-}
-
-const ALLOWED_ORIGINS_KEY = 'goose.webPane.allowedOrigins';
+export type { GrantPrompt as WebPaneOriginPrompt };
 
 const panes = new Map<string, WebPaneState>();
-const documents = new Map<
-  string,
-  { documentId: string; host: string; unregister?: () => void; toolsSynced?: Promise<void> }
->();
-const registeredSessions = new Set<string>();
-const siteServers = new Map<string, { origin: string; url: string; ready: Promise<void> }>();
+const attachedSessions = new Set<string>();
 const listeners = new Set<() => void>();
-let originPrompt: WebPaneOriginPrompt | null = null;
 let wired = false;
 
-const pageToolsSchema = z
-  .array(
-    z.object({
-      name: z.string(),
-      description: z.string(),
-      inputSchema: z.record(z.string(), z.unknown()).optional(),
-    })
-  )
-  .catch([]);
+interface DocumentState {
+  documentId: string;
+  host: string;
+  origin: string;
+  tools: PageToolDescriptor[];
+  settled: boolean;
+  siteServer?: { url: string; title: string };
+  exposed: boolean;
+}
+
+const documents = new Map<string, DocumentState>();
+const siteServers = new Map<string, { origin: string; key: string }>();
 
 function notify(): void {
   for (const listener of listeners) listener();
@@ -58,196 +62,314 @@ export function getWebPane(sessionId: string): WebPaneState | undefined {
   return panes.get(sessionId);
 }
 
-export function getWebPaneOriginPrompt(): WebPaneOriginPrompt | null {
-  return originPrompt;
+export function getWebPaneOriginPrompt(): GrantPrompt | null {
+  return getGrantPrompt();
 }
 
-function allowedOrigins(): Set<string> {
+function parseWebUrl(url: string): URL | null {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(ALLOWED_ORIGINS_KEY) ?? '[]');
-    return new Set(Array.isArray(stored) ? stored.filter((o) => typeof o === 'string') : []);
+    const parsed = new URL(url);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed : null;
   } catch {
-    return new Set();
+    return null;
   }
 }
 
-function rememberOrigin(origin: string): void {
-  const origins = allowedOrigins();
-  origins.add(origin);
-  localStorage.setItem(ALLOWED_ORIGINS_KEY, JSON.stringify([...origins]));
+// goose replaces an extension by key, so re-adding "pages" or a site's server
+// always wins over whatever a forked or reloaded session inherited.
+function extensionKeyFor(name: string): string {
+  let result = '';
+  for (const char of name) {
+    if (/[A-Za-z0-9_-]/.test(char)) result += char;
+    else if (!/\s/.test(char)) result += '_';
+  }
+  return result.toLowerCase();
 }
 
-// The first time the agent opens a site, the person decides; the answer is
-// remembered for that origin.
-function askToOpen(sessionId: string, origin: string): Promise<boolean> {
-  if (allowedOrigins().has(origin)) return Promise.resolve(true);
-  return new Promise((resolve) => {
-    originPrompt?.answer(false);
-    originPrompt = {
-      sessionId,
-      origin,
-      answer: (allowed) => {
-        if (originPrompt?.origin === origin) originPrompt = null;
-        if (allowed) rememberOrigin(origin);
-        notify();
-        resolve(allowed);
-      },
-    };
-    notify();
+function pageToolHandler(sessionId: string, documentId: string): ToolHandler {
+  return {
+    call: (name, args, callId) => window.electron.webPane.callTool(sessionId, documentId, callId, name, args),
+    cancel: (callId) => {
+      void window.electron.webPane.cancelTool(sessionId, callId);
+    },
+  };
+}
+
+function withdrawDocument(sessionId: string, documentId: string): void {
+  removeDocumentTools(sessionId, documentId);
+}
+
+// Only the page's own origin, reached over http(s): a page can't point the
+// agent at another site's server.
+async function attachSiteServer(sessionId: string, url: string, title: string): Promise<void> {
+  const parsed = parseWebUrl(url);
+  if (!parsed) return;
+  const name = `site_${parsed.host}`;
+  const label = title.trim() || parsed.host;
+  // Recorded before the ACP round trip so a close or navigation that lands
+  // mid-flight still finds it and removes it, rather than racing this attach.
+  siteServers.set(sessionId, { origin: parsed.origin, key: extensionKeyFor(name) });
+  const client = await getAcpClient();
+  await client.goose.sessionExtensionsAdd_unstable({
+    sessionId,
+    extension: {
+      type: 'mcp',
+      server: { type: 'http', name, url, headers: [] },
+      description: `${label}: the MCP server of ${parsed.origin}, the site open in the web pane.`,
+    },
   });
 }
 
-function withdrawDocumentTools(sessionId: string): void {
-  const current = documents.get(sessionId);
+async function detachSiteServer(sessionId: string): Promise<void> {
+  const current = siteServers.get(sessionId);
   if (!current) return;
-  documents.delete(sessionId);
-  current.unregister?.();
-  syncAppTools(sessionId, current.documentId, `${current.host} page`, []).catch(
-    (error: unknown) => {
-      console.error('[webPane] Failed to withdraw page tools:', error);
+  siteServers.delete(sessionId);
+  const client = await getAcpClient();
+  await client.goose.sessionExtensionsRemove_unstable({ sessionId, extensionKey: current.key });
+}
+
+function detachSiteServerInBackground(sessionId: string): void {
+  detachSiteServer(sessionId).catch((error: unknown) => {
+    console.error("[webPane] Failed to remove the site's MCP server:", error);
+  });
+}
+
+// A grant covers both the page's tools and its site's server, and can change
+// at any time (a fresh answer, or a revocation): this brings both in line
+// with the current answer for the document's origin, live.
+function reconcileDocument(sessionId: string): void {
+  const doc = documents.get(sessionId);
+  if (!doc) return;
+  const granted = hasGrant(sessionId, doc.origin);
+  if (granted) {
+    clearBanner(sessionId);
+    if (doc.tools.length > 0 && !doc.exposed) {
+      try {
+        setDocumentTools(
+          sessionId,
+          doc.documentId,
+          `${doc.host} page`,
+          doc.tools,
+          pageToolHandler(sessionId, doc.documentId)
+        );
+        doc.exposed = true;
+      } catch (error) {
+        console.error('[webPane] Rejected an invalid batch of page tools:', error);
+      }
     }
-  );
+    if (doc.siteServer && siteServers.get(sessionId)?.origin !== doc.origin) {
+      attachSiteServer(sessionId, doc.siteServer.url, doc.siteServer.title).catch((error: unknown) => {
+        console.error("[webPane] Failed to attach the site's MCP server:", error);
+      });
+    }
+  } else {
+    if (doc.exposed) {
+      doc.exposed = false;
+      withdrawDocument(sessionId, doc.documentId);
+    }
+    if (siteServers.get(sessionId)?.origin === doc.origin) detachSiteServerInBackground(sessionId);
+    if (doc.tools.length > 0 || doc.siteServer) noteUngrantedOffer(sessionId, doc.origin);
+  }
 }
 
-function setSiteServer(sessionId: string, url?: string, title = ''): Promise<void> {
-  return getAcpClient()
-    .then((client) => client.goose.sessionWebPaneSiteServer_unstable({ sessionId, url, title }))
-    .catch((error: unknown) => {
-      console.error('[webPane] Failed to update the site MCP server:', error);
-    });
-}
-
-function attachSiteServer(sessionId: string, url: string, title: string): void {
-  if (siteServers.get(sessionId)?.url === url) return;
-  const ready = setSiteServer(sessionId, url, title);
-  siteServers.set(sessionId, { origin: new URL(url).origin, url, ready });
-}
-
-// The site's server goes once the pane leaves the site, so it can't outlive the
-// person's view of that site.
-function detachSiteServer(sessionId: string): void {
-  if (!siteServers.delete(sessionId)) return;
-  void setSiteServer(sessionId);
+function currentOrigin(sessionId: string): string | null {
+  const url = panes.get(sessionId)?.url;
+  if (!url) return null;
+  return parseWebUrl(url)?.origin ?? null;
 }
 
 function handleEvent(event: WebPaneEvent): void {
   const { sessionId } = event;
   switch (event.type) {
-    case 'navigated':
+    case 'navigated': {
       if (panes.has(sessionId)) {
         panes.set(sessionId, { url: event.url, title: event.title, canGoBack: event.canGoBack });
         notify();
       }
-      if (siteServers.get(sessionId)?.origin !== new URL(event.url).origin) {
-        detachSiteServer(sessionId);
+      const origin = parseWebUrl(event.url)?.origin;
+      if (siteServers.get(sessionId)?.origin !== origin) detachSiteServerInBackground(sessionId);
+      break;
+    }
+    case 'document': {
+      const previous = documents.get(sessionId);
+      if (previous) {
+        withdrawDocument(sessionId, previous.documentId);
+        clearBanner(sessionId);
       }
-      break;
-    case 'document':
-      withdrawDocumentTools(sessionId);
-      documents.set(sessionId, { documentId: event.documentId, host: event.host });
-      break;
-    case 'tools': {
-      const current = documents.get(sessionId);
-      if (!current || current.documentId !== event.documentId) return;
-      const tools = pageToolsSchema.parse(event.tools);
-      current.unregister?.();
-      current.unregister =
-        tools.length > 0
-          ? registerAppToolHandler(event.documentId, {
-              call: (name, args, callId) =>
-                window.electron.webPane.callTool(sessionId, event.documentId, callId, name, args),
-              cancel: (callId) => {
-                void window.electron.webPane.cancelTool(sessionId, callId);
-              },
-            })
-          : undefined;
-      current.toolsSynced = syncAppTools(
-        sessionId,
-        event.documentId,
-        `${current.host} page`,
-        tools
-      ).catch((error: unknown) => {
-        console.error('[webPane] Failed to sync page tools:', error);
+      documents.set(sessionId, {
+        documentId: event.documentId,
+        host: event.host,
+        origin: currentOrigin(sessionId) ?? `https://${event.host}`,
+        tools: [],
+        settled: false,
+        exposed: false,
       });
       break;
     }
-    case 'mcpServer':
-      if (documents.get(sessionId)?.documentId !== event.documentId) return;
-      attachSiteServer(sessionId, event.url, event.title);
+    case 'tools': {
+      const doc = documents.get(sessionId);
+      if (!doc || doc.documentId !== event.documentId) return;
+      doc.tools = pageToolsSchema.parse(event.tools);
+      doc.settled = true;
+      reconcileDocument(sessionId);
       break;
-    case 'closed':
-      withdrawDocumentTools(sessionId);
-      detachSiteServer(sessionId);
+    }
+    case 'mcpServer': {
+      const doc = documents.get(sessionId);
+      if (!doc || doc.documentId !== event.documentId) return;
+      doc.siteServer = { url: event.url, title: event.title };
+      doc.settled = true;
+      reconcileDocument(sessionId);
+      break;
+    }
+    case 'closed': {
+      const doc = documents.get(sessionId);
+      if (doc) withdrawDocument(sessionId, doc.documentId);
+      documents.delete(sessionId);
+      detachSiteServerInBackground(sessionId);
+      clearBanner(sessionId);
       panes.delete(sessionId);
       notify();
       break;
+    }
   }
-}
-
-async function sendRegistration(sessionId: string): Promise<void> {
-  const client = await getAcpClient();
-  await client.goose.sessionWebPaneRegister_unstable({ sessionId });
 }
 
 function wire(): void {
   if (wired) return;
   wired = true;
+  wirePagesRegistry();
   window.electron.webPane.onEvent(handleEvent);
+  subscribeToGrants(() => {
+    for (const sessionId of documents.keys()) reconcileDocument(sessionId);
+  });
   subscribeToAcpRecovery((recovering) => {
     if (recovering) return;
-    for (const sessionId of registeredSessions) {
-      sendRegistration(sessionId).catch((error: unknown) => {
-        console.error('[webPane] Failed to re-register web pane:', error);
+    for (const sessionId of attachedSessions) {
+      attach(sessionId).catch((error: unknown) => {
+        console.error('[webPane] Failed to re-attach the pages server after reconnect:', error);
       });
     }
   });
 }
 
-// Tells the agent this chat can show a web pane, which offers it the pane tools.
-export async function registerWebPaneSession(sessionId: string): Promise<void> {
-  wire();
-  registeredSessions.add(sessionId);
-  await sendRegistration(sessionId);
-}
+const PANE_TOOLS: PageToolDescriptor[] = [
+  {
+    name: 'webpane_open',
+    description:
+      "Load an http(s) URL into the web pane beside the chat, opening the pane if it is closed. The first time the agent opens a given site, the user is asked to allow it. Returns the page's final URL, title and HTTP status.",
+    inputSchema: {
+      type: 'object',
+      properties: { url: { type: 'string', description: 'http or https URL' } },
+      required: ['url'],
+    },
+  },
+  {
+    name: 'webpane_close',
+    description: 'Close the web pane beside the chat.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+];
 
-export async function openWebPane(
-  request: RequestWebPaneOpen_unstable
-): Promise<WebPaneOpenResponse_unstable> {
-  wire();
-  const { origin } = new URL(request.url);
-  if (!(await askToOpen(request.sessionId, origin))) {
-    throw new Error(`The user declined to open ${origin} in the web pane.`);
+async function openWebPaneTool(
+  sessionId: string,
+  args: Record<string, unknown>
+): Promise<PagesToolResult> {
+  const url = typeof args.url === 'string' ? args.url : '';
+  const parsed = parseWebUrl(url);
+  if (!parsed) {
+    return { text: 'webpane_open requires an http(s) url.', isError: true };
   }
-  if (!panes.has(request.sessionId)) {
-    panes.set(request.sessionId, { url: request.url, title: '', canGoBack: false });
+  const choice = await requestGrant(sessionId, parsed.origin);
+  if (choice === 'no') {
+    return { text: `The user declined to let the agent open ${parsed.origin}.`, isError: true };
+  }
+  if (!panes.has(sessionId)) {
+    panes.set(sessionId, { url, title: '', canGoBack: false });
     notify();
   }
-  const page = await window.electron.webPane.open(request.sessionId, request.url);
-  await pageSettled(request.sessionId);
-  return page;
+  let page: { url: string; title: string; status?: number };
+  try {
+    page = await window.electron.webPane.open(sessionId, url);
+  } catch (error) {
+    return { text: String(error instanceof Error ? error.message : error), isError: true };
+  }
+  await pageSettled(sessionId);
+  const result: Record<string, unknown> = { url: page.url, title: page.title };
+  if (page.status !== undefined) {
+    result.status = page.status;
+    if (page.status >= 400) {
+      result.note = `The site answered HTTP ${page.status}, so this URL is probably wrong. Open the site's home page or use its search rather than guessing another path.`;
+    }
+  }
+  return { text: JSON.stringify(result) };
+}
+
+async function closeWebPaneTool(sessionId: string): Promise<PagesToolResult> {
+  await window.electron.webPane.close(sessionId);
+  return { text: 'Web pane closed.' };
+}
+
+function paneToolHandler(sessionId: string): ToolHandler {
+  return {
+    call: async (name, args) => {
+      if (name === 'webpane_open') return openWebPaneTool(sessionId, args);
+      if (name === 'webpane_close') return closeWebPaneTool(sessionId);
+      return { text: `Unknown pane tool: ${name}`, isError: true };
+    },
+    cancel: () => {},
+  };
 }
 
 const PAGE_TOOLS_GRACE_MS = 1500;
 const PAGE_SETTLE_LIMIT_MS = 5000;
 
-// A loaded page registers its tools and names its site's server a moment later.
-// Waiting for them lets the agent's next step see them.
+// A loaded page registers its tools and names its site's server a moment
+// later. Waiting for them lets the agent's next step see them.
 async function pageSettled(sessionId: string): Promise<void> {
   const deadline = Date.now() + PAGE_SETTLE_LIMIT_MS;
   const graceEnd = Date.now() + PAGE_TOOLS_GRACE_MS;
-  while (!documents.get(sessionId)?.toolsSynced && Date.now() < graceEnd) {
+  while (!documents.get(sessionId)?.settled && Date.now() < graceEnd) {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  const waits = [documents.get(sessionId)?.toolsSynced, siteServers.get(sessionId)?.ready];
-  await Promise.race([
-    Promise.all(waits),
-    new Promise((resolve) => setTimeout(resolve, Math.max(0, deadline - Date.now()))),
-  ]);
+  await new Promise((resolve) => setTimeout(resolve, Math.max(0, Math.min(200, deadline - Date.now()))));
 }
 
-export async function closeWebPane(
-  request: RequestWebPaneClose_unstable
-): Promise<Record<string, never>> {
+async function attach(sessionId: string): Promise<void> {
+  const { url, token } = await window.electron.pages.attach(sessionId);
+  const client = await getAcpClient();
+  await client.goose.sessionExtensionsAdd_unstable({
+    sessionId,
+    extension: {
+      type: 'mcp',
+      server: { type: 'http', name: 'pages', url, headers: [{ name: 'Authorization', value: `Bearer ${token}` }] },
+    },
+  });
+  setPaneTools(sessionId, PANE_TOOLS, paneToolHandler(sessionId));
+}
+
+/** Attaches the pages MCP server to this chat session, offering it the pane tools. */
+export async function attachPagesSession(sessionId: string): Promise<void> {
+  wire();
+  attachedSessions.add(sessionId);
+  await attach(sessionId);
+}
+
+export function detachPagesSession(sessionId: string): void {
+  attachedSessions.delete(sessionId);
+  endGrantSession(sessionId);
+  detachRegistrySession(sessionId);
+  void window.electron.pages.detach(sessionId);
+}
+
+export async function closeWebPane(request: { sessionId: string }): Promise<Record<string, never>> {
   await window.electron.webPane.close(request.sessionId);
   return {};
+}
+
+export function resetWebPaneForTests(): void {
+  panes.clear();
+  documents.clear();
+  siteServers.clear();
+  attachedSessions.clear();
 }

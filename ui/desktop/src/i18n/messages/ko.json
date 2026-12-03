@@ -4085,6 +4085,18 @@
   "settings.preventSleep.title": {
     "defaultMessage": "잠자기 방지"
   },
+  "settings.siteAccess.description": {
+    "defaultMessage": "Sites the agent can always open and use the tools of, in the web pane"
+  },
+  "settings.siteAccess.empty": {
+    "defaultMessage": "You haven't always-allowed any site yet"
+  },
+  "settings.siteAccess.remove": {
+    "defaultMessage": "Remove"
+  },
+  "settings.siteAccess.title": {
+    "defaultMessage": "Site access"
+  },
   "settings.theme.description": {
     "defaultMessage": "goose의 모양과 느낌을 맞춤 설정합니다."
   },
@@ -4655,23 +4667,35 @@
   "webPane.back": {
     "defaultMessage": "뒤로"
   },
+  "webPane.bannerAlways": {
+    "defaultMessage": "Always"
+  },
+  "webPane.bannerOffer": {
+    "defaultMessage": "{origin} offers tools to the agent. Allow?"
+  },
+  "webPane.bannerSession": {
+    "defaultMessage": "This session"
+  },
   "webPane.close": {
     "defaultMessage": "웹 패널 닫기"
   },
-  "webPane.promptAllow": {
-    "defaultMessage": "열기"
+  "webPane.promptAlways": {
+    "defaultMessage": "Always"
   },
-  "webPane.promptDeny": {
-    "defaultMessage": "나중에"
+  "webPane.promptNo": {
+    "defaultMessage": "No"
   },
-  "webPane.promptMessage": {
-    "defaultMessage": "Skink가 이 사이트를 채팅 옆 패널에 표시하려고 합니다. 이 사이트에 대한 답변은 기억됩니다."
+  "webPane.promptSession": {
+    "defaultMessage": "This session"
   },
   "webPane.promptTitle": {
     "defaultMessage": "{origin}을(를) 여시겠습니까?"
   },
   "webPane.reload": {
     "defaultMessage": "새로고침"
+  },
+  "webPane.revoke": {
+    "defaultMessage": "Revoke access"
   },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "최근"

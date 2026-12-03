@@ -4085,6 +4085,18 @@
   "settings.preventSleep.title": {
     "defaultMessage": "Cegah Tidur"
   },
+  "settings.siteAccess.description": {
+    "defaultMessage": "Sites the agent can always open and use the tools of, in the web pane"
+  },
+  "settings.siteAccess.empty": {
+    "defaultMessage": "You haven't always-allowed any site yet"
+  },
+  "settings.siteAccess.remove": {
+    "defaultMessage": "Remove"
+  },
+  "settings.siteAccess.title": {
+    "defaultMessage": "Site access"
+  },
   "settings.theme.description": {
     "defaultMessage": "Sesuaikan rupa dan rasa goose"
   },
@@ -4655,23 +4667,35 @@
   "webPane.back": {
     "defaultMessage": "Kembali"
   },
+  "webPane.bannerAlways": {
+    "defaultMessage": "Always"
+  },
+  "webPane.bannerOffer": {
+    "defaultMessage": "{origin} offers tools to the agent. Allow?"
+  },
+  "webPane.bannerSession": {
+    "defaultMessage": "This session"
+  },
   "webPane.close": {
     "defaultMessage": "Tutup panel web"
   },
-  "webPane.promptAllow": {
-    "defaultMessage": "Buka"
+  "webPane.promptAlways": {
+    "defaultMessage": "Always"
   },
-  "webPane.promptDeny": {
-    "defaultMessage": "Bukan sekarang"
+  "webPane.promptNo": {
+    "defaultMessage": "No"
   },
-  "webPane.promptMessage": {
-    "defaultMessage": "Skink mahu memaparkan laman ini dalam panel di sebelah sembang. Jawapan anda untuk laman ini akan diingati."
+  "webPane.promptSession": {
+    "defaultMessage": "This session"
   },
   "webPane.promptTitle": {
     "defaultMessage": "Buka {origin}?"
   },
   "webPane.reload": {
     "defaultMessage": "Muat semula"
+  },
+  "webPane.revoke": {
+    "defaultMessage": "Revoke access"
   },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "Terkini"

@@ -4085,6 +4085,18 @@
   "settings.preventSleep.title": {
     "defaultMessage": "Energiesparmodus verhindern"
   },
+  "settings.siteAccess.description": {
+    "defaultMessage": "Sites the agent can always open and use the tools of, in the web pane"
+  },
+  "settings.siteAccess.empty": {
+    "defaultMessage": "You haven't always-allowed any site yet"
+  },
+  "settings.siteAccess.remove": {
+    "defaultMessage": "Remove"
+  },
+  "settings.siteAccess.title": {
+    "defaultMessage": "Site access"
+  },
   "settings.theme.description": {
     "defaultMessage": "Passen Sie das Erscheinungsbild von goose an"
   },
@@ -4655,23 +4667,35 @@
   "webPane.back": {
     "defaultMessage": "Zurück"
   },
+  "webPane.bannerAlways": {
+    "defaultMessage": "Always"
+  },
+  "webPane.bannerOffer": {
+    "defaultMessage": "{origin} offers tools to the agent. Allow?"
+  },
+  "webPane.bannerSession": {
+    "defaultMessage": "This session"
+  },
   "webPane.close": {
     "defaultMessage": "Webbereich schließen"
   },
-  "webPane.promptAllow": {
-    "defaultMessage": "Öffnen"
+  "webPane.promptAlways": {
+    "defaultMessage": "Always"
   },
-  "webPane.promptDeny": {
-    "defaultMessage": "Nicht jetzt"
+  "webPane.promptNo": {
+    "defaultMessage": "No"
   },
-  "webPane.promptMessage": {
-    "defaultMessage": "Skink möchte diese Website in einem Bereich neben dem Chat anzeigen. Deine Antwort für diese Website wird gespeichert."
+  "webPane.promptSession": {
+    "defaultMessage": "This session"
   },
   "webPane.promptTitle": {
     "defaultMessage": "{origin} öffnen?"
   },
   "webPane.reload": {
     "defaultMessage": "Neu laden"
+  },
+  "webPane.revoke": {
+    "defaultMessage": "Revoke access"
   },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "Zuletzt verwendet"

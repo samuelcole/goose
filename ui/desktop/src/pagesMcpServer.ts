@@ -130,7 +130,9 @@ async function handleHttpRequest(
   if (!transport) {
     const created: StreamableHTTPServerTransport = new StreamableHTTPServerTransport({
       sessionIdGenerator: () => randomUUID(),
-      onsessioninitialized: (id) => binding.transports.set(id, created),
+      onsessioninitialized: (id) => {
+        binding.transports.set(id, created);
+      },
     });
     created.onclose = () => {
       for (const [id, t] of binding.transports) {

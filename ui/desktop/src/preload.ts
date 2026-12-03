@@ -4,6 +4,7 @@ import { Recipe } from './recipe';
 import type { GooseApp } from './types/apps';
 import type { StartRecipePayload } from './types/recipeDeepLink';
 import type { WebPaneBounds, WebPaneEvent, WebPaneToolResult } from './webPaneMain';
+import type { PagesIpcResult, PagesIpcTool } from './acp/pagesIpc';
 import type { Settings, SettingKey } from './utils/settings';
 import { defaultSettings } from './utils/settings';
 import type { OpenExternalUrlResult } from './utils/urlSecurity';
@@ -181,6 +182,23 @@ type ElectronAPI = {
     cancelTool: (sessionId: string, callId: string) => Promise<void>;
     onEvent: (callback: (event: WebPaneEvent) => void) => () => void;
   };
+  // The "pages" MCP server goose attaches to a session (see src/pagesMcpServer.ts):
+  // the renderer is the source of truth for a session's tool list and runs its
+  // calls; main only hosts the MCP transport and forwards by name.
+  pages: {
+    attach: (sessionId: string) => Promise<{ url: string; token: string }>;
+    detach: (sessionId: string) => Promise<void>;
+    setTools: (sessionId: string, tools: PagesIpcTool[]) => Promise<void>;
+    onCall: (
+      handler: (
+        sessionId: string,
+        callId: string,
+        name: string,
+        args: Record<string, unknown>
+      ) => Promise<PagesIpcResult>
+    ) => () => void;
+    onCancel: (handler: (sessionId: string, callId: string) => void) => () => void;
+  };
   // Update-related functions
   getVersion: () => string;
   checkForUpdates: () => Promise<{ updateInfo: unknown; error: string | null }>;
@@ -340,6 +358,35 @@ const electronAPI: ElectronAPI = {
       ipcRenderer.on('web-pane:event', listener);
       return () => {
         ipcRenderer.removeListener('web-pane:event', listener);
+      };
+    },
+  },
+  pages: {
+    attach: (sessionId) => ipcRenderer.invoke('pages:attach', sessionId),
+    detach: (sessionId) => ipcRenderer.invoke('pages:detach', sessionId),
+    setTools: (sessionId, tools) => ipcRenderer.invoke('pages:set-tools', sessionId, tools),
+    onCall: (handler) => {
+      const listener = (
+        _event: Electron.IpcRendererEvent,
+        payload: { sessionId: string; callId: string; name: string; args: Record<string, unknown> }
+      ) => {
+        void handler(payload.sessionId, payload.callId, payload.name, payload.args).then((result) =>
+          ipcRenderer.send('pages:call-result', payload.sessionId, payload.callId, result)
+        );
+      };
+      ipcRenderer.on('pages:call', listener);
+      return () => {
+        ipcRenderer.removeListener('pages:call', listener);
+      };
+    },
+    onCancel: (handler) => {
+      const listener = (
+        _event: Electron.IpcRendererEvent,
+        payload: { sessionId: string; callId: string }
+      ) => handler(payload.sessionId, payload.callId);
+      ipcRenderer.on('pages:cancel', listener);
+      return () => {
+        ipcRenderer.removeListener('pages:cancel', listener);
       };
     },
   },

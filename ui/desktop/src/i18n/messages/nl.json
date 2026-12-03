@@ -4280,6 +4280,18 @@
   "settings.preventSleep.title": {
     "defaultMessage": "Slaapstand voorkomen"
   },
+  "settings.siteAccess.description": {
+    "defaultMessage": "Sites the agent can always open and use the tools of, in the web pane"
+  },
+  "settings.siteAccess.empty": {
+    "defaultMessage": "You haven't always-allowed any site yet"
+  },
+  "settings.siteAccess.remove": {
+    "defaultMessage": "Remove"
+  },
+  "settings.siteAccess.title": {
+    "defaultMessage": "Site access"
+  },
   "settings.theme.description": {
     "defaultMessage": "Pas aan hoe goose eruitziet"
   },
@@ -4850,22 +4862,34 @@
   "webPane.back": {
     "defaultMessage": "Terug"
   },
+  "webPane.bannerAlways": {
+    "defaultMessage": "Always"
+  },
+  "webPane.bannerOffer": {
+    "defaultMessage": "{origin} offers tools to the agent. Allow?"
+  },
+  "webPane.bannerSession": {
+    "defaultMessage": "This session"
+  },
   "webPane.close": {
     "defaultMessage": "Webpaneel sluiten"
   },
-  "webPane.promptAllow": {
-    "defaultMessage": "Openen"
+  "webPane.promptAlways": {
+    "defaultMessage": "Always"
   },
-  "webPane.promptDeny": {
-    "defaultMessage": "Niet nu"
+  "webPane.promptNo": {
+    "defaultMessage": "No"
   },
-  "webPane.promptMessage": {
-    "defaultMessage": "Skink wil deze site tonen in een paneel naast de chat. Je antwoord voor deze site wordt onthouden."
+  "webPane.promptSession": {
+    "defaultMessage": "This session"
   },
   "webPane.promptTitle": {
     "defaultMessage": "{origin} openen?"
   },
   "webPane.reload": {
     "defaultMessage": "Opnieuw laden"
+  },
+  "webPane.revoke": {
+    "defaultMessage": "Revoke access"
   }
 }

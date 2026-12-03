@@ -1,14 +1,8 @@
 import { AppBridge } from '@mcp-ui/client';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { ErrorCode, McpError, type JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import {
-  callAppTool,
-  cancelAppToolCall,
-  registerAppToolHandler,
-  resetAppToolHandlersForTests,
-} from '../../../acp/appTools';
 import { APP_TOOLS_CALL_METHOD, APP_TOOLS_SYNC_METHOD, injectAppToolsShim } from '../appToolsShim';
 
 describe('injectAppToolsShim', () => {
@@ -22,39 +16,6 @@ describe('injectAppToolsShim', () => {
     expect(injectAppToolsShim('<html><body></body></html>')).toMatch(/^<html><script>/);
     expect(injectAppToolsShim('<!DOCTYPE html><p>hi</p>')).toMatch(/^<!DOCTYPE html><script>/);
     expect(injectAppToolsShim('<p>hi</p>')).toMatch(/^<script>/);
-  });
-});
-
-describe('callAppTool', () => {
-  beforeEach(() => resetAppToolHandlersForTests());
-
-  it('routes to the fragment document that registered the tool', async () => {
-    const cancelled: string[] = [];
-    const unregister = registerAppToolHandler('doc-1', {
-      call: async (name, args, callId) => ({
-        text: `${name}:${JSON.stringify(args)}:${callId}`,
-        isError: false,
-      }),
-      cancel: (callId) => cancelled.push(callId),
-    });
-
-    await expect(
-      callAppTool({
-        sessionId: 's',
-        appInstanceId: 'doc-1',
-        callId: 'c1',
-        name: 'pos',
-        arguments: { a: 1 },
-      })
-    ).resolves.toEqual({ text: 'pos:{"a":1}:c1', isError: false });
-
-    await cancelAppToolCall({ sessionId: 's', appInstanceId: 'doc-1', callId: 'c2' });
-    expect(cancelled).toEqual(['c2']);
-
-    unregister();
-    await expect(
-      callAppTool({ sessionId: 's', appInstanceId: 'doc-1', callId: 'c3', name: 'pos' })
-    ).resolves.toMatchObject({ isError: true });
   });
 });
 

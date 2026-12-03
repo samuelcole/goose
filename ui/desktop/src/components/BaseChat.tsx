@@ -36,7 +36,7 @@ import SessionActionsHeader from './SessionActionsHeader';
 import { isAcpRecovering, subscribeToAcpRecovery } from '../acp/acpConnection';
 import type { LiveVoiceAvailabilityResponse_unstable } from '@aaif/goose-acp-client';
 import { acpGetLiveVoiceAvailability } from '../acp/liveVoice';
-import { registerWebPaneSession } from '../acp/webPane';
+import { attachPagesSession } from '../acp/webPane';
 import WebPanePanel, { WebPaneOriginPrompt } from './WebPane/WebPanePanel';
 import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
 
@@ -177,8 +177,8 @@ export default function BaseChat({
 
   useEffect(() => {
     if (!sessionLoaded || isSubagentSession) return;
-    registerWebPaneSession(sessionId).catch((error: unknown) => {
-      console.error('Failed to register the web pane for this chat:', error);
+    attachPagesSession(sessionId).catch((error: unknown) => {
+      console.error('Failed to attach the pages MCP server for this chat:', error);
     });
   }, [sessionId, sessionLoaded, isSubagentSession]);
   const liveVoiceChatBusy = chatState !== ChatState.Idle;

@@ -162,11 +162,15 @@ describe('pagesRegistry', () => {
     expect(cancelled).toEqual(['call-1']);
   });
 
-  it('wires main-forwarded calls into handleCall via window.electron.pages', async () => {
+  it('wires main-forwarded calls and cancellations into the registry via window.electron.pages', async () => {
     registry.wirePagesRegistry();
-    const { handler } = echoHandler('wired');
-    registry.setDocumentTools('s1', 'doc-1', 'tale', [tool('go')], handler);
-    const result = await onCallHandler('s1', 'c1', 'tale__go', { x: 1 });
-    expect((result as { text: string }).text).toContain('wired:go');
+    const cancelled: string[] = [];
+    registry.setDocumentTools('s1', 'doc-1', 'tale', [tool('go')], {
+      call: () => new Promise(() => {}),
+      cancel: (callId) => cancelled.push(callId),
+    });
+    void onCallHandler('s1', 'c1', 'tale__go', { x: 1 });
+    onCancelHandler('s1', 'c1');
+    expect(cancelled).toEqual(['c1']);
   });
 });

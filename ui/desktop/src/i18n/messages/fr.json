@@ -4085,6 +4085,18 @@
   "settings.preventSleep.title": {
     "defaultMessage": "Empêcher la mise en veille"
   },
+  "settings.siteAccess.description": {
+    "defaultMessage": "Sites the agent can always open and use the tools of, in the web pane"
+  },
+  "settings.siteAccess.empty": {
+    "defaultMessage": "You haven't always-allowed any site yet"
+  },
+  "settings.siteAccess.remove": {
+    "defaultMessage": "Remove"
+  },
+  "settings.siteAccess.title": {
+    "defaultMessage": "Site access"
+  },
   "settings.theme.description": {
     "defaultMessage": "Personnalisez l'apparence et la convivialité de goose"
   },
@@ -4655,23 +4667,35 @@
   "webPane.back": {
     "defaultMessage": "Retour"
   },
+  "webPane.bannerAlways": {
+    "defaultMessage": "Always"
+  },
+  "webPane.bannerOffer": {
+    "defaultMessage": "{origin} offers tools to the agent. Allow?"
+  },
+  "webPane.bannerSession": {
+    "defaultMessage": "This session"
+  },
   "webPane.close": {
     "defaultMessage": "Fermer le panneau web"
   },
-  "webPane.promptAllow": {
-    "defaultMessage": "Ouvrir"
+  "webPane.promptAlways": {
+    "defaultMessage": "Always"
   },
-  "webPane.promptDeny": {
-    "defaultMessage": "Pas maintenant"
+  "webPane.promptNo": {
+    "defaultMessage": "No"
   },
-  "webPane.promptMessage": {
-    "defaultMessage": "Skink veut afficher ce site dans un panneau à côté de la conversation. Votre réponse sera mémorisée pour ce site."
+  "webPane.promptSession": {
+    "defaultMessage": "This session"
   },
   "webPane.promptTitle": {
     "defaultMessage": "Ouvrir {origin} ?"
   },
   "webPane.reload": {
     "defaultMessage": "Recharger"
+  },
+  "webPane.revoke": {
+    "defaultMessage": "Revoke access"
   },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "Récents"

@@ -1,26 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WebPaneEvent } from '../../webPaneMain';
 
-const syncAppTools = vi.fn().mockResolvedValue(undefined);
-const unregister = vi.fn();
-const registerAppToolHandler = vi.fn(() => unregister);
-vi.mock('../appTools', () => ({ syncAppTools, registerAppToolHandler }));
+const setDocumentTools = vi.fn();
+const removeDocumentTools = vi.fn();
+const setPaneTools = vi.fn();
+const detachSession = vi.fn();
+const wirePagesRegistry = vi.fn();
+vi.mock('../pagesRegistry', () => ({
+  setDocumentTools,
+  removeDocumentTools,
+  setPaneTools,
+  detachSession,
+  wirePagesRegistry,
+}));
 
-const register = vi.fn().mockResolvedValue(undefined);
-const setSiteServer = vi.fn().mockResolvedValue(undefined);
+const sessionExtensionsAdd_unstable = vi.fn().mockResolvedValue(undefined);
+const sessionExtensionsRemove_unstable = vi.fn().mockResolvedValue(undefined);
 vi.mock('../acpConnection', () => ({
   getAcpClient: async () => ({
-    goose: {
-      sessionWebPaneRegister_unstable: register,
-      sessionWebPaneSiteServer_unstable: setSiteServer,
-    },
+    goose: { sessionExtensionsAdd_unstable, sessionExtensionsRemove_unstable },
   }),
   subscribeToAcpRecovery: () => () => {},
 }));
 
 let emit: (event: WebPaneEvent) => void = () => {};
 const electronWebPane = {
-  open: vi.fn(async (_sessionId: string, url: string) => ({ url, title: 'Tale' })),
+  open: vi.fn(async (_sessionId: string, url: string) => ({ url, title: 'Tale', status: 200 })),
   close: vi.fn(async () => emit({ type: 'closed', sessionId: 's1' })),
   callTool: vi.fn(),
   cancelTool: vi.fn(),
@@ -29,43 +34,88 @@ const electronWebPane = {
     return () => {};
   }),
 };
-Object.defineProperty(window, 'electron', { value: { webPane: electronWebPane }, writable: true });
+const electronPages = {
+  attach: vi.fn(async (sessionId: string) => ({ url: `http://127.0.0.1:0/pages/${sessionId}/mcp`, token: 't' })),
+  detach: vi.fn(),
+  setTools: vi.fn(),
+  onCall: vi.fn(() => () => {}),
+  onCancel: vi.fn(() => () => {}),
+};
+Object.defineProperty(window, 'electron', {
+  value: { webPane: electronWebPane, pages: electronPages },
+  writable: true,
+});
 
 const webPane = await import('../webPane');
+const grants = await import('../pageGrants');
 
-async function answerPrompt(allowed: boolean) {
+async function answerPrompt(choice: 'session' | 'always' | 'no') {
   await vi.waitFor(() => expect(webPane.getWebPaneOriginPrompt()).not.toBeNull());
-  webPane.getWebPaneOriginPrompt()!.answer(allowed);
+  webPane.getWebPaneOriginPrompt()!.answer(choice);
+}
+
+async function callPaneTool(name: string, args: Record<string, unknown> = {}) {
+  const call = setPaneTools.mock.calls.at(-1);
+  const handler = call![2] as { call: (name: string, args: Record<string, unknown>, callId: string) => Promise<unknown> };
+  return handler.call(name, args, 'call-1');
 }
 
 describe('web pane', () => {
   beforeEach(() => {
     localStorage.clear();
+    grants.resetPageGrantsForTests();
+    webPane.resetWebPaneForTests();
     vi.clearAllMocks();
   });
 
-  it('asks once per origin and remembers an approval', async () => {
-    const first = webPane.openWebPane({ sessionId: 's1', url: 'https://tale.fyi/all-quiet' });
-    await answerPrompt(true);
-    await expect(first).resolves.toEqual({ url: 'https://tale.fyi/all-quiet', title: 'Tale' });
-    expect(webPane.getWebPane('s1')).toBeDefined();
-
-    await webPane.openWebPane({ sessionId: 's1', url: 'https://tale.fyi/dracula' });
-    expect(webPane.getWebPaneOriginPrompt()).toBeNull();
-    expect(electronWebPane.open).toHaveBeenCalledTimes(2);
+  it('attaches the pages server and offers the pane tools', async () => {
+    await webPane.attachPagesSession('s1');
+    expect(electronPages.attach).toHaveBeenCalledWith('s1');
+    expect(sessionExtensionsAdd_unstable).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionId: 's1',
+        extension: expect.objectContaining({ type: 'mcp', server: expect.objectContaining({ name: 'pages' }) }),
+      })
+    );
+    expect(setPaneTools).toHaveBeenCalledWith(
+      's1',
+      expect.arrayContaining([expect.objectContaining({ name: 'webpane_open' })]),
+      expect.any(Object)
+    );
   });
 
-  it('refuses to open a declined origin', async () => {
-    const opening = webPane.openWebPane({ sessionId: 's1', url: 'https://example.com/' });
-    await answerPrompt(false);
-    await expect(opening).rejects.toThrow('declined');
+  it('asks once per origin and remembers a "This session" answer only for that session', async () => {
+    await webPane.attachPagesSession('s1');
+    const opening = callPaneTool('webpane_open', { url: 'https://tale.fyi/all-quiet' });
+    await answerPrompt('session');
+    const result = (await opening) as { text: string; isError?: boolean };
+    expect(result.isError).toBeFalsy();
+    expect(JSON.parse(result.text)).toMatchObject({ url: 'https://tale.fyi/all-quiet' });
+
+    await callPaneTool('webpane_open', { url: 'https://tale.fyi/dracula' });
+    expect(webPane.getWebPaneOriginPrompt()).toBeNull();
+    expect(electronWebPane.open).toHaveBeenCalledTimes(2);
+
+    expect(grants.hasGrant('s1', 'https://tale.fyi')).toBe(true);
+    expect(grants.hasGrant('s2', 'https://tale.fyi')).toBe(false);
+  });
+
+  it('refuses to open when the user declines', async () => {
+    await webPane.attachPagesSession('s1');
+    const opening = callPaneTool('webpane_open', { url: 'https://example.com/' });
+    await answerPrompt('no');
+    const result = (await opening) as { isError?: boolean; text: string };
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/declined/);
     expect(electronWebPane.open).not.toHaveBeenCalled();
   });
 
-  it('offers page tools per document and withdraws them on navigation and close', async () => {
-    await webPane.registerWebPaneSession('s1');
-    expect(register).toHaveBeenCalledWith({ sessionId: 's1' });
+  it('offers page tools per document only once the origin has a grant, and withdraws them on navigation and close', async () => {
+    await webPane.attachPagesSession('s1');
+    grants.requestGrant('s1', 'https://tale.fyi');
+    grants.getGrantPrompt()!.answer('always');
 
+    emit({ type: 'navigated', sessionId: 's1', url: 'https://tale.fyi/walden', title: '', canGoBack: false });
     emit({ type: 'document', sessionId: 's1', documentId: 'doc-1', host: 'tale.fyi' });
     emit({
       type: 'tools',
@@ -73,24 +123,44 @@ describe('web pane', () => {
       documentId: 'doc-1',
       tools: [{ name: 'go_to', description: 'Go to a passage' }],
     });
-    expect(syncAppTools).toHaveBeenLastCalledWith('s1', 'doc-1', 'tale.fyi page', [
-      { name: 'go_to', description: 'Go to a passage' },
-    ]);
-    expect(registerAppToolHandler).toHaveBeenCalledWith('doc-1', expect.any(Object));
+    expect(setDocumentTools).toHaveBeenCalledWith(
+      's1',
+      'doc-1',
+      'tale.fyi page',
+      [{ name: 'go_to', description: 'Go to a passage' }],
+      expect.any(Object)
+    );
 
     emit({ type: 'tools', sessionId: 's1', documentId: 'stale-doc', tools: [] });
-    expect(syncAppTools).toHaveBeenCalledTimes(1);
+    expect(setDocumentTools).toHaveBeenCalledTimes(1);
 
     emit({ type: 'document', sessionId: 's1', documentId: 'doc-2', host: 'tale.fyi' });
-    expect(syncAppTools).toHaveBeenLastCalledWith('s1', 'doc-1', 'tale.fyi page', []);
-    expect(unregister).toHaveBeenCalledTimes(1);
+    expect(removeDocumentTools).toHaveBeenCalledWith('s1', 'doc-1');
 
     emit({ type: 'closed', sessionId: 's1' });
-    expect(syncAppTools).toHaveBeenLastCalledWith('s1', 'doc-2', 'tale.fyi page', []);
+    expect(removeDocumentTools).toHaveBeenCalledWith('s1', 'doc-2');
   });
 
-  it("adds the site's own MCP server while the pane stays on that site", async () => {
-    await webPane.registerWebPaneSession('s2');
+  it('does not expose tools for an origin with no grant, and surfaces a banner instead', async () => {
+    await webPane.attachPagesSession('s1');
+    emit({ type: 'navigated', sessionId: 's1', url: 'https://example.com/', title: '', canGoBack: false });
+    emit({ type: 'document', sessionId: 's1', documentId: 'doc-1', host: 'example.com' });
+    emit({
+      type: 'tools',
+      sessionId: 's1',
+      documentId: 'doc-1',
+      tools: [{ name: 'go_to', description: 'Go to a passage' }],
+    });
+
+    expect(setDocumentTools).not.toHaveBeenCalled();
+    expect(grants.getBanner('s1')).toEqual({ sessionId: 's1', origin: 'https://example.com' });
+  });
+
+  it("adds the site's own MCP server, prefixed with site_, while the pane stays on that site and the origin has a grant", async () => {
+    await webPane.attachPagesSession('s2');
+    grants.requestGrant('s2', 'https://tale.fyi');
+    grants.getGrantPrompt()!.answer('always');
+
     const navigated = (url: string) =>
       emit({ type: 'navigated', sessionId: 's2', url, title: '', canGoBack: false });
     const server = (documentId: string) =>
@@ -102,31 +172,47 @@ describe('web pane', () => {
         title: 'tale.fyi',
       });
 
-    const attached = {
-      sessionId: 's2',
-      url: 'https://tale.fyi/api/mcp',
-      title: 'tale.fyi',
-    };
-    const detached = { sessionId: 's2', url: undefined, title: '' };
-
+    navigated('https://tale.fyi/walden');
     emit({ type: 'document', sessionId: 's2', documentId: 'doc-1', host: 'tale.fyi' });
     server('stale-doc');
     server('doc-1');
-    await vi.waitFor(() => expect(setSiteServer).toHaveBeenCalledTimes(1));
-    expect(setSiteServer).toHaveBeenLastCalledWith(attached);
+    await vi.waitFor(() => expect(sessionExtensionsAdd_unstable).toHaveBeenCalledTimes(2)); // "pages" + site server
+    const siteCall = sessionExtensionsAdd_unstable.mock.calls.find(
+      (call) => call[0].extension.server.name !== 'pages'
+    )!;
+    expect(siteCall[0].extension.server.name).toBe('site_tale.fyi');
+
+    navigated('https://example.com/');
+    await vi.waitFor(() => expect(sessionExtensionsRemove_unstable).toHaveBeenCalledTimes(1));
+    expect(sessionExtensionsRemove_unstable).toHaveBeenCalledWith({
+      sessionId: 's2',
+      extensionKey: 'site_tale_fyi',
+    });
 
     navigated('https://tale.fyi/dracula');
     emit({ type: 'document', sessionId: 's2', documentId: 'doc-2', host: 'tale.fyi' });
     server('doc-2');
-
-    navigated('https://example.com/');
-    await vi.waitFor(() => expect(setSiteServer).toHaveBeenCalledTimes(2));
-    expect(setSiteServer).toHaveBeenLastCalledWith(detached);
-
-    emit({ type: 'document', sessionId: 's2', documentId: 'doc-3', host: 'tale.fyi' });
-    server('doc-3');
     emit({ type: 'closed', sessionId: 's2' });
-    await vi.waitFor(() => expect(setSiteServer).toHaveBeenCalledTimes(4));
-    expect(setSiteServer).toHaveBeenLastCalledWith(detached);
+    await vi.waitFor(() => expect(sessionExtensionsRemove_unstable).toHaveBeenCalledTimes(2));
+  });
+
+  it('revoking a grant drops that origin’s tools and site server live', async () => {
+    await webPane.attachPagesSession('s1');
+    grants.requestGrant('s1', 'https://tale.fyi');
+    grants.getGrantPrompt()!.answer('always');
+    emit({ type: 'navigated', sessionId: 's1', url: 'https://tale.fyi/walden', title: '', canGoBack: false });
+    emit({ type: 'document', sessionId: 's1', documentId: 'doc-1', host: 'tale.fyi' });
+    emit({
+      type: 'tools',
+      sessionId: 's1',
+      documentId: 'doc-1',
+      tools: [{ name: 'go_to', description: 'Go to a passage' }],
+    });
+    emit({ type: 'mcpServer', sessionId: 's1', documentId: 'doc-1', url: 'https://tale.fyi/api/mcp', title: '' });
+    await vi.waitFor(() => expect(sessionExtensionsAdd_unstable).toHaveBeenCalledTimes(2));
+
+    grants.revokeGrant('https://tale.fyi');
+    expect(removeDocumentTools).toHaveBeenCalledWith('s1', 'doc-1');
+    await vi.waitFor(() => expect(sessionExtensionsRemove_unstable).toHaveBeenCalledTimes(1));
   });
 });

@@ -3,10 +3,7 @@
 // Electron's WebContents (see the structural type in ../pagesMcpServer).
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import {
-  ListToolsResultSchema,
-  ToolListChangedNotificationSchema,
-} from '@modelcontextprotocol/sdk/types.js';
+import { ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   attachSession,
@@ -103,7 +100,7 @@ describe('pagesMcpServer', () => {
     setSessionTools('session-b', [{ name: 'b_tool', description: 'belongs to session b' }]);
 
     const clientA = await connectClient(a.url, a.token);
-    const toolsA = await clientA.listTools(undefined, ListToolsResultSchema);
+    const toolsA = await clientA.listTools();
     expect(toolsA.tools.map((t) => t.name)).toEqual(['a_tool']);
 
     // session a's token against session b's URL: wrong binding, 401.
@@ -135,13 +132,13 @@ describe('pagesMcpServer', () => {
       notifications.push(notification.method);
     });
 
-    let initial = await client.listTools(undefined, ListToolsResultSchema);
+    let initial = await client.listTools();
     expect(initial.tools).toEqual([]);
 
     setSessionTools('s1', [{ name: 'go_to', description: 'Go to a passage' }]);
     await vi.waitFor(() => expect(notifications).toContain('notifications/tools/list_changed'));
 
-    initial = await client.listTools(undefined, ListToolsResultSchema);
+    initial = await client.listTools();
     expect(initial.tools.map((t) => t.name)).toEqual(['go_to']);
   });
 

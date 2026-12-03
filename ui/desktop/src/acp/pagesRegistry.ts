@@ -8,6 +8,7 @@
 // crates/goose/src/agents/app_tools.rs, so a tool a page registers keeps the
 // same shape it had when goose hosted this registry.
 import { pageToolsSchema, type PageToolDescriptor } from './pageTool';
+import type { PagesIpcResult, PagesIpcTool } from './pagesIpc';
 
 export const MAX_TOOLS_PER_DOCUMENT = 64;
 const MAX_TOOL_NAME_LEN = 128;
@@ -18,11 +19,7 @@ export const CALL_TIMEOUT_MS = 60_000;
 
 const TOOL_NAME_PATTERN = /^[A-Za-z0-9_.-]{1,128}$/;
 
-export interface PagesToolResult {
-  text: string;
-  isError?: boolean;
-  structuredContent?: Record<string, unknown>;
-}
+export type PagesToolResult = PagesIpcResult;
 
 export interface ToolHandler {
   call: (
@@ -33,12 +30,7 @@ export interface ToolHandler {
   cancel: (callId: string) => void;
 }
 
-export interface PagesIpcTool {
-  name: string;
-  description: string;
-  inputSchema?: Record<string, unknown>;
-  annotations?: Record<string, unknown>;
-}
+export type { PagesIpcTool };
 
 interface Entry {
   documentId: string;
