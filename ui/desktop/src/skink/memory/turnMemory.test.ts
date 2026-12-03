@@ -108,6 +108,17 @@ describe('turnMemory', () => {
     expect(retainUserTurn).not.toHaveBeenCalled();
   });
 
+  it('treats a dotted or namespaced command, such as /speckit.plan, as a slash command', async () => {
+    const getSettings = vi.fn().mockResolvedValue(settings('milamem', 'turn'));
+    const recallForTurn = vi.fn().mockResolvedValue([]);
+    installBridge({ getSettings, recallForTurn, retainUserTurn: vi.fn() });
+
+    markTypedSubmission(SESSION_ID, '/speckit.plan hello');
+    await takeTurnRecallBlocks(SESSION_ID, userMessage('m1', '/speckit.plan hello'));
+
+    expect(recallForTurn).not.toHaveBeenCalled();
+  });
+
   it('treats a typed message that starts with a path as typed, not as a slash command', async () => {
     const getSettings = vi.fn().mockResolvedValue(settings('milamem', 'turn'));
     const recallForTurn = vi.fn().mockResolvedValue([]);

@@ -344,7 +344,8 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
       }
       if (resolveMemorySettings(options.readMemorySettings()).backend !== 'milamem') {
         status = 'disabled';
-        await newClient.close().catch(() => {});
+        closing = newClient.close().catch(() => {});
+        await closing;
         return;
       }
       client = newClient;

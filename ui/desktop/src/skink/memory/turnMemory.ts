@@ -89,7 +89,7 @@ function textOf(message: Message): string {
  * Call this at the one call site where the user's typed text is about to be
  * submitted (ChatInput's submit). It is the only path that may recall or retain.
  */
-const SLASH_COMMAND = /^\/[\w-]+(\s|$)/;
+const SLASH_COMMAND = /^\/[^\s/]+(\s|$)/;
 
 export function markTypedSubmission(sessionId: string, text: string): void {
   // Slash commands (including the Compact button's) drive goose; they say
