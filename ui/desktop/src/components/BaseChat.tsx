@@ -663,6 +663,7 @@ export default function BaseChat({
       {!isSubagentSession && (
         <WebPanePanel
           sessionId={sessionId}
+          isActive={isActiveSession}
           onStop={() => (chatStopRef.current ?? stopStreaming)()}
         />
       )}

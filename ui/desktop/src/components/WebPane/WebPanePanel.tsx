@@ -113,26 +113,59 @@ function originOf(url: string | undefined): string | undefined {
   }
 }
 
-// The page needs the room, so the app's sidebar folds away while one is open.
-// It comes back on close only if the pane folded it, and a sidebar the user
-// reopens while the page is up stays open.
-function useFoldSidebarWhileOpen(isOpen: boolean) {
+// The page needs the room, so the app's sidebar folds away while the chat in
+// view has a page open. Every open chat stays mounted and they share one
+// sidebar, so the fold has a single owner: switching between chats with pages
+// hands it over, and the sidebar comes back only when no chat in view still
+// wants it folded, and only if a page folded it. A sidebar the user reopens
+// while the page is up stays open.
+const sidebarFold = { folded: false, owner: null as string | null };
+
+function releaseSidebarFold(sessionId: string, setNavExpanded: (expanded: boolean) => void) {
+  if (sidebarFold.owner !== sessionId) return;
+  sidebarFold.owner = null;
+  // Another chat may take the fold over later in this same commit.
+  window.queueMicrotask(() => {
+    if (sidebarFold.folded && sidebarFold.owner === null) {
+      sidebarFold.folded = false;
+      setNavExpanded(true);
+    }
+  });
+}
+
+function useFoldSidebarWhileOpen(sessionId: string, wantsFold: boolean) {
   const nav = useNavigationContextSafe();
   const setNavExpanded = nav?.setIsNavExpanded;
   const navExpandedRef = useRef(nav?.isNavExpanded ?? false);
   navExpandedRef.current = nav?.isNavExpanded ?? false;
-  const foldedByPane = useRef(false);
 
   useEffect(() => {
     if (!setNavExpanded) return;
-    if (isOpen && navExpandedRef.current) {
-      foldedByPane.current = true;
-      setNavExpanded(false);
-    } else if (!isOpen && foldedByPane.current) {
-      foldedByPane.current = false;
-      setNavExpanded(true);
+    if (wantsFold) {
+      if (sidebarFold.folded) {
+        sidebarFold.owner = sessionId;
+      } else if (navExpandedRef.current) {
+        sidebarFold.folded = true;
+        sidebarFold.owner = sessionId;
+        setNavExpanded(false);
+        // The fold is temporary: keep the user's saved preference, so a reload
+        // or crash with a page open doesn't leave the sidebar folded for good.
+        localStorage.setItem('navigation_expanded', 'true');
+      }
+    } else {
+      releaseSidebarFold(sessionId, setNavExpanded);
     }
-  }, [isOpen, setNavExpanded]);
+  }, [sessionId, wantsFold, setNavExpanded]);
+
+  useEffect(() => {
+    if (!setNavExpanded) return;
+    return () => releaseSidebarFold(sessionId, setNavExpanded);
+  }, [sessionId, setNavExpanded]);
+}
+
+export function resetSidebarFoldForTests() {
+  sidebarFold.folded = false;
+  sidebarFold.owner = null;
 }
 
 function AgentActivity({ sessionId, onStop }: { sessionId: string; onStop: () => void }) {
@@ -175,9 +208,11 @@ function AgentActivity({ sessionId, onStop }: { sessionId: string; onStop: () =>
 
 export default function WebPanePanel({
   sessionId,
+  isActive,
   onStop,
 }: {
   sessionId: string;
+  isActive: boolean;
   onStop: () => void;
 }) {
   const intl = useIntl();
@@ -185,7 +220,7 @@ export default function WebPanePanel({
   const prompt = useGrantPrompt();
   const bodyRef = useRef<HTMLDivElement>(null);
   const isOpen = pane !== undefined;
-  useFoldSidebarWhileOpen(isOpen);
+  useFoldSidebarWhileOpen(sessionId, isOpen && isActive);
   const origin = originOf(pane?.url);
   const originGranted = useHasGrant(sessionId, origin);
 

@@ -4,13 +4,18 @@ import { IntlTestWrapper } from '../../i18n/test-utils';
 
 const paneStore = vi.hoisted(() => {
   const open = { url: 'https://tale.fyi/read/1', title: 'Chapter one', canGoBack: false };
-  let pane: typeof open | undefined = open;
+  const panes = new Map<string, typeof open>([['s1', open]]);
   const listeners = new Set<() => void>();
   return {
-    get: () => pane,
-    set(next: 'open' | 'closed') {
-      pane = next === 'open' ? open : undefined;
+    get: (sessionId: string) => panes.get(sessionId),
+    set(next: 'open' | 'closed', sessionId = 's1') {
+      if (next === 'open') panes.set(sessionId, open);
+      else panes.delete(sessionId);
       listeners.forEach((listener) => listener());
+    },
+    reset() {
+      panes.clear();
+      panes.set('s1', open);
     },
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -20,7 +25,7 @@ const paneStore = vi.hoisted(() => {
 });
 
 vi.mock('../../acp/webPane', () => ({
-  getWebPane: () => paneStore.get(),
+  getWebPane: (sessionId: string) => paneStore.get(sessionId),
   subscribeToWebPanes: paneStore.subscribe,
   closeWebPane: vi.fn(),
 }));
@@ -44,7 +49,7 @@ Object.defineProperty(window, 'electron', {
 });
 
 const registry = await import('../../acp/pagesRegistry');
-const { default: WebPanePanel } = await import('./WebPanePanel');
+const { default: WebPanePanel, resetSidebarFoldForTests } = await import('./WebPanePanel');
 const { NavigationProvider, useNavigationContext } = await import('../Layout/NavigationContext');
 
 function NavState() {
@@ -77,17 +82,19 @@ function startPageCall(sessionId: string, cancelled: string[]) {
 describe('WebPanePanel', () => {
   beforeEach(() => {
     registry.resetPagesRegistryForTests();
+    paneStore.reset();
+    resetSidebarFoldForTests();
     localStorage.clear();
     act(() => paneStore.set('open'));
   });
 
   it('shows no agent activity or stop control while the agent is not working in the page', () => {
-    render(<WebPanePanel sessionId="s1" onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
     expect(screen.queryByTestId('web-pane-activity')).not.toBeInTheDocument();
   });
 
   it('shows what the agent is doing in the page while a page call is in flight', () => {
-    render(<WebPanePanel sessionId="s1" onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
     void startPageCall('s1', []);
     expect(screen.getByTestId('web-pane-activity')).toHaveTextContent('point_at');
     expect(screen.getByText('Agent: point_at')).toHaveAttribute('title', 'Agent: point_at');
@@ -102,7 +109,7 @@ describe('WebPanePanel', () => {
       stopOrder.push('page');
       return push(...ids);
     };
-    render(<WebPanePanel sessionId="s1" onStop={onStop} />, { wrapper: IntlTestWrapper });
+    render(<WebPanePanel sessionId="s1" isActive onStop={onStop} />, { wrapper: IntlTestWrapper });
     const pending = startPageCall('s1', cancelled);
 
     await act(async () => {
@@ -118,7 +125,7 @@ describe('WebPanePanel', () => {
   });
 
   it('gives the page the main surface: the pane grows to fill the row', () => {
-    const { container } = render(<WebPanePanel sessionId="s1" onStop={vi.fn()} />, {
+    const { container } = render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, {
       wrapper: IntlTestWrapper,
     });
     const pane = container.firstElementChild as HTMLElement;
@@ -126,12 +133,12 @@ describe('WebPanePanel', () => {
     expect(pane).not.toHaveClass('basis-1/2');
   });
 
-  it("folds the app's sidebar away while a page is open, and brings it back when the page closes", () => {
+  it("folds the app's sidebar away while a page is open, and brings it back when the page closes", async () => {
     act(() => paneStore.set('closed'));
     render(
       <NavigationProvider>
         <NavState />
-        <WebPanePanel sessionId="s1" onStop={vi.fn()} />
+        <WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />
       </NavigationProvider>,
       { wrapper: IntlTestWrapper }
     );
@@ -140,7 +147,7 @@ describe('WebPanePanel', () => {
     act(() => paneStore.set('open'));
     expect(screen.getByTestId('nav-state')).toHaveTextContent('collapsed');
 
-    act(() => paneStore.set('closed'));
+    await act(async () => paneStore.set('closed'));
     expect(screen.getByTestId('nav-state')).toHaveTextContent('expanded');
   });
 
@@ -150,12 +157,69 @@ describe('WebPanePanel', () => {
     render(
       <NavigationProvider>
         <NavState />
-        <WebPanePanel sessionId="s1" onStop={vi.fn()} />
+        <WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />
       </NavigationProvider>,
       { wrapper: IntlTestWrapper }
     );
     act(() => paneStore.set('open'));
     act(() => paneStore.set('closed'));
     expect(screen.getByTestId('nav-state')).toHaveTextContent('collapsed');
+  });
+
+  it("doesn't fold the sidebar for a page opened in a chat in the background", () => {
+    render(
+      <NavigationProvider>
+        <NavState />
+        <WebPanePanel sessionId="s2" isActive={false} onStop={vi.fn()} />
+      </NavigationProvider>,
+      { wrapper: IntlTestWrapper }
+    );
+    act(() => paneStore.set('open', 's2'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('expanded');
+  });
+
+  it('keeps the sidebar folded while switching between chats that both have a page open', async () => {
+    act(() => paneStore.set('closed', 's1'));
+    // Every open chat stays mounted, and their effects run in this order, so
+    // switching each way covers both the leaving and the arriving chat going first.
+    const chats = (active: string) => (
+      <NavigationProvider>
+        <NavState />
+        <WebPanePanel sessionId="s2" isActive={active === 's2'} onStop={vi.fn()} />
+        <WebPanePanel sessionId="s1" isActive={active === 's1'} onStop={vi.fn()} />
+      </NavigationProvider>
+    );
+    const { rerender } = render(chats('s1'), { wrapper: IntlTestWrapper });
+    const nav = () => screen.getByTestId('nav-state');
+
+    await act(async () => paneStore.set('open', 's1'));
+    expect(nav()).toHaveTextContent('collapsed');
+    await act(async () => paneStore.set('open', 's2'));
+
+    await act(async () => rerender(chats('s2')));
+    expect(nav()).toHaveTextContent('collapsed');
+    await act(async () => rerender(chats('s1')));
+    expect(nav()).toHaveTextContent('collapsed');
+    await act(async () => rerender(chats('s2')));
+
+    await act(async () => paneStore.set('closed', 's1'));
+    expect(nav()).toHaveTextContent('collapsed');
+
+    await act(async () => rerender(chats('s1')));
+    expect(nav()).toHaveTextContent('expanded');
+  });
+
+  it("doesn't save the fold as the user's sidebar preference", () => {
+    act(() => paneStore.set('closed'));
+    render(
+      <NavigationProvider>
+        <NavState />
+        <WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />
+      </NavigationProvider>,
+      { wrapper: IntlTestWrapper }
+    );
+    act(() => paneStore.set('open'));
+    expect(screen.getByTestId('nav-state')).toHaveTextContent('collapsed');
+    expect(localStorage.getItem('navigation_expanded')).toBe('true');
   });
 });
