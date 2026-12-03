@@ -41,6 +41,7 @@ import WebPanePanel, { WebPaneOriginPrompt } from './WebPane/WebPanePanel';
 import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
 import { syncGooseMemoryExtension } from '../skink/memory/gooseMemoryExtension';
 import { syncMemoryAgentExtension } from '../skink/memory/memoryAgentAttach';
+import { whenMemoryAttached } from '../skink/memory/memoryAttachWait';
 import { markNonTypedSubmission, markTypedSubmission } from '../skink/memory/turnMemory';
 
 const NEW_LIVE_VOICE_GREETING = 'Hello! What can I help you with?';
@@ -173,6 +174,7 @@ export default function BaseChat({
   const handleSubmit = useCallback(
     async (input: UserInput) => {
       await whenPagesAttached(sessionId);
+      await whenMemoryAttached(sessionId);
       return submitNow(input);
     },
     [sessionId, submitNow]
