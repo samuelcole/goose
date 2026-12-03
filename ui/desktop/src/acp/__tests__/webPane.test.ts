@@ -89,6 +89,33 @@ describe('web pane', () => {
     );
   });
 
+  it('lets a first message wait for the pages server, but never longer than the cap', async () => {
+    let finishAttach: () => void = () => {};
+    electronPages.attach.mockImplementationOnce(
+      (sessionId: string) =>
+        new Promise((resolve) => {
+          finishAttach = () => resolve({ url: `http://127.0.0.1:0/pages/${sessionId}/mcp`, token: 't' });
+        })
+    );
+    void webPane.attachPagesSession('s1');
+    let ready = false;
+    const waiting = webPane.whenPagesAttached('s1', 1000).then(() => {
+      ready = true;
+    });
+    await Promise.resolve();
+    expect(ready).toBe(false);
+    finishAttach();
+    await waiting;
+    expect(ready).toBe(true);
+
+    electronPages.attach.mockImplementationOnce(() => new Promise(() => {}));
+    void webPane.attachPagesSession('s2');
+    const started = Date.now();
+    await webPane.whenPagesAttached('s2', 50);
+    expect(Date.now() - started).toBeLessThan(1000);
+    await expect(webPane.whenPagesAttached('never-attached', 50)).resolves.toBeUndefined();
+  });
+
   it('asks once per origin and remembers a "This session" answer only for that session', async () => {
     await webPane.attachPagesSession('s1');
     const opening = callPaneTool('webpane_open', { url: 'https://tale.fyi/all-quiet' });
