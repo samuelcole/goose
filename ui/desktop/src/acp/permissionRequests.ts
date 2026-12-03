@@ -5,6 +5,7 @@ import type {
 import type { Permission } from '../types/permissions';
 import { acpChatSessionActions, acpPermissionUserInputRequestId } from './chatSessionStore';
 import type { AcpPermissionRequest } from './permissionRequestTypes';
+import { noteToolCallDeclined } from './siteServerReceipts';
 
 interface PendingPermissionRequest {
   request: RequestPermissionRequest;
@@ -46,6 +47,9 @@ export function resolveAcpPermissionRequest(
   }
 
   pendingRequests.delete(key);
+  if (action === 'deny_once' || action === 'always_deny' || action === 'cancel') {
+    noteToolCallDeclined(toolCallId);
+  }
   acpChatSessionActions.resolveUserInputRequest(
     sessionId,
     acpPermissionUserInputRequestId(toolCallId)

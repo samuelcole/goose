@@ -268,7 +268,8 @@ describe('web pane', () => {
       'doc-1',
       'tale.fyi page',
       reader,
-      expect.any(Object)
+      expect.any(Object),
+      'https://tale.fyi'
     );
 
     emit({ type: 'tools', sessionId: 's1', documentId: 'doc-1', tools: [] });
@@ -371,7 +372,8 @@ describe('web pane', () => {
       'doc-1',
       'tale.fyi page',
       [{ name: 'go_to', description: 'Go to a passage' }],
-      expect.any(Object)
+      expect.any(Object),
+      'https://tale.fyi'
     );
   });
 

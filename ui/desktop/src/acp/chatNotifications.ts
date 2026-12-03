@@ -8,6 +8,8 @@ import { maybeHandlePlatformEvent } from '../utils/platform_events';
 import { toolNotificationEvent } from './adapter/toolNotifications';
 import { acpChatSessionActions, acpChatSessionStore } from './chatSessionStore';
 import { publishLiveVoiceInteractionEnded } from './liveVoiceNotifications';
+import { noteSiteServerToolUpdate } from './siteServerReceipts';
+import { ChatState } from '../types/chatState';
 
 export function handleAcpSessionNotification(notification: SessionNotification): Promise<void> {
   const sessionNameBeforeNotification = acpChatSessionStore.getSnapshot(notification.sessionId)
@@ -16,8 +18,13 @@ export function handleAcpSessionNotification(notification: SessionNotification):
     notification.update.sessionUpdate === 'session_info_update'
       ? notification.update.title
       : undefined;
+  // A loaded session replays its history; those calls aren't new receipts.
+  const replaying =
+    acpChatSessionStore.getSnapshot(notification.sessionId)?.chatState ===
+    ChatState.LoadingConversation;
   acpChatSessionActions.applyAcpSessionNotification(notification);
   maybeHandleLivePlatformEvent(notification);
+  if (!replaying) noteSiteServerToolUpdate(notification);
 
   if (updatedName && updatedName !== sessionNameBeforeNotification) {
     window.dispatchEvent(
