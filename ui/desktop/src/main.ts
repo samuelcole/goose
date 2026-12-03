@@ -69,6 +69,7 @@ import { registerWebPaneIpc } from './webPaneMain';
 import { registerPagesMcpServer } from './pagesMcpServer';
 import { getWindowIconFilename } from './utils/windowIcon';
 import { createMemoryHost, registerMemoryIpc } from './skink/memory/memoryHost';
+import { registerMemoryAgentServer } from './skink/memory/memoryAgentServer';
 
 const windowIconPath = path.join(__dirname, '../images', getWindowIconFilename(process.platform));
 
@@ -1905,6 +1906,9 @@ const memoryHost = createMemoryHost({
   isPackaged: app.isPackaged,
 });
 registerMemoryIpc(ipcMain, memoryHost);
+// The agent's own recall-only endpoint (distro/memory/CONTRACT.md's "tools"
+// and "both" modes); one server, per-session bindings (memoryAgentServer.ts).
+registerMemoryAgentServer(ipcMain, memoryHost);
 app.whenReady().then(() => {
   void memoryHost.start();
 });

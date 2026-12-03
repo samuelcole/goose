@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
+import { recalledTexts, resetRecalledLedgerForTests } from './recalledLedger';
 import {
   chooseLlmId,
   createMemoryHost,
@@ -33,6 +34,7 @@ afterEach(async () => {
   for (const dir of tmpDirs.splice(0)) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+  resetRecalledLedgerForTests();
 });
 
 function makeTmpDir(): string {
@@ -197,6 +199,69 @@ describe('memoryHost', () => {
     const totalChars = result.reduce((sum, m) => sum + m.content.length, 0);
     expect(totalChars).toBeLessThanOrEqual(4000);
     expect(result).toHaveLength(4);
+  });
+
+  it("recallForAgent records what it returns in that session's recalled ledger", async () => {
+    const storageDir = makeTmpDir();
+    const resultPath = path.join(storageDir, 'recall-result.json');
+    const provenance = {
+      source: 'user_turn',
+      chat_id: 'session-1',
+      at: new Date().toISOString(),
+      site: null,
+      fragment: null,
+    };
+    fs.writeFileSync(
+      resultPath,
+      JSON.stringify({ memories: [{ content: 'agent recalled this', provenance }] })
+    );
+    const { host } = makeHost({
+      storageDir,
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand(['--recall-result-file', resultPath]),
+      },
+    });
+    await host.start();
+
+    const memories = await host.recallForAgent('session-1', 'agent query', 3);
+    expect(memories).toEqual([{ content: 'agent recalled this', provenance }]);
+    expect(recalledTexts('session-1')).toEqual(['agent recalled this']);
+  });
+
+  it('recallForAgent applies the same sanitization caps as recallForTurn', async () => {
+    const storageDir = makeTmpDir();
+    const resultPath = path.join(storageDir, 'recall-result.json');
+    const provenance = {
+      source: 'user_turn',
+      chat_id: 'session-1',
+      at: new Date().toISOString(),
+      site: null,
+      fragment: null,
+    };
+    const memories = Array.from({ length: 8 }, (_, i) => ({
+      content: `memory ${i}`,
+      provenance,
+    }));
+    fs.writeFileSync(resultPath, JSON.stringify({ memories }));
+    const { host } = makeHost({
+      storageDir,
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand(['--recall-result-file', resultPath]),
+      },
+    });
+    await host.start();
+
+    // Asking for more than the turn cap (5) still gets capped the same way.
+    const result = await host.recallForAgent('session-1', 'query', 8);
+    expect(result).toHaveLength(5);
+  });
+
+  it('recallForAgent returns [] (never throws) when the backend is off or unavailable', async () => {
+    const { host } = makeHost({ settings: { backend: 'off' } });
+    await host.start();
+    await expect(host.recallForAgent('session-1', 'query')).resolves.toEqual([]);
   });
 
   it('treats a server missing a required tool as unavailable: recall [] and retain is a no-op, never throwing', async () => {

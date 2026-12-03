@@ -68,6 +68,8 @@ export interface MemoryHost {
   /** Idempotent. Production calls this without awaiting, at app ready. */
   start: () => Promise<void>;
   recallForTurn: (sessionId: string, text: string) => Promise<RecalledMemory[]>;
+  /** For the agent's own `recall` tool in modes 'tools'/'both' (memoryAgentServer.ts). */
+  recallForAgent: (sessionId: string, query: string, topK?: number) => Promise<RecalledMemory[]>;
   retainUserTurn: (sessionId: string, text: string) => Promise<void>;
   getSettings: () => Promise<MemorySettings>;
   stop: () => Promise<void>;
@@ -402,6 +404,50 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     }
   }
 
+  /**
+   * Same client, caps and not-ready behavior as recallForTurn (empty list,
+   * never an error the agent could read internals from): this just serves
+   * the agent's own `recall` tool instead of a typed turn, so it takes the
+   * query and top_k the tool call carried instead of the turn's own text and
+   * a fixed count.
+   */
+  async function recallForAgent(
+    sessionId: string,
+    query: string,
+    topK?: number
+  ): Promise<RecalledMemory[]> {
+    const settings = resolveMemorySettings(options.readMemorySettings());
+    maybeAutoStart(settings.backend);
+    if (settings.backend !== 'milamem') return [];
+
+    const activeClient = readyClient();
+    if (!activeClient) return [];
+
+    const trimmedQuery = query.slice(0, RECALL_QUERY_MAX_CHARS);
+    if (!trimmedQuery.trim()) return [];
+
+    const clampedTopK = Math.min(10, Math.max(1, Math.trunc(topK ?? TURN_RECALL_LIMITS.maxMemories)));
+
+    try {
+      const params: CallToolRequest['params'] = {
+        name: 'recall',
+        arguments: { query: trimmedQuery, top_k: clampedTopK },
+      };
+      const result = await activeClient.callTool(params, undefined, {
+        timeout: TURN_RECALL_LIMITS.timeoutMs,
+      });
+      if (result.isError) return [];
+      const memories = sanitizeRecalledMemories(result.structuredContent);
+      noteRecalled(
+        sessionId,
+        memories.map((memory) => memory.content)
+      );
+      return memories;
+    } catch {
+      return [];
+    }
+  }
+
   async function retainUserTurn(sessionId: string, text: string): Promise<void> {
     const settings = resolveMemorySettings(options.readMemorySettings());
     maybeAutoStart(settings.backend);
@@ -447,7 +493,7 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     }
   }
 
-  return { start, recallForTurn, retainUserTurn, getSettings, stop };
+  return { start, recallForTurn, recallForAgent, retainUserTurn, getSettings, stop };
 }
 
 /** Matches the convention in pagesMcpServer.ts: a minimal structural type, so

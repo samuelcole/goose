@@ -204,6 +204,12 @@ type ElectronAPI = {
   // main hosts the memory server and builds provenance; the renderer only
   // ever passes a session ID and plain text.
   memory: MemoryBridge;
+  // The agent's own memory endpoint (src/skink/memory/memoryAgentServer.ts):
+  // main hosts this session's recall-only MCP server and hands back its URL
+  // and bearer token; the renderer can only ever ask for its own session's.
+  memoryAgent: {
+    attach: (sessionId: string) => Promise<{ url: string; token: string }>;
+  };
   // Update-related functions
   getVersion: () => string;
   checkForUpdates: () => Promise<{ updateInfo: unknown; error: string | null }>;
@@ -412,6 +418,9 @@ const electronAPI: ElectronAPI = {
       ipcRenderer.invoke('skink-memory:recall-for-turn', sessionId, text),
     retainUserTurn: (sessionId: string, text: string) =>
       ipcRenderer.invoke('skink-memory:retain-user-turn', sessionId, text),
+  },
+  memoryAgent: {
+    attach: (sessionId: string) => ipcRenderer.invoke('memory-agent:attach', sessionId),
   },
   getVersion: (): string => {
     return config.GOOSE_VERSION || ipcRenderer.sendSync('get-app-version') || '';

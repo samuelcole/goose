@@ -40,6 +40,7 @@ import { attachPagesSession, whenPagesAttached } from '../acp/webPane';
 import WebPanePanel, { WebPaneOriginPrompt } from './WebPane/WebPanePanel';
 import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
 import { syncGooseMemoryExtension } from '../skink/memory/gooseMemoryExtension';
+import { syncMemoryAgentExtension } from '../skink/memory/memoryAgentAttach';
 import { markNonTypedSubmission, markTypedSubmission } from '../skink/memory/turnMemory';
 
 const NEW_LIVE_VOICE_GREETING = 'Hello! What can I help you with?';
@@ -198,6 +199,13 @@ export default function BaseChat({
     if (!sessionLoaded || isSubagentSession) return;
     syncGooseMemoryExtension(sessionId).catch((error: unknown) => {
       console.error('Failed to sync the memory extension for this chat:', error);
+    });
+  }, [sessionId, sessionLoaded, isSubagentSession]);
+
+  useEffect(() => {
+    if (!sessionLoaded || isSubagentSession) return;
+    syncMemoryAgentExtension(sessionId).catch((error: unknown) => {
+      console.error('Failed to sync the memory agent endpoint for this chat:', error);
     });
   }, [sessionId, sessionLoaded, isSubagentSession]);
   const liveVoiceChatBusy = chatState !== ChatState.Idle;
