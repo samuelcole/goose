@@ -34,6 +34,9 @@ const recallResult = options['recall-result-file']
   ? JSON.parse(fs.readFileSync(options['recall-result-file'], 'utf8'))
   : { memories: [] };
 const logPath = options.log;
+if (options['pid-file']) fs.writeFileSync(options['pid-file'], String(process.pid));
+if (options['env-keys-file'])
+  fs.writeFileSync(options['env-keys-file'], JSON.stringify(Object.keys(process.env)));
 
 // A write(2) to a fd whose pipe nobody drains stalls once the OS pipe
 // buffer fills (commonly 64KB), the same way uv/torch's own stderr output

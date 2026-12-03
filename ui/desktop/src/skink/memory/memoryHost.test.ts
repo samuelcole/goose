@@ -69,6 +69,15 @@ function makeHost(opts: HostTestOptions = {}): { host: MemoryHost; storageDir: s
   return { host, storageDir };
 }
 
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function readLogLines(logPath: string): Array<Record<string, unknown>> {
   if (!fs.existsSync(logPath)) return [];
   return fs
@@ -271,7 +280,12 @@ describe('memoryHost', () => {
       storageDir,
       env: {
         ...process.env,
-        SKINK_MEMORY_COMMAND: fakeServerCommand(['--missing-tool', 'consolidate', '--log', logPath]),
+        SKINK_MEMORY_COMMAND: fakeServerCommand([
+          '--missing-tool',
+          'consolidate',
+          '--log',
+          logPath,
+        ]),
       },
     });
 
@@ -378,6 +392,40 @@ describe('memoryHost', () => {
     await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([
       { content: 'switched on', provenance },
     ]);
+  });
+
+  it('stops the server when the backend is switched away from milamem', async () => {
+    const storageDir = makeTmpDir();
+    const pidFile = path.join(storageDir, 'server.pid');
+    let backend: MemoryBackend = 'milamem';
+    const { host } = makeHost({
+      storageDir,
+      readMemorySettings: () => ({ backend, mode: 'turn' }),
+      env: { ...process.env, SKINK_MEMORY_COMMAND: fakeServerCommand(['--pid-file', pidFile]) },
+    });
+    await host.start();
+    const pid = Number(fs.readFileSync(pidFile, 'utf8'));
+    expect(isAlive(pid)).toBe(true);
+
+    backend = 'off';
+    await host.applySettings();
+
+    await expect.poll(() => isAlive(pid), { timeout: 3000 }).toBe(false);
+  });
+
+  it('gives the server no provider key when no model is configured', async () => {
+    const storageDir = makeTmpDir();
+    const envFile = path.join(storageDir, 'env.json');
+    const env: Record<string, string | undefined> = {
+      ...process.env,
+      GOOSE_PROVIDER: 'anthropic',
+      ANTHROPIC_API_KEY: 'test-key',
+      SKINK_MEMORY_COMMAND: fakeServerCommand(['--env-keys-file', envFile]),
+    };
+    delete env.GOOSE_MODEL;
+    const { host } = makeHost({ storageDir, env });
+    await host.start();
+    expect(JSON.parse(fs.readFileSync(envFile, 'utf8'))).not.toContain('ANTHROPIC_API_KEY');
   });
 
   it('never retries a connection that was already found unavailable, even after a settings read', async () => {
@@ -507,9 +555,7 @@ describe('chooseLlmId', () => {
   });
 
   it('uses ollama:<model> for the ollama provider without needing a key', () => {
-    expect(chooseLlmId({ GOOSE_PROVIDER: 'ollama', GOOSE_MODEL: 'llama3' })).toBe(
-      'ollama:llama3'
-    );
+    expect(chooseLlmId({ GOOSE_PROVIDER: 'ollama', GOOSE_MODEL: 'llama3' })).toBe('ollama:llama3');
   });
 
   it('is none for a keyed provider whose key env var is absent', () => {

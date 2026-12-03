@@ -90,7 +90,10 @@ function textOf(message: Message): string {
  * submitted (ChatInput's submit). It is the only path that may recall or retain.
  */
 export function markTypedSubmission(sessionId: string, text: string): void {
-  pushPendingTurn(sessionId, { origin: 'typed', text });
+  // Slash commands (including the Compact button's) drive goose; they say
+  // nothing about the user worth recalling against or remembering.
+  const origin = text.trim().startsWith('/') ? 'other' : 'typed';
+  pushPendingTurn(sessionId, { origin, text });
 }
 
 /**
@@ -200,7 +203,7 @@ export function retainAfterSuccessfulTurn(sessionId: string, message: Message): 
 
   void getSessionMemorySettings(sessionId).then((settings) => {
     if (settings.backend === 'milamem') {
-      void bridge.retainUserTurn(sessionId, claimed.text);
+      bridge.retainUserTurn(sessionId, claimed.text).catch(() => {});
     }
   });
 }

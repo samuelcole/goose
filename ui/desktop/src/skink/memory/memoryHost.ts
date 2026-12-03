@@ -72,6 +72,8 @@ export interface MemoryHost {
   recallForAgent: (sessionId: string, query: string, topK?: number) => Promise<RecalledMemory[]>;
   retainUserTurn: (sessionId: string, text: string) => Promise<void>;
   getSettings: () => Promise<MemorySettings>;
+  /** Starts or stops the server to match the current memory setting. */
+  applySettings: () => Promise<void>;
   stop: () => Promise<void>;
 }
 
@@ -120,7 +122,9 @@ function buildChildEnv(
   if (env.PATH) out.PATH = env.PATH;
   if (env.HOME) out.HOME = env.HOME;
   const provider = env.GOOSE_PROVIDER?.trim().toLowerCase();
-  if (provider === 'ollama' && env.OLLAMA_HOST) {
+  if (chooseLlmId(env) === 'none') {
+    // No model call will be made, so no credential goes to the server.
+  } else if (provider === 'ollama' && env.OLLAMA_HOST) {
     out.OLLAMA_HOST = env.OLLAMA_HOST;
   } else if (provider) {
     const keyVar = PROVIDER_API_KEY_ENV[provider];
@@ -335,6 +339,11 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
         await newClient.close().catch(() => {});
         return;
       }
+      if (resolveMemorySettings(options.readMemorySettings()).backend !== 'milamem') {
+        status = 'disabled';
+        await newClient.close().catch(() => {});
+        return;
+      }
       client = newClient;
       status = 'ready';
     } catch (error) {
@@ -426,7 +435,10 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     const trimmedQuery = query.slice(0, RECALL_QUERY_MAX_CHARS);
     if (!trimmedQuery.trim()) return [];
 
-    const clampedTopK = Math.min(10, Math.max(1, Math.trunc(topK ?? TURN_RECALL_LIMITS.maxMemories)));
+    const clampedTopK = Math.min(
+      10,
+      Math.max(1, Math.trunc(topK ?? TURN_RECALL_LIMITS.maxMemories))
+    );
 
     try {
       const params: CallToolRequest['params'] = {
@@ -480,6 +492,19 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     }
   }
 
+  /** Call after the memory setting changes: starts the server for 'milamem' and stops it otherwise. */
+  async function applySettings(): Promise<void> {
+    const { backend } = resolveMemorySettings(options.readMemorySettings());
+    if (backend === 'milamem') {
+      maybeAutoStart(backend);
+      return;
+    }
+    if (status === 'ready') {
+      status = 'disabled';
+      await stop();
+    }
+  }
+
   async function getSettings(): Promise<MemorySettings> {
     return resolveMemorySettings(options.readMemorySettings());
   }
@@ -493,7 +518,15 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     }
   }
 
-  return { start, recallForTurn, recallForAgent, retainUserTurn, getSettings, stop };
+  return {
+    start,
+    recallForTurn,
+    recallForAgent,
+    retainUserTurn,
+    getSettings,
+    applySettings,
+    stop,
+  };
 }
 
 /** Matches the convention in pagesMcpServer.ts: a minimal structural type, so

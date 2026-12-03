@@ -23,10 +23,6 @@ export function recalledTexts(sessionId: string): readonly string[] {
   return recalledBySession.get(sessionId) ?? [];
 }
 
-export function forgetSession(sessionId: string): void {
-  recalledBySession.delete(sessionId);
-}
-
 export function resetRecalledLedgerForTests(): void {
   recalledBySession.clear();
 }
