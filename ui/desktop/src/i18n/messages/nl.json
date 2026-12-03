@@ -4304,6 +4304,9 @@
   "settings.siteHistory.empty": {
     "defaultMessage": "No site has received anything from the agent yet."
   },
+  "settings.siteHistory.failed": {
+    "defaultMessage": "(failed; may not have arrived)"
+  },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
   },
@@ -4393,6 +4396,15 @@
   },
   "siteReceipt.earlierSites": {
     "defaultMessage": "What sites returned earlier: {sites}"
+  },
+  "siteReceipt.failed": {
+    "defaultMessage": "The call failed, so it may not have reached {site}."
+  },
+  "siteReceipt.goosePlus": {
+    "defaultMessage": "goose also sent this chat's ID, the path of the folder it's working in, and an ID for the call."
+  },
+  "siteReceipt.mayHaveReceived": {
+    "defaultMessage": "{site} may have received:"
   },
   "siteReceipt.memories": {
     "defaultMessage": "Memories: none yet"

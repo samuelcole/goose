@@ -14,6 +14,19 @@ import { receivedFields, siteHost, visitedUrl } from './siteReceiptFormat';
 
 const i18n = defineMessages({
   received: { id: 'siteReceipt.received', defaultMessage: '{site} received:' },
+  mayHaveReceived: {
+    id: 'siteReceipt.mayHaveReceived',
+    defaultMessage: '{site} may have received:',
+  },
+  failed: {
+    id: 'siteReceipt.failed',
+    defaultMessage: 'The call failed, so it may not have reached {site}.',
+  },
+  goosePlus: {
+    id: 'siteReceipt.goosePlus',
+    defaultMessage:
+      "goose also sent this chat's ID, the path of the folder it's working in, and an ID for the call.",
+  },
   visit: { id: 'siteReceipt.visit', defaultMessage: 'a visit to {url}' },
   nothing: {
     id: 'siteReceipt.nothing',
@@ -87,9 +100,17 @@ export default function SiteReceipt({
   return (
     <div data-testid="site-receipt" className="border-t border-border-primary px-4 py-2 text-xs">
       <div className="text-text-primary">
-        <span className="font-medium">{intl.formatMessage(i18n.received, { site })}</span>{' '}
+        <span className="font-medium">
+          {intl.formatMessage(receipt.failed ? i18n.mayHaveReceived : i18n.received, { site })}
+        </span>{' '}
         {details.join(', ')}
       </div>
+      {receipt.kind === 'site_server' && (
+        <div className="text-text-muted">{intl.formatMessage(i18n.goosePlus)}</div>
+      )}
+      {receipt.failed && (
+        <div className="text-text-muted">{intl.formatMessage(i18n.failed, { site })}</div>
+      )}
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}

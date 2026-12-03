@@ -17,6 +17,8 @@ export interface SiteReceipt {
   // The name the agent saw, used to match a chat's tool call to its receipt.
   exposedName: string;
   received: Record<string, unknown>;
+  // The call failed, possibly before it reached the site.
+  failed?: true;
 }
 
 export type NewSiteReceipt = Omit<SiteReceipt, 'at'> & { at?: number };
@@ -33,7 +35,8 @@ function isReceipt(value: unknown): value is SiteReceipt {
     typeof r.tool === 'string' &&
     typeof r.exposedName === 'string' &&
     typeof r.received === 'object' &&
-    r.received !== null
+    r.received !== null &&
+    (r.failed === undefined || r.failed === true)
   );
 }
 

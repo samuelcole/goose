@@ -31,6 +31,10 @@ const i18n = defineMessages({
   visit: { id: 'settings.siteHistory.visit', defaultMessage: 'A visit to {url}' },
   call: { id: 'settings.siteHistory.call', defaultMessage: '{tool}: {details}' },
   nothing: { id: 'settings.siteHistory.nothing', defaultMessage: 'nothing else' },
+  failed: {
+    id: 'settings.siteHistory.failed',
+    defaultMessage: '(failed; may not have arrived)',
+  },
 });
 
 function SiteHistory({ origin }: { origin: string }) {
@@ -85,6 +89,7 @@ function SiteHistory({ origin }: { origin: string }) {
                         details:
                           fields.length > 0 ? fields.join(', ') : intl.formatMessage(i18n.nothing),
                       })}
+                  {receipt.failed && ` ${intl.formatMessage(i18n.failed)}`}
                 </span>
               </li>
             );
