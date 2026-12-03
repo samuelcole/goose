@@ -24,6 +24,7 @@ import {
 } from './errors';
 import { cancelAcpPermissionRequestsForSession } from './permissionRequests';
 import { acpCancelPrompt, acpPromptSession } from './prompt';
+import { discardPendingTurn, retainAfterSuccessfulTurn } from '../skink/memory/turnMemory';
 import {
   acpForkSession,
   acpLoadSession,
@@ -181,6 +182,7 @@ async function submitMessage(
 
   const snapshot = acpChatSessionStore.getSnapshot(sessionId);
   if (snapshot?.activePromptAttemptId) {
+    discardPendingTurn(sessionId, userMessage);
     return;
   }
 
@@ -193,6 +195,7 @@ async function submitMessage(
       return;
     }
     if (acpChatSessionActions.finishPromptAttemptIfCurrent(sessionId, promptAttemptId)) {
+      retainAfterSuccessfulTurn(sessionId, userMessage);
       void options.onFinish({ status: 'completed' });
     }
   } catch (error) {
@@ -221,6 +224,10 @@ async function submitMessage(
     if (acpChatSessionActions.finishPromptAttemptIfCurrent(sessionId, promptAttemptId)) {
       void options.onFinish({ status: 'failed', message });
     }
+  } finally {
+    // retainAfterSuccessfulTurn (above) only reads this submit's turn; this
+    // is what actually clears it, on every exit (success, cancel, failure).
+    discardPendingTurn(sessionId, userMessage);
   }
 }
 

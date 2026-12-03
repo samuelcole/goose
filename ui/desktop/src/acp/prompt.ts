@@ -6,6 +6,7 @@ import type {
 import type { Message } from '../types/message';
 import { getAcpClient } from './acpConnection';
 import { takePendingMcpAppModelContext } from './mcpAppModelContext';
+import { takeTurnRecallBlocks } from '../skink/memory/turnMemory';
 
 function promptWithAppContext(sessionId: string, message: Message): ContentBlock[] {
   return [...takePendingMcpAppModelContext(sessionId), ...messageToAcpPromptContent(message)];
@@ -16,9 +17,10 @@ export async function acpPromptSession(
   message: Message
 ): Promise<PromptResponse> {
   const client = await getAcpClient();
+  const recallBlocks = await takeTurnRecallBlocks(sessionId, message);
   return client.connection.agent.request(methods.agent.session.prompt, {
     sessionId,
-    prompt: promptWithAppContext(sessionId, message),
+    prompt: [...recallBlocks, ...promptWithAppContext(sessionId, message)],
   });
 }
 
