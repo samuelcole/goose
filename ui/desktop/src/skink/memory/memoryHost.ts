@@ -10,6 +10,7 @@ import type { Readable } from 'node:stream';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import type { CallToolRequest } from '@modelcontextprotocol/sdk/types.js';
+import { noteRecalled } from './recalledLedger';
 import {
   DEFAULT_MEMORY_BACKEND,
   DEFAULT_MEMORY_MODE,
@@ -109,7 +110,10 @@ export function chooseLlmId(env: Record<string, string | undefined>): string {
   return 'none';
 }
 
-function buildChildEnv(env: Record<string, string | undefined>, storageDir: string): Record<string, string> {
+function buildChildEnv(
+  env: Record<string, string | undefined>,
+  storageDir: string
+): Record<string, string> {
   const out: Record<string, string> = {};
   if (env.PATH) out.PATH = env.PATH;
   if (env.HOME) out.HOME = env.HOME;
@@ -365,7 +369,7 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     }
   }
 
-  async function recallForTurn(_sessionId: string, text: string): Promise<RecalledMemory[]> {
+  async function recallForTurn(sessionId: string, text: string): Promise<RecalledMemory[]> {
     const settings = resolveMemorySettings(options.readMemorySettings());
     maybeAutoStart(settings.backend);
     if (settings.backend !== 'milamem') return [];
@@ -387,7 +391,12 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
         timeout: TURN_RECALL_LIMITS.timeoutMs,
       });
       if (result.isError) return [];
-      return sanitizeRecalledMemories(result.structuredContent);
+      const memories = sanitizeRecalledMemories(result.structuredContent);
+      noteRecalled(
+        sessionId,
+        memories.map((memory) => memory.content)
+      );
+      return memories;
     } catch {
       return [];
     }
