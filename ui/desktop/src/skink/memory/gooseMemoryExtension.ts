@@ -75,6 +75,16 @@ export async function syncGooseMemoryExtension(sessionId: string): Promise<void>
   }
 }
 
+/** The in-flight sync for this session, if `syncGooseMemoryExtension` is currently running for it. */
+export function pendingGooseMemorySync(sessionId: string): Promise<void> | undefined {
+  return pendingSyncs.get(sessionId);
+}
+
+/** Whether `syncGooseMemoryExtension` has ever been called for this session (settled or not). */
+export function hasSyncedGooseMemoryExtension(sessionId: string): boolean {
+  return syncedSessions.has(sessionId);
+}
+
 export function resetGooseMemoryExtensionForTests(): void {
   syncedSessions.clear();
   pendingSyncs.clear();

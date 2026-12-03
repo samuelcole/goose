@@ -103,6 +103,16 @@ export async function syncMemoryAgentExtension(sessionId: string): Promise<void>
   }
 }
 
+/** The in-flight sync for this session, if `syncMemoryAgentExtension` is currently running for it. */
+export function pendingMemoryAgentSync(sessionId: string): Promise<void> | undefined {
+  return pendingSyncs.get(sessionId);
+}
+
+/** Whether `syncMemoryAgentExtension` has ever been called for this session (settled or not). */
+export function hasSyncedMemoryAgentExtension(sessionId: string): boolean {
+  return syncedSessions.has(sessionId);
+}
+
 export function resetMemoryAgentAttachForTests(): void {
   syncedSessions.clear();
   pendingSyncs.clear();
