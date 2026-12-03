@@ -7,6 +7,8 @@ import type { Message } from '../types/message';
 import { getAcpClient } from './acpConnection';
 import { takePendingMcpAppModelContext } from './mcpAppModelContext';
 import { takeTurnRecallBlocks } from '../skink/memory/turnMemory';
+import { whenMemoryAttached } from '../skink/memory/memoryAttachWait';
+import { whenPagesAttached } from './webPane';
 
 function promptWithAppContext(sessionId: string, message: Message): ContentBlock[] {
   return [...takePendingMcpAppModelContext(sessionId), ...messageToAcpPromptContent(message)];
@@ -19,6 +21,11 @@ export async function acpPromptSession(
   // Started before any await, so this prompt claims its typed turn before a
   // dropped duplicate submit of the same text can discard it.
   const recalling = takeTurnRecallBlocks(sessionId, message);
+  // Waiting here rather than before the submit keeps the message in the
+  // session store while extensions attach. A chat that remounts meanwhile
+  // then sees it, instead of auto-submitting the first message again.
+  await whenPagesAttached(sessionId);
+  await whenMemoryAttached(sessionId);
   const client = await getAcpClient();
   const recallBlocks = await recalling;
   return client.connection.agent.request(methods.agent.session.prompt, {

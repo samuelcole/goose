@@ -36,12 +36,11 @@ import SessionActionsHeader from './SessionActionsHeader';
 import { isAcpRecovering, subscribeToAcpRecovery } from '../acp/acpConnection';
 import type { LiveVoiceAvailabilityResponse_unstable } from '@aaif/goose-acp-client';
 import { acpGetLiveVoiceAvailability } from '../acp/liveVoice';
-import { attachPagesSession, whenPagesAttached } from '../acp/webPane';
+import { attachPagesSession } from '../acp/webPane';
 import WebPanePanel, { WebPaneOriginPrompt } from './WebPane/WebPanePanel';
 import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
 import { syncGooseMemoryExtension } from '../skink/memory/gooseMemoryExtension';
 import { syncMemoryAgentExtension } from '../skink/memory/memoryAgentAttach';
-import { whenMemoryAttached } from '../skink/memory/memoryAttachWait';
 import { markNonTypedSubmission, markTypedSubmission } from '../skink/memory/turnMemory';
 
 const NEW_LIVE_VOICE_GREETING = 'Hello! What can I help you with?';
@@ -171,14 +170,7 @@ export default function BaseChat({
     sessionId,
     onStreamFinish,
   });
-  const handleSubmit = useCallback(
-    async (input: UserInput) => {
-      await whenPagesAttached(sessionId);
-      await whenMemoryAttached(sessionId);
-      return submitNow(input);
-    },
-    [sessionId, submitNow]
-  );
+  const handleSubmit = submitNow;
   const appendToChat = useCallback(
     (text: string) => {
       markNonTypedSubmission(sessionId, text);
