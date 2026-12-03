@@ -82,11 +82,6 @@ export function revokeGrant(origin: string): void {
   notify();
 }
 
-export function endSession(sessionId: string): void {
-  sessionOrigins.delete(sessionId);
-  banners.delete(sessionId);
-}
-
 export function listAlwaysOrigins(): string[] {
   return alwaysOriginsList;
 }

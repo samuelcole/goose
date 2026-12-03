@@ -314,10 +314,6 @@ function ownedBinding(sessionId: string, sender: PagesOwner): Binding | undefine
   return binding && binding.owner === sender ? binding : undefined;
 }
 
-export function detachSession(sessionId: string, sender: PagesOwner): void {
-  if (ownedBinding(sessionId, sender)) dropBinding(sessionId);
-}
-
 export function setSessionTools(sessionId: string, tools: unknown, sender: PagesOwner): void {
   const binding = ownedBinding(sessionId, sender);
   if (!binding) return;

@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   attachSession,
   deliverCallResult,
-  detachSession,
   setCallTimeoutMsForTests,
   setSessionTools,
   stopPagesMcpServerForTests,
@@ -318,7 +317,7 @@ describe('pagesMcpServer', () => {
     expect(owner.sent.some((m) => m.channel === 'pages:call')).toBe(false);
   });
 
-  it("a different renderer can't set another session's tools or detach it", async () => {
+  it("a different renderer can't set another session's tools", async () => {
     const owner = fakeOwner(1);
     const impostor = fakeOwner(2);
     const { url, token } = await attachSession('s1', owner);
@@ -336,18 +335,6 @@ describe('pagesMcpServer', () => {
     const client = await connectClient(url, token);
     const tools = await client.listTools();
     expect(tools.tools.map((t) => t.name)).toEqual(['go_to']);
-
-    detachSession('s1', impostor);
-    const stillReachable = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        accept: 'application/json, text/event-stream',
-        authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
-    });
-    expect(stillReachable.status).not.toBe(404);
   });
 
   it('drops a binding and its tools when the owning renderer is destroyed', async () => {
@@ -425,21 +412,5 @@ describe('pagesMcpServer', () => {
     const second = await attachSession('s1', fakeOwner(2));
     expect(second.token).not.toBe(first.token);
     await expect(connectClient(first.url, first.token)).rejects.toThrow();
-  });
-
-  it('detachSession drops the binding', async () => {
-    const owner = fakeOwner(1);
-    const { url, token } = await attachSession('s1', owner);
-    detachSession('s1', owner);
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        accept: 'application/json, text/event-stream',
-        authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
-    });
-    expect(response.status).toBe(404);
   });
 });
