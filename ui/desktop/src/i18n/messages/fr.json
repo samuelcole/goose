@@ -4960,5 +4960,14 @@
   },
   "contextXray.autoCompactionPending": {
     "defaultMessage": "Seuil de compactage automatique dépassé : la conversation est compactée avant l'envoi de la prochaine requête."
+  },
+  "webPane.activity": {
+    "defaultMessage": "Agent: {tool}"
+  },
+  "webPane.activityMore": {
+    "defaultMessage": "Agent: {tool} and {count} more"
+  },
+  "webPane.stop": {
+    "defaultMessage": "Stop the agent"
   }
 }

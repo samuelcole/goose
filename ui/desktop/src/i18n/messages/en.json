@@ -4928,6 +4928,12 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Remove image from message"
   },
+  "webPane.activity": {
+    "defaultMessage": "Agent: {tool}"
+  },
+  "webPane.activityMore": {
+    "defaultMessage": "Agent: {tool} and {count} more"
+  },
   "webPane.back": {
     "defaultMessage": "Back"
   },
@@ -4960,5 +4966,8 @@
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"
+  },
+  "webPane.stop": {
+    "defaultMessage": "Stop the agent"
   }
 }

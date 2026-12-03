@@ -1,6 +1,7 @@
-import { ArrowLeft, RotateCw, ShieldOff, X } from 'lucide-react';
+import { ArrowLeft, RotateCw, ShieldOff, Square, X } from 'lucide-react';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { getWebPane, subscribeToWebPanes, closeWebPane } from '../../acp/webPane';
+import { getPageActivity, stopPageCalls, subscribeToPageActivity } from '../../acp/pagesRegistry';
 import {
   answerBanner,
   getBanner,
@@ -30,10 +31,17 @@ const i18n = defineMessages({
   bannerSession: { id: 'webPane.bannerSession', defaultMessage: 'This session' },
   bannerAlways: { id: 'webPane.bannerAlways', defaultMessage: 'Always' },
   revoke: { id: 'webPane.revoke', defaultMessage: 'Revoke access' },
+  activity: { id: 'webPane.activity', defaultMessage: 'Agent: {tool}' },
+  activityMore: { id: 'webPane.activityMore', defaultMessage: 'Agent: {tool} and {count} more' },
+  stop: { id: 'webPane.stop', defaultMessage: 'Stop the agent' },
 });
 
-function useWebPane(sessionId: string) {
+export function useWebPane(sessionId: string) {
   return useSyncExternalStore(subscribeToWebPanes, () => getWebPane(sessionId));
+}
+
+function usePageActivity(sessionId: string) {
+  return useSyncExternalStore(subscribeToPageActivity, () => getPageActivity(sessionId));
 }
 
 function useGrantPrompt() {
@@ -104,7 +112,47 @@ function originOf(url: string | undefined): string | undefined {
   }
 }
 
-export default function WebPanePanel({ sessionId }: { sessionId: string }) {
+function AgentActivity({ sessionId, onStop }: { sessionId: string; onStop: () => void }) {
+  const intl = useIntl();
+  const activity = usePageActivity(sessionId);
+  if (activity.length === 0) return null;
+  const latest = activity[activity.length - 1];
+  const label =
+    activity.length === 1
+      ? intl.formatMessage(i18n.activity, { tool: latest.tool })
+      : intl.formatMessage(i18n.activityMore, { tool: latest.tool, count: activity.length - 1 });
+  const stop = () => {
+    stopPageCalls(sessionId);
+    onStop();
+  };
+  return (
+    <div
+      role="status"
+      className="flex min-w-0 shrink items-center gap-1.5 rounded-full bg-background-secondary py-0.5 pl-2.5 pr-0.5 text-xs text-text-primary"
+      data-testid="web-pane-activity"
+    >
+      <span className="size-2 shrink-0 animate-pulse rounded-full bg-blue-500" />
+      <span className="max-w-[16rem] truncate">{label}</span>
+      <button
+        className="no-drag flex shrink-0 items-center gap-1 rounded-full px-2 py-1 hover:bg-black/10 dark:hover:bg-white/10"
+        onClick={stop}
+        title={intl.formatMessage(i18n.stop)}
+        aria-label={intl.formatMessage(i18n.stop)}
+        data-testid="web-pane-stop"
+      >
+        <Square size={10} className="fill-current" />
+      </button>
+    </div>
+  );
+}
+
+export default function WebPanePanel({
+  sessionId,
+  onStop,
+}: {
+  sessionId: string;
+  onStop: () => void;
+}) {
   const intl = useIntl();
   const pane = useWebPane(sessionId);
   const prompt = useGrantPrompt();
@@ -143,7 +191,7 @@ export default function WebPanePanel({ sessionId }: { sessionId: string }) {
     'no-drag rounded-md p-1.5 text-text-secondary hover:bg-black/10 hover:text-text-primary disabled:opacity-40 dark:hover:bg-white/10';
 
   return (
-    <div className="flex h-full min-w-[360px] basis-1/2 flex-col border-l border-border-primary bg-background-primary">
+    <div className="flex h-full min-w-0 flex-1 flex-col border-l border-border-primary bg-background-primary">
       <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border-primary px-2">
         <button
           className={button}
@@ -166,6 +214,7 @@ export default function WebPanePanel({ sessionId }: { sessionId: string }) {
           <div className="truncate text-sm text-text-primary">{pane.title || pane.url}</div>
           <div className="truncate text-xs text-text-secondary">{pane.url}</div>
         </div>
+        <AgentActivity sessionId={sessionId} onStop={onStop} />
         {origin && originGranted && (
           <button
             className={button}

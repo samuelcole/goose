@@ -4960,5 +4960,14 @@
   },
   "contextXray.autoCompactionPending": {
     "defaultMessage": "Otomatik sıkıştırma eşiği aşıldı: bir sonraki istek gönderilmeden önce konuşma sıkıştırılır."
+  },
+  "webPane.activity": {
+    "defaultMessage": "Agent: {tool}"
+  },
+  "webPane.activityMore": {
+    "defaultMessage": "Agent: {tool} and {count} more"
+  },
+  "webPane.stop": {
+    "defaultMessage": "Stop the agent"
   }
 }

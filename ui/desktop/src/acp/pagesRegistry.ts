@@ -59,8 +59,65 @@ interface PendingCall {
   documentId: string;
   handler: ToolHandler;
   fail: (result: PagesToolResult) => void;
+  tool: string;
+  origin?: string;
 }
 const pendingCalls = new Map<string, PendingCall>();
+
+/** A page call the agent has in flight, as shown to the user beside the page. */
+export interface PageActivity {
+  callId: string;
+  tool: string;
+  origin?: string;
+}
+
+const NO_ACTIVITY: readonly PageActivity[] = Object.freeze([]);
+const activityListeners = new Set<() => void>();
+// useSyncExternalStore needs the same snapshot until something changes.
+const activitySnapshots = new Map<string, readonly PageActivity[]>();
+
+function setPendingCall(callId: string, call: PendingCall): void {
+  pendingCalls.set(callId, call);
+  activityChanged();
+}
+
+function deletePendingCall(callId: string): boolean {
+  const deleted = pendingCalls.delete(callId);
+  if (deleted) activityChanged();
+  return deleted;
+}
+
+function activityChanged(): void {
+  activitySnapshots.clear();
+  for (const listener of activityListeners) listener();
+}
+
+export function getPageActivity(sessionId: string): readonly PageActivity[] {
+  let snapshot = activitySnapshots.get(sessionId);
+  if (!snapshot) {
+    const calls = [...pendingCalls]
+      .filter(([, call]) => call.sessionId === sessionId)
+      .map(([callId, call]) => ({ callId, tool: call.tool, origin: call.origin }));
+    snapshot = calls.length > 0 ? calls : NO_ACTIVITY;
+    activitySnapshots.set(sessionId, snapshot);
+  }
+  return snapshot;
+}
+
+export function subscribeToPageActivity(listener: () => void): () => void {
+  activityListeners.add(listener);
+  return () => activityListeners.delete(listener);
+}
+
+/** The user's stop: every page call this session has in flight is cancelled and fails. */
+export function stopPageCalls(sessionId: string): void {
+  for (const [callId, call] of [...pendingCalls]) {
+    if (call.sessionId !== sessionId) continue;
+    deletePendingCall(callId);
+    call.handler.cancel(callId);
+    call.fail({ text: 'The user stopped this before it finished.', isError: true });
+  }
+}
 
 function byteLength(value: unknown): number {
   return new TextEncoder().encode(JSON.stringify(value)).length;
@@ -175,9 +232,9 @@ function compose(sessionId: string): { ipcTools: PagesIpcTool[] } {
 // A withdrawn document (closed, replaced, or its grant revoked) must not go
 // on answering the agent, so its calls are cancelled rather than left to run.
 function failCallsInFlight(sessionId: string, documentId: string): void {
-  for (const [callId, call] of pendingCalls) {
+  for (const [callId, call] of [...pendingCalls]) {
     if (call.sessionId !== sessionId || call.documentId !== documentId) continue;
-    pendingCalls.delete(callId);
+    deletePendingCall(callId);
     call.handler.cancel(callId);
     call.fail({
       text: 'The page or app stopped offering this tool before the call finished.',
@@ -255,7 +312,8 @@ async function callWithTimeout(
   toolName: string,
   args: Record<string, unknown>,
   callId: string,
-  timeoutMs: number
+  timeoutMs: number,
+  origin: string | undefined
 ): Promise<PagesToolResult> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -266,14 +324,21 @@ async function callWithTimeout(
       }, timeoutMs);
     });
     const withdrawn = new Promise<PagesToolResult>((resolve) => {
-      pendingCalls.set(callId, { sessionId, documentId, handler, fail: resolve });
+      setPendingCall(callId, {
+        sessionId,
+        documentId,
+        handler,
+        fail: resolve,
+        tool: toolName,
+        origin,
+      });
     });
     return await Promise.race([handler.call(toolName, args, callId), timeout, withdrawn]);
   } catch (error) {
     return { text: String(error instanceof Error ? error.message : error), isError: true };
   } finally {
     if (timer) clearTimeout(timer);
-    pendingCalls.delete(callId);
+    deletePendingCall(callId);
   }
 }
 
@@ -315,7 +380,8 @@ export async function handleCall(
     exposed.toolName,
     args,
     callId,
-    timeoutMs
+    timeoutMs,
+    entry.origin
   );
 }
 
@@ -340,6 +406,7 @@ export function resetPagesRegistryForTests(): void {
   sessions.clear();
   callIndexBySession.clear();
   pendingCalls.clear();
+  activitySnapshots.clear();
   syncCounter = 0;
   wired = false;
 }
