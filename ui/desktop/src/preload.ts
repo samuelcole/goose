@@ -187,7 +187,6 @@ type ElectronAPI = {
   // calls; main only hosts the MCP transport and forwards by name.
   pages: {
     attach: (sessionId: string) => Promise<{ url: string; token: string }>;
-    detach: (sessionId: string) => Promise<void>;
     setTools: (sessionId: string, tools: PagesIpcTool[]) => Promise<void>;
     onCall: (
       handler: (
@@ -364,7 +363,6 @@ const electronAPI: ElectronAPI = {
   },
   pages: {
     attach: (sessionId) => ipcRenderer.invoke('pages:attach', sessionId),
-    detach: (sessionId) => ipcRenderer.invoke('pages:detach', sessionId),
     setTools: (sessionId, tools) => ipcRenderer.invoke('pages:set-tools', sessionId, tools),
     onCall: (handler) => {
       const listener = (

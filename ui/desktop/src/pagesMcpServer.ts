@@ -327,9 +327,6 @@ export function deliverCallResult(sessionId: string, callId: string, result: unk
 
 export function registerPagesMcpServer(ipcMain: IpcMainLike): void {
   ipcMain.handle('pages:attach', (event, sessionId) => attachSession(sessionId as string, event.sender));
-  ipcMain.handle('pages:detach', (event, sessionId) => {
-    detachSession(sessionId as string, event.sender);
-  });
   ipcMain.handle('pages:set-tools', (event, sessionId, tools) => {
     setSessionTools(sessionId as string, tools, event.sender);
   });

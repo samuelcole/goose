@@ -5,12 +5,17 @@ describe('pageGrants', () => {
     localStorage.clear();
   });
 
-  it('migrates the legacy allowed-origins list into Always', async () => {
+  it('does not honor the legacy open-site allowed-origins list as an expose grant', async () => {
     localStorage.setItem('goose.webPane.allowedOrigins', JSON.stringify(['https://tale.fyi']));
     vi.resetModules();
     const grants = await import('../pageGrants');
-    expect(grants.listAlwaysOrigins()).toEqual(['https://tale.fyi']);
-    expect(localStorage.getItem('goose.webPane.allowedOrigins')).toBeNull();
+    expect(grants.listAlwaysOrigins()).toEqual([]);
+    expect(grants.hasGrant('s1', 'https://tale.fyi')).toBe(false);
+    // An expose grant covers more than the old open-site answer, so the key
+    // is left alone rather than migrated or cleared.
+    expect(localStorage.getItem('goose.webPane.allowedOrigins')).toBe(
+      JSON.stringify(['https://tale.fyi'])
+    );
   });
 
   it('has no grant until the user answers', async () => {

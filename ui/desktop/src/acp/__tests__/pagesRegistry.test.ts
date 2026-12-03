@@ -5,14 +5,14 @@ let onCallHandler: (
   sessionId: string,
   callId: string,
   name: string,
-  args: Record<string, unknown>
+  args: Record<string, unknown>,
+  binding: string
 ) => Promise<unknown> = async () => ({ text: '', isError: true });
 let onCancelHandler: (sessionId: string, callId: string) => void = () => {};
 Object.defineProperty(window, 'electron', {
   value: {
     pages: {
       attach: vi.fn(),
-      detach: vi.fn(),
       setTools,
       onCall: (handler: typeof onCallHandler) => {
         onCallHandler = handler;
@@ -79,9 +79,11 @@ describe('pagesRegistry', () => {
     registry.setDocumentTools('s1', 'doc-new', 'tale', [tool('position')], next.handler);
 
     const pushed = setTools.mock.calls.at(-1)![1];
-    expect(pushed).toEqual([{ name: 'tale__position', description: 'does a thing', inputSchema: undefined, annotations: undefined }]);
+    expect(pushed).toEqual([
+      { name: 'tale__position', binding: 'doc-new', description: 'does a thing', inputSchema: undefined, annotations: undefined },
+    ]);
 
-    const result = await registry.handleCall('s1', 'c1', 'tale__position', {});
+    const result = await registry.handleCall('s1', 'c1', 'tale__position', {}, 'doc-new');
     expect(result.text).toContain('new:position');
   });
 
@@ -91,9 +93,32 @@ describe('pagesRegistry', () => {
     registry.removeDocumentTools('s1', 'doc-1');
     registry.setDocumentTools('s1', 'doc-2', 'tale', [tool('other')], echoHandler('second').handler);
 
-    const result = await registry.handleCall('s1', 'c1', 'tale__position', {});
+    const result = await registry.handleCall('s1', 'c1', 'tale__position', {}, 'doc-1');
     expect(result.isError).toBe(true);
-    expect(result.text).toMatch(/no longer offers/);
+    expect(result.text).toMatch(/changed or closed/);
+  });
+
+  it('a call pinned to a superseded document fails without ever reaching the document that now owns the name', async () => {
+    const old = echoHandler('old');
+    let newCalls = 0;
+    const next = {
+      call: async () => {
+        newCalls += 1;
+        return { text: 'should never run' };
+      },
+      cancel: () => {},
+    };
+    // doc-old is still registered (not withdrawn) when doc-new claims the same
+    // exposed name; the call index now points at doc-new, but the call was
+    // pinned to doc-old, as main would have sent it from an earlier listing.
+    registry.setDocumentTools('s1', 'doc-old', 'tale', [tool('position')], old.handler);
+    registry.setDocumentTools('s1', 'doc-new', 'tale', [tool('position')], next);
+
+    const result = await registry.handleCall('s1', 'c1', 'tale__position', {}, 'doc-old');
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/changed or closed/);
+    expect(newCalls).toBe(0);
+    expect(old.cancelled).toEqual([]);
   });
 
   it('rejects a whole batch when any tool in it is invalid', () => {
@@ -140,8 +165,25 @@ describe('pagesRegistry', () => {
       [tool('slow')],
       { call: () => new Promise(() => {}), cancel: (callId) => cancelled.push(callId) }
     );
-    const resultPromise = registry.handleCall('s1', 'call-1', 'tale__slow', {});
+    const resultPromise = registry.handleCall('s1', 'call-1', 'tale__slow', {}, 'doc-1');
     await vi.advanceTimersByTimeAsync(registry.CALL_TIMEOUT_MS);
+    const result = await resultPromise;
+    expect(result.isError).toBe(true);
+    expect(cancelled).toEqual(['call-1']);
+    vi.useRealTimers();
+  });
+
+  it('gives a pane-tool-named webpane_open the longer timeout, as exposed under its literal (unfolded) name', async () => {
+    vi.useFakeTimers();
+    const cancelled: string[] = [];
+    registry.setPaneTools('s1', [tool('webpane_open')], {
+      call: () => new Promise(() => {}),
+      cancel: (callId) => cancelled.push(callId),
+    });
+    const resultPromise = registry.handleCall('s1', 'call-1', 'webpane_open', {}, '__pane__:s1');
+    await vi.advanceTimersByTimeAsync(registry.CALL_TIMEOUT_MS);
+    expect(cancelled).toEqual([]);
+    await vi.advanceTimersByTimeAsync(registry.OPEN_CALL_TIMEOUT_MS - registry.CALL_TIMEOUT_MS);
     const result = await resultPromise;
     expect(result.isError).toBe(true);
     expect(cancelled).toEqual(['call-1']);
@@ -157,7 +199,7 @@ describe('pagesRegistry', () => {
       [tool('slow')],
       { call: () => new Promise(() => {}), cancel: (callId) => cancelled.push(callId) }
     );
-    void registry.handleCall('s1', 'call-1', 'tale__slow', {});
+    void registry.handleCall('s1', 'call-1', 'tale__slow', {}, 'doc-1');
     registry.handleCancel('s1', 'call-1');
     expect(cancelled).toEqual(['call-1']);
   });
@@ -169,7 +211,7 @@ describe('pagesRegistry', () => {
       call: () => new Promise(() => {}),
       cancel: (callId) => cancelled.push(callId),
     });
-    void onCallHandler('s1', 'c1', 'tale__go', { x: 1 });
+    void onCallHandler('s1', 'c1', 'tale__go', { x: 1 }, 'doc-1');
     onCancelHandler('s1', 'c1');
     expect(cancelled).toEqual(['c1']);
   });

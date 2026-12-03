@@ -29,6 +29,10 @@ function readOrigins(key: string): Set<string> {
 // The old "may the agent open this site?" answers aren't carried over: an
 // expose grant covers more, so each site is asked again.
 let alwaysOrigins = readOrigins(ALWAYS_ORIGINS_KEY);
+// Cached so listAlwaysOrigins() returns a stable reference between changes:
+// it backs a useSyncExternalStore snapshot, which must not look "changed" on
+// every render or React re-renders forever.
+let alwaysOriginsList = [...alwaysOrigins].sort();
 const sessionOrigins = new Map<string, Set<string>>();
 const banners = new Map<string, PendingBanner>();
 let prompt: GrantPrompt | null = null;
@@ -46,7 +50,8 @@ export function subscribeToGrants(listener: () => void): () => void {
 }
 
 function persistAlways(): void {
-  localStorage.setItem(ALWAYS_ORIGINS_KEY, JSON.stringify([...alwaysOrigins]));
+  alwaysOriginsList = [...alwaysOrigins].sort();
+  localStorage.setItem(ALWAYS_ORIGINS_KEY, JSON.stringify(alwaysOriginsList));
 }
 
 export function hasGrant(sessionId: string, origin: string): boolean {
@@ -83,7 +88,7 @@ export function endSession(sessionId: string): void {
 }
 
 export function listAlwaysOrigins(): string[] {
-  return [...alwaysOrigins].sort();
+  return alwaysOriginsList;
 }
 
 export function getGrantPrompt(): GrantPrompt | null {
@@ -141,6 +146,7 @@ export function answerBanner(sessionId: string, scope: 'session' | 'always'): vo
 
 export function resetPageGrantsForTests(): void {
   alwaysOrigins = new Set();
+  alwaysOriginsList = [];
   sessionOrigins.clear();
   banners.clear();
   prompt = null;

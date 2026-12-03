@@ -8,14 +8,12 @@ import {
   clearBanner,
   requestGrant,
   subscribeToGrants,
-  endSession as endGrantSession,
   type GrantPrompt,
 } from './pageGrants';
 import {
   removeDocumentTools,
   setDocumentTools,
   setPaneTools,
-  detachSession as detachRegistrySession,
   wirePagesRegistry,
   type PagesToolResult,
   type ToolHandler,
@@ -351,13 +349,6 @@ export async function attachPagesSession(sessionId: string): Promise<void> {
   wire();
   attachedSessions.add(sessionId);
   await attach(sessionId);
-}
-
-export function detachPagesSession(sessionId: string): void {
-  attachedSessions.delete(sessionId);
-  endGrantSession(sessionId);
-  detachRegistrySession(sessionId);
-  void window.electron.pages.detach(sessionId);
 }
 
 export async function closeWebPane(request: { sessionId: string }): Promise<Record<string, never>> {

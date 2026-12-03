@@ -4,13 +4,11 @@ import type { WebPaneEvent } from '../../webPaneMain';
 const setDocumentTools = vi.fn();
 const removeDocumentTools = vi.fn();
 const setPaneTools = vi.fn();
-const detachSession = vi.fn();
 const wirePagesRegistry = vi.fn();
 vi.mock('../pagesRegistry', () => ({
   setDocumentTools,
   removeDocumentTools,
   setPaneTools,
-  detachSession,
   wirePagesRegistry,
 }));
 
@@ -36,7 +34,6 @@ const electronWebPane = {
 };
 const electronPages = {
   attach: vi.fn(async (sessionId: string) => ({ url: `http://127.0.0.1:0/pages/${sessionId}/mcp`, token: 't' })),
-  detach: vi.fn(),
   setTools: vi.fn(),
   onCall: vi.fn(() => () => {}),
   onCancel: vi.fn(() => () => {}),
@@ -116,7 +113,7 @@ describe('web pane', () => {
     grants.getGrantPrompt()!.answer('always');
 
     emit({ type: 'navigated', sessionId: 's1', url: 'https://tale.fyi/walden', title: '', canGoBack: false });
-    emit({ type: 'document', sessionId: 's1', documentId: 'doc-1', host: 'tale.fyi' });
+    emit({ type: 'document', sessionId: 's1', documentId: 'doc-1', host: 'tale.fyi', origin: 'https://tale.fyi' });
     emit({
       type: 'tools',
       sessionId: 's1',
@@ -134,7 +131,7 @@ describe('web pane', () => {
     emit({ type: 'tools', sessionId: 's1', documentId: 'stale-doc', tools: [] });
     expect(setDocumentTools).toHaveBeenCalledTimes(1);
 
-    emit({ type: 'document', sessionId: 's1', documentId: 'doc-2', host: 'tale.fyi' });
+    emit({ type: 'document', sessionId: 's1', documentId: 'doc-2', host: 'tale.fyi', origin: 'https://tale.fyi' });
     expect(removeDocumentTools).toHaveBeenCalledWith('s1', 'doc-1');
 
     emit({ type: 'closed', sessionId: 's1' });
@@ -144,7 +141,7 @@ describe('web pane', () => {
   it('does not expose tools for an origin with no grant, and surfaces a banner instead', async () => {
     await webPane.attachPagesSession('s1');
     emit({ type: 'navigated', sessionId: 's1', url: 'https://example.com/', title: '', canGoBack: false });
-    emit({ type: 'document', sessionId: 's1', documentId: 'doc-1', host: 'example.com' });
+    emit({ type: 'document', sessionId: 's1', documentId: 'doc-1', host: 'example.com', origin: 'https://example.com' });
     emit({
       type: 'tools',
       sessionId: 's1',
@@ -154,6 +151,55 @@ describe('web pane', () => {
 
     expect(setDocumentTools).not.toHaveBeenCalled();
     expect(grants.getBanner('s1')).toEqual({ sessionId: 's1', origin: 'https://example.com' });
+  });
+
+  it("judges a grant by the document event's committed origin, even when the pane's last navigated URL is another origin", async () => {
+    await webPane.attachPagesSession('s1');
+    grants.requestGrant('s1', 'https://tale.fyi');
+    grants.getGrantPrompt()!.answer('always');
+
+    // The pane's last navigated URL is an ungranted origin (as it would be if
+    // the 'document' event for tale.fyi arrived before 'navigated' caught up).
+    emit({ type: 'navigated', sessionId: 's1', url: 'https://example.com/', title: '', canGoBack: false });
+    emit({ type: 'document', sessionId: 's1', documentId: 'doc-1', host: 'tale.fyi', origin: 'https://tale.fyi' });
+    emit({
+      type: 'tools',
+      sessionId: 's1',
+      documentId: 'doc-1',
+      tools: [{ name: 'go_to', description: 'Go to a passage' }],
+    });
+
+    expect(setDocumentTools).toHaveBeenCalledWith(
+      's1',
+      'doc-1',
+      'tale.fyi page',
+      [{ name: 'go_to', description: 'Go to a passage' }],
+      expect.any(Object)
+    );
+  });
+
+  it("does not attach a site's MCP server whose URL origin differs from the document's", async () => {
+    await webPane.attachPagesSession('s2');
+    grants.requestGrant('s2', 'https://tale.fyi');
+    grants.getGrantPrompt()!.answer('always');
+
+    emit({ type: 'navigated', sessionId: 's2', url: 'https://tale.fyi/walden', title: '', canGoBack: false });
+    emit({ type: 'document', sessionId: 's2', documentId: 'doc-1', host: 'tale.fyi', origin: 'https://tale.fyi' });
+    emit({
+      type: 'mcpServer',
+      sessionId: 's2',
+      documentId: 'doc-1',
+      url: 'https://not-tale.example/api/mcp',
+      title: 'not tale.fyi',
+    });
+
+    await vi.waitFor(() => expect(electronPages.attach).toHaveBeenCalled());
+    expect(sessionExtensionsAdd_unstable).toHaveBeenCalledTimes(1); // "pages" only, never the site server
+    expect(
+      sessionExtensionsAdd_unstable.mock.calls.every(
+        (call) => call[0].extension.server.name === 'pages'
+      )
+    ).toBe(true);
   });
 
   it("adds the site's own MCP server, prefixed with site_, while the pane stays on that site and the origin has a grant", async () => {
@@ -173,7 +219,7 @@ describe('web pane', () => {
       });
 
     navigated('https://tale.fyi/walden');
-    emit({ type: 'document', sessionId: 's2', documentId: 'doc-1', host: 'tale.fyi' });
+    emit({ type: 'document', sessionId: 's2', documentId: 'doc-1', host: 'tale.fyi', origin: 'https://tale.fyi' });
     server('stale-doc');
     server('doc-1');
     await vi.waitFor(() => expect(sessionExtensionsAdd_unstable).toHaveBeenCalledTimes(2)); // "pages" + site server
@@ -190,7 +236,7 @@ describe('web pane', () => {
     });
 
     navigated('https://tale.fyi/dracula');
-    emit({ type: 'document', sessionId: 's2', documentId: 'doc-2', host: 'tale.fyi' });
+    emit({ type: 'document', sessionId: 's2', documentId: 'doc-2', host: 'tale.fyi', origin: 'https://tale.fyi' });
     server('doc-2');
     emit({ type: 'closed', sessionId: 's2' });
     await vi.waitFor(() => expect(sessionExtensionsRemove_unstable).toHaveBeenCalledTimes(2));
@@ -201,7 +247,7 @@ describe('web pane', () => {
     grants.requestGrant('s1', 'https://tale.fyi');
     grants.getGrantPrompt()!.answer('always');
     emit({ type: 'navigated', sessionId: 's1', url: 'https://tale.fyi/walden', title: '', canGoBack: false });
-    emit({ type: 'document', sessionId: 's1', documentId: 'doc-1', host: 'tale.fyi' });
+    emit({ type: 'document', sessionId: 's1', documentId: 'doc-1', host: 'tale.fyi', origin: 'https://tale.fyi' });
     emit({
       type: 'tools',
       sessionId: 's1',
