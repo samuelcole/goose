@@ -297,8 +297,9 @@ export async function handleCall(
   );
 }
 
-export function handleCancel(_sessionId: string, callId: string): void {
-  pendingCalls.get(callId)?.handler.cancel(callId);
+export function handleCancel(sessionId: string, callId: string): void {
+  const call = pendingCalls.get(callId);
+  if (call?.sessionId === sessionId) call.handler.cancel(callId);
 }
 
 let wired = false;

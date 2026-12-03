@@ -9,7 +9,7 @@
 // and forward a call to that renderer; it has no opinion about what the
 // tools do. The renderer-side registry (acp/pagesRegistry.ts) is the source
 // of truth for the tool list and runs the calls.
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server as HttpServer } from 'node:http';
 import { Server as McpServer } from '@modelcontextprotocol/sdk/server/index.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -88,6 +88,8 @@ const bindingsByPath = new Map<string, Binding>();
 const bindingsBySession = new Map<string, Binding>();
 const watchedOwners = new Set<number>();
 
+const MAX_BODY_BYTES = 8 * 1024 * 1024;
+
 let httpServer: HttpServer | null = null;
 let httpServerPort: Promise<number> | null = null;
 
@@ -114,6 +116,12 @@ function ensureHttpServer(): Promise<number> {
   return httpServerPort;
 }
 
+function tokenMatches(header: string | undefined, token: string): boolean {
+  const expected = Buffer.from(`Bearer ${token}`);
+  const given = Buffer.from(header ?? '');
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
 async function handleHttpRequest(
   req: IncomingMessage,
   res: import('node:http').ServerResponse
@@ -124,12 +132,31 @@ async function handleHttpRequest(
     res.writeHead(404).end();
     return;
   }
-  if (req.headers.authorization !== `Bearer ${binding.token}`) {
+  // goose never sends an Origin, and always addresses the loopback IP: a
+  // request with an Origin, or for another Host (DNS rebinding), came from a
+  // web page and is refused before anything else.
+  if (
+    req.headers.origin !== undefined ||
+    req.headers.host !== `127.0.0.1:${req.socket.localPort}`
+  ) {
+    res.writeHead(403).end();
+    return;
+  }
+  if (!tokenMatches(req.headers.authorization, binding.token)) {
     res.writeHead(401).end();
     return;
   }
   const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
+  let size = 0;
+  for await (const chunk of req) {
+    size += (chunk as Buffer).length;
+    if (size > MAX_BODY_BYTES) {
+      res.writeHead(413, { connection: 'close' }).end();
+      req.destroy();
+      return;
+    }
+    chunks.push(chunk as Buffer);
+  }
   const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : undefined;
   const mcpSessionId = req.headers['mcp-session-id'];
   let transport =
