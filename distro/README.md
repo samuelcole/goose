@@ -16,6 +16,7 @@ To bring in upstream goose, use the [sync-upstream](../.agents/skills/sync-upstr
 
 - [agent-workflow.md](agent-workflow.md): how work is claimed, built, reviewed and merged, the gates, and known pitfalls.
 - [harness-agents.md](harness-agents.md): the worker agents and their models.
+- [stock-binary-ledger.md](stock-binary-ledger.md): every change under `crates/` that still keeps Skink off the stock goose binary.
 - Work is tracked in Linear, team **Skink (SKK)**, in Mozilla's workspace.
 
 ## Pieces
