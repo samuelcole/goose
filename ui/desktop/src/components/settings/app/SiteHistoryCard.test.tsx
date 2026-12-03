@@ -49,6 +49,28 @@ describe('SiteHistoryCard', () => {
     expect(screen.queryByRole('button', { name: /^tale\.fyi/ })).toBeNull();
   });
 
+  it('marks calls that failed and may not have arrived', () => {
+    recordReceipt({
+      id: 'c1',
+      origin: 'https://tale.fyi',
+      sessionId: 's1',
+      kind: 'site_server',
+      tool: 'outline_tale',
+      exposedName: 'outline_tale',
+      received: { path: 'walden' },
+      failed: true,
+    });
+    render(
+      <IntlTestWrapper>
+        <SiteHistoryCard />
+      </IntlTestWrapper>
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^tale\.fyi/ }));
+    expect(screen.getByTestId('site-history-https://tale.fyi').textContent).toContain(
+      'outline_tale: path = walden (failed; may not have arrived)'
+    );
+  });
+
   it('says so when no site has received anything', () => {
     render(
       <IntlTestWrapper>

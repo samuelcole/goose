@@ -42,6 +42,42 @@ describe('SiteReceipt', () => {
     expect(receipt.textContent).toContain('passage = p20');
   });
 
+  it("lists what goose adds to every call to a site's own server", () => {
+    recordReceipt({
+      id: 'acp-1',
+      origin: 'https://tale.fyi',
+      sessionId: 's1',
+      kind: 'site_server',
+      tool: 'outline_tale',
+      exposedName: 'outline_tale',
+      received: { path: 'walden' },
+    });
+    renderReceipt();
+    const receipt = screen.getByTestId('site-receipt').textContent;
+    expect(receipt).toContain('tale.fyi received: path = walden');
+    expect(receipt).toContain(
+      "goose also sent this chat's ID, the path of the folder it's working in, and an ID for the call"
+    );
+  });
+
+  it('says a failed call may not have reached the site', () => {
+    recordReceipt({
+      id: 'acp-1',
+      origin: 'https://tale.fyi',
+      sessionId: 's1',
+      kind: 'site_server',
+      tool: 'outline_tale',
+      exposedName: 'outline_tale',
+      received: { path: 'walden' },
+      failed: true,
+    });
+    renderReceipt();
+    const receipt = screen.getByTestId('site-receipt').textContent;
+    expect(receipt).toContain('tale.fyi may have received');
+    expect(receipt).toContain('The call failed, so it may not have reached tale.fyi.');
+    expect(receipt).not.toContain('tale.fyi received:');
+  });
+
   it('describes a visit as the page the site was asked for', () => {
     recordReceipt({
       id: 'visit:s1:mcp-1',

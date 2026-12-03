@@ -57,6 +57,20 @@ describe('site server receipts', () => {
     ]);
   });
 
+  // goose also fails calls it blocks itself (an earlier "Always deny", its own
+  // checks) without asking the app, and reports nothing when a call goes out,
+  // so a failed call is recorded as one the site may not have received.
+  it('marks a failed call as possibly never reaching the site', () => {
+    noteSiteServerToolUpdate(toolCall('c1', 'site_tale.fyi', { q: 'railroad' }));
+    noteSiteServerToolUpdate(finished('c1', 'failed'));
+    noteSiteServerToolUpdate(toolCall('c2', 'site_tale.fyi', { q: 'pond' }));
+    noteSiteServerToolUpdate(finished('c2', 'completed'));
+    const [completed, failed] = receipts.receiptsForOrigin('https://tale.fyi');
+    expect(failed).toEqual(expect.objectContaining({ id: 'c1', failed: true }));
+    expect(completed.id).toBe('c2');
+    expect(completed.failed).toBeUndefined();
+  });
+
   it('records nothing for a call the user declined', () => {
     noteSiteServerToolUpdate(toolCall('c1', 'site_tale.fyi', { q: 'railroad' }));
     noteToolCallDeclined('c1');
