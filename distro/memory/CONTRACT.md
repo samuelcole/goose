@@ -21,6 +21,7 @@ uv run --frozen --project distro/memory skink-memory \
 - `--storage` holds everything the server keeps, including the cached embedding model. Deleting it forgets everything.
 - `--llm none` means no model calls: retain stores text verbatim, and `consolidate` and `delete` work without a model or report that they can't. Any credential comes from the environment the app passes; the server never reads a keyring.
 - Nothing leaves the machine except calls to the `--llm` model, and the one-time download of the `--embedding` model.
+- A server answers `initialize` only once it can answer `recall` promptly. A local embedding model is loaded at startup, not on the first `recall`, because the app gives each turn's recall 2.5 seconds.
 
 ## Provenance
 
