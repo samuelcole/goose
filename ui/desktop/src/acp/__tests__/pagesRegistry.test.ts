@@ -240,6 +240,19 @@ describe('pagesRegistry', () => {
     expect(cancelled).toEqual(['call-1']);
   });
 
+  it("ignores a cancellation that names another session's call", async () => {
+    const cancelled: string[] = [];
+    registry.setDocumentTools('s1', 'doc-1', 'tale', [tool('slow')], {
+      call: () => new Promise(() => {}),
+      cancel: (callId) => cancelled.push(callId),
+    });
+    void registry.handleCall('s1', 'call-1', 'tale__slow', {}, 'doc-1');
+    registry.handleCancel('s2', 'call-1');
+    expect(cancelled).toEqual([]);
+    registry.handleCancel('s1', 'call-1');
+    expect(cancelled).toEqual(['call-1']);
+  });
+
   it('wires main-forwarded calls and cancellations into the registry via window.electron.pages', async () => {
     registry.wirePagesRegistry();
     const cancelled: string[] = [];

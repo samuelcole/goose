@@ -4,6 +4,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
+import { request as httpRequest } from 'node:http';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   attachSession,
@@ -62,6 +63,19 @@ async function connectClient(url: string, token: string): Promise<Client> {
   return client;
 }
 
+function rawPost(url: string, headers: Record<string, string>, body: string): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const req = httpRequest(url, { method: 'POST', headers }, (res) => {
+      res.resume();
+      resolve(res.statusCode ?? 0);
+    });
+    req.on('error', reject);
+    req.end(body);
+  });
+}
+
+const LIST_TOOLS = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} });
+
 describe('pagesMcpServer', () => {
   afterEach(() => {
     stopPagesMcpServerForTests();
@@ -92,6 +106,29 @@ describe('pagesMcpServer', () => {
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
     });
     expect(wrongAuth.status).toBe(401);
+  });
+
+  it('refuses requests a web page could make: any Origin, or a Host other than the loopback address', async () => {
+    const { url, token } = await attachSession('s1', fakeOwner(1));
+    const base = {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      authorization: `Bearer ${token}`,
+    };
+    expect(await rawPost(url, { ...base, origin: 'https://evil.example' }, LIST_TOOLS)).toBe(403);
+    expect(
+      await rawPost(url, { ...base, host: `evil.example:${new URL(url).port}` }, LIST_TOOLS)
+    ).toBe(403);
+  });
+
+  it('refuses an oversized request body', async () => {
+    const { url, token } = await attachSession('s1', fakeOwner(1));
+    const status = await rawPost(
+      url,
+      { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      'x'.repeat(9 * 1024 * 1024)
+    ).catch(() => 413);
+    expect(status).toBe(413);
   });
 
   it("keeps each session's tools reachable only with its own token", async () => {
