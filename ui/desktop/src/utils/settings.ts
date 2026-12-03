@@ -1,3 +1,9 @@
+import {
+  DEFAULT_MEMORY_BACKEND,
+  DEFAULT_MEMORY_MODE,
+  type MemorySettings,
+} from '../skink/memory/types';
+
 export type RecentModel = {
   provider: string;
   model: string;
@@ -62,6 +68,10 @@ export interface Settings {
   // Skink: undefined means this install hasn't been initialized into
   // consumer or developer mode yet. See ui/desktop/src/skink/developerMode.tsx.
   developerMode?: boolean;
+
+  // Skink: which memory system backs a new chat. See
+  // ui/desktop/src/skink/memory/memoryHost.ts and distro/memory/CONTRACT.md.
+  skinkMemory: MemorySettings;
 }
 
 export type SettingKey = keyof Settings;
@@ -104,6 +114,7 @@ export const defaultSettings: Settings = {
   seenAnnouncementIds: [],
   recentModels: [],
   showThinking: 'collapsed',
+  skinkMemory: { backend: DEFAULT_MEMORY_BACKEND, mode: DEFAULT_MEMORY_MODE },
 };
 
 export function getKeyboardShortcuts(settings: Settings): KeyboardShortcuts {

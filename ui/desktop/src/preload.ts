@@ -8,6 +8,7 @@ import type { PagesIpcResult, PagesIpcTool } from './acp/pagesIpc';
 import type { Settings, SettingKey } from './utils/settings';
 import { defaultSettings } from './utils/settings';
 import type { OpenExternalUrlResult } from './utils/urlSecurity';
+import type { MemoryBridge } from './skink/memory/types';
 
 // Mapping from settings keys to their old localStorage keys for lazy migration
 const localStorageKeyMap: Partial<Record<SettingKey, string>> = {
@@ -199,6 +200,10 @@ type ElectronAPI = {
     ) => () => void;
     onCancel: (handler: (sessionId: string, callId: string) => void) => () => void;
   };
+  // Skink's memory bridge (distro/memory/CONTRACT.md, src/skink/memory/memoryHost.ts):
+  // main hosts the memory server and builds provenance; the renderer only
+  // ever passes a session ID and plain text.
+  memory: MemoryBridge;
   // Update-related functions
   getVersion: () => string;
   checkForUpdates: () => Promise<{ updateInfo: unknown; error: string | null }>;
@@ -400,6 +405,13 @@ const electronAPI: ElectronAPI = {
         ipcRenderer.removeListener('pages:cancel', listener);
       };
     },
+  },
+  memory: {
+    getSettings: () => ipcRenderer.invoke('skink-memory:get-settings'),
+    recallForTurn: (sessionId: string, text: string) =>
+      ipcRenderer.invoke('skink-memory:recall-for-turn', sessionId, text),
+    retainUserTurn: (sessionId: string, text: string) =>
+      ipcRenderer.invoke('skink-memory:retain-user-turn', sessionId, text),
   },
   getVersion: (): string => {
     return config.GOOSE_VERSION || ipcRenderer.sendSync('get-app-version') || '';
