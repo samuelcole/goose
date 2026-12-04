@@ -23,11 +23,6 @@ const i18n = defineMessages({
     id: 'siteReceipt.failed',
     defaultMessage: 'The call failed, so it may not have reached {site}.',
   },
-  goosePlus: {
-    id: 'siteReceipt.goosePlus',
-    defaultMessage:
-      "goose also sent this chat's ID, the path of the folder it's working in, and an ID for the call.",
-  },
   visit: { id: 'siteReceipt.visit', defaultMessage: 'a visit to {url}' },
   nothing: {
     id: 'siteReceipt.nothing',
@@ -129,9 +124,6 @@ export default function SiteReceipt({
         </span>{' '}
         {details.join(', ')}
       </div>
-      {receipt.kind === 'site_server' && (
-        <div className="text-text-muted">{intl.formatMessage(i18n.goosePlus)}</div>
-      )}
       {receipt.failed && (
         <div className="text-text-muted">{intl.formatMessage(i18n.failed, { site })}</div>
       )}

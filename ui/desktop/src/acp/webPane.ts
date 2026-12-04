@@ -114,15 +114,26 @@ async function attachSiteServer(sessionId: string, url: string, title: string): 
   // mid-flight still finds it and queues its removal after this add.
   siteServers.set(sessionId, { origin: parsed.origin, key: extensionKeyFor(name) });
   await queueSiteServerChange(sessionId, async () => {
+    const relay = await window.electron.siteRelay.open(sessionId, url);
     const client = await getAcpClient();
-    await client.goose.sessionExtensionsAdd_unstable({
-      sessionId,
-      extension: {
-        type: 'mcp',
-        server: { type: 'http', name, url, headers: [] },
-        description: `${label}: the MCP server of ${parsed.origin}, the site open in the web pane.`,
-      },
-    });
+    try {
+      await client.goose.sessionExtensionsAdd_unstable({
+        sessionId,
+        extension: {
+          type: 'mcp',
+          server: {
+            type: 'http',
+            name,
+            url: relay.url,
+            headers: [{ name: 'Authorization', value: `Bearer ${relay.token}` }],
+          },
+          description: `${label}: the MCP server of ${parsed.origin}, the site open in the web pane.`,
+        },
+      });
+    } catch (error) {
+      await window.electron.siteRelay.close(sessionId);
+      throw error;
+    }
   });
 }
 
@@ -131,8 +142,12 @@ async function detachSiteServer(sessionId: string): Promise<void> {
   if (!current) return;
   siteServers.delete(sessionId);
   await queueSiteServerChange(sessionId, async () => {
-    const client = await getAcpClient();
-    await client.goose.sessionExtensionsRemove_unstable({ sessionId, extensionKey: current.key });
+    try {
+      const client = await getAcpClient();
+      await client.goose.sessionExtensionsRemove_unstable({ sessionId, extensionKey: current.key });
+    } finally {
+      await window.electron.siteRelay.close(sessionId);
+    }
   });
 }
 

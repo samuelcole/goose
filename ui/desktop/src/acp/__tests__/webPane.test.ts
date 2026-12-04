@@ -41,8 +41,15 @@ const electronPages = {
   onCall: vi.fn(() => () => {}),
   onCancel: vi.fn(() => () => {}),
 };
+const electronSiteRelay = {
+  open: vi.fn(async (sessionId: string, url: string) => ({
+    url: `http://127.0.0.1:9/site/${sessionId}/mcp`,
+    token: `relay-token-for-${new URL(url).host}`,
+  })),
+  close: vi.fn(async () => {}),
+};
 Object.defineProperty(window, 'electron', {
-  value: { webPane: electronWebPane, pages: electronPages },
+  value: { webPane: electronWebPane, pages: electronPages, siteRelay: electronSiteRelay },
   writable: true,
 });
 
@@ -462,6 +469,43 @@ describe('web pane', () => {
     ).toBe(true);
   });
 
+  it("closes the site relay if goose can't add the site's server", async () => {
+    await webPane.attachPagesSession('s3');
+    grants.requestGrant('s3', 'https://tale.fyi');
+    grants.getGrantPrompt()!.answer('session');
+    electronSiteRelay.close.mockClear();
+    sessionExtensionsAdd_unstable.mockImplementation(async (request) => {
+      if (request.extension.server.name !== 'pages') throw new Error('ACP is reconnecting');
+    });
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    emit({
+      type: 'navigated',
+      sessionId: 's3',
+      url: 'https://tale.fyi/walden',
+      title: '',
+      canGoBack: false,
+    });
+    emit({
+      type: 'document',
+      sessionId: 's3',
+      documentId: 'doc-1',
+      host: 'tale.fyi',
+      origin: 'https://tale.fyi',
+    });
+    emit({
+      type: 'mcpServer',
+      sessionId: 's3',
+      documentId: 'doc-1',
+      url: 'https://tale.fyi/api/mcp',
+      title: 'tale.fyi',
+    });
+
+    await vi.waitFor(() => expect(electronSiteRelay.close).toHaveBeenCalledWith('s3'));
+    sessionExtensionsAdd_unstable.mockResolvedValue(undefined);
+    errors.mockRestore();
+  });
+
   it("adds the site's own MCP server, prefixed with site_, while the pane stays on that site and the origin has a grant", async () => {
     await webPane.attachPagesSession('s2');
     grants.requestGrant('s2', 'https://tale.fyi');
@@ -493,6 +537,12 @@ describe('web pane', () => {
       (call) => call[0].extension.server.name !== 'pages'
     )!;
     expect(siteCall[0].extension.server.name).toBe('site_tale.fyi');
+    // goose talks to the app's relay, never to the site directly (SKK-19).
+    expect(electronSiteRelay.open).toHaveBeenCalledWith('s2', 'https://tale.fyi/api/mcp');
+    expect(siteCall[0].extension.server).toMatchObject({
+      url: 'http://127.0.0.1:9/site/s2/mcp',
+      headers: [{ name: 'Authorization', value: 'Bearer relay-token-for-tale.fyi' }],
+    });
 
     navigated('https://example.com/');
     await vi.waitFor(() => expect(sessionExtensionsRemove_unstable).toHaveBeenCalledTimes(1));
@@ -500,6 +550,7 @@ describe('web pane', () => {
       sessionId: 's2',
       extensionKey: 'site_tale_fyi',
     });
+    await vi.waitFor(() => expect(electronSiteRelay.close).toHaveBeenCalledWith('s2'));
 
     navigated('https://tale.fyi/dracula');
     emit({
