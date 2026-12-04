@@ -26,7 +26,11 @@ async fn streamed_messages(lines: Vec<String>) -> Vec<Message> {
 #[tokio::test]
 async fn text_chunks_with_changing_ids_stay_one_message() {
     let messages = streamed_messages(vec![
-        chunk("chatcmpl-a", r#"{"role":"assistant","content":"hello"}"#, None),
+        chunk(
+            "chatcmpl-a",
+            r#"{"role":"assistant","content":"hello"}"#,
+            None,
+        ),
         chunk("chatcmpl-b", r#"{"content":" from"}"#, None),
         chunk("chatcmpl-c", r#"{"content":" Otari"}"#, Some("stop")),
         "data: [DONE]".to_string(),
@@ -35,7 +39,9 @@ async fn text_chunks_with_changing_ids_stay_one_message() {
 
     assert_eq!(messages.len(), 3);
     assert!(
-        messages.iter().all(|m| m.id.as_deref() == Some("chatcmpl-a")),
+        messages
+            .iter()
+            .all(|m| m.id.as_deref() == Some("chatcmpl-a")),
         "every part of one stream must carry the stream's first id: {:?}",
         messages.iter().map(|m| &m.id).collect::<Vec<_>>()
     );
@@ -61,7 +67,9 @@ async fn tool_call_after_text_with_changing_ids_stays_one_message() {
 
     assert!(messages.len() >= 2);
     assert!(
-        messages.iter().all(|m| m.id.as_deref() == Some("chatcmpl-a")),
+        messages
+            .iter()
+            .all(|m| m.id.as_deref() == Some("chatcmpl-a")),
         "ids: {:?}",
         messages.iter().map(|m| &m.id).collect::<Vec<_>>()
     );
@@ -70,11 +78,17 @@ async fn tool_call_after_text_with_changing_ids_stays_one_message() {
 #[tokio::test]
 async fn a_steady_id_is_kept_as_it_was() {
     let messages = streamed_messages(vec![
-        chunk("chatcmpl-x", r#"{"role":"assistant","content":"one"}"#, None),
+        chunk(
+            "chatcmpl-x",
+            r#"{"role":"assistant","content":"one"}"#,
+            None,
+        ),
         chunk("chatcmpl-x", r#"{"content":" two"}"#, Some("stop")),
         "data: [DONE]".to_string(),
     ])
     .await;
 
-    assert!(messages.iter().all(|m| m.id.as_deref() == Some("chatcmpl-x")));
+    assert!(messages
+        .iter()
+        .all(|m| m.id.as_deref() == Some("chatcmpl-x")));
 }
