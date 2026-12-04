@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { actOn, describeRefs } from '../webPaneAct';
+import { actOn, asActRequest, describeRefs } from '../webPaneAct';
 import { forgetRefs, newInspectState, snapshotPage } from '../webPaneInspect';
 
 interface FakeNode {
   role: string;
   name: string;
   disabled?: boolean;
+  editable?: boolean;
 }
 
 // A stand-in for Chromium's debugger that keeps its rules: the overlay needs
@@ -15,6 +16,7 @@ function chromium(nodes: Record<number, FakeNode>) {
   const enabled = new Set<string>();
   let attached = false;
   const live = { ...nodes };
+  let lastQuadsFor: number | undefined;
   const axNodes = [
     {
       nodeId: 'root',
@@ -32,6 +34,11 @@ function chromium(nodes: Record<number, FakeNode>) {
   const page = {
     sent,
     live,
+    // What's under the click point; by default the element itself.
+    hitAt: undefined as number | undefined,
+    stealFocus: false,
+    focused: undefined as number | undefined,
+    renameDuringWait: undefined as { id: number; node: FakeNode } | undefined,
     url: 'https://shop.example/books/ghost-squad',
     destroyed: false,
     debugger: {
@@ -49,7 +56,21 @@ function chromium(nodes: Record<number, FakeNode>) {
           return {};
         }
         if (method === 'Accessibility.getFullAXTree') return { nodes: axNodes };
+        if (method === 'Runtime.callFunctionOn') {
+          const self = Number(String(params.objectId).replace('obj-', ''));
+          const hit = Number(
+            String((params.arguments as Array<{ objectId: string }>)[0].objectId).replace(
+              'obj-',
+              ''
+            )
+          );
+          return { result: { value: self === hit } };
+        }
+        if (method === 'DOM.getNodeForLocation') {
+          return { backendNodeId: page.hitAt ?? lastQuadsFor };
+        }
         const id = params.backendNodeId as number | undefined;
+        if (method === 'DOM.getContentQuads') lastQuadsFor = id;
         if (id !== undefined && !live[id]) throw new Error('No node with given id found');
         switch (method) {
           case 'Accessibility.getPartialAXTree': {
@@ -60,9 +81,17 @@ function chromium(nodes: Record<number, FakeNode>) {
                   nodeId: `n${id}`,
                   role: { type: 'role', value: node.role },
                   name: { type: 'computedString', value: node.name },
-                  properties: node.disabled
-                    ? [{ name: 'disabled', value: { type: 'boolean', value: true } }]
-                    : [],
+                  properties: [
+                    ...(node.disabled
+                      ? [{ name: 'disabled', value: { type: 'boolean', value: true } }]
+                      : []),
+                    ...(node.editable
+                      ? [{ name: 'editable', value: { type: 'token', value: 'plaintext' } }]
+                      : []),
+                    ...(page.focused === id
+                      ? [{ name: 'focused', value: { type: 'boolean', value: true } }]
+                      : []),
+                  ],
                   backendDOMNodeId: id,
                 },
               ],
@@ -70,9 +99,17 @@ function chromium(nodes: Record<number, FakeNode>) {
           }
           case 'Overlay.highlightNode':
             if (!enabled.has('Overlay')) throw new Error('Overlay must be enabled first');
+            if (page.renameDuringWait) live[page.renameDuringWait.id] = page.renameDuringWait.node;
             return {};
+          case 'DOM.focus':
+            page.focused = page.stealFocus ? -1 : id;
+            return {};
+          case 'DOM.resolveNode':
+            return { object: { objectId: `obj-${id}` } };
           case 'DOM.getContentQuads':
             return { quads: [[10, 20, 110, 20, 110, 60, 10, 60]] };
+          case 'DOM.getNodeForLocation':
+            return { backendNodeId: page.hitAt ?? lastQuadsFor };
           default:
             return {};
         }
@@ -89,9 +126,9 @@ function chromium(nodes: Record<number, FakeNode>) {
   return page;
 }
 
-const SHOP = {
+const SHOP: Record<number, FakeNode> = {
   42: { role: 'link', name: 'Hold for pickup' },
-  43: { role: 'textbox', name: 'Name for the hold' },
+  43: { role: 'textbox', name: 'Name for the hold', editable: true },
   44: { role: 'button', name: 'Confirm', disabled: true },
 };
 
@@ -254,5 +291,106 @@ describe('acting on the page, in main', () => {
         )
       )
     ).toEqual({ ok: false, reason: 'stale' });
+  });
+
+  it('checks the element again right before acting, after showing it', async () => {
+    const page = chromium(SHOP);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    page.renameDuringWait = { id: 42, node: { role: 'link', name: 'Delete all posts' } };
+    expect(
+      await settle(
+        actOn(page, state, {
+          ref: 'e1',
+          do: 'click',
+          expect: { role: 'link', name: 'Hold for pickup' },
+        })
+      )
+    ).toEqual({ ok: false, reason: 'changed' });
+    expect(methods(page)).not.toContain('Input.dispatchMouseEvent');
+  });
+
+  it("won't click when something else is on top of the element", async () => {
+    const page = chromium({ ...SHOP, 99: { role: 'menuitem', name: 'Delete' } });
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    page.hitAt = 99;
+    expect(
+      await settle(
+        actOn(page, state, {
+          ref: 'e1',
+          do: 'click',
+          expect: { role: 'link', name: 'Hold for pickup' },
+        })
+      )
+    ).toEqual({ ok: false, reason: 'covered' });
+    expect(
+      page.sent
+        .filter((entry) => entry.method === 'Input.dispatchMouseEvent')
+        .map((e) => e.params?.type)
+    ).not.toContain('mousePressed');
+  });
+
+  it("won't type when the page moved the focus somewhere else", async () => {
+    const page = chromium(SHOP);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    page.stealFocus = true;
+    expect(
+      await settle(
+        actOn(page, state, {
+          ref: 'e2',
+          do: 'type',
+          text: 'Mila',
+          expect: { role: 'textbox', name: 'Name for the hold' },
+        })
+      )
+    ).toEqual({ ok: false, reason: 'unfocused' });
+    expect(methods(page)).not.toContain('Input.insertText');
+  });
+
+  it("won't type into a combobox that isn't editable, like a select menu", async () => {
+    const page = chromium({ 50: { role: 'combobox', name: 'Format' } });
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    expect(
+      await settle(
+        actOn(page, state, {
+          ref: 'e1',
+          do: 'type',
+          text: 'x',
+          expect: { role: 'combobox', name: 'Format' },
+        })
+      )
+    ).toEqual({ ok: false, reason: 'not_text' });
+  });
+
+  it('selects what was in the field with the real shortcut, not a bare "a"', async () => {
+    const page = chromium(SHOP);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    await settle(
+      actOn(page, state, {
+        ref: 'e2',
+        do: 'type',
+        text: 'Mila',
+        expect: { role: 'textbox', name: 'Name for the hold' },
+      })
+    );
+    const keyDown = page.sent.find((entry) => entry.params?.type === 'rawKeyDown');
+    expect(keyDown?.params?.modifiers).toBeGreaterThan(0);
+  });
+
+  it('accepts only well-formed requests from the renderer', () => {
+    const expect_ = { role: 'link', name: 'Hold' };
+    expect(asActRequest({ ref: 'e1', do: 'click', expect: expect_ })).toEqual({
+      ref: 'e1',
+      do: 'click',
+      expect: expect_,
+    });
+    expect(asActRequest({ ref: 'e1', do: 'type', expect: expect_ })).toBeNull();
+    expect(asActRequest({ ref: 'e1', do: 'submit', expect: expect_ })).toBeNull();
+    expect(asActRequest({ ref: 'e1', do: 'click' })).toBeNull();
+    expect(asActRequest(null)).toBeNull();
   });
 });
