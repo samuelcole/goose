@@ -1,4 +1,55 @@
 {
+  "acting.actionsTitle": {
+    "defaultMessage": "Agen anda mahu melakukan ini di {origin}:"
+  },
+  "acting.changed": {
+    "defaultMessage": "Agen anda mengubah {origin} daripada tahap {from} kepada {to}: \"{reason}\""
+  },
+  "acting.destructive": {
+    "defaultMessage": "Boleh bayar, siar, hantar atau padam: sentiasa bertanya"
+  },
+  "acting.level1": {
+    "defaultMessage": "1 · Bimbing saya sahaja"
+  },
+  "acting.level2": {
+    "defaultMessage": "2 · Tunjuk perkara"
+  },
+  "acting.level3": {
+    "defaultMessage": "3 · Bertindak dengan kebenaran saya"
+  },
+  "acting.level4": {
+    "defaultMessage": "4 · Lakukan saja"
+  },
+  "acting.levelBadge": {
+    "defaultMessage": "Tahap {level} daripada {ceiling}"
+  },
+  "acting.levelNow": {
+    "defaultMessage": "Tahap di sini"
+  },
+  "acting.levelTitle": {
+    "defaultMessage": "Agen anda mahu beralih daripada tahap {from} kepada tahap {to} di {origin}:"
+  },
+  "acting.no": {
+    "defaultMessage": "Tidak"
+  },
+  "acting.siteCeiling": {
+    "defaultMessage": "Tahap maksimum yang dibenarkan laman ini"
+  },
+  "acting.talk": {
+    "defaultMessage": "Jom bincang"
+  },
+  "acting.undo": {
+    "defaultMessage": "Buat asal"
+  },
+  "acting.undone": {
+    "defaultMessage": "Dibuat asal"
+  },
+  "acting.useOverall": {
+    "defaultMessage": "Sama seperti keseluruhan ({level})"
+  },
+  "acting.yes": {
+    "defaultMessage": "Ya"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Faham!"
   },
@@ -2443,6 +2494,12 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "Sesi tanpa tajuk"
+  },
+  "onboarding.ceiling.always": {
+    "defaultMessage": "Membayar, menyiarkan secara terbuka, menghantar dan memadam sentiasa bertanya. Anda boleh menukar ini dalam Tetapan."
+  },
+  "onboarding.ceiling.question": {
+    "defaultMessage": "Di laman web, patutkah agen anda hanya membimbing anda, menunjuk perkara, klik dengan kebenaran anda, atau terus melakukannya?"
   },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "Pelayan mungkin sedang dimulakan atau tidak tersedia buat sementara waktu."
@@ -4891,6 +4948,30 @@
   },
   "contextXray.category.turnContext": {
     "defaultMessage": "Konteks giliran"
+  },
+  "settings.acting.ask": {
+    "defaultMessage": "Tanya sebelum menaikkan tahap"
+  },
+  "settings.acting.askDescription": {
+    "defaultMessage": "Mematikan ini membenarkan agen anda menaikkan tahap sehingga maksimum yang anda benarkan tanpa bertanya dahulu."
+  },
+  "settings.acting.ceiling": {
+    "defaultMessage": "Had maksimum tindakan agen anda"
+  },
+  "settings.acting.description": {
+    "defaultMessage": "Had maksimum yang agen anda boleh lakukan pada sesebuah laman. Membayar, menyiarkan secara terbuka, menghantar kepada orang lain dan memadam sentiasa bertanya, apa pun pilihan anda."
+  },
+  "settings.acting.noSites": {
+    "defaultMessage": "Belum ada. Tetapkan satu daripada tahap di sebelah halaman."
+  },
+  "settings.acting.remove": {
+    "defaultMessage": "Alih keluar"
+  },
+  "settings.acting.sites": {
+    "defaultMessage": "Laman dengan tetapan tersendiri"
+  },
+  "settings.acting.title": {
+    "defaultMessage": "Sejauh mana agen anda boleh bertindak di laman web"
   },
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Automatik"

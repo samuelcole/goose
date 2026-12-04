@@ -1,4 +1,55 @@
 {
+  "acting.actionsTitle": {
+    "defaultMessage": "你的代理想在 {origin} 上执行此操作："
+  },
+  "acting.changed": {
+    "defaultMessage": "你的代理已将 {origin} 的级别从 {from} 调整为 {to}：“{reason}”"
+  },
+  "acting.destructive": {
+    "defaultMessage": "付款、公开发布、发送或删除：始终会询问"
+  },
+  "acting.level1": {
+    "defaultMessage": "1 · 仅提供指导"
+  },
+  "acting.level2": {
+    "defaultMessage": "2 · 指出要点"
+  },
+  "acting.level3": {
+    "defaultMessage": "3 · 经我同意后操作"
+  },
+  "acting.level4": {
+    "defaultMessage": "4 · 直接执行"
+  },
+  "acting.levelBadge": {
+    "defaultMessage": "级别 {level}（上限 {ceiling}）"
+  },
+  "acting.levelNow": {
+    "defaultMessage": "当前级别"
+  },
+  "acting.levelTitle": {
+    "defaultMessage": "你的代理想在 {origin} 上将级别从 {from} 调整为 {to}："
+  },
+  "acting.no": {
+    "defaultMessage": "否"
+  },
+  "acting.siteCeiling": {
+    "defaultMessage": "此网站允许的最高级别"
+  },
+  "acting.talk": {
+    "defaultMessage": "我们先聊聊"
+  },
+  "acting.undo": {
+    "defaultMessage": "撤销"
+  },
+  "acting.undone": {
+    "defaultMessage": "已撤销"
+  },
+  "acting.useOverall": {
+    "defaultMessage": "与总体设置相同（{level}）"
+  },
+  "acting.yes": {
+    "defaultMessage": "是"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "知道了！"
   },
@@ -2443,6 +2494,12 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "未命名会话"
+  },
+  "onboarding.ceiling.always": {
+    "defaultMessage": "付款、公开发布、发送和删除始终会询问。你可以在设置中更改此项。"
+  },
+  "onboarding.ceiling.question": {
+    "defaultMessage": "在网站上，你的代理应该仅提供指导、指出要点、经你同意后点击，还是直接执行？"
   },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "服务器可能正在启动或暂时不可用。"
@@ -4891,6 +4948,30 @@
   },
   "contextXray.category.turnContext": {
     "defaultMessage": "回合上下文"
+  },
+  "settings.acting.ask": {
+    "defaultMessage": "升级前先询问"
+  },
+  "settings.acting.askDescription": {
+    "defaultMessage": "关闭后，你的代理可以在不先询问的情况下升级到你允许的最高级别。"
+  },
+  "settings.acting.ceiling": {
+    "defaultMessage": "你的代理最多可以做什么"
+  },
+  "settings.acting.description": {
+    "defaultMessage": "你的代理在某个网站上最多可以做什么。无论你如何选择，付款、公开发布、发送给他人和删除始终会询问。"
+  },
+  "settings.acting.noSites": {
+    "defaultMessage": "暂无。可从页面旁的级别处设置一个。"
+  },
+  "settings.acting.remove": {
+    "defaultMessage": "移除"
+  },
+  "settings.acting.sites": {
+    "defaultMessage": "有单独设置的网站"
+  },
+  "settings.acting.title": {
+    "defaultMessage": "你的代理在网站上最多可以操作到什么程度"
   },
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "自动"

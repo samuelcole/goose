@@ -1,4 +1,55 @@
 {
+  "acting.actionsTitle": {
+    "defaultMessage": "Dein Agent möchte das auf {origin} tun:"
+  },
+  "acting.changed": {
+    "defaultMessage": "Dein Agent hat {origin} von Stufe {from} auf {to} verschoben: „{reason}“"
+  },
+  "acting.destructive": {
+    "defaultMessage": "Kann bezahlen, veröffentlichen, senden oder löschen: fragt immer"
+  },
+  "acting.level1": {
+    "defaultMessage": "1 · Nur anleiten"
+  },
+  "acting.level2": {
+    "defaultMessage": "2 · Auf Dinge zeigen"
+  },
+  "acting.level3": {
+    "defaultMessage": "3 · Mit meiner Zustimmung handeln"
+  },
+  "acting.level4": {
+    "defaultMessage": "4 · Einfach machen"
+  },
+  "acting.levelBadge": {
+    "defaultMessage": "Stufe {level} von {ceiling}"
+  },
+  "acting.levelNow": {
+    "defaultMessage": "Aktuelle Stufe"
+  },
+  "acting.levelTitle": {
+    "defaultMessage": "Dein Agent möchte auf {origin} von Stufe {from} auf Stufe {to} wechseln:"
+  },
+  "acting.no": {
+    "defaultMessage": "Nein"
+  },
+  "acting.siteCeiling": {
+    "defaultMessage": "Höchste Stufe für diese Website"
+  },
+  "acting.talk": {
+    "defaultMessage": "Lass uns reden"
+  },
+  "acting.undo": {
+    "defaultMessage": "Rückgängig"
+  },
+  "acting.undone": {
+    "defaultMessage": "Rückgängig gemacht"
+  },
+  "acting.useOverall": {
+    "defaultMessage": "Wie insgesamt ({level})"
+  },
+  "acting.yes": {
+    "defaultMessage": "Ja"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Verstanden!"
   },
@@ -2443,6 +2494,12 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "Unbenannte Sitzung"
+  },
+  "onboarding.ceiling.always": {
+    "defaultMessage": "Bezahlen, öffentlich posten, senden und löschen fragen immer. Du kannst das in den Einstellungen ändern."
+  },
+  "onboarding.ceiling.question": {
+    "defaultMessage": "Soll dein Agent auf Websites nur anleiten, auf Dinge zeigen, mit deiner Zustimmung klicken oder es einfach tun?"
   },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "Der Server startet möglicherweise gerade oder ist vorübergehend nicht verfügbar."
@@ -4891,6 +4948,30 @@
   },
   "contextXray.category.turnContext": {
     "defaultMessage": "Zugkontext"
+  },
+  "settings.acting.ask": {
+    "defaultMessage": "Vor dem Hochstufen fragen"
+  },
+  "settings.acting.askDescription": {
+    "defaultMessage": "Aus lässt deinen Agenten bis zur höchsten erlaubten Stufe wechseln, ohne vorher zu fragen."
+  },
+  "settings.acting.ceiling": {
+    "defaultMessage": "Das Meiste, was dein Agent tun darf"
+  },
+  "settings.acting.description": {
+    "defaultMessage": "Das Meiste, was dein Agent auf einer Website tun darf. Bezahlen, öffentlich posten, an andere senden und löschen fragen immer, egal was du wählst."
+  },
+  "settings.acting.noSites": {
+    "defaultMessage": "Noch keine. Lege eine über die Stufe neben einer Seite fest."
+  },
+  "settings.acting.remove": {
+    "defaultMessage": "Entfernen"
+  },
+  "settings.acting.sites": {
+    "defaultMessage": "Websites mit eigener Einstellung"
+  },
+  "settings.acting.title": {
+    "defaultMessage": "Wie weit dein Agent auf Websites handeln darf"
   },
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Automatisch"

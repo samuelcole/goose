@@ -28,7 +28,7 @@ function owner(id: number): RelayOwner & { destroy(): void } {
     once: (_event, listener) => listeners.push(listener),
     send: (channel, payload) => {
       if (channel !== 'site-relay:gate') return;
-      queueMicrotask(() =>
+      void Promise.resolve().then(() =>
         deliverGateAnswer((payload as GateRequest).requestId, { allow: true }, window)
       );
     },

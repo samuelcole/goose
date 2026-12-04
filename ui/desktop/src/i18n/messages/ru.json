@@ -1,4 +1,55 @@
 {
+  "acting.actionsTitle": {
+    "defaultMessage": "Ваш агент хочет сделать это на {origin}:"
+  },
+  "acting.changed": {
+    "defaultMessage": "Ваш агент изменил уровень для {origin} с {from} на {to}: «{reason}»"
+  },
+  "acting.destructive": {
+    "defaultMessage": "Может платить, публиковать, отправлять или удалять: всегда спрашивает"
+  },
+  "acting.level1": {
+    "defaultMessage": "1 · Только направлять меня"
+  },
+  "acting.level2": {
+    "defaultMessage": "2 · Указывать на элементы"
+  },
+  "acting.level3": {
+    "defaultMessage": "3 · Действовать с моего согласия"
+  },
+  "acting.level4": {
+    "defaultMessage": "4 · Просто делать"
+  },
+  "acting.levelBadge": {
+    "defaultMessage": "Уровень {level} из {ceiling}"
+  },
+  "acting.levelNow": {
+    "defaultMessage": "Текущий уровень"
+  },
+  "acting.levelTitle": {
+    "defaultMessage": "Ваш агент хочет перейти с уровня {from} на уровень {to} на {origin}:"
+  },
+  "acting.no": {
+    "defaultMessage": "Нет"
+  },
+  "acting.siteCeiling": {
+    "defaultMessage": "Максимум, разрешённый для этого сайта"
+  },
+  "acting.talk": {
+    "defaultMessage": "Давайте обсудим"
+  },
+  "acting.undo": {
+    "defaultMessage": "Отменить"
+  },
+  "acting.undone": {
+    "defaultMessage": "Отменено"
+  },
+  "acting.useOverall": {
+    "defaultMessage": "Как в общих настройках ({level})"
+  },
+  "acting.yes": {
+    "defaultMessage": "Да"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Понятно!"
   },
@@ -2443,6 +2494,12 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "Безымянный сеанс"
+  },
+  "onboarding.ceiling.always": {
+    "defaultMessage": "Оплата, публичные публикации, отправка и удаление всегда требуют подтверждения. Вы можете изменить это в настройках."
+  },
+  "onboarding.ceiling.question": {
+    "defaultMessage": "На веб-сайтах агент должен только направлять вас, указывать на элементы, нажимать с вашего согласия или просто делать это?"
   },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "Сервер может запускаться или быть временно недоступен."
@@ -4891,6 +4948,30 @@
   },
   "contextXray.category.turnContext": {
     "defaultMessage": "Контекст хода"
+  },
+  "settings.acting.ask": {
+    "defaultMessage": "Спрашивать перед повышением уровня"
+  },
+  "settings.acting.askDescription": {
+    "defaultMessage": "Если выключено, агент может повышать уровень до максимума, который вы разрешили, без предварительного вопроса."
+  },
+  "settings.acting.ceiling": {
+    "defaultMessage": "Максимум, который может сделать ваш агент"
+  },
+  "settings.acting.description": {
+    "defaultMessage": "Максимум, который ваш агент может сделать на сайте. Оплата, публичные публикации, отправка другим и удаление всегда требуют подтверждения, независимо от вашего выбора."
+  },
+  "settings.acting.noSites": {
+    "defaultMessage": "Пока нет ни одного. Задайте его с помощью уровня рядом со страницей."
+  },
+  "settings.acting.remove": {
+    "defaultMessage": "Удалить"
+  },
+  "settings.acting.sites": {
+    "defaultMessage": "Сайты с собственными настройками"
+  },
+  "settings.acting.title": {
+    "defaultMessage": "Насколько далеко ваш агент может действовать на сайтах"
   },
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Автоматически"

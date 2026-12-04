@@ -1,4 +1,55 @@
 {
+  "acting.actionsTitle": {
+    "defaultMessage": "Trợ lý của bạn muốn làm điều này trên {origin}:"
+  },
+  "acting.changed": {
+    "defaultMessage": "Trợ lý của bạn đã chuyển {origin} từ cấp {from} sang {to}: \"{reason}\""
+  },
+  "acting.destructive": {
+    "defaultMessage": "Có thể thanh toán, đăng công khai, gửi hoặc xóa: luôn hỏi trước"
+  },
+  "acting.level1": {
+    "defaultMessage": "1 · Chỉ hướng dẫn tôi"
+  },
+  "acting.level2": {
+    "defaultMessage": "2 · Chỉ vào các mục"
+  },
+  "acting.level3": {
+    "defaultMessage": "3 · Hành động khi tôi đồng ý"
+  },
+  "acting.level4": {
+    "defaultMessage": "4 · Cứ làm luôn"
+  },
+  "acting.levelBadge": {
+    "defaultMessage": "Cấp {level} trong {ceiling}"
+  },
+  "acting.levelNow": {
+    "defaultMessage": "Cấp hiện tại"
+  },
+  "acting.levelTitle": {
+    "defaultMessage": "Trợ lý của bạn muốn chuyển từ cấp {from} sang cấp {to} trên {origin}:"
+  },
+  "acting.no": {
+    "defaultMessage": "Không"
+  },
+  "acting.siteCeiling": {
+    "defaultMessage": "Cấp cao nhất trang này được phép dùng"
+  },
+  "acting.talk": {
+    "defaultMessage": "Cùng trao đổi"
+  },
+  "acting.undo": {
+    "defaultMessage": "Hoàn tác"
+  },
+  "acting.undone": {
+    "defaultMessage": "Đã hoàn tác"
+  },
+  "acting.useOverall": {
+    "defaultMessage": "Giống với cài đặt chung ({level})"
+  },
+  "acting.yes": {
+    "defaultMessage": "Có"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Đã hiểu!"
   },
@@ -2443,6 +2494,12 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "Phiên chưa đặt tên"
+  },
+  "onboarding.ceiling.always": {
+    "defaultMessage": "Thanh toán, đăng công khai, gửi và xóa luôn hỏi trước. Bạn có thể thay đổi điều này trong Cài đặt."
+  },
+  "onboarding.ceiling.question": {
+    "defaultMessage": "Trên các trang web, trợ lý của bạn nên chỉ hướng dẫn, chỉ vào các mục, nhấp khi bạn đồng ý, hay cứ làm luôn?"
   },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "Máy chủ có thể đang khởi động hoặc tạm thời không khả dụng."
@@ -4891,6 +4948,30 @@
   },
   "contextXray.category.turnContext": {
     "defaultMessage": "Ngữ cảnh lượt"
+  },
+  "settings.acting.ask": {
+    "defaultMessage": "Hỏi trước khi tăng cấp"
+  },
+  "settings.acting.askDescription": {
+    "defaultMessage": "Tắt cho phép trợ lý của bạn tăng lên mức cao nhất bạn cho phép mà không cần hỏi trước."
+  },
+  "settings.acting.ceiling": {
+    "defaultMessage": "Mức tối đa trợ lý của bạn được làm"
+  },
+  "settings.acting.description": {
+    "defaultMessage": "Mức tối đa trợ lý của bạn được làm trên một trang. Thanh toán, đăng công khai, gửi cho người khác và xóa luôn hỏi trước, bất kể bạn chọn gì."
+  },
+  "settings.acting.noSites": {
+    "defaultMessage": "Chưa có trang nào. Đặt một trang từ cấp bên cạnh trang đó."
+  },
+  "settings.acting.remove": {
+    "defaultMessage": "Xóa"
+  },
+  "settings.acting.sites": {
+    "defaultMessage": "Các trang có cài đặt riêng"
+  },
+  "settings.acting.title": {
+    "defaultMessage": "Trợ lý của bạn được hành động đến mức nào trên các trang"
   },
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Tự động"

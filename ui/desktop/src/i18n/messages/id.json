@@ -1,4 +1,55 @@
 {
+  "acting.actionsTitle": {
+    "defaultMessage": "Agen Anda ingin melakukan ini di {origin}:"
+  },
+  "acting.changed": {
+    "defaultMessage": "Agen Anda memindahkan {origin} dari level {from} ke {to}: \"{reason}\""
+  },
+  "acting.destructive": {
+    "defaultMessage": "Dapat membayar, memposting, mengirim, atau menghapus: selalu bertanya"
+  },
+  "acting.level1": {
+    "defaultMessage": "1 · Hanya memandu saya"
+  },
+  "acting.level2": {
+    "defaultMessage": "2 · Menunjuk hal-hal"
+  },
+  "acting.level3": {
+    "defaultMessage": "3 · Bertindak dengan persetujuan saya"
+  },
+  "acting.level4": {
+    "defaultMessage": "4 · Langsung lakukan"
+  },
+  "acting.levelBadge": {
+    "defaultMessage": "Level {level} dari {ceiling}"
+  },
+  "acting.levelNow": {
+    "defaultMessage": "Level di sini"
+  },
+  "acting.levelTitle": {
+    "defaultMessage": "Agen Anda ingin beralih dari level {from} ke level {to} di {origin}:"
+  },
+  "acting.no": {
+    "defaultMessage": "Tidak"
+  },
+  "acting.siteCeiling": {
+    "defaultMessage": "Level maksimum yang diizinkan situs ini"
+  },
+  "acting.talk": {
+    "defaultMessage": "Ayo bicarakan"
+  },
+  "acting.undo": {
+    "defaultMessage": "Urungkan"
+  },
+  "acting.undone": {
+    "defaultMessage": "Diurungkan"
+  },
+  "acting.useOverall": {
+    "defaultMessage": "Sama seperti keseluruhan ({level})"
+  },
+  "acting.yes": {
+    "defaultMessage": "Ya"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Mengerti!"
   },
@@ -2443,6 +2494,12 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "Sesi tanpa judul"
+  },
+  "onboarding.ceiling.always": {
+    "defaultMessage": "Membayar, memposting secara publik, mengirim, dan menghapus selalu bertanya. Anda dapat mengubah ini di Pengaturan."
+  },
+  "onboarding.ceiling.question": {
+    "defaultMessage": "Di situs web, haruskah agen Anda hanya memandu Anda, menunjuk hal-hal, mengklik dengan persetujuan Anda, atau langsung melakukannya?"
   },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "Server mungkin sedang dimulai atau tidak tersedia untuk sementara."
@@ -4891,6 +4948,30 @@
   },
   "contextXray.category.turnContext": {
     "defaultMessage": "Konteks giliran"
+  },
+  "settings.acting.ask": {
+    "defaultMessage": "Tanya sebelum naik level"
+  },
+  "settings.acting.askDescription": {
+    "defaultMessage": "Nonaktif memungkinkan agen Anda naik hingga level maksimum yang Anda izinkan tanpa bertanya dahulu."
+  },
+  "settings.acting.ceiling": {
+    "defaultMessage": "Yang paling jauh agen Anda boleh lakukan"
+  },
+  "settings.acting.description": {
+    "defaultMessage": "Yang paling jauh agen Anda boleh lakukan di sebuah situs. Membayar, memposting secara publik, mengirim ke orang lain, dan menghapus selalu bertanya, apa pun yang Anda pilih."
+  },
+  "settings.acting.noSites": {
+    "defaultMessage": "Belum ada. Atur satu dari level di samping sebuah halaman."
+  },
+  "settings.acting.remove": {
+    "defaultMessage": "Hapus"
+  },
+  "settings.acting.sites": {
+    "defaultMessage": "Situs dengan pengaturan sendiri"
+  },
+  "settings.acting.title": {
+    "defaultMessage": "Sejauh mana agen Anda boleh bertindak di situs"
   },
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Otomatis"

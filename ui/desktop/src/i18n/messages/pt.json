@@ -1,4 +1,55 @@
 {
+  "acting.actionsTitle": {
+    "defaultMessage": "Seu agente quer fazer isso em {origin}:"
+  },
+  "acting.changed": {
+    "defaultMessage": "Seu agente moveu {origin} do nível {from} para {to}: \"{reason}\""
+  },
+  "acting.destructive": {
+    "defaultMessage": "Pode pagar, publicar, enviar ou excluir: sempre pergunta"
+  },
+  "acting.level1": {
+    "defaultMessage": "1 · Apenas me orientar"
+  },
+  "acting.level2": {
+    "defaultMessage": "2 · Apontar coisas"
+  },
+  "acting.level3": {
+    "defaultMessage": "3 · Agir com minha aprovação"
+  },
+  "acting.level4": {
+    "defaultMessage": "4 · Simplesmente fazer"
+  },
+  "acting.levelBadge": {
+    "defaultMessage": "Nível {level} de {ceiling}"
+  },
+  "acting.levelNow": {
+    "defaultMessage": "Nível atual"
+  },
+  "acting.levelTitle": {
+    "defaultMessage": "Seu agente quer passar do nível {from} para o nível {to} em {origin}:"
+  },
+  "acting.no": {
+    "defaultMessage": "Não"
+  },
+  "acting.siteCeiling": {
+    "defaultMessage": "O máximo permitido para este site"
+  },
+  "acting.talk": {
+    "defaultMessage": "Vamos conversar"
+  },
+  "acting.undo": {
+    "defaultMessage": "Desfazer"
+  },
+  "acting.undone": {
+    "defaultMessage": "Desfeito"
+  },
+  "acting.useOverall": {
+    "defaultMessage": "Igual ao geral ({level})"
+  },
+  "acting.yes": {
+    "defaultMessage": "Sim"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Entendido!"
   },
@@ -2443,6 +2494,12 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "Sessão sem título"
+  },
+  "onboarding.ceiling.always": {
+    "defaultMessage": "Pagar, publicar publicamente, enviar e excluir sempre perguntam. Você pode alterar isso nas Configurações."
+  },
+  "onboarding.ceiling.question": {
+    "defaultMessage": "Em sites, seu agente deve apenas orientar, apontar coisas, clicar com sua aprovação, ou simplesmente fazer?"
   },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "O servidor pode estar a iniciar ou temporariamente indisponível."
@@ -4891,6 +4948,30 @@
   },
   "contextXray.category.turnContext": {
     "defaultMessage": "Contexto do turno"
+  },
+  "settings.acting.ask": {
+    "defaultMessage": "Perguntar antes de subir de nível"
+  },
+  "settings.acting.askDescription": {
+    "defaultMessage": "Desativado permite que seu agente suba até o máximo que você permitir sem perguntar antes."
+  },
+  "settings.acting.ceiling": {
+    "defaultMessage": "O máximo que seu agente pode fazer"
+  },
+  "settings.acting.description": {
+    "defaultMessage": "O máximo que seu agente pode fazer em um site. Pagar, publicar publicamente, enviar para outros e excluir sempre perguntam, seja qual for sua escolha."
+  },
+  "settings.acting.noSites": {
+    "defaultMessage": "Nenhum ainda. Defina um a partir do nível ao lado de uma página."
+  },
+  "settings.acting.remove": {
+    "defaultMessage": "Remover"
+  },
+  "settings.acting.sites": {
+    "defaultMessage": "Sites com configuração própria"
+  },
+  "settings.acting.title": {
+    "defaultMessage": "Até onde seu agente pode agir em sites"
   },
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Automático"

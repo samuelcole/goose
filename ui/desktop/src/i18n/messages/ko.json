@@ -1,4 +1,55 @@
 {
+  "acting.actionsTitle": {
+    "defaultMessage": "에이전트가 {origin}에서 이 작업을 하려고 합니다:"
+  },
+  "acting.changed": {
+    "defaultMessage": "에이전트가 {origin}을 레벨 {from}에서 {to}로 변경했습니다: “{reason}”"
+  },
+  "acting.destructive": {
+    "defaultMessage": "결제, 공개 게시, 전송, 삭제는 항상 확인을 요청합니다"
+  },
+  "acting.level1": {
+    "defaultMessage": "1 · 안내만 하기"
+  },
+  "acting.level2": {
+    "defaultMessage": "2 · 대상 가리키기"
+  },
+  "acting.level3": {
+    "defaultMessage": "3 · 내 승인 후 실행"
+  },
+  "acting.level4": {
+    "defaultMessage": "4 · 바로 실행하기"
+  },
+  "acting.levelBadge": {
+    "defaultMessage": "레벨 {level} / {ceiling}"
+  },
+  "acting.levelNow": {
+    "defaultMessage": "현재 레벨"
+  },
+  "acting.levelTitle": {
+    "defaultMessage": "에이전트가 {origin}에서 레벨 {from}에서 레벨 {to}로 변경하려고 합니다:"
+  },
+  "acting.no": {
+    "defaultMessage": "아니요"
+  },
+  "acting.siteCeiling": {
+    "defaultMessage": "이 사이트에서 허용하는 최대 레벨"
+  },
+  "acting.talk": {
+    "defaultMessage": "상의하기"
+  },
+  "acting.undo": {
+    "defaultMessage": "실행 취소"
+  },
+  "acting.undone": {
+    "defaultMessage": "실행 취소됨"
+  },
+  "acting.useOverall": {
+    "defaultMessage": "전체와 동일 ({level})"
+  },
+  "acting.yes": {
+    "defaultMessage": "예"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "알았어요!"
   },
@@ -2443,6 +2494,12 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "제목 없는 세션"
+  },
+  "onboarding.ceiling.always": {
+    "defaultMessage": "결제, 공개 게시, 전송, 삭제는 항상 확인을 요청합니다. 설정에서 변경할 수 있습니다."
+  },
+  "onboarding.ceiling.question": {
+    "defaultMessage": "웹사이트에서 에이전트가 안내만 하도록 할지, 대상을 가리키도록 할지, 승인 후 클릭하도록 할지, 바로 실행하도록 할지 선택하세요."
   },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "서버가 시작 중이거나 일시적으로 사용할 수 없습니다."
@@ -4891,6 +4948,30 @@
   },
   "contextXray.category.turnContext": {
     "defaultMessage": "턴 컨텍스트"
+  },
+  "settings.acting.ask": {
+    "defaultMessage": "레벨을 올리기 전에 확인"
+  },
+  "settings.acting.askDescription": {
+    "defaultMessage": "끄면 에이전트가 먼저 묻지 않고 허용한 최대 레벨까지 올릴 수 있습니다."
+  },
+  "settings.acting.ceiling": {
+    "defaultMessage": "에이전트가 할 수 있는 최대 범위"
+  },
+  "settings.acting.description": {
+    "defaultMessage": "사이트에서 에이전트가 할 수 있는 최대 범위입니다. 결제, 공개 게시, 다른 사람에게 전송, 삭제는 선택과 관계없이 항상 확인을 요청합니다."
+  },
+  "settings.acting.noSites": {
+    "defaultMessage": "아직 없습니다. 페이지 옆의 레벨에서 설정하세요."
+  },
+  "settings.acting.remove": {
+    "defaultMessage": "제거"
+  },
+  "settings.acting.sites": {
+    "defaultMessage": "개별 설정이 있는 사이트"
+  },
+  "settings.acting.title": {
+    "defaultMessage": "사이트에서 에이전트가 어디까지 행동할 수 있는지"
   },
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "자동"
