@@ -125,7 +125,9 @@ describe('OtariConnect', () => {
   it('goes straight to a pasted key when the server has no app sign-in', async () => {
     otari.check.mockResolvedValueOnce({ ...LOCAL, signIn: false });
     const { user, onConfigured } = renderConnect();
-    expect(await screen.findByText(/This Otari doesn't offer sign-in for apps/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/This Otari doesn't offer sign-in for apps/)
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText('API key'), 'sk-team');

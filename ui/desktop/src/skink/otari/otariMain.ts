@@ -63,6 +63,24 @@ export async function detectOtari(
   return { status: 'not-otari' };
 }
 
+/**
+ * Whether the server offers OAuth sign-in for apps. Older Otari releases
+ * (0.54 and earlier) don't, and opening a browser to a 404 would leave the
+ * user waiting for nothing, so the connect screen asks for a key instead.
+ */
+export async function otariSupportsSignIn(endpoints: OtariEndpoints): Promise<boolean> {
+  try {
+    const response = await fetch(endpoints.authorize, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    await response.body?.cancel();
+    return response.status !== 404 && response.status !== 405;
+  } catch {
+    return false;
+  }
+}
+
 export async function listOtariModels(api: string, key: string): Promise<OtariModelList> {
   try {
     const response = await otariFetch(
@@ -265,7 +283,13 @@ async function exchangeCode(
 }
 
 export type OtariServerCheck =
-  | { status: 'found'; origin: string; prefix: OtariApiPrefix; operator: OtariOperator }
+  | {
+      status: 'found';
+      origin: string;
+      prefix: OtariApiPrefix;
+      operator: OtariOperator;
+      signIn: boolean;
+    }
   | { status: 'unreachable' | 'not-otari'; origin: string; operator: OtariOperator }
   | { status: 'invalid' | 'insecure' };
 
@@ -305,9 +329,9 @@ export function registerOtariIpc(ipcMain: IpcMain, openUrl: (url: string) => Pro
     if (!parsed.ok) return { status: parsed.reason };
     const operator = otariOperator(parsed.origin);
     const found = await detectOtari(parsed.origin, parsed.prefix);
-    return found.status === 'found'
-      ? { status: 'found', origin: parsed.origin, prefix: found.prefix, operator }
-      : { status: found.status, origin: parsed.origin, operator };
+    if (found.status !== 'found') return { status: found.status, origin: parsed.origin, operator };
+    const signIn = await otariSupportsSignIn(otariEndpoints(parsed.origin, found.prefix));
+    return { status: 'found', origin: parsed.origin, prefix: found.prefix, operator, signIn };
   });
 
   ipcMain.handle(OTARI_IPC.connect, async (_event, address: string, clientId: string) => {

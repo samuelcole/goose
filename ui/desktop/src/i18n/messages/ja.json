@@ -2576,6 +2576,9 @@
   "otariConnect.noModels": {
     "defaultMessage": "このキーで使える Otari のモデルがありません。Otari で追加してから、もう一度お試しください。"
   },
+  "otariConnect.noSignIn": {
+    "defaultMessage": "この Otari はアプリ向けのサインインに対応していません。Otari のダッシュボードまたは設定から API キーを貼り付けてください。"
+  },
   "otariConnect.noTools": {
     "defaultMessage": "{model} はツールを使えません。Skink にはツールが必要です。別のモデルを選んでください。"
   },

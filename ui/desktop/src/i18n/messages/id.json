@@ -2576,6 +2576,9 @@
   "otariConnect.noModels": {
     "defaultMessage": "Otari tidak punya model untuk kunci ini. Tambahkan satu di Otari, lalu coba lagi."
   },
+  "otariConnect.noSignIn": {
+    "defaultMessage": "Otari ini tidak menyediakan masuk untuk aplikasi. Tempel kunci API dari dasbor atau konfigurasi Otari."
+  },
   "otariConnect.noTools": {
     "defaultMessage": "{model} tidak dapat menggunakan alat, yang dibutuhkan Skink. Pilih model lain."
   },

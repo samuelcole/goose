@@ -2576,6 +2576,9 @@
   "otariConnect.noModels": {
     "defaultMessage": "इस कुंजी के लिए Otari में कोई मॉडल नहीं है। Otari में एक जोड़ें, फिर कोशिश करें।"
   },
+  "otariConnect.noSignIn": {
+    "defaultMessage": "यह Otari ऐप्स के लिए साइन इन नहीं देता। Otari के डैशबोर्ड या कॉन्फ़िग से API कुंजी चिपकाएँ।"
+  },
   "otariConnect.noTools": {
     "defaultMessage": "{model} टूल इस्तेमाल नहीं कर सकता, जिनकी Skink को ज़रूरत है। कोई दूसरा मॉडल चुनें।"
   },

@@ -5,7 +5,13 @@ import { createHash } from 'node:crypto';
 import { createServer, request as httpRequest, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { detectOtari, listOtariModels, probeOtariToolCalling, runOtariOAuth } from './otariMain';
+import {
+  detectOtari,
+  listOtariModels,
+  otariSupportsSignIn,
+  probeOtariToolCalling,
+  runOtariOAuth,
+} from './otariMain';
 import { otariEndpoints } from './otariAddress';
 
 type Handler = (req: IncomingMessage, body: string) => { status: number; json?: unknown };

@@ -2576,6 +2576,9 @@
   "otariConnect.noModels": {
     "defaultMessage": "Otari không có mô hình nào cho khóa này. Hãy thêm một mô hình trong Otari rồi thử lại."
   },
+  "otariConnect.noSignIn": {
+    "defaultMessage": "Otari này không hỗ trợ đăng nhập cho ứng dụng. Hãy dán khóa API từ bảng điều khiển hoặc cấu hình của Otari."
+  },
   "otariConnect.noTools": {
     "defaultMessage": "{model} không dùng được công cụ, mà Skink cần công cụ. Hãy chọn mô hình khác."
   },

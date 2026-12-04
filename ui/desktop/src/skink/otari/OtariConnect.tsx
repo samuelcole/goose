@@ -58,6 +58,11 @@ const i18n = defineMessages({
     defaultMessage: 'Finish signing in to Otari in your browser.',
   },
   cancel: { id: 'otariConnect.cancel', defaultMessage: 'Cancel' },
+  noSignIn: {
+    id: 'otariConnect.noSignIn',
+    defaultMessage:
+      "This Otari doesn't offer sign-in for apps. Paste an API key from Otari's dashboard or config.",
+  },
   signInFailed: {
     id: 'otariConnect.signInFailed',
     defaultMessage: "Signing in to Otari didn't work. You can paste an API key from Otari instead.",
@@ -320,7 +325,9 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
 
       {found && !key && (
         <div className="space-y-3">
-          {phase === 'signing-in' ? (
+          {!found.signIn ? (
+            <p className="text-sm text-text-muted">{intl.formatMessage(i18n.noSignIn)}</p>
+          ) : phase === 'signing-in' ? (
             <div className="flex items-center gap-3">
               <p className="text-sm text-text-muted">{intl.formatMessage(i18n.signingIn)}</p>
               <Button
@@ -337,7 +344,7 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
             </Button>
           )}
 
-          {showKeyField ? (
+          {showKeyField || !found.signIn ? (
             <div className="flex items-end gap-2">
               <label className="block flex-1 text-sm text-text-default">
                 {intl.formatMessage(i18n.apiKey)}

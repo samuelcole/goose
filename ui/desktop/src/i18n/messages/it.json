@@ -2576,6 +2576,9 @@
   "otariConnect.noModels": {
     "defaultMessage": "Otari non ha modelli per questa chiave. Aggiungine uno in Otari, poi riprova."
   },
+  "otariConnect.noSignIn": {
+    "defaultMessage": "Questo Otari non offre l'accesso per le app. Incolla una chiave API dalla dashboard o dalla configurazione di Otari."
+  },
   "otariConnect.noTools": {
     "defaultMessage": "{model} non può usare strumenti, che servono a Skink. Scegli un altro modello."
   },

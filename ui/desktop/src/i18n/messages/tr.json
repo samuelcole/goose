@@ -2576,6 +2576,9 @@
   "otariConnect.noModels": {
     "defaultMessage": "Otari'de bu anahtar için model yok. Otari'de bir tane ekleyip yeniden deneyin."
   },
+  "otariConnect.noSignIn": {
+    "defaultMessage": "Bu Otari uygulamalar için oturum açma sunmuyor. Otari'nin panosundan veya yapılandırmasından bir API anahtarı yapıştırın."
+  },
   "otariConnect.noTools": {
     "defaultMessage": "{model} araç kullanamıyor ve Skink'in araçlara ihtiyacı var. Başka bir model seçin."
   },

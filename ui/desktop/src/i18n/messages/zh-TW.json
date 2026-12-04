@@ -2576,6 +2576,9 @@
   "otariConnect.noModels": {
     "defaultMessage": "Otari 沒有可用於這個金鑰的模型。請在 Otari 中新增一個，然後再試一次。"
   },
+  "otariConnect.noSignIn": {
+    "defaultMessage": "這個 Otari 不支援應用程式登入。請貼上來自 Otari 控制台或設定的 API 金鑰。"
+  },
   "otariConnect.noTools": {
     "defaultMessage": "{model} 無法使用工具，而 Skink 需要工具。請選擇其他模型。"
   },
