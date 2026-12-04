@@ -167,6 +167,9 @@
   "chat.notification.taskComplete.title": {
     "defaultMessage": "Goose ने कार्य पूरा किया।"
   },
+  "chatInput.consumerPlaceholder": {
+    "defaultMessage": "What would you like to do?"
+  },
   "chatInput.dictationError": {
     "defaultMessage": "श्रुतलेख त्रुटि"
   },
@@ -1780,6 +1783,18 @@
   },
   "loadingGoose.compacting": {
     "defaultMessage": "goose बातचीत को संक्षिप्त कर रहा है..."
+  },
+  "loadingGoose.consumer.compacting": {
+    "defaultMessage": "Tidying up the conversation…"
+  },
+  "loadingGoose.consumer.thinking": {
+    "defaultMessage": "Thinking…"
+  },
+  "loadingGoose.consumer.waiting": {
+    "defaultMessage": "Waiting for you…"
+  },
+  "loadingGoose.consumer.working": {
+    "defaultMessage": "Working on it…"
   },
   "loadingGoose.idle": {
     "defaultMessage": "goose इस पर काम कर रहा है..."

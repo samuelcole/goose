@@ -3,6 +3,7 @@ import AnimatedIcons from './AnimatedIcons';
 import FlyingBird from './FlyingBird';
 import { ChatState } from '../types/chatState';
 import { defineMessages, useIntl } from '../i18n';
+import { useDeveloperMode } from '../skink/developerMode';
 
 interface LoadingGooseProps {
   message?: string;
@@ -40,6 +41,25 @@ const i18n = defineMessages({
   },
 });
 
+// Outside Developer mode Skink doesn't name the product in its status line.
+const consumerI18n = defineMessages({
+  thinking: { id: 'loadingGoose.consumer.thinking', defaultMessage: 'Thinking…' },
+  working: { id: 'loadingGoose.consumer.working', defaultMessage: 'Working on it…' },
+  waiting: { id: 'loadingGoose.consumer.waiting', defaultMessage: 'Waiting for you…' },
+  compacting: {
+    id: 'loadingGoose.consumer.compacting',
+    defaultMessage: 'Tidying up the conversation…',
+  },
+});
+
+const CONSUMER_MESSAGES: Partial<Record<ChatState, keyof typeof consumerI18n>> = {
+  [ChatState.Thinking]: 'thinking',
+  [ChatState.Streaming]: 'working',
+  [ChatState.WaitingForUserInput]: 'waiting',
+  [ChatState.Compacting]: 'compacting',
+  [ChatState.Idle]: 'working',
+};
+
 const STATE_ICONS: Record<ChatState, React.ReactNode> = {
   [ChatState.LoadingConversation]: <AnimatedIcons className="flex-shrink-0" cycleInterval={600} />,
   [ChatState.Thinking]: <AnimatedIcons className="flex-shrink-0" cycleInterval={600} />,
@@ -64,7 +84,13 @@ const STATE_MESSAGE_KEYS: Record<ChatState, keyof typeof i18n> = {
 
 const LoadingGoose = ({ message, chatState = ChatState.Idle }: LoadingGooseProps) => {
   const intl = useIntl();
-  const displayMessage = message || intl.formatMessage(i18n[STATE_MESSAGE_KEYS[chatState]]);
+  const { enabled: developerModeEnabled } = useDeveloperMode();
+  const consumerKey = developerModeEnabled ? undefined : CONSUMER_MESSAGES[chatState];
+  const displayMessage =
+    message ||
+    intl.formatMessage(
+      consumerKey ? consumerI18n[consumerKey] : i18n[STATE_MESSAGE_KEYS[chatState]]
+    );
   const icon = STATE_ICONS[chatState];
 
   return (

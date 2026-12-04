@@ -167,6 +167,9 @@
   "chat.notification.taskComplete.title": {
     "defaultMessage": "Goose 已完成工作。"
   },
+  "chatInput.consumerPlaceholder": {
+    "defaultMessage": "What would you like to do?"
+  },
   "chatInput.dictationError": {
     "defaultMessage": "聽寫錯誤"
   },
@@ -1780,6 +1783,18 @@
   },
   "loadingGoose.compacting": {
     "defaultMessage": "goose 正在壓縮對話…"
+  },
+  "loadingGoose.consumer.compacting": {
+    "defaultMessage": "Tidying up the conversation…"
+  },
+  "loadingGoose.consumer.thinking": {
+    "defaultMessage": "Thinking…"
+  },
+  "loadingGoose.consumer.waiting": {
+    "defaultMessage": "Waiting for you…"
+  },
+  "loadingGoose.consumer.working": {
+    "defaultMessage": "Working on it…"
   },
   "loadingGoose.idle": {
     "defaultMessage": "goose 正在處理…"

@@ -167,6 +167,9 @@
   "chat.notification.taskComplete.title": {
     "defaultMessage": "Goose завершил задачу."
   },
+  "chatInput.consumerPlaceholder": {
+    "defaultMessage": "What would you like to do?"
+  },
   "chatInput.dictationError": {
     "defaultMessage": "Ошибка диктовки"
   },
@@ -1780,6 +1783,18 @@
   },
   "loadingGoose.compacting": {
     "defaultMessage": "goose сжимает разговор..."
+  },
+  "loadingGoose.consumer.compacting": {
+    "defaultMessage": "Tidying up the conversation…"
+  },
+  "loadingGoose.consumer.thinking": {
+    "defaultMessage": "Thinking…"
+  },
+  "loadingGoose.consumer.waiting": {
+    "defaultMessage": "Waiting for you…"
+  },
+  "loadingGoose.consumer.working": {
+    "defaultMessage": "Working on it…"
   },
   "loadingGoose.idle": {
     "defaultMessage": "goose работает над этим…"

@@ -188,6 +188,9 @@
   "chat.notification.taskComplete.title": {
     "defaultMessage": "Goose is klaar met de taak."
   },
+  "chatInput.consumerPlaceholder": {
+    "defaultMessage": "What would you like to do?"
+  },
   "chatInput.dictationError": {
     "defaultMessage": "Fout bij dicteren"
   },
@@ -1858,6 +1861,18 @@
   },
   "loadingGoose.compacting": {
     "defaultMessage": "goose is het gesprek aan het verdichten..."
+  },
+  "loadingGoose.consumer.compacting": {
+    "defaultMessage": "Tidying up the conversation…"
+  },
+  "loadingGoose.consumer.thinking": {
+    "defaultMessage": "Thinking…"
+  },
+  "loadingGoose.consumer.waiting": {
+    "defaultMessage": "Waiting for you…"
+  },
+  "loadingGoose.consumer.working": {
+    "defaultMessage": "Working on it…"
   },
   "loadingGoose.idle": {
     "defaultMessage": "goose is ermee bezig…"
