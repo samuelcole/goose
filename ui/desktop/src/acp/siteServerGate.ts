@@ -3,10 +3,17 @@
 // user's levels and the approval prompt live.
 import type { GateAnswer, GateRequest } from '../siteRelay';
 import { ANSWER_RESULTS, askApproval, classifyTool, decide } from './actionGate';
+import { noteWithheldSiteCall } from './siteServerReceipts';
 
 const withdrawals = new Map<string, () => void>();
 
 export async function answerGate(request: GateRequest): Promise<GateAnswer> {
+  const answer = await decideGate(request);
+  if (!answer.allow) noteWithheldSiteCall(request.sessionId, request.tool, request.args);
+  return answer;
+}
+
+async function decideGate(request: GateRequest): Promise<GateAnswer> {
   const { requestId, sessionId, origin, tool, args, annotations } = request;
   const decision = decide(sessionId, origin, tool, annotations);
   if (decision.kind === 'run') return { allow: true };

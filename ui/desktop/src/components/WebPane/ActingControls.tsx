@@ -15,10 +15,10 @@ import { defineMessages, useIntl } from '../../i18n';
 import { Button } from '../ui/button';
 
 const i18n = defineMessages({
-  level1: { id: 'acting.level1', defaultMessage: '1 · Only guide me' },
-  level2: { id: 'acting.level2', defaultMessage: '2 · Point at things' },
-  level3: { id: 'acting.level3', defaultMessage: '3 · Act with my OK' },
-  level4: { id: 'acting.level4', defaultMessage: '4 · Just do it' },
+  level1: { id: 'acting.level1', defaultMessage: 'Only guide me' },
+  level2: { id: 'acting.level2', defaultMessage: 'Point at things' },
+  level3: { id: 'acting.level3', defaultMessage: 'Act with my OK' },
+  level4: { id: 'acting.level4', defaultMessage: 'Just do it' },
   actionsTitle: {
     id: 'acting.actionsTitle',
     defaultMessage: 'Your agent wants to do this on {origin}:',
@@ -27,17 +27,16 @@ const i18n = defineMessages({
     id: 'acting.destructive',
     defaultMessage: 'May pay, post, send or delete: always asks',
   },
-  levelTitle: {
-    id: 'acting.levelTitle',
-    defaultMessage: 'Your agent wants to go from level {from} to level {to} on {origin}:',
+  moveUpTitle: {
+    id: 'acting.moveUpTitle',
+    defaultMessage: 'Your agent wants to do more on {origin}, from “{from}” to “{to}”:',
   },
   yes: { id: 'acting.yes', defaultMessage: 'Yes' },
   no: { id: 'acting.no', defaultMessage: 'No' },
   talk: { id: 'acting.talk', defaultMessage: "Let's talk" },
-  levelNow: { id: 'acting.levelNow', defaultMessage: 'Level here' },
+  hereNow: { id: 'acting.hereNow', defaultMessage: 'Here, right now' },
   siteCeiling: { id: 'acting.siteCeiling', defaultMessage: 'Most this site may use' },
   useOverall: { id: 'acting.useOverall', defaultMessage: 'Same as overall ({level})' },
-  levelBadge: { id: 'acting.levelBadge', defaultMessage: 'Level {level} of {ceiling}' },
 });
 
 const LEVELS: ActingLevel[] = [1, 2, 3, 4];
@@ -65,12 +64,15 @@ export function ApprovalPromptDialog({ sessionId }: { sessionId: string }) {
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
       <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="acting-approval-title"
         className="w-full max-w-md rounded-lg bg-background-primary p-4 shadow-lg"
         data-testid="acting-approval"
       >
         {prompt.kind === 'actions' ? (
           <>
-            <p className="text-sm text-text-primary">
+            <p id="acting-approval-title" className="text-sm text-text-primary">
               {intl.formatMessage(i18n.actionsTitle, { origin: prompt.origin })}
             </p>
             <ol className="mt-3 max-h-80 space-y-2 overflow-y-auto">
@@ -91,14 +93,13 @@ export function ApprovalPromptDialog({ sessionId }: { sessionId: string }) {
           </>
         ) : (
           <>
-            <p className="text-sm text-text-primary">
-              {intl.formatMessage(i18n.levelTitle, {
-                from: prompt.from,
-                to: prompt.to,
+            <p id="acting-approval-title" className="text-sm text-text-primary">
+              {intl.formatMessage(i18n.moveUpTitle, {
+                from: label(prompt.from),
+                to: label(prompt.to),
                 origin: prompt.origin,
               })}
             </p>
-            <p className="mt-2 text-sm text-text-secondary">{label(prompt.to)}</p>
             <p className="mt-2 text-sm italic text-text-primary">“{prompt.reason}”</p>
           </>
         )}
@@ -106,7 +107,7 @@ export function ApprovalPromptDialog({ sessionId }: { sessionId: string }) {
           <Button variant="ghost" size="sm" onClick={() => prompt.answer('talk')}>
             {intl.formatMessage(i18n.talk)}
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => prompt.answer('no')}>
+          <Button variant="secondary" size="sm" autoFocus onClick={() => prompt.answer('no')}>
             {intl.formatMessage(i18n.no)}
           </Button>
           <Button size="sm" onClick={() => prompt.answer('yes')}>
@@ -137,15 +138,17 @@ export function LevelBadge({
   onToggle: () => void;
 }) {
   const intl = useIntl();
+  const label = useLevelLabel();
   const { level, ceiling } = useSiteLevel(sessionId, origin);
   return (
     <button
+      title={`${intl.formatMessage(i18n.siteCeiling)}: ${label(ceiling)}`}
       className="no-drag shrink-0 rounded-full bg-background-secondary px-2.5 py-1 text-xs text-text-primary hover:bg-black/10 dark:hover:bg-white/10"
       aria-expanded={open}
       onClick={onToggle}
       data-testid="acting-level"
     >
-      {intl.formatMessage(i18n.levelBadge, { level, ceiling })}
+      {label(level)}
     </button>
   );
 }
@@ -166,7 +169,7 @@ export function LevelStrip({ sessionId, origin }: { sessionId: string; origin: s
       data-testid="acting-level-strip"
     >
       <label className="flex items-center gap-2">
-        {intl.formatMessage(i18n.levelNow)}
+        {intl.formatMessage(i18n.hereNow)}
         <select
           className={select}
           value={level}
@@ -200,7 +203,7 @@ export function LevelStrip({ sessionId, origin }: { sessionId: string; origin: s
           }}
         >
           <option value="overall">
-            {intl.formatMessage(i18n.useOverall, { level: prefs.ceiling })}
+            {intl.formatMessage(i18n.useOverall, { level: label(prefs.ceiling) })}
           </option>
           {LEVELS.map((option) => (
             <option key={option} value={option}>

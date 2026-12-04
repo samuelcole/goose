@@ -1,12 +1,14 @@
 // Under the agent's set_site_level call in the chat: what changed, why, and an undo.
 import { useSyncExternalStore } from 'react';
-import { findAgentChange, subscribeToLevels, undoLevelChange } from '../acp/siteLevels';
+import { levelFromName } from '../acp/actionGate';
+import { canUndo, changeForToolCall, subscribeToLevels, undoLevelChange } from '../acp/siteLevels';
+import { useLevelLabel } from './WebPane/ActingControls';
 import { defineMessages, useIntl } from '../i18n';
 
 const i18n = defineMessages({
   changed: {
-    id: 'acting.changed',
-    defaultMessage: 'Your agent moved {origin} from level {from} to {to}: “{reason}”',
+    id: 'acting.changedTo',
+    defaultMessage: 'Your agent changed {origin} from “{from}” to “{to}”: {reason}',
   },
   undo: { id: 'acting.undo', defaultMessage: 'Undo' },
   undone: { id: 'acting.undone', defaultMessage: 'Undone' },
@@ -14,17 +16,22 @@ const i18n = defineMessages({
 
 export default function LevelChangeNote({
   sessionId,
+  toolCallId,
   toolName,
   args,
 }: {
   sessionId: string;
+  toolCallId: string;
   toolName: string;
   args: Record<string, unknown>;
 }) {
   const intl = useIntl();
+  const label = useLevelLabel();
   const isLevelCall = toolName === 'set_site_level' || toolName.endsWith('__set_site_level');
   const change = useSyncExternalStore(subscribeToLevels, () =>
-    isLevelCall ? findAgentChange(sessionId, args.level, args.reason) : undefined
+    isLevelCall
+      ? changeForToolCall(sessionId, toolCallId, levelFromName(args.level), args.reason)
+      : undefined
   );
   if (!change) return null;
   return (
@@ -35,17 +42,19 @@ export default function LevelChangeNote({
       <span>
         {intl.formatMessage(i18n.changed, {
           origin: change.origin,
-          from: change.from,
-          to: change.to,
+          from: label(change.from),
+          to: label(change.to),
           reason: change.reason ?? '',
         })}
       </span>
       {change.undone ? (
         <span>{intl.formatMessage(i18n.undone)}</span>
       ) : (
-        <button className="shrink-0 underline" onClick={() => undoLevelChange(change.id)}>
-          {intl.formatMessage(i18n.undo)}
-        </button>
+        canUndo(change) && (
+          <button className="shrink-0 underline" onClick={() => undoLevelChange(change.id)}>
+            {intl.formatMessage(i18n.undo)}
+          </button>
+        )
       )}
     </div>
   );

@@ -75,8 +75,9 @@ describe('the level gate on page tools', () => {
     const call = offer(ACT);
     const result = await callIt();
     expect(result.isError).toBe(true);
-    expect(result.text).toMatch(/level 3/);
-    expect(result.text).toMatch(/ceiling/i);
+    expect(result.text).toMatch(/act_with_ok/);
+    expect(result.text).not.toMatch(/level \d|\b[1-4]\b/i);
+    expect(result.text).toMatch(/allows at most/i);
     expect(call).not.toHaveBeenCalled();
     expect(receipts.receiptsForOrigin(ORIGIN)).toEqual([]);
   });
@@ -179,7 +180,8 @@ describe('site levels', () => {
   it('refuses an agent request above the ceiling', async () => {
     const result = await gate.requestLevel('s1', ORIGIN, 4, 'forty posts to tidy');
     expect(result.isError).toBe(true);
-    expect(result.text).toMatch(/only the user/i);
+    expect(result.text).toMatch(/only they can allow more/i);
+    expect(result.text).not.toMatch(/level \d|\b[1-4]\b/i);
     expect(levels.currentLevel('s1', ORIGIN)).toBe(3);
   });
 

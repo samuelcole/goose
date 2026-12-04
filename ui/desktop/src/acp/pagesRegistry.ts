@@ -20,6 +20,8 @@ const MAX_EXPOSED_NAME_LEN = 48;
 export const CALL_TIMEOUT_MS = 60_000;
 // Opening a page can wait on the user's answer to the site prompt.
 export const OPEN_CALL_TIMEOUT_MS = 120_000;
+// Moving up a level can wait on the user's answer; main's backstop is 300s.
+export const LEVEL_CALL_TIMEOUT_MS = 290_000;
 
 const TOOL_NAME_PATTERN = /^[A-Za-z0-9_.-]{1,128}$/;
 
@@ -437,7 +439,12 @@ export async function handleCall(
       received: args,
     });
   }
-  const timeoutMs = exposed.exposedName === 'webpane_open' ? OPEN_CALL_TIMEOUT_MS : CALL_TIMEOUT_MS;
+  const timeoutMs =
+    exposed.exposedName === 'webpane_open'
+      ? OPEN_CALL_TIMEOUT_MS
+      : exposed.exposedName === 'set_site_level'
+        ? LEVEL_CALL_TIMEOUT_MS
+        : CALL_TIMEOUT_MS;
   return callWithTimeout(
     sessionId,
     binding,

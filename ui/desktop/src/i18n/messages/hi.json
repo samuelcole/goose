@@ -2,32 +2,29 @@
   "acting.actionsTitle": {
     "defaultMessage": "आपका एजेंट {origin} पर यह करना चाहता है:"
   },
-  "acting.changed": {
-    "defaultMessage": "आपके एजेंट ने {origin} को स्तर {from} से {to} पर बदल दिया: \"{reason}\""
+  "acting.changedTo": {
+    "defaultMessage": "आपके एजेंट ने {origin} को \"{from}\" से \"{to}\" में बदल दिया: {reason}"
   },
   "acting.destructive": {
     "defaultMessage": "भुगतान, सार्वजनिक पोस्ट, भेजना या हटाना: हमेशा पूछता है"
   },
+  "acting.hereNow": {
+    "defaultMessage": "यहाँ, अभी"
+  },
   "acting.level1": {
-    "defaultMessage": "1 · केवल मुझे मार्गदर्शन दें"
+    "defaultMessage": "केवल मुझे मार्गदर्शन दें"
   },
   "acting.level2": {
-    "defaultMessage": "2 · चीज़ों की ओर इशारा करें"
+    "defaultMessage": "चीज़ों की ओर इशारा करें"
   },
   "acting.level3": {
-    "defaultMessage": "3 · मेरी सहमति से कार्य करें"
+    "defaultMessage": "मेरी सहमति से कार्य करें"
   },
   "acting.level4": {
-    "defaultMessage": "4 · बस कर दें"
+    "defaultMessage": "बस कर दें"
   },
-  "acting.levelBadge": {
-    "defaultMessage": "स्तर {level}, {ceiling} में से"
-  },
-  "acting.levelNow": {
-    "defaultMessage": "यहाँ का स्तर"
-  },
-  "acting.levelTitle": {
-    "defaultMessage": "आपका एजेंट {origin} पर स्तर {from} से स्तर {to} पर जाना चाहता है:"
+  "acting.moveUpTitle": {
+    "defaultMessage": "आपका एजेंट {origin} पर \"{from}\" से \"{to}\" तक अधिक करना चाहता है:"
   },
   "acting.no": {
     "defaultMessage": "नहीं"

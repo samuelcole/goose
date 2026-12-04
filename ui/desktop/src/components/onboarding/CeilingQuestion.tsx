@@ -41,7 +41,7 @@ export default function CeilingQuestion() {
               name="acting-ceiling"
               value={level}
               checked={prefs.ceiling === level}
-              onChange={() => setOverallPrefs({ ceiling: level, answered: true })}
+              onChange={() => setOverallPrefs({ ceiling: level })}
             />
             {label(level)}
           </label>

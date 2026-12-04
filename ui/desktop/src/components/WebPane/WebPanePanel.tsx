@@ -13,7 +13,7 @@ import {
 import { defineMessages, useIntl } from '../../i18n';
 import { Button } from '../ui/button';
 import { useNavigationContextSafe } from '../Layout/NavigationContext';
-import { hasApprovalPrompt, subscribeToApprovals } from '../../acp/actionGate';
+import { getApprovalPrompt, subscribeToApprovals } from '../../acp/actionGate';
 import { ApprovalPromptDialog, LevelBadge, LevelStrip } from './ActingControls';
 
 const DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"]';
@@ -255,7 +255,10 @@ export default function WebPanePanel({
   const intl = useIntl();
   const pane = useWebPane(sessionId);
   const prompt = useGrantPrompt();
-  const approval = useSyncExternalStore(subscribeToApprovals, hasApprovalPrompt);
+  const approval = useSyncExternalStore(
+    subscribeToApprovals,
+    () => getApprovalPrompt(sessionId) !== null
+  );
   const [levelsOpen, setLevelsOpen] = useState(false);
   const dialogOpen = useDialogOpen();
   const bodyRef = useRef<HTMLDivElement>(null);

@@ -33,24 +33,25 @@ The pane's toolbar sits above the window's titlebar drag strip (`.titlebar-drag-
 
 The user decides how far the agent may act on a site, and the agent works under that (SKK-41).
 
-| Level | The agent |
-| --- | --- |
-| 1 · Only guide me | reads the page and tells the user what to do |
-| 2 · Point at things | shows the user where (built with the accessibility tree) |
-| 3 · Act with my OK | acts after the user approves each proposal |
-| 4 · Just do it | acts, showing each action as it happens |
-| 5 | destructive without asking: nobody can set it |
+| Level | What the user sees | The agent's name | The agent |
+| --- | --- | --- | --- |
+| 1 | Only guide me | `guide` | reads the page and tells the user what to do |
+| 2 | Point at things | `point` | shows the user where (built with the accessibility tree) |
+| 3 | Act with my OK | `act_with_ok` | acts after the user approves each proposal |
+| 4 | Just do it | `act_on_own` | acts, showing each action as it happens |
+| 5 | (nothing to set) | | destructive without asking: nobody can set it |
 
-- **Ceiling.** The user sets the most the agent may do, overall and per origin; a site's own setting replaces the overall one. Onboarding asks only this. Until it's answered the ceiling is 3, for existing users too. Settings → "How far your agent may act on sites" holds the overall ceiling, "Ask before moving up" and the per-site list; the badge beside the pane ("Level 3 of 4") opens the same controls for that site (`acp/siteLevels.ts`).
-- **The agent's level.** Per chat and origin, starting at 3 or the ceiling, whichever is lower. The agent moves it with the `set_site_level(level, reason, origin?)` pane tool. It can never pass the ceiling; only the user can raise that. Moving up asks first unless the user turned "Ask before moving up" off. Moving down never asks. Each change by the agent shows under its call in the chat, with the reason and an Undo, and lowering a ceiling lowers the level at once.
+- **No numbers outside the app.** People don't think in levels, and the agent repeats what it's told, so the numbers stay in code. The user sees the names above; the agent gets the short names, plain words for talking to the user, and an instruction never to use numbers.
+- **Ceiling.** The user sets the most the agent may do, overall and per origin; a site's own setting replaces the overall one. Onboarding asks only this. Until the user chooses, it's "Act with my OK", for existing users too. Settings → "How far your agent may act on sites" holds the overall ceiling, "Ask before moving up" and the per-site list. The badge beside the pane names the current level, with the site's ceiling on hover, and opens the same controls for that site in a strip under the toolbar (a strip because the page, a native view, would cover a popover) (`acp/siteLevels.ts`).
+- **The agent's level.** Per chat and origin, starting at "Act with my OK" or the ceiling, whichever is lower. The agent moves it with the `set_site_level(level, reason, origin?)` pane tool. It can never pass the ceiling; only the user can raise that. Moving up asks first unless the user turned "Ask before moving up" off. Moving down never asks. Each change by the agent shows under its call in the chat, with the reason and an Undo; only the latest change on a site can be undone, so an undo never overwrites a later choice. Lowering a ceiling lowers the level at once.
 - **The gate.** App code, never the model, decides each call to a site's tools (`acp/actionGate.ts`). A tool's level comes from its MCP annotations, read with MCP's defaults:
   - `readOnlyHint: true` is reading, and runs at every level. It may still send data to the site; the expose grant and receipts cover that.
-  - Anything else is acting: refused below 3, with a message telling the agent why and what it can offer instead; asked at 3; run at 4.
-  - Destructive, meaning `destructiveHint: true`, or acting without `destructiveHint: false`, or no annotations at all, always asks, at every level.
-- **Asking.** One question with **Yes**, **No** and **Let's talk**, showing each tool and its exact arguments, over the page (which hides meanwhile). The answer covers exactly the calls shown. **No** and **Let's talk** send nothing; **Let's talk** tells the agent to discuss it in the chat and propose again. The pane's stop, or goose cancelling the call, takes the question down and grants nothing. A batch of several actions comes with acting on pages; for now each call is a batch of one.
-- **Site servers too.** The relay keeps the annotations from each `tools/list` answer (JSON or server-sent events) and holds every `tools/call` until the window that owns it answers over IPC (`acp/siteServerGate.ts`). A refused call never reaches the site; goose gets an error result instead. A tool the site never listed counts as having no annotations. JSON-RPC batches containing a call are rejected.
+  - Anything else is acting: refused below "Act with my OK", with a message telling the agent why and what it can offer instead; asked at "Act with my OK"; run at "Just do it".
+  - Destructive, meaning `destructiveHint: true`, or acting without `destructiveHint: false`, or no annotations at all: refused below "Act with my OK" like any acting, and always asked above it, including at "Just do it".
+- **Asking.** One question with **Yes**, **No** and **Let's talk**, showing each tool and its exact arguments, over the page (which hides meanwhile; only that chat's page). The answer covers exactly the calls shown. **No** and **Let's talk** send nothing; **Let's talk** tells the agent to discuss it in the chat and propose again. The pane's stop, or goose cancelling the call, takes the question down and grants nothing. A batch of several actions comes with acting on pages; for now each call is a batch of one.
+- **Site servers too.** The relay keeps the annotations from each `tools/list` answer (JSON or server-sent events) and holds every `tools/call` until the window that owns it answers over IPC (`acp/siteServerGate.ts`). A refused call never reaches the site, goose gets an error result instead, and no receipt is recorded for it. A tool the site never listed counts as having no annotations. JSON-RPC batches containing a call are rejected.
 - **Annotations are the site's claims.** A site could mislabel a tool. Receipts show every call that ran, so a false claim is visible, and acting on pages (SKK-41) adds a fixed check for paying, posting publicly, sending and deleting that no site or guide can turn off.
-- **Timeouts.** The pages server's backstop is five minutes, so a question can wait as long as goose waits for the call; once a call runs, the renderer's own timeout applies.
+- **Timeouts.** A question can wait as long as goose waits for the call: the pages server's backstop is five minutes, and `set_site_level` gets just under that. Once a call runs, the renderer's own timeout applies.
 
 ## What a site may reach
 

@@ -20,8 +20,8 @@ import {
   type ToolHandler,
 } from './pagesRegistry';
 import { recordReceipt } from './siteReceipts';
-import { LEVEL_NAMES, requestLevel } from './actionGate';
-import { ceilingFor, currentLevel, isActingLevel } from './siteLevels';
+import { LEVEL_NAMES, levelFromName, levelWords, requestLevel } from './actionGate';
+import { ceilingFor, currentLevel } from './siteLevels';
 import { wireSiteServerGate } from './siteServerGate';
 import { extensionKeyFor } from './extensionKey';
 
@@ -306,11 +306,11 @@ const PANE_TOOLS: PageToolDescriptor[] = [
   {
     name: 'set_site_level',
     description:
-      "Choose how far you act on a site, up to the ceiling the user set: 1 read (you only tell the user what to do), 2 point (you show them where), 3 act with their OK (each action asks first), 4 act on your own (destructive actions such as paying, posting publicly, sending to others or deleting still ask). Pick the lowest level the task needs. Moving up may ask the user first; you can't go past their ceiling, only they can raise it. The user sees every change and can undo it. webpane_read shows the current level and ceiling.",
+      'Choose how far you act on a site, within what the user allows: guide (you only tell them what to do), point (you show them where), act_with_ok (each action asks them first), act_on_own (you act; paying, posting publicly, sending to others and deleting still ask). Pick the least the task needs. Moving up may ask the user first, and you can\'t go past what they allow; only they can allow more. They see every change and can undo it. webpane_read shows where you stand. Talk to the user in plain words ("act with your OK"), never level numbers or these names.',
     inputSchema: {
       type: 'object',
       properties: {
-        level: { type: 'integer', minimum: 1, maximum: 4 },
+        level: { type: 'string', enum: Object.values(LEVEL_NAMES) },
         reason: { type: 'string', description: 'Shown to the user. One short sentence.' },
         origin: {
           type: 'string',
@@ -369,7 +369,7 @@ async function readWebPaneTool(sessionId: string): Promise<PagesToolResult> {
 function levelLine(sessionId: string, origin: string): string {
   const level = currentLevel(sessionId, origin);
   const ceiling = ceilingFor(origin);
-  return `Your acting level on this site: ${level} (${LEVEL_NAMES[level]}), under the user's ceiling of ${ceiling} (${LEVEL_NAMES[ceiling]}).`;
+  return `How far you may act on this site: ${levelWords(level)}. The most the user allows here: ${levelWords(ceiling)}. Describe these to the user in plain words, never as numbers.`;
 }
 
 async function setSiteLevelTool(
@@ -378,9 +378,13 @@ async function setSiteLevelTool(
   callId: string,
   calls: PaneCalls
 ): Promise<PagesToolResult> {
-  const { level, reason } = args;
-  if (!isActingLevel(level)) {
-    return { text: 'level must be 1, 2, 3 or 4.', isError: true };
+  const { reason } = args;
+  const level = levelFromName(args.level);
+  if (!level) {
+    return {
+      text: `level must be one of ${Object.values(LEVEL_NAMES).join(', ')}.`,
+      isError: true,
+    };
   }
   if (typeof reason !== 'string' || !reason.trim()) {
     return { text: 'Give a short reason; the user sees it.', isError: true };

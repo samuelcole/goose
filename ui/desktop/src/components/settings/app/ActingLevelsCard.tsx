@@ -59,7 +59,6 @@ export default function ActingLevelsCard() {
             onChange={(event) =>
               setOverallPrefs({
                 ceiling: Number(event.target.value) as ActingLevel,
-                answered: true,
               })
             }
           >

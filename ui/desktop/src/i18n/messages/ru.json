@@ -2,32 +2,29 @@
   "acting.actionsTitle": {
     "defaultMessage": "Ваш агент хочет сделать это на {origin}:"
   },
-  "acting.changed": {
-    "defaultMessage": "Ваш агент изменил уровень для {origin} с {from} на {to}: «{reason}»"
+  "acting.changedTo": {
+    "defaultMessage": "Ваш агент изменил {origin} с «{from}» на «{to}»: {reason}"
   },
   "acting.destructive": {
     "defaultMessage": "Может платить, публиковать, отправлять или удалять: всегда спрашивает"
   },
+  "acting.hereNow": {
+    "defaultMessage": "Здесь, сейчас"
+  },
   "acting.level1": {
-    "defaultMessage": "1 · Только направлять меня"
+    "defaultMessage": "Только направлять меня"
   },
   "acting.level2": {
-    "defaultMessage": "2 · Указывать на элементы"
+    "defaultMessage": "Указывать на элементы"
   },
   "acting.level3": {
-    "defaultMessage": "3 · Действовать с моего согласия"
+    "defaultMessage": "Действовать с моего согласия"
   },
   "acting.level4": {
-    "defaultMessage": "4 · Просто делать"
+    "defaultMessage": "Просто делать"
   },
-  "acting.levelBadge": {
-    "defaultMessage": "Уровень {level} из {ceiling}"
-  },
-  "acting.levelNow": {
-    "defaultMessage": "Текущий уровень"
-  },
-  "acting.levelTitle": {
-    "defaultMessage": "Ваш агент хочет перейти с уровня {from} на уровень {to} на {origin}:"
+  "acting.moveUpTitle": {
+    "defaultMessage": "Ваш агент хочет делать больше на {origin}, с «{from}» на «{to}»:"
   },
   "acting.no": {
     "defaultMessage": "Нет"

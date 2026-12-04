@@ -2,32 +2,29 @@
   "acting.actionsTitle": {
     "defaultMessage": "あなたのエージェントは{origin}でこれを実行しようとしています:"
   },
-  "acting.changed": {
-    "defaultMessage": "あなたのエージェントは{origin}をレベル{from}からレベル{to}に変更しました:「{reason}」"
+  "acting.changedTo": {
+    "defaultMessage": "あなたのエージェントは{origin}を「{from}」から「{to}」に変更しました:{reason}"
   },
   "acting.destructive": {
     "defaultMessage": "支払い、公開投稿、送信、削除は常に確認します"
   },
+  "acting.hereNow": {
+    "defaultMessage": "ここで、今すぐ"
+  },
   "acting.level1": {
-    "defaultMessage": "1 · 案内のみ"
+    "defaultMessage": "案内のみ"
   },
   "acting.level2": {
-    "defaultMessage": "2 · 対象を指し示す"
+    "defaultMessage": "対象を指し示す"
   },
   "acting.level3": {
-    "defaultMessage": "3 · 確認の上で実行"
+    "defaultMessage": "確認の上で実行"
   },
   "acting.level4": {
-    "defaultMessage": "4 · そのまま実行"
+    "defaultMessage": "そのまま実行"
   },
-  "acting.levelBadge": {
-    "defaultMessage": "レベル {level}（上限 {ceiling}）"
-  },
-  "acting.levelNow": {
-    "defaultMessage": "現在のレベル"
-  },
-  "acting.levelTitle": {
-    "defaultMessage": "あなたのエージェントは{origin}でレベル{from}からレベル{to}に変更しようとしています:"
+  "acting.moveUpTitle": {
+    "defaultMessage": "あなたのエージェントは{origin}で「{from}」から「{to}」へさらに実行しようとしています:"
   },
   "acting.no": {
     "defaultMessage": "いいえ"

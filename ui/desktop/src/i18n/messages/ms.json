@@ -2,32 +2,29 @@
   "acting.actionsTitle": {
     "defaultMessage": "Agen anda mahu melakukan ini di {origin}:"
   },
-  "acting.changed": {
-    "defaultMessage": "Agen anda mengubah {origin} daripada tahap {from} kepada {to}: \"{reason}\""
+  "acting.changedTo": {
+    "defaultMessage": "Agen anda menukar {origin} daripada \"{from}\" kepada \"{to}\": {reason}"
   },
   "acting.destructive": {
     "defaultMessage": "Boleh bayar, siar, hantar atau padam: sentiasa bertanya"
   },
+  "acting.hereNow": {
+    "defaultMessage": "Di sini, sekarang"
+  },
   "acting.level1": {
-    "defaultMessage": "1 · Bimbing saya sahaja"
+    "defaultMessage": "Bimbing saya sahaja"
   },
   "acting.level2": {
-    "defaultMessage": "2 · Tunjuk perkara"
+    "defaultMessage": "Tunjuk perkara"
   },
   "acting.level3": {
-    "defaultMessage": "3 · Bertindak dengan kebenaran saya"
+    "defaultMessage": "Bertindak dengan kebenaran saya"
   },
   "acting.level4": {
-    "defaultMessage": "4 · Lakukan saja"
+    "defaultMessage": "Lakukan saja"
   },
-  "acting.levelBadge": {
-    "defaultMessage": "Tahap {level} daripada {ceiling}"
-  },
-  "acting.levelNow": {
-    "defaultMessage": "Tahap di sini"
-  },
-  "acting.levelTitle": {
-    "defaultMessage": "Agen anda mahu beralih daripada tahap {from} kepada tahap {to} di {origin}:"
+  "acting.moveUpTitle": {
+    "defaultMessage": "Agen anda mahu melakukan lebih banyak di {origin}, daripada \"{from}\" kepada \"{to}\":"
   },
   "acting.no": {
     "defaultMessage": "Tidak"

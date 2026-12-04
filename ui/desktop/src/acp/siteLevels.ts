@@ -10,7 +10,6 @@ export interface OriginPrefs {
 }
 
 export interface ActingPrefs extends OriginPrefs {
-  answered: boolean;
   origins: Record<string, OriginPrefs>;
 }
 
@@ -30,7 +29,6 @@ export const DEFAULT_CEILING: ActingLevel = 3;
 const DEFAULTS: ActingPrefs = {
   ceiling: DEFAULT_CEILING,
   askBeforeRaising: true,
-  answered: false,
   origins: {},
 };
 
@@ -58,7 +56,7 @@ function readPrefs(): ActingPrefs {
         if (prefs) origins[origin] = prefs;
       }
     }
-    return { ...overall, answered: (stored as { answered?: unknown }).answered === true, origins };
+    return { ...overall, origins };
   } catch {
     return DEFAULTS;
   }
@@ -97,7 +95,7 @@ export function getActingPrefs(): ActingPrefs {
   return prefs;
 }
 
-export function setOverallPrefs(update: Partial<OriginPrefs> & { answered?: boolean }): void {
+export function setOverallPrefs(update: Partial<OriginPrefs>): void {
   persist({ ...prefs, ...update });
 }
 
@@ -166,27 +164,46 @@ export function latestChange(sessionId: string, origin: string): LevelChange | u
   return id ? changes.get(id) : undefined;
 }
 
-/** The agent's change a set_site_level call made, matched on what it asked for. */
-export function findAgentChange(
+const claimedBy = new Map<string, string>();
+const claimedChanges = new Set<string>();
+
+/**
+ * The change a set_site_level call in the chat made. The pane tool never sees
+ * goose's tool call ID, so a call claims the oldest unclaimed agent change
+ * that asked for the same level and reason; the chat renders calls in order.
+ */
+export function changeForToolCall(
   sessionId: string,
+  toolCallId: string,
   to: unknown,
   reason: unknown
 ): LevelChange | undefined {
+  const claimed = claimedBy.get(toolCallId);
+  if (claimed) return changes.get(claimed);
   if (typeof reason !== 'string') return undefined;
-  const found = [...changes.values()].filter(
+  const match = [...changes.values()].find(
     (change) =>
+      !claimedChanges.has(change.id) &&
       change.sessionId === sessionId &&
       change.by === 'agent' &&
       change.to === to &&
       change.reason === reason.trim()
   );
-  return found.at(-1);
+  if (!match) return undefined;
+  claimedBy.set(toolCallId, match.id);
+  claimedChanges.add(match.id);
+  return match;
+}
+
+/** Only the latest change on a site can be undone, so an undo never overwrites a later choice. */
+export function canUndo(change: LevelChange): boolean {
+  return !change.undone && latestBySite.get(siteKey(change.sessionId, change.origin)) === change.id;
 }
 
 /** Puts the level back to where this change found it. Undoing never raises past the ceiling. */
 export function undoLevelChange(id: string): void {
   const change = changes.get(id);
-  if (!change || change.undone) return;
+  if (!change || !canUndo(change)) return;
   levels.set(siteKey(change.sessionId, change.origin), change.from);
   changes.set(id, { ...change, undone: true });
   notify();
@@ -198,6 +215,8 @@ export function resetSiteLevelsForTests(): void {
   levels.clear();
   changes.clear();
   latestBySite.clear();
+  claimedBy.clear();
+  claimedChanges.clear();
   changeCounter = 0;
 }
 

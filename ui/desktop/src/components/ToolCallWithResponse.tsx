@@ -293,6 +293,7 @@ export default function ToolCallWithResponse({
         {sessionId && !isPendingApproval && (
           <LevelChangeNote
             sessionId={sessionId}
+            toolCallId={toolRequest.id}
             toolName={toolCall.name}
             args={toolCall.arguments ?? {}}
           />

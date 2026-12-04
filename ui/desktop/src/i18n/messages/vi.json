@@ -2,32 +2,29 @@
   "acting.actionsTitle": {
     "defaultMessage": "Trợ lý của bạn muốn làm điều này trên {origin}:"
   },
-  "acting.changed": {
-    "defaultMessage": "Trợ lý của bạn đã chuyển {origin} từ cấp {from} sang {to}: \"{reason}\""
+  "acting.changedTo": {
+    "defaultMessage": "Trợ lý của bạn đã thay đổi {origin} từ \"{from}\" thành \"{to}\": {reason}"
   },
   "acting.destructive": {
     "defaultMessage": "Có thể thanh toán, đăng công khai, gửi hoặc xóa: luôn hỏi trước"
   },
+  "acting.hereNow": {
+    "defaultMessage": "Ở đây, ngay bây giờ"
+  },
   "acting.level1": {
-    "defaultMessage": "1 · Chỉ hướng dẫn tôi"
+    "defaultMessage": "Chỉ hướng dẫn tôi"
   },
   "acting.level2": {
-    "defaultMessage": "2 · Chỉ vào các mục"
+    "defaultMessage": "Chỉ vào các mục"
   },
   "acting.level3": {
-    "defaultMessage": "3 · Hành động khi tôi đồng ý"
+    "defaultMessage": "Hành động khi tôi đồng ý"
   },
   "acting.level4": {
-    "defaultMessage": "4 · Cứ làm luôn"
+    "defaultMessage": "Cứ làm luôn"
   },
-  "acting.levelBadge": {
-    "defaultMessage": "Cấp {level} trong {ceiling}"
-  },
-  "acting.levelNow": {
-    "defaultMessage": "Cấp hiện tại"
-  },
-  "acting.levelTitle": {
-    "defaultMessage": "Trợ lý của bạn muốn chuyển từ cấp {from} sang cấp {to} trên {origin}:"
+  "acting.moveUpTitle": {
+    "defaultMessage": "Trợ lý của bạn muốn làm nhiều hơn trên {origin}, từ \"{from}\" sang \"{to}\":"
   },
   "acting.no": {
     "defaultMessage": "Không"

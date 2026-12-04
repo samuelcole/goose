@@ -44,12 +44,35 @@ type PromptRequest =
       reason: string;
     };
 
+// What the agent calls each level, in set_site_level and in everything the gate
+// tells it. People don't think in level numbers, and the agent repeats what
+// it's told, so numbers never leave the app.
 export const LEVEL_NAMES: Record<ActingLevel, string> = {
-  1: 'read',
+  1: 'guide',
   2: 'point',
-  3: 'act with your OK',
+  3: 'act_with_ok',
+  4: 'act_on_own',
+};
+
+const LEVEL_WORDS: Record<ActingLevel, string> = {
+  1: 'only guide the user',
+  2: 'point at things',
+  3: "act with the user's OK",
   4: 'act on its own',
 };
+
+export function levelFromName(name: unknown): ActingLevel | undefined {
+  const found = Object.entries(LEVEL_NAMES).find(([, value]) => value === name);
+  return found ? (Number(found[0]) as ActingLevel) : undefined;
+}
+
+/** How the agent should put a level to the user: plain words, never a number. */
+export function levelWords(level: ActingLevel): string {
+  return `"${LEVEL_WORDS[level]}" (${LEVEL_NAMES[level]})`;
+}
+
+const PLAIN_WORDS =
+  'When you tell the user about this, use plain words like these, never level numbers.';
 
 export function classifyTool(annotations: Record<string, unknown> | undefined): ActionClass {
   if (!annotations || annotations.destructiveHint === true) return 'destructive';
@@ -72,11 +95,11 @@ export function decide(
     const ceiling = ceilingFor(origin);
     const how =
       ceiling < 3
-        ? `The user's ceiling there is ${ceiling}, and only the user can raise it: tell them the site can do this, and either ask them to raise the ceiling or tell them where to do it themselves.`
-        : `You can move up with set_site_level, up to the user's ceiling of ${ceiling}.`;
+        ? `The user allows at most ${levelWords(ceiling)} there, and only they can change that: tell them the site can do this, and either ask them to allow more or tell them where to do it themselves.`
+        : `You can move up with set_site_level, as far as ${levelWords(ceiling)}, which is the most the user allows there.`;
     return {
       kind: 'refuse',
-      text: `${tool} acts on ${origin}, which needs level 3 (${LEVEL_NAMES[3]}). You're at level ${level} (${LEVEL_NAMES[level]}) there. Nothing was sent. ${how}`,
+      text: `${tool} acts on ${origin}, which needs ${levelWords(3)}. You're set to ${levelWords(level)} there. Nothing was sent. ${how} ${PLAIN_WORDS}`,
     };
   }
   if (action === 'destructive' || level === 3) return { kind: 'ask' };
@@ -110,10 +133,6 @@ export function subscribeToApprovals(listener: () => void): () => void {
 /** The oldest open question for this chat: they're answered in the order they were asked. */
 export function getApprovalPrompt(sessionId: string): ApprovalPrompt | null {
   return prompts.find((prompt) => prompt.sessionId === sessionId) ?? null;
-}
-
-export function hasApprovalPrompt(): boolean {
-  return prompts.length > 0;
 }
 
 /** An answer binds to exactly what this prompt showed; withdrawing it grants nothing. */
@@ -150,11 +169,11 @@ export async function requestLevel(
   const from = currentLevel(sessionId, origin);
   if (to > ceiling) {
     return {
-      text: `The user's ceiling for ${origin} is ${ceiling} (${LEVEL_NAMES[ceiling]}). Only the user can raise it: ask them to, beside the pane or in Settings. The level stays at ${from}.`,
+      text: `The most the user allows on ${origin} is ${levelWords(ceiling)}. Only they can allow more: ask them to, beside the pane or in Settings. You stay at ${levelWords(from)}. ${PLAIN_WORDS}`,
       isError: true,
     };
   }
-  if (to === from) return { text: `Already at level ${to} (${LEVEL_NAMES[to]}) on ${origin}.` };
+  if (to === from) return { text: `Already set to ${levelWords(to)} on ${origin}.` };
   if (to > from && asksBeforeRaising(origin)) {
     const { answer, withdraw } = askApproval({
       kind: 'level',
@@ -169,7 +188,9 @@ export async function requestLevel(
     if (choice !== 'yes') return ANSWER_RESULTS[choice];
   }
   changeLevel(sessionId, origin, to, 'agent', reason);
-  return { text: `Now at level ${to} (${LEVEL_NAMES[to]}) on ${origin}. The user can undo this.` };
+  return {
+    text: `Now set to ${levelWords(to)} on ${origin}. The user can undo this. ${PLAIN_WORDS}`,
+  };
 }
 
 export function resetActionGateForTests(): void {

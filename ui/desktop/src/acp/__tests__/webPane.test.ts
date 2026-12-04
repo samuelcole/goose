@@ -148,7 +148,7 @@ describe('web pane', () => {
     await webPane.attachPagesSession('s1');
     const result = (await callPaneTool('set_site_level', {
       origin: 'https://shop.example/books',
-      level: 1,
+      level: 'guide',
       reason: 'just reading here',
     })) as { text: string; isError?: boolean };
     expect(result.isError).toBeFalsy();
@@ -163,7 +163,7 @@ describe('web pane', () => {
     await webPane.attachPagesSession('s1');
     const result = (await callPaneTool('set_site_level', {
       origin: 'https://shop.example',
-      level: 4,
+      level: 'act_on_own',
       reason: 'forty holds',
     })) as { text: string; isError?: boolean };
     expect(result.isError).toBe(true);
@@ -179,7 +179,7 @@ describe('web pane', () => {
     };
     const pending = handler.call(
       'set_site_level',
-      { origin: 'https://shop.example', level: 4, reason: 'forty holds' },
+      { origin: 'https://shop.example', level: 'act_on_own', reason: 'forty holds' },
       'call-9'
     );
     await vi.waitFor(() => expect(gate.getApprovalPrompt('s1')).not.toBeNull());

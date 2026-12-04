@@ -2,32 +2,29 @@
   "acting.actionsTitle": {
     "defaultMessage": "你的代理想在 {origin} 上执行此操作："
   },
-  "acting.changed": {
-    "defaultMessage": "你的代理已将 {origin} 的级别从 {from} 调整为 {to}：“{reason}”"
+  "acting.changedTo": {
+    "defaultMessage": "你的代理将 {origin} 从“{from}”更改为“{to}”：{reason}"
   },
   "acting.destructive": {
     "defaultMessage": "付款、公开发布、发送或删除：始终会询问"
   },
+  "acting.hereNow": {
+    "defaultMessage": "此刻，就在这里"
+  },
   "acting.level1": {
-    "defaultMessage": "1 · 仅提供指导"
+    "defaultMessage": "仅提供指导"
   },
   "acting.level2": {
-    "defaultMessage": "2 · 指出要点"
+    "defaultMessage": "指出要点"
   },
   "acting.level3": {
-    "defaultMessage": "3 · 经我同意后操作"
+    "defaultMessage": "经我同意后操作"
   },
   "acting.level4": {
-    "defaultMessage": "4 · 直接执行"
+    "defaultMessage": "直接执行"
   },
-  "acting.levelBadge": {
-    "defaultMessage": "级别 {level}（上限 {ceiling}）"
-  },
-  "acting.levelNow": {
-    "defaultMessage": "当前级别"
-  },
-  "acting.levelTitle": {
-    "defaultMessage": "你的代理想在 {origin} 上将级别从 {from} 调整为 {to}："
+  "acting.moveUpTitle": {
+    "defaultMessage": "你的代理想在 {origin} 上做更多操作，从“{from}”到“{to}”："
   },
   "acting.no": {
     "defaultMessage": "否"

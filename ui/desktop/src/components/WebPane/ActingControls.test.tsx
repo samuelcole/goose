@@ -38,7 +38,7 @@ describe('acting controls', () => {
     levels.setOverallPrefs({ ceiling: 4 });
     const pending = gate.requestLevel('s1', ORIGIN, 4, 'forty holds to place');
     render(<ApprovalPromptDialog sessionId="s1" />, { wrapper: IntlTestWrapper });
-    expect(await screen.findByText(/from level 3 to level 4/)).toBeInTheDocument();
+    expect(await screen.findByText(/from “Act with my OK” to “Just do it”/)).toBeInTheDocument();
     expect(screen.getByText(/forty holds to place/)).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Yes' }));
     await pending;
@@ -54,11 +54,11 @@ describe('acting controls', () => {
       </>,
       { wrapper: IntlTestWrapper }
     );
-    expect(screen.getByTestId('acting-level')).toHaveTextContent('Level 3 of 3');
+    expect(screen.getByTestId('acting-level')).toHaveTextContent('Act with my OK');
     await user.selectOptions(screen.getByLabelText('Most this site may use'), '2');
     expect(levels.ceilingFor(ORIGIN)).toBe(2);
-    expect(screen.getByTestId('acting-level')).toHaveTextContent('Level 2 of 2');
-    await user.selectOptions(screen.getByLabelText('Level here'), '1');
+    expect(screen.getByTestId('acting-level')).toHaveTextContent('Point at things');
+    await user.selectOptions(screen.getByLabelText('Here, right now'), '1');
     expect(levels.currentLevel('s1', ORIGIN)).toBe(1);
   });
 
@@ -68,17 +68,60 @@ describe('acting controls', () => {
     render(
       <LevelChangeNote
         sessionId="s1"
+        toolCallId="tool-1"
         toolName="pages__set_site_level"
-        args={{ level: 4, reason: 'forty holds' }}
+        args={{ level: 'act_on_own', reason: 'forty holds' }}
       />,
       { wrapper: IntlTestWrapper }
     );
     expect(screen.getByTestId('acting-level-change')).toHaveTextContent(
-      'moved https://shop.example from level 3 to 4'
+      'changed https://shop.example from “Act with my OK” to “Just do it”'
     );
     await userEvent.setup().click(screen.getByRole('button', { name: 'Undo' }));
     expect(levels.currentLevel('s1', ORIGIN)).toBe(3);
     expect(screen.getByText('Undone')).toBeInTheDocument();
+  });
+
+  it('gives each of two identical level calls its own change, and offers undo only on the latest', async () => {
+    levels.setOverallPrefs({ ceiling: 4, askBeforeRaising: false });
+    await gate.requestLevel('s1', ORIGIN, 4, 'holds');
+    levels.changeLevel('s1', ORIGIN, 3, 'user');
+    await gate.requestLevel('s1', ORIGIN, 4, 'holds');
+    const args = { level: 'act_on_own', reason: 'holds' };
+    render(
+      <>
+        <LevelChangeNote sessionId="s1" toolCallId="t1" toolName="set_site_level" args={args} />
+        <LevelChangeNote sessionId="s1" toolCallId="t2" toolName="set_site_level" args={args} />
+      </>,
+      { wrapper: IntlTestWrapper }
+    );
+    const notes = screen.getAllByTestId('acting-level-change');
+    expect(notes).toHaveLength(2);
+    expect(notes[0].querySelector('button')).toBeNull();
+    expect(notes[1].querySelector('button')).not.toBeNull();
+  });
+
+  it('never shows a level number to the user', () => {
+    levels.setOverallPrefs({ ceiling: 4 });
+    gate.askApproval({
+      kind: 'level',
+      sessionId: 's1',
+      origin: ORIGIN,
+      from: 3,
+      to: 4,
+      reason: 'r',
+    });
+    render(
+      <>
+        <ApprovalPromptDialog sessionId="s1" />
+        <LevelBadge sessionId="s1" origin={ORIGIN} open onToggle={() => {}} />
+        <LevelStrip sessionId="s1" origin={ORIGIN} />
+        <ActingLevelsCard />
+        <CeilingQuestion />
+      </>,
+      { wrapper: IntlTestWrapper }
+    );
+    expect(document.body.textContent).not.toMatch(/level \d|\b[1-4] ·/i);
   });
 
   it('sets the overall ceiling and the ask switch in Settings, and lists site settings', async () => {
@@ -86,7 +129,7 @@ describe('acting controls', () => {
     levels.setOriginPrefs('https://bank.example', { ceiling: 1, askBeforeRaising: true });
     render(<ActingLevelsCard />, { wrapper: IntlTestWrapper });
     await user.selectOptions(screen.getByLabelText('Most your agent may do'), '4');
-    expect(levels.getActingPrefs()).toMatchObject({ ceiling: 4, answered: true });
+    expect(levels.getActingPrefs()).toMatchObject({ ceiling: 4 });
     await user.click(screen.getByRole('switch', { name: 'Ask before moving up' }));
     expect(levels.getActingPrefs().askBeforeRaising).toBe(false);
     expect(screen.getByText('https://bank.example')).toBeInTheDocument();
@@ -96,8 +139,8 @@ describe('acting controls', () => {
 
   it('asks the ceiling at onboarding, starting at 3', async () => {
     render(<CeilingQuestion />, { wrapper: IntlTestWrapper });
-    expect(screen.getByRole('radio', { name: '3 · Act with my OK' })).toBeChecked();
-    await userEvent.setup().click(screen.getByRole('radio', { name: '1 · Only guide me' }));
-    expect(levels.getActingPrefs()).toMatchObject({ ceiling: 1, answered: true });
+    expect(screen.getByRole('radio', { name: 'Act with my OK' })).toBeChecked();
+    await userEvent.setup().click(screen.getByRole('radio', { name: 'Only guide me' }));
+    expect(levels.getActingPrefs()).toMatchObject({ ceiling: 1 });
   });
 });

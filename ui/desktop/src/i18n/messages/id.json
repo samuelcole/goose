@@ -2,32 +2,29 @@
   "acting.actionsTitle": {
     "defaultMessage": "Agen Anda ingin melakukan ini di {origin}:"
   },
-  "acting.changed": {
-    "defaultMessage": "Agen Anda memindahkan {origin} dari level {from} ke {to}: \"{reason}\""
+  "acting.changedTo": {
+    "defaultMessage": "Agen Anda mengubah {origin} dari \"{from}\" menjadi \"{to}\": {reason}"
   },
   "acting.destructive": {
     "defaultMessage": "Dapat membayar, memposting, mengirim, atau menghapus: selalu bertanya"
   },
+  "acting.hereNow": {
+    "defaultMessage": "Di sini, sekarang"
+  },
   "acting.level1": {
-    "defaultMessage": "1 · Hanya memandu saya"
+    "defaultMessage": "Hanya memandu saya"
   },
   "acting.level2": {
-    "defaultMessage": "2 · Menunjuk hal-hal"
+    "defaultMessage": "Menunjuk hal-hal"
   },
   "acting.level3": {
-    "defaultMessage": "3 · Bertindak dengan persetujuan saya"
+    "defaultMessage": "Bertindak dengan persetujuan saya"
   },
   "acting.level4": {
-    "defaultMessage": "4 · Langsung lakukan"
+    "defaultMessage": "Langsung lakukan"
   },
-  "acting.levelBadge": {
-    "defaultMessage": "Level {level} dari {ceiling}"
-  },
-  "acting.levelNow": {
-    "defaultMessage": "Level di sini"
-  },
-  "acting.levelTitle": {
-    "defaultMessage": "Agen Anda ingin beralih dari level {from} ke level {to} di {origin}:"
+  "acting.moveUpTitle": {
+    "defaultMessage": "Agen Anda ingin melakukan lebih banyak di {origin}, dari \"{from}\" ke \"{to}\":"
   },
   "acting.no": {
     "defaultMessage": "Tidak"

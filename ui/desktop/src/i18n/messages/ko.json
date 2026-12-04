@@ -2,32 +2,29 @@
   "acting.actionsTitle": {
     "defaultMessage": "에이전트가 {origin}에서 이 작업을 하려고 합니다:"
   },
-  "acting.changed": {
-    "defaultMessage": "에이전트가 {origin}을 레벨 {from}에서 {to}로 변경했습니다: “{reason}”"
+  "acting.changedTo": {
+    "defaultMessage": "에이전트가 {origin}을 “{from}”에서 “{to}”로 변경했습니다: {reason}"
   },
   "acting.destructive": {
     "defaultMessage": "결제, 공개 게시, 전송, 삭제는 항상 확인을 요청합니다"
   },
+  "acting.hereNow": {
+    "defaultMessage": "여기서, 지금"
+  },
   "acting.level1": {
-    "defaultMessage": "1 · 안내만 하기"
+    "defaultMessage": "안내만 하기"
   },
   "acting.level2": {
-    "defaultMessage": "2 · 대상 가리키기"
+    "defaultMessage": "대상 가리키기"
   },
   "acting.level3": {
-    "defaultMessage": "3 · 내 승인 후 실행"
+    "defaultMessage": "내 승인 후 실행"
   },
   "acting.level4": {
-    "defaultMessage": "4 · 바로 실행하기"
+    "defaultMessage": "바로 실행하기"
   },
-  "acting.levelBadge": {
-    "defaultMessage": "레벨 {level} / {ceiling}"
-  },
-  "acting.levelNow": {
-    "defaultMessage": "현재 레벨"
-  },
-  "acting.levelTitle": {
-    "defaultMessage": "에이전트가 {origin}에서 레벨 {from}에서 레벨 {to}로 변경하려고 합니다:"
+  "acting.moveUpTitle": {
+    "defaultMessage": "에이전트가 {origin}에서 “{from}”에서 “{to}”로 더 많은 작업을 하려고 합니다:"
   },
   "acting.no": {
     "defaultMessage": "아니요"

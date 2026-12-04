@@ -23,32 +23,29 @@
   "acting.actionsTitle": {
     "defaultMessage": "Je agent wil dit doen op {origin}:"
   },
-  "acting.changed": {
-    "defaultMessage": "Je agent heeft {origin} verplaatst van niveau {from} naar {to}: \"{reason}\""
+  "acting.changedTo": {
+    "defaultMessage": "Je agent heeft {origin} veranderd van \"{from}\" naar \"{to}\": {reason}"
   },
   "acting.destructive": {
     "defaultMessage": "Kan betalen, openbaar plaatsen, verzenden of verwijderen: vraagt altijd"
   },
+  "acting.hereNow": {
+    "defaultMessage": "Hier, nu"
+  },
   "acting.level1": {
-    "defaultMessage": "1 · Alleen begeleiden"
+    "defaultMessage": "Alleen begeleiden"
   },
   "acting.level2": {
-    "defaultMessage": "2 · Dingen aanwijzen"
+    "defaultMessage": "Dingen aanwijzen"
   },
   "acting.level3": {
-    "defaultMessage": "3 · Handelen met mijn akkoord"
+    "defaultMessage": "Handelen met mijn akkoord"
   },
   "acting.level4": {
-    "defaultMessage": "4 · Gewoon doen"
+    "defaultMessage": "Gewoon doen"
   },
-  "acting.levelBadge": {
-    "defaultMessage": "Niveau {level} van {ceiling}"
-  },
-  "acting.levelNow": {
-    "defaultMessage": "Niveau hier"
-  },
-  "acting.levelTitle": {
-    "defaultMessage": "Je agent wil op {origin} van niveau {from} naar niveau {to} gaan:"
+  "acting.moveUpTitle": {
+    "defaultMessage": "Je agent wil meer doen op {origin}, van \"{from}\" naar \"{to}\":"
   },
   "acting.no": {
     "defaultMessage": "Nee"

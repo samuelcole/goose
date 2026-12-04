@@ -2,32 +2,29 @@
   "acting.actionsTitle": {
     "defaultMessage": "Dein Agent möchte das auf {origin} tun:"
   },
-  "acting.changed": {
-    "defaultMessage": "Dein Agent hat {origin} von Stufe {from} auf {to} verschoben: „{reason}“"
+  "acting.changedTo": {
+    "defaultMessage": "Dein Agent hat {origin} von „{from}“ auf „{to}“ geändert: {reason}"
   },
   "acting.destructive": {
     "defaultMessage": "Kann bezahlen, veröffentlichen, senden oder löschen: fragt immer"
   },
+  "acting.hereNow": {
+    "defaultMessage": "Hier, jetzt gerade"
+  },
   "acting.level1": {
-    "defaultMessage": "1 · Nur anleiten"
+    "defaultMessage": "Nur anleiten"
   },
   "acting.level2": {
-    "defaultMessage": "2 · Auf Dinge zeigen"
+    "defaultMessage": "Auf Dinge zeigen"
   },
   "acting.level3": {
-    "defaultMessage": "3 · Mit meiner Zustimmung handeln"
+    "defaultMessage": "Mit meiner Zustimmung handeln"
   },
   "acting.level4": {
-    "defaultMessage": "4 · Einfach machen"
+    "defaultMessage": "Einfach machen"
   },
-  "acting.levelBadge": {
-    "defaultMessage": "Stufe {level} von {ceiling}"
-  },
-  "acting.levelNow": {
-    "defaultMessage": "Aktuelle Stufe"
-  },
-  "acting.levelTitle": {
-    "defaultMessage": "Dein Agent möchte auf {origin} von Stufe {from} auf Stufe {to} wechseln:"
+  "acting.moveUpTitle": {
+    "defaultMessage": "Dein Agent möchte auf {origin} mehr tun, von „{from}“ zu „{to}“:"
   },
   "acting.no": {
     "defaultMessage": "Nein"

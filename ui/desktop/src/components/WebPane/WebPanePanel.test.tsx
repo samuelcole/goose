@@ -155,7 +155,7 @@ describe('WebPanePanel', () => {
   it('hides the page while the agent is asking to act, and shows the level beside it', async () => {
     const setBounds = vi.mocked(window.electron.webPane.setBounds);
     render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
-    expect(screen.getByTestId('acting-level')).toHaveTextContent('Level 3 of 3');
+    expect(screen.getByTestId('acting-level')).toHaveTextContent('Act with my OK');
 
     let asked: ReturnType<typeof gate.askApproval> | undefined;
     await act(async () => {
@@ -169,6 +169,20 @@ describe('WebPanePanel', () => {
     expect(setBounds).toHaveBeenLastCalledWith('s1', null);
 
     await act(async () => asked!.withdraw());
+    expect(setBounds).toHaveBeenLastCalledWith('s1', expect.objectContaining({ x: 0 }));
+  });
+
+  it("leaves this chat's page alone while another chat's question is open", async () => {
+    const setBounds = vi.mocked(window.electron.webPane.setBounds);
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    await act(async () => {
+      gate.askApproval({
+        kind: 'actions',
+        sessionId: 'other-chat',
+        origin: 'https://tale.fyi',
+        actions: [{ tool: 'publish', args: {}, destructive: true }],
+      });
+    });
     expect(setBounds).toHaveBeenLastCalledWith('s1', expect.objectContaining({ x: 0 }));
   });
 

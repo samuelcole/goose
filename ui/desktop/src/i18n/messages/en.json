@@ -23,32 +23,29 @@
   "acting.actionsTitle": {
     "defaultMessage": "Your agent wants to do this on {origin}:"
   },
-  "acting.changed": {
-    "defaultMessage": "Your agent moved {origin} from level {from} to {to}: “{reason}”"
+  "acting.changedTo": {
+    "defaultMessage": "Your agent changed {origin} from “{from}” to “{to}”: {reason}"
   },
   "acting.destructive": {
     "defaultMessage": "May pay, post, send or delete: always asks"
   },
+  "acting.hereNow": {
+    "defaultMessage": "Here, right now"
+  },
   "acting.level1": {
-    "defaultMessage": "1 · Only guide me"
+    "defaultMessage": "Only guide me"
   },
   "acting.level2": {
-    "defaultMessage": "2 · Point at things"
+    "defaultMessage": "Point at things"
   },
   "acting.level3": {
-    "defaultMessage": "3 · Act with my OK"
+    "defaultMessage": "Act with my OK"
   },
   "acting.level4": {
-    "defaultMessage": "4 · Just do it"
+    "defaultMessage": "Just do it"
   },
-  "acting.levelBadge": {
-    "defaultMessage": "Level {level} of {ceiling}"
-  },
-  "acting.levelNow": {
-    "defaultMessage": "Level here"
-  },
-  "acting.levelTitle": {
-    "defaultMessage": "Your agent wants to go from level {from} to level {to} on {origin}:"
+  "acting.moveUpTitle": {
+    "defaultMessage": "Your agent wants to do more on {origin}, from “{from}” to “{to}”:"
   },
   "acting.no": {
     "defaultMessage": "No"
