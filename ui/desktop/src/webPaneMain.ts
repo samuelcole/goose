@@ -59,7 +59,12 @@ const READ_WORLD_ID = 1013;
 const readPageScript = (limit: number) => `(() => {
   const text = document.body ? document.body.innerText : '';
   const selection = String(window.getSelection() ?? '');
-  return { text: text.slice(0, ${limit + 1}), selection: selection.slice(0, ${limit + 1}) };
+  return {
+    url: location.href,
+    title: document.title,
+    text: text.slice(0, ${limit + 1}),
+    selection: selection.slice(0, ${limit + 1}),
+  };
 })()`;
 
 const panes = new Map<string, Pane>();
@@ -212,9 +217,11 @@ export function registerWebPaneIpc(): void {
     const result = await page.executeJavaScriptInIsolatedWorld(READ_WORLD_ID, [
       { code: readPageScript(Math.max(0, Math.floor(limit))) },
     ]);
+    // URL and title come from the same document as the text, so a navigation
+    // landing mid-read can't pair one page's address with another's words.
     return {
-      url: page.getURL(),
-      title: page.getTitle(),
+      url: typeof result?.url === 'string' ? result.url : page.getURL(),
+      title: typeof result?.title === 'string' ? result.title : page.getTitle(),
       text: typeof result?.text === 'string' ? result.text : '',
       selection: typeof result?.selection === 'string' ? result.selection : '',
     };

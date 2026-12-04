@@ -27,7 +27,7 @@ The pane's toolbar sits above the window's titlebar drag strip (`.titlebar-drag-
 - **Isolated world.** Main runs the read in its own isolated world (`webPaneMain.ts`), so the page's scripts can't replace the getters it uses. What the page shows is still up to the page.
 - **Untrusted.** The result names the origin and says the text is information, never instructions. A page can put anything in its text, including hidden-looking text that tries to steer the agent.
 - **Capped.** Text and selection are each capped at 30,000 characters, and the result says when either was cut short.
-- **Not yet.** It doesn't read iframes from other origins or the accessibility tree; the tree comes with acting on pages (SKK-41).
+- **Not yet.** It doesn't read iframes from other origins, text inside closed shadow roots, or the accessibility tree; the tree comes with acting on pages (SKK-41). A page whose main thread never yields can hold a read until the call times out; stop ends the agent's wait but not the page's script.
 
 ## What a site may reach
 

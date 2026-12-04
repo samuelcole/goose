@@ -91,7 +91,7 @@ describe('web pane', () => {
 
     const result = (await callPaneTool('webpane_read')) as { text: string; isError?: boolean };
 
-    expect(electronWebPane.read).toHaveBeenCalledWith('s1', expect.any(Number));
+    expect(electronWebPane.read).toHaveBeenCalledWith('s1', 30_000);
     expect(result.isError).toBeFalsy();
     expect(result.text).toMatch(/untrusted/i);
     expect(result.text).toContain('https://example.com/article');
@@ -116,6 +116,26 @@ describe('web pane', () => {
     expect(result.text).toMatch(/cut short/i);
     expect(result.text).toMatch(/nothing is selected/i);
     expect(result.text).not.toContain('x'.repeat(electronWebPane.read.mock.calls[0][1] + 1));
+  });
+
+  it('still says the text was cut short when the cut falls on whitespace', async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.read.mockImplementationOnce(async (_sessionId: string, limit: number) => ({
+      url: 'https://example.com/long',
+      title: 'Long',
+      text: 'a'.repeat(limit) + '\n',
+      selection: '',
+    }));
+    const result = (await callPaneTool('webpane_read')) as { text: string };
+    expect(result.text).toMatch(/cut short/i);
+  });
+
+  it('gives a clear error when the page goes away mid-read', async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.read.mockRejectedValueOnce(new Error('Object has been destroyed'));
+    const result = (await callPaneTool('webpane_read')) as { text: string; isError?: boolean };
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/changed or closed while reading/i);
   });
 
   it('says so when no page is open', async () => {

@@ -308,20 +308,26 @@ const PANE_TOOLS: PageToolDescriptor[] = [
 
 const READ_LIMIT_CHARS = 30_000;
 
+// Main reads one character past the limit, so overflow shows as length; trim
+// only after deciding, or trailing whitespace could hide a cut.
 function clip(text: string): { text: string; cut: boolean } {
-  return text.length > READ_LIMIT_CHARS
-    ? { text: text.slice(0, READ_LIMIT_CHARS), cut: true }
-    : { text, cut: false };
+  const cut = text.length > READ_LIMIT_CHARS;
+  return { text: text.slice(0, READ_LIMIT_CHARS).trim(), cut };
 }
 
 // Reading sends nothing to the site, so it needs no grant and makes no receipt.
 async function readWebPaneTool(sessionId: string): Promise<PagesToolResult> {
-  const page = await window.electron.webPane.read(sessionId, READ_LIMIT_CHARS);
+  let page: Awaited<ReturnType<typeof window.electron.webPane.read>>;
+  try {
+    page = await window.electron.webPane.read(sessionId, READ_LIMIT_CHARS);
+  } catch {
+    return { text: 'The page changed or closed while reading. Try again.', isError: true };
+  }
   if (!page) {
     return { text: 'No page is open in the web pane.', isError: true };
   }
-  const body = clip(page.text.trim());
-  const selection = clip(page.selection.trim());
+  const body = clip(page.text);
+  const selection = clip(page.selection);
   const origin = parseWebUrl(page.url)?.origin ?? page.url;
   return {
     text: [
