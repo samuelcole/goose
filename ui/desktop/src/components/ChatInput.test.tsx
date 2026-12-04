@@ -147,6 +147,25 @@ describe('ChatInput bottom bar', () => {
     expect(screen.getByTestId('cost-tracker')).toBeInTheDocument();
     expect(screen.getByTestId('extension-selection')).toBeInTheDocument();
   });
+
+  it('invites a request instead of showing a keyboard hint when Developer mode is off', () => {
+    developerModeState.enabled = false;
+    renderChatInput();
+
+    expect(screen.getByTestId('chat-input')).toHaveAttribute(
+      'placeholder',
+      'What would you like to do?'
+    );
+  });
+
+  it('keeps the keyboard hint when Developer mode is on', () => {
+    developerModeState.enabled = true;
+    renderChatInput();
+
+    expect(screen.getByTestId('chat-input').getAttribute('placeholder')).toMatch(
+      /to navigate messages/
+    );
+  });
 });
 
 describe('ChatInput stop', () => {

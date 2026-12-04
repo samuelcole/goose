@@ -8,7 +8,8 @@ Skink is a personal agent first. Out of the box it hides goose's developer tooli
 | --- | --- | --- |
 | Agent capabilities | No Developer (shell, file editing) or Analyze (code structure); Computer Controller can't be enabled | Developer and Analyze enabled; Computer Controller can be |
 | Sidebar | No Recipes, Skills, Scheduler or Extensions; recent chats in one list | As upstream, chats grouped by project folder |
-| Chat input | No working directory, git branch, cost tracker or extension menu | As upstream |
+| Chat input | No working directory, git branch, cost tracker or extension menu; the placeholder asks "What would you like to do?" | As upstream |
+| Chat | No goose watermark; the status line doesn't name the product ("Working on it…") | As upstream |
 | `goose://` extension links | Ignored | Install dialog, as upstream |
 
 Extension Manager, Scheduler and Summon stay enabled in both modes; only their screens are hidden.
@@ -39,4 +40,4 @@ goose reports `developer` and `analyze` as enabled even when nothing is saved, s
 
 - `ui/desktop/src/skink/developerMode.tsx`: first-launch setup, `DeveloperModeProvider` and `useDeveloperMode`.
 - `crates/goose/src/config/developer_mode.rs`: the lock. Checked in `enable_extension` and where a chat's tools are served (`session_tools`, both in `agents/services.rs`), and in new-session selection (`acp/server.rs`). Only the literal `false` locks: `SKINK_DEVELOPER_MODE=0` reads as unset.
-- Upstream desktop files touched, each with a render-site conditional or a filter entry: `ConfigContext.tsx`, `renderer.tsx`, `App.tsx`, `NavigationPanel.tsx`, `ChatInput.tsx`, `settings/app/AppSettingsSection.tsx`, `onboarding/OnboardingSuccess.tsx`, `utils/settings.ts` and `main.ts` (the settings allowlist).
+- Upstream desktop files touched, each with a render-site conditional or a filter entry: `ConfigContext.tsx`, `renderer.tsx`, `App.tsx`, `NavigationPanel.tsx`, `ChatInput.tsx`, `BaseChat.tsx`, `LoadingGoose.tsx`, `settings/app/AppSettingsSection.tsx`, `onboarding/OnboardingSuccess.tsx`, `utils/settings.ts` and `main.ts` (the settings allowlist).

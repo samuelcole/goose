@@ -43,6 +43,7 @@ import { syncGooseMemoryExtension } from '../skink/memory/gooseMemoryExtension';
 import { syncMemoryAgentExtension } from '../skink/memory/memoryAgentAttach';
 import { whenMemoryAttached } from '../skink/memory/memoryAttachWait';
 import { markNonTypedSubmission, markTypedSubmission } from '../skink/memory/turnMemory';
+import { useDeveloperMode } from '../skink/developerMode';
 
 const NEW_LIVE_VOICE_GREETING = 'Hello! What can I help you with?';
 
@@ -86,6 +87,7 @@ export default function BaseChat({
   liveVoice,
 }: BaseChatProps) {
   const intl = useIntl();
+  const { enabled: developerModeEnabled } = useDeveloperMode();
   const location = useLocation();
   const navigate = useNavigate();
   const scrollRef = useRef<ScrollAreaHandle>(null);
@@ -508,19 +510,21 @@ export default function BaseChat({
         <MainPanelLayout backgroundColor={'bg-background-primary'} removeTopPadding={true}>
           {/* Chat container with sticky recipe header */}
           <div className="flex flex-col flex-1 min-h-0 relative">
-            {/* Goose watermark - top right */}
+            {/* Goose watermark - top right; Skink shows it only in Developer mode */}
             <div className="absolute top-[14px] right-4 z-[60] flex flex-row items-center gap-1">
-              <a
-                href="https://goose-docs.ai"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="no-drag flex flex-row items-center gap-1 hover:opacity-80 transition-opacity"
-              >
-                <Goose className="size-5 goose-icon-animation" />
-                <span className="text-sm leading-none text-text-secondary -translate-y-px">
-                  goose
-                </span>
-              </a>
+              {developerModeEnabled && (
+                <a
+                  href="https://goose-docs.ai"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="no-drag flex flex-row items-center gap-1 hover:opacity-80 transition-opacity"
+                >
+                  <Goose className="size-5 goose-icon-animation" />
+                  <span className="text-sm leading-none text-text-secondary -translate-y-px">
+                    goose
+                  </span>
+                </a>
+              )}
               <EnvironmentBadge className="translate-y-px" />
             </div>
 

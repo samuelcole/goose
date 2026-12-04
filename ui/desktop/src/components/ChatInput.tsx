@@ -101,6 +101,10 @@ const TOKEN_LIMIT_DEFAULT = 128000; // used before a session has a backend-resol
 const MANUAL_COMPACT_TRIGGER = '/compact';
 
 const i18n = defineMessages({
+  consumerPlaceholder: {
+    id: 'chatInput.consumerPlaceholder',
+    defaultMessage: 'What would you like to do?',
+  },
   dictationError: {
     id: 'chatInput.dictationError',
     defaultMessage: 'Dictation Error',
@@ -1527,7 +1531,13 @@ export default function ChatInput({
             autoFocus
             id="dynamic-textarea"
             dir={composerDir}
-            placeholder={isRecording ? '' : getNavigationShortcutText(intl)}
+            placeholder={
+              isRecording
+                ? ''
+                : developerModeEnabled
+                  ? getNavigationShortcutText(intl)
+                  : intl.formatMessage(i18n.consumerPlaceholder)
+            }
             value={displayValue}
             onChange={handleChange}
             onCompositionStart={handleCompositionStart}
