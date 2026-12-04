@@ -3,7 +3,7 @@
 // can't see or change what this reads, and the highlight is drawn by
 // Chromium's overlay, outside the page's DOM. Kept structural so tests don't
 // need Electron.
-import { formatAxTree, type AxNode } from './webPaneAxTree';
+import { formatAxTree, type AxNode, type AxRef } from './webPaneAxTree';
 
 export interface InspectTarget {
   debugger: {
@@ -17,7 +17,7 @@ export interface InspectTarget {
 }
 
 export interface InspectState {
-  refs: Map<string, number>;
+  refs: Map<string, AxRef>;
   // Refs name elements on the page the snapshot was taken on, and nowhere else.
   url: string | null;
   // Bumped on every navigation, so a snapshot that spans one is dropped.
@@ -62,7 +62,7 @@ export function disposeInspect(state: InspectState): void {
   state.highlightTimer = undefined;
 }
 
-function ensureAttached(target: InspectTarget): void {
+export function ensureAttached(target: InspectTarget): void {
   if (!target.debugger.isAttached()) target.debugger.attach('1.3');
 }
 
@@ -87,38 +87,57 @@ export async function snapshotPage(
   return { url, title: target.getTitle(), outline: text, truncated };
 }
 
-export async function pointAt(
+// The ref's element on the page it was read from, or nothing if that page is gone.
+export function liveRef(
   target: InspectTarget,
   state: InspectState,
   ref: string,
   origin?: string
-): Promise<PointResult> {
-  const backendNodeId = state.refs.get(ref);
+): AxRef | undefined {
+  const entry = state.refs.get(ref);
   const url = target.getURL();
-  if (backendNodeId === undefined || state.url !== url) return { ok: false, reason: 'stale' };
+  if (!entry || state.url !== url) return undefined;
   // The renderer checked the user's setting for this origin; main makes sure
   // the page is still on it.
-  if (origin !== undefined && new URL(url).origin !== origin) {
-    return { ok: false, reason: 'stale' };
-  }
-  try {
-    ensureAttached(target);
-    await target.debugger.sendCommand('DOM.scrollIntoViewIfNeeded', { backendNodeId });
-    // Chromium's order: the overlay needs the DOM agent on first.
-    await target.debugger.sendCommand('DOM.enable');
-    await target.debugger.sendCommand('Overlay.enable');
-    await target.debugger.sendCommand('Overlay.highlightNode', {
-      highlightConfig: HIGHLIGHT,
-      backendNodeId,
-    });
-  } catch {
-    return { ok: false, reason: 'stale' };
-  }
+  if (origin !== undefined && new URL(url).origin !== origin) return undefined;
+  return entry;
+}
+
+/** Scrolls to the element and draws Chromium's highlight over it for a few seconds. Throws if it's gone. */
+export async function highlight(
+  target: InspectTarget,
+  state: InspectState,
+  backendNodeId: number
+): Promise<void> {
+  ensureAttached(target);
+  await target.debugger.sendCommand('DOM.scrollIntoViewIfNeeded', { backendNodeId });
+  // Chromium's order: the overlay needs the DOM agent on first.
+  await target.debugger.sendCommand('DOM.enable');
+  await target.debugger.sendCommand('Overlay.enable');
+  await target.debugger.sendCommand('Overlay.highlightNode', {
+    highlightConfig: HIGHLIGHT,
+    backendNodeId,
+  });
   if (state.highlightTimer) clearTimeout(state.highlightTimer);
   state.highlightTimer = setTimeout(() => {
     state.highlightTimer = undefined;
     if (target.isDestroyed()) return;
     target.debugger.sendCommand('Overlay.hideHighlight').catch(() => {});
   }, HIGHLIGHT_MS);
+}
+
+export async function pointAt(
+  target: InspectTarget,
+  state: InspectState,
+  ref: string,
+  origin?: string
+): Promise<PointResult> {
+  const entry = liveRef(target, state, ref, origin);
+  if (!entry) return { ok: false, reason: 'stale' };
+  try {
+    await highlight(target, state, entry.backendId);
+  } catch {
+    return { ok: false, reason: 'stale' };
+  }
   return { ok: true };
 }

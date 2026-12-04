@@ -19,9 +19,15 @@ export interface AxNode {
   backendDOMNodeId?: number;
 }
 
+export interface AxRef {
+  backendId: number;
+  role: string;
+  name: string;
+}
+
 export interface AxOutline {
   text: string;
-  refs: Map<string, number>;
+  refs: Map<string, AxRef>;
   truncated: boolean;
 }
 
@@ -77,13 +83,17 @@ export function formatAxTree(nodes: AxNode[], limit: number, firstRef = 1): AxOu
   const childIds = new Set(nodes.flatMap((node) => node.childIds ?? []));
   const roots = nodes.filter((node) => !childIds.has(node.nodeId));
   const lines: string[] = [];
-  const refs = new Map<string, number>();
+  const refs = new Map<string, AxRef>();
   let length = 0;
   let truncated = false;
 
-  const emit = (line: string, backendId?: number): boolean => {
+  const emit = (
+    line: string,
+    target?: Omit<AxRef, 'backendId'> & { backendId?: number }
+  ): boolean => {
     let full = line;
     let ref: string | undefined;
+    const backendId = target?.backendId;
     if (backendId !== undefined) {
       ref = `e${firstRef + refs.size}`;
       full = `${line} [ref=${ref}]`;
@@ -95,7 +105,7 @@ export function formatAxTree(nodes: AxNode[], limit: number, firstRef = 1): AxOu
     }
     lines.push(full);
     length += added;
-    if (ref && backendId !== undefined) refs.set(ref, backendId);
+    if (ref && target && backendId !== undefined) refs.set(ref, { ...target, backendId });
     return true;
   };
 
@@ -132,7 +142,9 @@ export function formatAxTree(nodes: AxNode[], limit: number, firstRef = 1): AxOu
       (name ? ` ${quote(name)}` : '') +
       (value && value !== name ? ` value=${quote(value)}` : '') +
       states(node);
-    if (!emit(line, isRoot ? undefined : node.backendDOMNodeId)) return false;
+    if (!emit(line, isRoot ? undefined : { backendId: node.backendDOMNodeId, role, name })) {
+      return false;
+    }
     return visitChildren(depth + 1, name);
   };
 

@@ -74,7 +74,49 @@ export function levelWords(level: ActingLevel): string {
 const PLAIN_WORDS =
   'When you tell the user about this, use plain words like these, never level numbers.';
 
-export function classifyTool(annotations: Record<string, unknown> | undefined): ActionClass {
+// Paying, posting publicly, sending to people and deleting always ask
+// (distro/web-panes.md, "Acting levels"). This check is fixed in the app: a
+// site's annotations, the agent's judgment and site guides can only add to it.
+// "Publish" isn't here, because on some sites it only makes a private link.
+const CONSEQUENTIAL_NAME =
+  /\b(pay|buy|purchase|checkout|check out|place (?:an |your |the )?order|order now|donate|send|post|reply|comment|share|delete|remove|trash|erase|destroy)\b/i;
+const CONSEQUENTIAL_VERBS = new Set([
+  'pay',
+  'buy',
+  'purchase',
+  'checkout',
+  'donate',
+  'send',
+  'post',
+  'reply',
+  'comment',
+  'share',
+  'delete',
+  'remove',
+  'trash',
+  'erase',
+  'destroy',
+]);
+
+/** Whether a page element's name says it pays, posts, sends or deletes. */
+export function looksConsequential(name: string): boolean {
+  return CONSEQUENTIAL_NAME.test(name);
+}
+
+function toolDoesConsequentialThing(tool: string): boolean {
+  const words = tool
+    .replace(/([a-z])([A-Z])/g, '$1_$2')
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .filter(Boolean);
+  return CONSEQUENTIAL_VERBS.has(words[0] ?? '') || /place_?order/.test(words.join('_'));
+}
+
+export function classifyTool(
+  annotations: Record<string, unknown> | undefined,
+  tool = ''
+): ActionClass {
+  if (toolDoesConsequentialThing(tool)) return 'destructive';
   if (!annotations || annotations.destructiveHint === true) return 'destructive';
   if (annotations.readOnlyHint === true) return 'read';
   return annotations.destructiveHint === false ? 'act' : 'destructive';
@@ -88,7 +130,7 @@ export function decide(
   tool: string,
   annotations: Record<string, unknown> | undefined
 ): GateDecision {
-  const action = classifyTool(annotations);
+  const action = classifyTool(annotations, tool);
   if (action === 'read') return { kind: 'run' };
   const level = currentLevel(sessionId, origin);
   if (level < 3) {

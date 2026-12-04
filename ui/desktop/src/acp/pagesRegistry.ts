@@ -372,7 +372,7 @@ async function askBeforeCall(
     kind: 'actions',
     sessionId,
     origin,
-    actions: [{ tool: toolName, args, destructive: classifyTool(annotations) === 'destructive' }],
+    actions: [{ tool: toolName, args, destructive: classifyTool(annotations, toolName) === 'destructive' }],
   });
   const withdrawn = new Promise<PagesToolResult>((resolve) => {
     setPendingCall(callId, {

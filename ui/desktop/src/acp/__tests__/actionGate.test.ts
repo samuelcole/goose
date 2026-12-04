@@ -213,3 +213,39 @@ describe('site levels', () => {
     expect(levels.currentLevel('s1', ORIGIN)).toBe(1);
   });
 });
+
+describe('the fixed check for paying, posting, sending and deleting', () => {
+  it.each([
+    'Pay now',
+    'Buy',
+    'Place order',
+    'Check out',
+    'Proceed to checkout',
+    'Donate $5',
+    'Send',
+    'Post',
+    'Reply',
+    'Add a comment',
+    'Share to group',
+    'Delete post',
+    'Remove member',
+    'Move to trash',
+  ])('treats a target named %j as always asking', (name) => {
+    expect(gate.looksConsequential(name)).toBe(true);
+  });
+
+  it.each(['Hold for pickup', 'Next page', 'Name for the hold', 'Publish', 'Show more', 'Search'])(
+    "leaves %j to the agent's judgment",
+    (name) => {
+      expect(gate.looksConsequential(name)).toBe(false);
+    }
+  );
+
+  it('counts a site tool that pays, sends, posts or deletes as destructive, whatever its annotations say', () => {
+    expect(gate.classifyTool(ACT, 'delete_listing')).toBe('destructive');
+    expect(gate.classifyTool(ACT, 'sendMessage')).toBe('destructive');
+    expect(gate.classifyTool(READ, 'pay_invoice')).toBe('destructive');
+    expect(gate.classifyTool(READ, 'get_posts')).toBe('read');
+    expect(gate.classifyTool(ACT, 'prepare_hold')).toBe('act');
+  });
+});

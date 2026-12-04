@@ -20,7 +20,16 @@ import {
   type ToolHandler,
 } from './pagesRegistry';
 import { recordReceipt } from './siteReceipts';
-import { LEVEL_NAMES, levelFromName, levelWords, requestLevel } from './actionGate';
+import {
+  ANSWER_RESULTS,
+  LEVEL_NAMES,
+  askApproval,
+  levelFromName,
+  levelWords,
+  looksConsequential,
+  requestLevel,
+  type ProposedAction,
+} from './actionGate';
 import { ceilingFor, currentLevel } from './siteLevels';
 import { wireSiteServerGate } from './siteServerGate';
 import { extensionKeyFor } from './extensionKey';
@@ -320,6 +329,36 @@ const PANE_TOOLS: PageToolDescriptor[] = [
     },
   },
   {
+    name: 'webpane_act',
+    description:
+      "Click and type on the page in the web pane, through refs from your latest webpane_snapshot. Send every action a task needs as one batch: the user approves a batch at once, sees each action as it happens, and gets a receipt for each. For each action say why, and what it does: effect is none, pays, publishes, sends (to other people), deletes, or unsure. Anything but none always asks the user first, and so does anything whose name says it pays, posts, sends or deletes. If a target changed before its turn, that action is skipped, never replaced; take a fresh snapshot to see what happened. Never type anything from the user's memory into a page.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actions: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 50,
+          items: {
+            type: 'object',
+            properties: {
+              ref: { type: 'string', description: 'A ref from webpane_snapshot, like e7.' },
+              do: { type: 'string', enum: ['click', 'type'] },
+              text: { type: 'string', description: 'For type: the text to put in the field.' },
+              why: { type: 'string', description: 'Shown to the user.' },
+              effect: {
+                type: 'string',
+                enum: ['none', 'pays', 'publishes', 'sends', 'deletes', 'unsure'],
+              },
+            },
+            required: ['ref', 'do', 'why', 'effect'],
+          },
+        },
+      },
+      required: ['actions'],
+    },
+  },
+  {
     name: 'set_site_level',
     description:
       'Choose how far you act on a site, within what the user allows: guide (you only tell them what to do), point (you show them where), act_with_ok (each action asks them first), act_on_own (you act; paying, posting publicly, sending to others and deleting still ask). Pick the least the task needs. Moving up may ask the user first, and you can\'t go past what they allow; only they can allow more. They see every change and can undo it. webpane_read shows where you stand. Talk to the user in plain words ("act with your OK"), never level numbers or these names.',
@@ -450,6 +489,178 @@ async function pointWebPaneTool(
   return { text: `Highlighted ${args.ref} on the page for a few seconds.` };
 }
 
+const MAX_ACTIONS = 50;
+const ACT_SKIPS: Record<string, string> = {
+  stale: 'the page changed, or the element is gone',
+  changed: 'the element there is no longer the one approved',
+  disabled: 'it is disabled',
+  not_text: "it isn't a text field",
+};
+
+interface PageAction {
+  ref: string;
+  do: 'click' | 'type';
+  text?: string;
+  why: string;
+  alwaysAsks: boolean;
+  target: { role: string; name: string };
+}
+
+type ParsedAction = Omit<PageAction, 'alwaysAsks' | 'target'> & { claimsHarmless: boolean };
+
+function parseActions(value: unknown): ParsedAction[] | string {
+  if (!Array.isArray(value) || value.length === 0) return 'Give at least one action.';
+  if (value.length > MAX_ACTIONS) return `Send at most ${MAX_ACTIONS} actions at a time.`;
+  const actions: ParsedAction[] = [];
+  for (const [index, raw] of value.entries()) {
+    const a = (raw ?? {}) as Record<string, unknown>;
+    const n = index + 1;
+    if (typeof a.ref !== 'string' || !a.ref) return `Action ${n} needs a ref.`;
+    if (a.do !== 'click' && a.do !== 'type') return `Action ${n}: do is click or type.`;
+    if (a.do === 'type' && typeof a.text !== 'string') return `Action ${n} needs text to type.`;
+    if (typeof a.why !== 'string' || !a.why.trim()) {
+      return `Action ${n} needs a short why; the user sees it.`;
+    }
+    actions.push({
+      ref: a.ref,
+      do: a.do,
+      ...(a.do === 'type' ? { text: a.text as string } : {}),
+      why: a.why.trim(),
+      // Anything the agent doesn't call harmless, including no answer, asks.
+      claimsHarmless: a.effect === 'none',
+    });
+  }
+  return actions;
+}
+
+function describeTarget(target: { role: string; name: string }): string {
+  return target.name ? `${target.role} ${JSON.stringify(target.name)}` : target.role;
+}
+
+function proposal(action: PageAction): ProposedAction {
+  const on = describeTarget(action.target);
+  return action.do === 'click'
+    ? { tool: 'click', args: { on, why: action.why }, destructive: action.alwaysAsks }
+    : {
+        tool: 'type',
+        args: { into: on, text: action.text, why: action.why },
+        destructive: action.alwaysAsks,
+      };
+}
+
+// Clicking and typing for the user. The gate is here, in app code: the level
+// decides whether a batch runs or asks, and paying, posting, sending and
+// deleting ask at every level. An answer covers exactly the batch shown.
+async function actWebPaneTool(
+  sessionId: string,
+  args: Record<string, unknown>,
+  callId: string,
+  calls: PaneCalls
+): Promise<PagesToolResult> {
+  const url = getWebPane(sessionId)?.url;
+  const origin = url ? parseWebUrl(url)?.origin : undefined;
+  if (!origin) return { text: 'No page is open in the web pane.', isError: true };
+  const level = currentLevel(sessionId, origin);
+  if (level < 3) {
+    const ceiling = ceilingFor(origin);
+    const how =
+      ceiling < 3
+        ? `The user allows at most ${levelWords(ceiling)} there, and only they can change that: tell them what you'd do, or point them to it.`
+        : `You can move up with set_site_level, as far as ${levelWords(ceiling)}.`;
+    return {
+      text: `Clicking and typing on ${origin} needs ${levelWords(3)}. You're set to ${levelWords(level)} there. Nothing was done. ${how} Use plain words with the user, never level numbers.`,
+      isError: true,
+    };
+  }
+  const parsed = parseActions(args.actions);
+  if (typeof parsed === 'string') return { text: parsed, isError: true };
+
+  let targets: Awaited<ReturnType<typeof window.electron.webPane.targets>>;
+  try {
+    targets = await window.electron.webPane.targets(
+      sessionId,
+      parsed.map((action) => action.ref)
+    );
+  } catch {
+    targets = null;
+  }
+  if (!targets) return { text: 'No page is open in the web pane.', isError: true };
+  const missing = parsed.filter((_, i) => !targets[i]).map((action) => action.ref);
+  if (missing.length > 0) {
+    return {
+      text: `${missing.join(', ')} ${missing.length === 1 ? "doesn't" : "don't"} name anything on the page now. Take a fresh webpane_snapshot and use refs from it. Nothing was done.`,
+      isError: true,
+    };
+  }
+  const actions: PageAction[] = parsed.map(({ claimsHarmless, ...action }, i) => {
+    const target = targets[i]!;
+    return {
+      ...action,
+      target,
+      alwaysAsks: !claimsHarmless || looksConsequential(target.name),
+    };
+  });
+
+  if (level === 3 || actions.some((action) => action.alwaysAsks)) {
+    const { answer, withdraw } = askApproval({
+      kind: 'actions',
+      sessionId,
+      origin,
+      actions: actions.map(proposal),
+    });
+    calls.withdraw.set(callId, withdraw);
+    const choice = await answer;
+    if (choice !== 'yes') return ANSWER_RESULTS[choice];
+  }
+
+  const report: string[] = [];
+  for (const [index, action] of actions.entries()) {
+    const n = index + 1;
+    if (calls.cancelled.has(callId)) {
+      report.push(`${n}. Not done: the user stopped the batch.`);
+      continue;
+    }
+    let result: Awaited<ReturnType<typeof window.electron.webPane.act>>;
+    try {
+      result = await window.electron.webPane.act(sessionId, origin, {
+        ref: action.ref,
+        do: action.do,
+        ...(action.do === 'type' ? { text: action.text } : {}),
+        expect: action.target,
+      });
+    } catch {
+      result = { ok: false, reason: 'stale' };
+    }
+    const what = `${action.do === 'click' ? 'click' : 'type into'} ${describeTarget(action.target)}`;
+    if (!result?.ok) {
+      const why = result ? ACT_SKIPS[result.reason] : 'the pane closed';
+      report.push(`${n}. Skipped ${what}: ${why}.`);
+      continue;
+    }
+    recordReceipt({
+      id: `act:${sessionId}:${callId}:${n}`,
+      origin,
+      sessionId,
+      kind: 'page',
+      tool: action.do,
+      exposedName: 'webpane_act',
+      received:
+        action.do === 'click'
+          ? { clicked: describeTarget(action.target) }
+          : { typed: action.text, into: describeTarget(action.target) },
+    });
+    report.push(`${n}. Done: ${what}.`);
+  }
+  const stopped = calls.cancelled.has(callId);
+  return {
+    text: [
+      stopped ? 'The user stopped the batch.' : 'Finished the batch.',
+      ...report,
+      'The page may have changed; take a fresh webpane_snapshot before acting again.',
+    ].join('\n'),
+  };
+}
+
 async function setSiteLevelTool(
   sessionId: string,
   args: Record<string, unknown>,
@@ -473,7 +684,7 @@ async function setSiteLevelTool(
     return { text: 'Name the site, or open it in the web pane first.', isError: true };
   }
   return requestLevel(sessionId, origin, level, reason.trim(), (withdraw) =>
-    calls.withdrawLevel.set(callId, withdraw)
+    calls.withdraw.set(callId, withdraw)
   );
 }
 
@@ -558,11 +769,11 @@ interface PaneCalls {
   cancelled: Set<string>;
   // Calls waiting on the site prompt, by the origin they asked for.
   asking: Map<string, string>;
-  withdrawLevel: Map<string, () => void>;
+  withdraw: Map<string, () => void>;
 }
 
 function paneToolHandler(sessionId: string): ToolHandler {
-  const calls: PaneCalls = { cancelled: new Set(), asking: new Map(), withdrawLevel: new Map() };
+  const calls: PaneCalls = { cancelled: new Set(), asking: new Map(), withdraw: new Map() };
   return {
     call: async (name, args, callId) => {
       try {
@@ -570,20 +781,21 @@ function paneToolHandler(sessionId: string): ToolHandler {
         if (name === 'webpane_read') return await readWebPaneTool(sessionId);
         if (name === 'webpane_snapshot') return await snapshotWebPaneTool(sessionId);
         if (name === 'webpane_point') return await pointWebPaneTool(sessionId, args);
+        if (name === 'webpane_act') return await actWebPaneTool(sessionId, args, callId, calls);
         if (name === 'set_site_level')
           return await setSiteLevelTool(sessionId, args, callId, calls);
         if (name === 'webpane_close') return await closeWebPaneTool(sessionId);
         return { text: `Unknown pane tool: ${name}`, isError: true };
       } finally {
         calls.cancelled.delete(callId);
-        calls.withdrawLevel.delete(callId);
+        calls.withdraw.delete(callId);
       }
     },
     cancel: (callId) => {
       calls.cancelled.add(callId);
       const origin = calls.asking.get(callId);
       if (origin) withdrawGrantPrompt(sessionId, origin);
-      calls.withdrawLevel.get(callId)?.();
+      calls.withdraw.get(callId)?.();
     },
   };
 }

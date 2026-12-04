@@ -30,6 +30,8 @@ const electronWebPane = {
   read: vi.fn(),
   snapshot: vi.fn(),
   point: vi.fn(),
+  targets: vi.fn(),
+  act: vi.fn(),
   onEvent: vi.fn((callback: (event: WebPaneEvent) => void) => {
     emit = callback;
     return () => {};
@@ -196,6 +198,185 @@ describe('web pane', () => {
     grants.getGrantPrompt()!.answer('always');
     await callPaneTool('webpane_open', { url });
   }
+
+  const SHOP = 'https://shop.example';
+  const HOLD = { role: 'link', name: 'Hold for pickup' };
+  const NAME = { role: 'textbox', name: 'Name for the hold' };
+  const HOLD_FLOW = [
+    { ref: 'e1', do: 'click', why: 'open the hold form', effect: 'none' },
+    { ref: 'e2', do: 'type', text: 'Mila', why: 'the name for the hold', effect: 'none' },
+  ];
+
+  function handlerWithCancel() {
+    return setPaneTools.mock.calls.at(-1)![2] as {
+      call: (name: string, args: Record<string, unknown>, callId: string) => Promise<unknown>;
+      cancel: (callId: string) => void;
+    };
+  }
+
+  async function onTheShop(targets: Array<{ role: string; name: string } | null>) {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    electronWebPane.targets.mockResolvedValue(targets);
+    electronWebPane.act.mockResolvedValue({ ok: true });
+  }
+
+  function actOnOwn() {
+    levels.setOriginPrefs(SHOP, { ceiling: 4, askBeforeRaising: false });
+    levels.changeLevel('s1', SHOP, 4, 'user');
+  }
+
+  it("won't click or type when the user only lets it point there, and doesn't offer what it can't do", async () => {
+    await onTheShop([HOLD, NAME]);
+    levels.setOriginPrefs(SHOP, { ceiling: 2, askBeforeRaising: true });
+    const result = (await callPaneTool('webpane_act', { actions: HOLD_FLOW })) as {
+      text: string;
+      isError?: boolean;
+    };
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/only they can change that/);
+    expect(result.text).not.toMatch(/level \d|\b[1-4]\b/i);
+    expect(electronWebPane.act).not.toHaveBeenCalled();
+    expect(gate.getApprovalPrompt('s1')).toBeNull();
+  });
+
+  it("asks once for the whole batch with the user's OK, then does exactly those actions", async () => {
+    await onTheShop([HOLD, NAME]);
+    const pending = callPaneTool('webpane_act', { actions: HOLD_FLOW });
+    await vi.waitFor(() => expect(gate.getApprovalPrompt('s1')).not.toBeNull());
+    const prompt = gate.getApprovalPrompt('s1')!;
+    expect(prompt.kind === 'actions' && prompt.actions).toEqual([
+      {
+        tool: 'click',
+        args: { on: 'link "Hold for pickup"', why: 'open the hold form' },
+        destructive: false,
+      },
+      {
+        tool: 'type',
+        args: { into: 'textbox "Name for the hold"', text: 'Mila', why: 'the name for the hold' },
+        destructive: false,
+      },
+    ]);
+    expect(electronWebPane.act).not.toHaveBeenCalled();
+    prompt.answer('yes');
+    const result = (await pending) as { text: string; isError?: boolean };
+    expect(result.isError).toBeFalsy();
+    expect(electronWebPane.act.mock.calls).toEqual([
+      ['s1', SHOP, { ref: 'e1', do: 'click', expect: HOLD }],
+      ['s1', SHOP, { ref: 'e2', do: 'type', text: 'Mila', expect: NAME }],
+    ]);
+    const actionReceipts = receipts
+      .receiptsForOrigin(SHOP)
+      .filter((receipt) => receipt.exposedName === 'webpane_act');
+    expect(actionReceipts.map((receipt) => [receipt.tool, receipt.received])).toEqual(
+      expect.arrayContaining([
+        ['click', { clicked: 'link "Hold for pickup"' }],
+        ['type', { typed: 'Mila', into: 'textbox "Name for the hold"' }],
+      ])
+    );
+  });
+
+  it('does nothing when the user says no or wants to talk', async () => {
+    await onTheShop([HOLD, NAME]);
+    for (const answer of ['no', 'talk'] as const) {
+      const pending = callPaneTool('webpane_act', { actions: HOLD_FLOW });
+      await vi.waitFor(() => expect(gate.getApprovalPrompt('s1')).not.toBeNull());
+      gate.getApprovalPrompt('s1')!.answer(answer);
+      expect(((await pending) as { isError?: boolean }).isError).toBe(true);
+    }
+    expect(electronWebPane.act).not.toHaveBeenCalled();
+  });
+
+  it('just does it when allowed to act on its own', async () => {
+    await onTheShop([HOLD, NAME]);
+    actOnOwn();
+    const result = (await callPaneTool('webpane_act', { actions: HOLD_FLOW })) as {
+      isError?: boolean;
+    };
+    expect(result.isError).toBeFalsy();
+    expect(electronWebPane.act).toHaveBeenCalledTimes(2);
+  });
+
+  it('still asks for paying, posting, sending or deleting when acting on its own, even if the agent calls it harmless', async () => {
+    await onTheShop([HOLD, { role: 'button', name: 'Delete post' }]);
+    actOnOwn();
+    const pending = callPaneTool('webpane_act', {
+      actions: [
+        { ref: 'e1', do: 'click', why: 'open it', effect: 'none' },
+        { ref: 'e2', do: 'click', why: 'tidy up', effect: 'none' },
+      ],
+    });
+    await vi.waitFor(() => expect(gate.getApprovalPrompt('s1')).not.toBeNull());
+    const prompt = gate.getApprovalPrompt('s1')!;
+    expect(prompt.kind === 'actions' && prompt.actions.map((a) => a.destructive)).toEqual([
+      false,
+      true,
+    ]);
+    expect(electronWebPane.act).not.toHaveBeenCalled();
+    prompt.answer('no');
+    await pending;
+  });
+
+  it("asks when the agent itself says an action sends, pays, posts, deletes or it isn't sure", async () => {
+    await onTheShop([HOLD]);
+    actOnOwn();
+    const pending = callPaneTool('webpane_act', {
+      actions: [{ ref: 'e1', do: 'click', why: 'confirm', effect: 'unsure' }],
+    });
+    await vi.waitFor(() => expect(gate.getApprovalPrompt('s1')).not.toBeNull());
+    gate.getApprovalPrompt('s1')!.answer('no');
+    await pending;
+    expect(electronWebPane.act).not.toHaveBeenCalled();
+  });
+
+  it('skips and reports an action whose target changed, and carries on with the rest', async () => {
+    await onTheShop([HOLD, NAME]);
+    actOnOwn();
+    electronWebPane.act
+      .mockResolvedValueOnce({ ok: false, reason: 'changed' })
+      .mockResolvedValueOnce({ ok: true });
+    const result = (await callPaneTool('webpane_act', { actions: HOLD_FLOW })) as {
+      text: string;
+    };
+    expect(result.text).toMatch(/1\. Skipped/);
+    expect(result.text).toMatch(/2\. Done/);
+    const actionReceipts = receipts
+      .receiptsForOrigin(SHOP)
+      .filter((receipt) => receipt.exposedName === 'webpane_act');
+    expect(actionReceipts.map((receipt) => receipt.tool)).toEqual(['type']);
+  });
+
+  it('asks for a fresh snapshot, and asks the user nothing, when a ref names nothing', async () => {
+    await onTheShop([HOLD, null]);
+    const result = (await callPaneTool('webpane_act', { actions: HOLD_FLOW })) as {
+      text: string;
+      isError?: boolean;
+    };
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/webpane_snapshot/);
+    expect(gate.getApprovalPrompt('s1')).toBeNull();
+  });
+
+  it('takes the question down, or stops between actions, when the call is cancelled', async () => {
+    await onTheShop([HOLD, NAME]);
+    const handler = handlerWithCancel();
+    const asking = handler.call('webpane_act', { actions: HOLD_FLOW }, 'call-7');
+    await vi.waitFor(() => expect(gate.getApprovalPrompt('s1')).not.toBeNull());
+    handler.cancel('call-7');
+    expect(((await asking) as { isError?: boolean }).isError).toBe(true);
+    expect(gate.getApprovalPrompt('s1')).toBeNull();
+
+    actOnOwn();
+    electronWebPane.act.mockImplementationOnce(async () => {
+      handler.cancel('call-8');
+      return { ok: true };
+    });
+    const running = (await handler.call('webpane_act', { actions: HOLD_FLOW }, 'call-8')) as {
+      text: string;
+    };
+    expect(electronWebPane.act).toHaveBeenCalledTimes(1);
+    expect(running.text).toMatch(/stopped/i);
+  });
 
   it("reads the page's accessibility tree as untrusted content, with refs and the agent's standing", async () => {
     await webPane.attachPagesSession('s1');

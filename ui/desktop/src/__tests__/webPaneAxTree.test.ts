@@ -60,7 +60,11 @@ describe('formatAxTree', () => {
         '  - checkbox "Gift wrap" [checked=false] [disabled] [ref=e4]',
       ].join('\n')
     );
-    expect(refs.get('e3')).toBe(tree.children[1].children[1].backendDOMNodeId);
+    expect(refs.get('e3')).toEqual({
+      backendId: tree.children[1].children[1].backendDOMNodeId,
+      role: 'link',
+      name: 'Hold for pickup',
+    });
     expect(truncated).toBe(false);
   });
 
