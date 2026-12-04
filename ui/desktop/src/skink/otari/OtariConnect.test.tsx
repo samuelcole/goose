@@ -18,6 +18,7 @@ const LOCAL = {
   origin: 'http://localhost:8000',
   prefix: '/api/v1',
   operator: { kind: 'local' },
+  signIn: true,
 } as const;
 
 let otari: { [K in keyof OtariIpcBridge]: ReturnType<typeof vi.fn> };
@@ -121,6 +122,19 @@ describe('OtariConnect', () => {
     );
   });
 
+  it('goes straight to a pasted key when the server has no app sign-in', async () => {
+    otari.check.mockResolvedValueOnce({ ...LOCAL, signIn: false });
+    const { user, onConfigured } = renderConnect();
+    expect(await screen.findByText(/This Otari doesn't offer sign-in for apps/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('API key'), 'sk-team');
+    await user.click(screen.getByRole('button', { name: 'Use key' }));
+    await chooseModel(user, 'ollama:qwen3');
+    await waitFor(() => expect(onConfigured).toHaveBeenCalledWith('custom_otari', 'ollama:qwen3'));
+    expect(otari.connect).not.toHaveBeenCalled();
+  });
+
   it('asks to reconnect when Otari refuses the key', async () => {
     otari.listModels.mockResolvedValueOnce({ ok: false, reason: 'unauthorized' });
     const { user } = renderConnect();
@@ -137,6 +151,7 @@ describe('OtariConnect', () => {
             origin: 'https://otari.example.org',
             prefix: '/v1',
             operator: { kind: 'remote', host: 'otari.example.org' },
+            signIn: true,
           }
     );
     acp.acpCreateCustomProviderFromRequest.mockResolvedValue({

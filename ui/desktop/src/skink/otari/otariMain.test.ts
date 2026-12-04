@@ -86,6 +86,23 @@ describe('detectOtari', () => {
   });
 });
 
+describe('otariSupportsSignIn', () => {
+  const endpoints = () => otariEndpoints(origin, '/api/v1');
+
+  it('says no when the server has no app sign-in endpoint', async () => {
+    handler = () => ({ status: 404 });
+    expect(await otariSupportsSignIn(endpoints())).toBe(false);
+  });
+
+  it('says yes when the endpoint is there, whether it answers, refuses or redirects', async () => {
+    for (const status of [200, 302, 400, 401]) {
+      handler = (req) =>
+        req.url?.startsWith('/api/v1/oauth/apps/authorize') ? { status } : { status: 404 };
+      expect(await otariSupportsSignIn(endpoints())).toBe(true);
+    }
+  });
+});
+
 describe('listOtariModels', () => {
   it('lists model IDs with the key as a bearer token', async () => {
     handler = () => ({
