@@ -125,6 +125,24 @@ describe('WebPanePanel', () => {
     expect(screen.queryByTestId('web-pane-activity')).not.toBeInTheDocument();
   });
 
+  it('hides the page while any app dialog is open, so the dialog is not drawn under it', async () => {
+    const setBounds = vi.mocked(window.electron.webPane.setBounds);
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    expect(setBounds).toHaveBeenLastCalledWith('s1', expect.objectContaining({ x: 0 }));
+
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    await act(async () => {
+      document.body.appendChild(dialog);
+    });
+    expect(setBounds).toHaveBeenLastCalledWith('s1', null);
+
+    await act(async () => {
+      dialog.remove();
+    });
+    expect(setBounds).toHaveBeenLastCalledWith('s1', expect.objectContaining({ x: 0 }));
+  });
+
   it('gives the page the main surface: the pane grows to fill the row', () => {
     const { container } = render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, {
       wrapper: IntlTestWrapper,

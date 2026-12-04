@@ -1,5 +1,5 @@
 import { ArrowLeft, RotateCw, ShieldOff, Square, X } from 'lucide-react';
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { getWebPane, subscribeToWebPanes, closeWebPane } from '../../acp/webPane';
 import { getPageActivity, stopPageCalls, subscribeToPageActivity } from '../../acp/pagesRegistry';
 import {
@@ -13,6 +13,27 @@ import {
 import { defineMessages, useIntl } from '../../i18n';
 import { Button } from '../ui/button';
 import { useNavigationContextSafe } from '../Layout/NavigationContext';
+
+const DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"]';
+
+// Any app dialog (model switcher, settings, confirmations) would otherwise draw
+// under the page, which is a native view layered over the window.
+export function useDialogOpen(): boolean {
+  const [open, setOpen] = useState(() => document.querySelector(DIALOG_SELECTOR) !== null);
+  useEffect(() => {
+    const update = () => setOpen(document.querySelector(DIALOG_SELECTOR) !== null);
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['role'],
+    });
+    return () => observer.disconnect();
+  }, []);
+  return open;
+}
 
 const i18n = defineMessages({
   back: { id: 'webPane.back', defaultMessage: 'Back' },
@@ -231,6 +252,7 @@ export default function WebPanePanel({
   const intl = useIntl();
   const pane = useWebPane(sessionId);
   const prompt = useGrantPrompt();
+  const dialogOpen = useDialogOpen();
   const bodyRef = useRef<HTMLDivElement>(null);
   const isOpen = pane !== undefined;
   useFoldSidebarWhileOpen(sessionId, isOpen && isActive);
@@ -242,7 +264,7 @@ export default function WebPanePanel({
   useEffect(() => {
     const body = bodyRef.current;
     if (!isOpen || !body) return;
-    if (prompt) {
+    if (prompt || dialogOpen) {
       void window.electron.webPane.setBounds(sessionId, null);
       return;
     }
@@ -259,7 +281,7 @@ export default function WebPanePanel({
       window.removeEventListener('resize', update);
       void window.electron.webPane.setBounds(sessionId, null);
     };
-  }, [sessionId, isOpen, prompt]);
+  }, [sessionId, isOpen, prompt, dialogOpen]);
 
   if (!pane) return null;
 
