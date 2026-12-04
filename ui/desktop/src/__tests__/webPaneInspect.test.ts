@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { forgetRefs, newInspectState, pointAt, snapshotPage } from '../webPaneInspect';
+import {
+  disposeInspect,
+  forgetRefs,
+  newInspectState,
+  pointAt,
+  snapshotPage,
+} from '../webPaneInspect';
 
 function target(nodes: unknown[]) {
   const sent: Array<{ method: string; params?: Record<string, unknown> }> = [];
@@ -30,6 +36,10 @@ function target(nodes: unknown[]) {
         if (method === 'Accessibility.getFullAXTree') return { nodes };
         return {};
       }),
+    },
+    destroyed: false,
+    isDestroyed() {
+      return this.destroyed;
     },
     getURL() {
       return this.url;
@@ -108,5 +118,46 @@ describe('reading the tree and pointing, in main', () => {
     await snapshotPage(page, state, 10_000);
     page.url = 'https://shop.example/books/furia';
     expect(await pointAt(page, state, 'e1')).toEqual({ ok: false, reason: 'stale' });
+  });
+  it("never reuses a ref from an earlier snapshot, so an old ref can't name a new element", async () => {
+    const page = target(NODES);
+    const state = newInspectState();
+    const first = await snapshotPage(page, state, 10_000);
+    const second = await snapshotPage(page, state, 10_000);
+    expect(first.outline).toContain('[ref=e1]');
+    expect(second.outline).not.toContain('[ref=e1]');
+    expect(await pointAt(page, state, 'e1')).toEqual({ ok: false, reason: 'stale' });
+    expect(await pointAt(page, state, 'e2')).toEqual({ ok: true });
+  });
+
+  it('drops a snapshot when the page navigated while it was being read', async () => {
+    const page = target(NODES);
+    const state = newInspectState();
+    const reading = snapshotPage(page, state, 10_000);
+    forgetRefs(state);
+    await expect(reading).rejects.toThrow(/changed/);
+    expect(await pointAt(page, state, 'e1')).toEqual({ ok: false, reason: 'stale' });
+  });
+
+  it("won't point on a page from a different site than the one the user's setting was checked for", async () => {
+    const page = target(NODES);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    expect(await pointAt(page, state, 'e1', 'https://other.example')).toEqual({
+      ok: false,
+      reason: 'stale',
+    });
+  });
+
+  it('takes nothing down after the pane is gone', async () => {
+    const page = target(NODES);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    await pointAt(page, state, 'e1');
+    disposeInspect(state);
+    page.destroyed = true;
+    const sentBefore = page.sent.length;
+    await vi.runAllTimersAsync();
+    expect(page.sent.length).toBe(sentBefore);
   });
 });

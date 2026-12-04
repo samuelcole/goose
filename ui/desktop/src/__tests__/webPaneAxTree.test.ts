@@ -27,8 +27,14 @@ function node(
 }
 
 function flatten(root: TreeNode): AxNode[] {
-  const { children, ...self } = root;
-  return [self, ...children.flatMap((child) => flatten(child))];
+  const nodes: AxNode[] = [];
+  const stack = [root];
+  while (stack.length > 0) {
+    const { children, ...self } = stack.pop()!;
+    nodes.push(self);
+    stack.push(...children.slice().reverse());
+  }
+  return nodes;
 }
 
 describe('formatAxTree', () => {
@@ -78,5 +84,23 @@ describe('formatAxTree', () => {
     id = 0;
     const { text } = formatAxTree(flatten(node('RootWebArea', 'x'.repeat(1000))), 10_000);
     expect(text.length).toBeLessThan(260);
+  });
+  it('numbers refs from where the last snapshot stopped', () => {
+    id = 0;
+    const { text, refs } = formatAxTree(
+      flatten(node('RootWebArea', 'x', [node('link', 'A')])),
+      1000,
+      8
+    );
+    expect(text).toContain('[ref=e8]');
+    expect([...refs.keys()]).toEqual(['e8']);
+  });
+
+  it('survives absurdly deep nesting', () => {
+    id = 0;
+    let inner = node('link', 'Deep');
+    for (let i = 0; i < 20_000; i++) inner = node('generic', '', [inner]);
+    const { truncated } = formatAxTree(flatten(node('RootWebArea', 'x', [inner])), 10_000);
+    expect(truncated).toBe(true);
   });
 });

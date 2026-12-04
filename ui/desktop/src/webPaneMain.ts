@@ -10,6 +10,7 @@ import {
   type WebContents,
 } from 'electron';
 import {
+  disposeInspect,
   forgetRefs,
   newInspectState,
   pointAt,
@@ -136,6 +137,7 @@ function destroyPane(pane: Pane): void {
   panes.delete(key);
   panesByPageId.delete(pane.view.webContents.id);
   failPendingCalls(pane, 'The web pane was closed.');
+  disposeInspect(pane.inspect);
   if (!pane.owner.isDestroyed()) {
     BrowserWindow.fromWebContents(pane.owner)?.contentView.removeChildView(pane.view);
   }
@@ -187,10 +189,11 @@ function createPane(owner: WebContents, sessionId: string): Pane {
   page.on('will-navigate', (event, url) => {
     if (!isWebUrl(url)) event.preventDefault();
   });
-  page.on('did-start-navigation', (_event, _url, isSameDocument, isMainFrame) => {
-    if (isMainFrame && !isSameDocument) forgetRefs(pane.inspect);
+  page.on('did-start-navigation', (details) => {
+    if (details.isMainFrame && !details.isSameDocument) forgetRefs(pane.inspect);
   });
   page.on('did-navigate', (_event, _url, httpResponseCode) => {
+    forgetRefs(pane.inspect);
     pane.httpStatus = httpResponseCode > 0 ? httpResponseCode : undefined;
     emitNavigated(pane);
   });
@@ -198,7 +201,10 @@ function createPane(owner: WebContents, sessionId: string): Pane {
     if (isMainFrame) emitNavigated(pane);
   });
   page.on('page-title-updated', () => emitNavigated(pane));
-  page.on('render-process-gone', () => failPendingCalls(pane, 'The page crashed.'));
+  page.on('render-process-gone', () => {
+    forgetRefs(pane.inspect);
+    failPendingCalls(pane, 'The page crashed.');
+  });
   owner.once('destroyed', () => destroyPane(pane));
   return pane;
 }
@@ -254,16 +260,17 @@ export function registerWebPaneIpc(): void {
     async (event, sessionId: string, limit: number): Promise<WebPaneSnapshot | null> => {
       const pane = paneFor(event, sessionId);
       if (!pane) return null;
-      return snapshotPage(pane.view.webContents, pane.inspect, Math.max(0, Math.floor(limit)));
+      const cap = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 0;
+      return snapshotPage(pane.view.webContents, pane.inspect, cap);
     }
   );
 
   ipcMain.handle(
     'web-pane:point',
-    async (event, sessionId: string, ref: string): Promise<PointResult | null> => {
+    async (event, sessionId: string, ref: string, origin: string): Promise<PointResult | null> => {
       const pane = paneFor(event, sessionId);
       if (!pane) return null;
-      return pointAt(pane.view.webContents, pane.inspect, String(ref));
+      return pointAt(pane.view.webContents, pane.inspect, String(ref), String(origin));
     }
   );
 

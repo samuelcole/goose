@@ -422,8 +422,12 @@ async function pointWebPaneTool(
   if (!origin) return { text: 'No page is open in the web pane.', isError: true };
   const level = currentLevel(sessionId, origin);
   if (level < 2) {
+    const how =
+      ceilingFor(origin) < 2
+        ? 'The user allows only guiding there, and only they can change that. Describe where it is instead.'
+        : 'Describe where it is instead, or move up with set_site_level.';
     return {
-      text: `You're set to ${levelWords(level)} on ${origin}, so you can't point there. Describe where it is instead, or ask to move up with set_site_level. Use plain words with the user, never level numbers.`,
+      text: `You're set to ${levelWords(level)} on ${origin}, so you can't point there. ${how} Use plain words with the user, never level numbers.`,
       isError: true,
     };
   }
@@ -432,9 +436,9 @@ async function pointWebPaneTool(
   }
   let result: Awaited<ReturnType<typeof window.electron.webPane.point>>;
   try {
-    result = await window.electron.webPane.point(sessionId, args.ref);
+    result = await window.electron.webPane.point(sessionId, args.ref, origin);
   } catch {
-    result = { ok: false, reason: 'stale' };
+    return { text: "Couldn't reach the page to point. Try again.", isError: true };
   }
   if (!result) return { text: 'No page is open in the web pane.', isError: true };
   if (!result.ok) {

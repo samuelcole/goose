@@ -182,7 +182,7 @@ type ElectronAPI = {
     close: (sessionId: string) => Promise<void>;
     read: (sessionId: string, limit: number) => Promise<WebPageReading | null>;
     snapshot: (sessionId: string, limit: number) => Promise<WebPaneSnapshot | null>;
-    point: (sessionId: string, ref: string) => Promise<PointResult | null>;
+    point: (sessionId: string, ref: string, origin: string) => Promise<PointResult | null>;
     setBounds: (sessionId: string, bounds: WebPaneBounds | null) => Promise<void>;
     navigate: (sessionId: string, action: 'back' | 'forward' | 'reload') => Promise<void>;
     callTool: (
@@ -383,7 +383,7 @@ const electronAPI: ElectronAPI = {
     close: (sessionId) => ipcRenderer.invoke('web-pane:close', sessionId),
     read: (sessionId, limit) => ipcRenderer.invoke('web-pane:read', sessionId, limit),
     snapshot: (sessionId, limit) => ipcRenderer.invoke('web-pane:snapshot', sessionId, limit),
-    point: (sessionId, ref) => ipcRenderer.invoke('web-pane:point', sessionId, ref),
+    point: (sessionId, ref, origin) => ipcRenderer.invoke('web-pane:point', sessionId, ref, origin),
     setBounds: (sessionId, bounds) => ipcRenderer.invoke('web-pane:set-bounds', sessionId, bounds),
     navigate: (sessionId, action) => ipcRenderer.invoke('web-pane:navigate', sessionId, action),
     callTool: (sessionId, documentId, callId, name, args) =>

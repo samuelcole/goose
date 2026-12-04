@@ -26,6 +26,9 @@ export interface AxOutline {
 }
 
 const MAX_NAME_CHARS = 200;
+// Deeper than any real page; a page that nests further is cut off there
+// rather than overflowing the stack.
+const MAX_NESTING = 400;
 // Wrappers that only group other things: their children are shown in their place.
 const FLATTENED_ROLES = new Set(['generic', 'none', 'presentation', 'GenericContainer', 'Section']);
 const SKIPPED_ROLES = new Set(['InlineTextBox', 'LineBreak']);
@@ -67,7 +70,9 @@ function states(node: AxNode): string {
   return shown.map((s) => ` ${s}`).join('');
 }
 
-export function formatAxTree(nodes: AxNode[], limit: number): AxOutline {
+// Refs continue from firstRef so a ref from an earlier snapshot never names
+// an element in a later one.
+export function formatAxTree(nodes: AxNode[], limit: number, firstRef = 1): AxOutline {
   const byId = new Map(nodes.map((node) => [node.nodeId, node]));
   const childIds = new Set(nodes.flatMap((node) => node.childIds ?? []));
   const roots = nodes.filter((node) => !childIds.has(node.nodeId));
@@ -80,7 +85,7 @@ export function formatAxTree(nodes: AxNode[], limit: number): AxOutline {
     let full = line;
     let ref: string | undefined;
     if (backendId !== undefined) {
-      ref = `e${refs.size + 1}`;
+      ref = `e${firstRef + refs.size}`;
       full = `${line} [ref=${ref}]`;
     }
     const added = (lines.length > 0 ? 1 : 0) + full.length;
@@ -94,7 +99,11 @@ export function formatAxTree(nodes: AxNode[], limit: number): AxOutline {
     return true;
   };
 
-  const visit = (node: AxNode, depth: number, parentName: string): boolean => {
+  const visit = (node: AxNode, depth: number, parentName: string, nesting = 0): boolean => {
+    if (nesting > MAX_NESTING) {
+      truncated = true;
+      return false;
+    }
     const role = stringOf(node.role);
     if (SKIPPED_ROLES.has(role)) return true;
     const name = stringOf(node.name);
@@ -103,7 +112,7 @@ export function formatAxTree(nodes: AxNode[], limit: number): AxOutline {
       .filter((child): child is AxNode => child !== undefined);
     const visitChildren = (childDepth: number, inherited: string) => {
       for (const child of children) {
-        if (!visit(child, childDepth, inherited)) return false;
+        if (!visit(child, childDepth, inherited, nesting + 1)) return false;
       }
       return true;
     };
