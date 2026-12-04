@@ -143,7 +143,7 @@ export const toastService = ToastService.getInstance();
 export type { ExtensionLoadingStatus };
 
 const commonToastOptions: ToastOptions = {
-  position: 'top-right',
+  position: 'top-left',
   closeButton: true,
   hideProgressBar: true,
   closeOnClick: true,

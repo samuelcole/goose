@@ -666,7 +666,7 @@ export function AppInner() {
         }
         style={{ width: '450px' }}
         className="mt-6"
-        position="top-right"
+        position="top-left"
         autoClose={3000}
         closeOnClick
         pauseOnHover
