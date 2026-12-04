@@ -230,6 +230,16 @@ describe('the fixed check for paying, posting, sending and deleting', () => {
     'Delete post',
     'Remove member',
     'Move to trash',
+    'Submit payment',
+    'Make a payment',
+    'Confirm order',
+    'Complete purchase',
+    'Subscribe',
+    'Tweet',
+    'Repost',
+    'Transfer $200',
+    'Book now',
+    'Discard draft',
   ])('treats a target named %j as always asking', (name) => {
     expect(gate.looksConsequential(name)).toBe(true);
   });
@@ -247,5 +257,19 @@ describe('the fixed check for paying, posting, sending and deleting', () => {
     expect(gate.classifyTool(READ, 'pay_invoice')).toBe('destructive');
     expect(gate.classifyTool(READ, 'get_posts')).toBe('read');
     expect(gate.classifyTool(ACT, 'prepare_hold')).toBe('act');
+    for (const name of [
+      'create_post',
+      'add_comment',
+      'make_payment',
+      'submit_order',
+      'transfer_funds',
+      'bulk_delete',
+      'createOrder',
+    ]) {
+      expect(gate.classifyTool(ACT, name)).toBe('destructive');
+    }
+    for (const name of ['get_posts', 'list_comments', 'read_message', 'search_orders']) {
+      expect(gate.classifyTool(READ, name)).toBe('read');
+    }
   });
 });

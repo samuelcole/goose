@@ -372,7 +372,9 @@ async function askBeforeCall(
     kind: 'actions',
     sessionId,
     origin,
-    actions: [{ tool: toolName, args, destructive: classifyTool(annotations, toolName) === 'destructive' }],
+    actions: [
+      { tool: toolName, args, destructive: classifyTool(annotations, toolName) === 'destructive' },
+    ],
   });
   const withdrawn = new Promise<PagesToolResult>((resolve) => {
     setPendingCall(callId, {
@@ -442,7 +444,7 @@ export async function handleCall(
   const timeoutMs =
     exposed.exposedName === 'webpane_open'
       ? OPEN_CALL_TIMEOUT_MS
-      : exposed.exposedName === 'set_site_level'
+      : exposed.exposedName === 'set_site_level' || exposed.exposedName === 'webpane_act'
         ? LEVEL_CALL_TIMEOUT_MS
         : CALL_TIMEOUT_MS;
   return callWithTimeout(

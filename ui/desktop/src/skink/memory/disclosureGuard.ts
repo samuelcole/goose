@@ -133,7 +133,9 @@ const PANE_TOOLS_REACHING_A_PAGE: Record<string, (args: Record<string, unknown>)
 
 /** The part of a pages-server call that a site would receive, for the disclosure check. */
 export function pageBoundArguments(tool: string, args: Record<string, unknown>): unknown {
-  const pick = PANE_TOOLS_REACHING_A_PAGE[tool];
+  const pick = Object.hasOwn(PANE_TOOLS_REACHING_A_PAGE, tool)
+    ? PANE_TOOLS_REACHING_A_PAGE[tool]
+    : undefined;
   return pick ? pick(args) : args;
 }
 

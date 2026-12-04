@@ -494,6 +494,10 @@ async function pointWebPaneTool(
 }
 
 const MAX_ACTIONS = 50;
+// Small enough that the question always shows the whole text, which comes first.
+const MAX_TYPED_CHARS = 1000;
+const MAX_SHOWN_NAME_CHARS = 120;
+const MAX_SHOWN_WHY_CHARS = 300;
 const ACT_SKIPS: Record<string, string> = {
   stale: 'the page changed, or the element is gone',
   changed: 'the element there is no longer the one approved',
@@ -522,6 +526,9 @@ function parseActions(value: unknown): ParsedAction[] | string {
     if (typeof a.ref !== 'string' || !a.ref) return `Action ${n} needs a ref.`;
     if (a.do !== 'click' && a.do !== 'type') return `Action ${n}: do is click or type.`;
     if (a.do === 'type' && typeof a.text !== 'string') return `Action ${n} needs text to type.`;
+    if (a.do === 'type' && (a.text as string).length > MAX_TYPED_CHARS) {
+      return `Action ${n}: type at most ${MAX_TYPED_CHARS} characters at a time, so the user can read it all.`;
+    }
     if (typeof a.why !== 'string' || !a.why.trim()) {
       return `Action ${n} needs a short why; the user sees it.`;
     }
@@ -537,8 +544,14 @@ function parseActions(value: unknown): ParsedAction[] | string {
   return actions;
 }
 
+function shorten(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+}
+
 function describeTarget(target: { role: string; name: string }): string {
-  return target.name ? `${target.role} ${JSON.stringify(target.name)}` : target.role;
+  return target.name
+    ? `${target.role} ${JSON.stringify(shorten(target.name, MAX_SHOWN_NAME_CHARS))}`
+    : target.role;
 }
 
 function headingOf(action: PageAction): { under?: string } {
@@ -552,12 +565,17 @@ function proposal(action: PageAction): ProposedAction {
   return action.do === 'click'
     ? {
         tool: 'click',
-        args: { on, ...headingOf(action), why: action.why },
+        args: { on, ...headingOf(action), why: shorten(action.why, MAX_SHOWN_WHY_CHARS) },
         destructive: action.alwaysAsks,
       }
     : {
         tool: 'type',
-        args: { into: on, ...headingOf(action), text: action.text, why: action.why },
+        args: {
+          text: action.text,
+          into: on,
+          ...headingOf(action),
+          why: shorten(action.why, MAX_SHOWN_WHY_CHARS),
+        },
         destructive: action.alwaysAsks,
       };
 }
@@ -598,6 +616,7 @@ async function actWebPaneTool(
   } catch {
     targets = null;
   }
+  if (calls.cancelled.has(callId)) return ANSWER_RESULTS.stopped;
   if (!targets) return { text: 'No page is open in the web pane.', isError: true };
   const missing = parsed.filter((_, i) => !targets[i]).map((action) => action.ref);
   if (missing.length > 0) {
@@ -613,11 +632,16 @@ async function actWebPaneTool(
       target,
       // Typing sends nothing by itself (no Enter is pressed); clicking the
       // button that posts or sends is what asks.
-      alwaysAsks: !claimsHarmless || (action.do === 'click' && looksConsequential(target.name)),
+      // A line break can send in a chat box or rich editor.
+      alwaysAsks:
+        !claimsHarmless ||
+        (action.do === 'click' && looksConsequential(target.name)) ||
+        (action.do === 'type' && /[\r\n]/.test(action.text ?? '')),
     };
   });
 
-  if (level === 3 || actions.some((action) => action.alwaysAsks)) {
+  const asked = level === 3 || actions.some((action) => action.alwaysAsks);
+  if (asked) {
     const { answer, withdraw } = askApproval({
       kind: 'actions',
       sessionId,
@@ -634,6 +658,11 @@ async function actWebPaneTool(
     const n = index + 1;
     if (calls.cancelled.has(callId)) {
       report.push(`${n}. Not done: the user stopped the batch.`);
+      continue;
+    }
+    const levelNow = currentLevel(sessionId, origin);
+    if (levelNow < 3 || (!asked && levelNow < 4)) {
+      report.push(`${n}. Not done: the user lowered how far you may act on this site.`);
       continue;
     }
     let result: Awaited<ReturnType<typeof window.electron.webPane.act>>;

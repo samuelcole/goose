@@ -79,23 +79,47 @@ const PLAIN_WORDS =
 // site's annotations, the agent's judgment and site guides can only add to it.
 // "Publish" isn't here, because on some sites it only makes a private link.
 const CONSEQUENTIAL_NAME =
-  /\b(pay|buy|purchase|checkout|check out|place (?:an |your |the )?order|order now|donate|send|post|reply|comment|share|delete|remove|trash|erase|destroy)\b/i;
-const CONSEQUENTIAL_VERBS = new Set([
+  /\b(pay\w*|buy|purchase|checkout|check out|(?:place|confirm|complete|submit) (?:an |your |the |my )?order|order now|donate|subscribe|send|post|repost|tweet|retweet|reply|comment|share|transfer|book now|delete|remove|discard|trash|erase|destroy)\b/i;
+const CONSEQUENTIAL_WORDS = new Set([
   'pay',
+  'payment',
   'buy',
   'purchase',
   'checkout',
   'donate',
+  'subscribe',
   'send',
   'post',
+  'repost',
+  'tweet',
+  'retweet',
   'reply',
   'comment',
   'share',
+  'transfer',
   'delete',
   'remove',
+  'discard',
   'trash',
   'erase',
   'destroy',
+]);
+const ORDERING_WORDS = new Set(['create', 'submit', 'place', 'confirm', 'complete', 'make', 'new']);
+// A tool that starts by reading (get_posts, list_comments) only looks at those things.
+const READING_WORDS = new Set([
+  'get',
+  'list',
+  'read',
+  'search',
+  'find',
+  'show',
+  'view',
+  'fetch',
+  'lookup',
+  'query',
+  'describe',
+  'count',
+  'preview',
 ]);
 
 /** Whether a page element's name says it pays, posts, sends or deletes. */
@@ -109,7 +133,11 @@ function toolDoesConsequentialThing(tool: string): boolean {
     .toLowerCase()
     .split(/[^a-z]+/)
     .filter(Boolean);
-  return CONSEQUENTIAL_VERBS.has(words[0] ?? '') || /place_?order/.test(words.join('_'));
+  if (words.length === 0 || READING_WORDS.has(words[0])) return false;
+  return (
+    words.some((word) => CONSEQUENTIAL_WORDS.has(word)) ||
+    (words.includes('order') && words.some((word) => ORDERING_WORDS.has(word)))
+  );
 }
 
 export function classifyTool(

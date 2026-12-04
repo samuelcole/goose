@@ -360,6 +360,69 @@ describe('web pane', () => {
     expect(actionReceipts.map((receipt) => receipt.tool)).toEqual(['type']);
   });
 
+  it('always shows the typed text first and in full, with long page names shortened', async () => {
+    await onTheShop([{ role: 'textbox', name: 'x'.repeat(5000), under: 'y'.repeat(5000) }]);
+    const pending = callPaneTool('webpane_act', {
+      actions: [{ ref: 'e1', do: 'type', text: 'Mila', why: 'z'.repeat(5000), effect: 'none' }],
+    });
+    await vi.waitFor(() => expect(gate.getApprovalPrompt('s1')).not.toBeNull());
+    const prompt = gate.getApprovalPrompt('s1')!;
+    const args = prompt.kind === 'actions' ? prompt.actions[0].args : {};
+    expect(Object.keys(args)[0]).toBe('text');
+    expect(JSON.stringify(args).length).toBeLessThan(1500);
+    prompt.answer('no');
+    await pending;
+  });
+
+  it('refuses text too long to show in the question', async () => {
+    await onTheShop([NAME]);
+    const result = (await callPaneTool('webpane_act', {
+      actions: [{ ref: 'e1', do: 'type', text: 'a'.repeat(1001), why: 'w', effect: 'none' }],
+    })) as { isError?: boolean };
+    expect(result.isError).toBe(true);
+    expect(gate.getApprovalPrompt('s1')).toBeNull();
+  });
+
+  it('asks before typing a line break, which some editors take as send', async () => {
+    await onTheShop([{ role: 'textbox', name: 'Message' }]);
+    actOnOwn();
+    const pending = callPaneTool('webpane_act', {
+      actions: [{ ref: 'e1', do: 'type', text: 'hi\nthere', why: 'draft', effect: 'none' }],
+    });
+    await vi.waitFor(() => expect(gate.getApprovalPrompt('s1')).not.toBeNull());
+    gate.getApprovalPrompt('s1')!.answer('no');
+    await pending;
+    expect(electronWebPane.act).not.toHaveBeenCalled();
+  });
+
+  it('never asks for a batch that was stopped while its targets were being looked up', async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    const handler = handlerWithCancel();
+    electronWebPane.targets.mockImplementationOnce(async () => {
+      handler.cancel('call-5');
+      return [HOLD, NAME];
+    });
+    const result = (await handler.call('webpane_act', { actions: HOLD_FLOW }, 'call-5')) as {
+      isError?: boolean;
+    };
+    expect(result.isError).toBe(true);
+    expect(gate.getApprovalPrompt('s1')).toBeNull();
+    expect(electronWebPane.act).not.toHaveBeenCalled();
+  });
+
+  it('stops the rest of a batch when the user lowers the setting partway through', async () => {
+    await onTheShop([HOLD, NAME]);
+    actOnOwn();
+    electronWebPane.act.mockImplementationOnce(async () => {
+      levels.setOriginPrefs(SHOP, { ceiling: 2, askBeforeRaising: true });
+      return { ok: true };
+    });
+    const result = (await callPaneTool('webpane_act', { actions: HOLD_FLOW })) as { text: string };
+    expect(electronWebPane.act).toHaveBeenCalledTimes(1);
+    expect(result.text).toMatch(/2\. Not done/);
+  });
+
   it('asks for a fresh snapshot, and asks the user nothing, when a ref names nothing', async () => {
     await onTheShop([HOLD, null]);
     const result = (await callPaneTool('webpane_act', { actions: HOLD_FLOW })) as {
