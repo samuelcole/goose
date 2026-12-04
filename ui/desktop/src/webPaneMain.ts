@@ -9,6 +9,18 @@ import {
   type Rectangle,
   type WebContents,
 } from 'electron';
+import {
+  disposeInspect,
+  forgetRefs,
+  newInspectState,
+  pointAt,
+  snapshotPage,
+  type InspectState,
+  type PointResult,
+  type WebPaneSnapshot,
+} from './webPaneInspect';
+
+export type { PointResult, WebPaneSnapshot };
 
 // A web pane is a real top-level page shown beside a chat: one per chat, per
 // window. Pages get their own persistent profile, so a site keeps its storage,
@@ -51,6 +63,7 @@ interface Pane {
   // HTTP status of the last main-frame document, e.g. 404 for a guessed URL.
   httpStatus?: number;
   pendingCalls: Map<string, (result: WebPaneToolResult) => void>;
+  inspect: InspectState;
 }
 
 // Reading runs in its own isolated world, so a page's scripts can't replace
@@ -124,6 +137,7 @@ function destroyPane(pane: Pane): void {
   panes.delete(key);
   panesByPageId.delete(pane.view.webContents.id);
   failPendingCalls(pane, 'The web pane was closed.');
+  disposeInspect(pane.inspect);
   if (!pane.owner.isDestroyed()) {
     BrowserWindow.fromWebContents(pane.owner)?.contentView.removeChildView(pane.view);
   }
@@ -153,7 +167,14 @@ function createPane(owner: WebContents, sessionId: string): Pane {
   view.setVisible(false);
   window.contentView.addChildView(view);
 
-  const pane: Pane = { view, owner, sessionId, documentId: null, pendingCalls: new Map() };
+  const pane: Pane = {
+    view,
+    owner,
+    sessionId,
+    documentId: null,
+    pendingCalls: new Map(),
+    inspect: newInspectState(),
+  };
   const page = view.webContents;
   panes.set(paneKey(owner, sessionId), pane);
   panesByPageId.set(page.id, pane);
@@ -168,7 +189,11 @@ function createPane(owner: WebContents, sessionId: string): Pane {
   page.on('will-navigate', (event, url) => {
     if (!isWebUrl(url)) event.preventDefault();
   });
+  page.on('did-start-navigation', (details) => {
+    if (details.isMainFrame && !details.isSameDocument) forgetRefs(pane.inspect);
+  });
   page.on('did-navigate', (_event, _url, httpResponseCode) => {
+    forgetRefs(pane.inspect);
     pane.httpStatus = httpResponseCode > 0 ? httpResponseCode : undefined;
     emitNavigated(pane);
   });
@@ -176,7 +201,10 @@ function createPane(owner: WebContents, sessionId: string): Pane {
     if (isMainFrame) emitNavigated(pane);
   });
   page.on('page-title-updated', () => emitNavigated(pane));
-  page.on('render-process-gone', () => failPendingCalls(pane, 'The page crashed.'));
+  page.on('render-process-gone', () => {
+    forgetRefs(pane.inspect);
+    failPendingCalls(pane, 'The page crashed.');
+  });
   owner.once('destroyed', () => destroyPane(pane));
   return pane;
 }
@@ -226,6 +254,25 @@ export function registerWebPaneIpc(): void {
       selection: typeof result?.selection === 'string' ? result.selection : '',
     };
   });
+
+  ipcMain.handle(
+    'web-pane:snapshot',
+    async (event, sessionId: string, limit: number): Promise<WebPaneSnapshot | null> => {
+      const pane = paneFor(event, sessionId);
+      if (!pane) return null;
+      const cap = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 0;
+      return snapshotPage(pane.view.webContents, pane.inspect, cap);
+    }
+  );
+
+  ipcMain.handle(
+    'web-pane:point',
+    async (event, sessionId: string, ref: string, origin: string): Promise<PointResult | null> => {
+      const pane = paneFor(event, sessionId);
+      if (!pane) return null;
+      return pointAt(pane.view.webContents, pane.inspect, String(ref), String(origin));
+    }
+  );
 
   ipcMain.handle('web-pane:close', (event, sessionId: string) => {
     const pane = paneFor(event, sessionId);

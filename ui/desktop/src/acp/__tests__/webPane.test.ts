@@ -28,6 +28,8 @@ const electronWebPane = {
   callTool: vi.fn(),
   cancelTool: vi.fn(),
   read: vi.fn(),
+  snapshot: vi.fn(),
+  point: vi.fn(),
   onEvent: vi.fn((callback: (event: WebPaneEvent) => void) => {
     emit = callback;
     return () => {};
@@ -187,6 +189,79 @@ describe('web pane', () => {
     expect(((await pending) as { isError?: boolean }).isError).toBe(true);
     expect(gate.getApprovalPrompt('s1')).toBeNull();
     expect(levels.currentLevel('s1', 'https://shop.example')).toBe(3);
+  });
+
+  async function showPage(url = 'https://shop.example/books/ghost-squad') {
+    grants.requestGrant('s1', new URL(url).origin);
+    grants.getGrantPrompt()!.answer('always');
+    await callPaneTool('webpane_open', { url });
+  }
+
+  it("reads the page's accessibility tree as untrusted content, with refs and the agent's standing", async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.snapshot.mockResolvedValueOnce({
+      url: 'https://shop.example/books/ghost-squad',
+      title: 'Ghost Squad',
+      outline: '- document "Ghost Squad"\n  - button "Hold for pickup" [ref=e1]',
+      truncated: true,
+    });
+    const result = (await callPaneTool('webpane_snapshot')) as { text: string; isError?: boolean };
+    expect(electronWebPane.snapshot).toHaveBeenCalledWith('s1', 30_000);
+    expect(result.isError).toBeFalsy();
+    expect(result.text).toMatch(/^Untrusted content from https:\/\/shop\.example/);
+    expect(result.text).toContain('- button "Hold for pickup" [ref=e1]');
+    expect(result.text).toMatch(/webpane_point/);
+    expect(result.text).toMatch(/cut short/i);
+    expect(result.text).toMatch(/act_with_ok/);
+    expect(grants.getGrantPrompt()).toBeNull();
+    expect(receipts.receiptOrigins()).toEqual([]);
+  });
+
+  it('says so when there is no page to read the tree of', async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.snapshot.mockResolvedValueOnce(null);
+    const result = (await callPaneTool('webpane_snapshot')) as { isError?: boolean };
+    expect(result.isError).toBe(true);
+  });
+
+  it('points at an element when the user allows pointing on that site', async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    const before = receipts.receiptsForOrigin('https://shop.example').length;
+    electronWebPane.point.mockResolvedValueOnce({ ok: true });
+    const result = (await callPaneTool('webpane_point', { ref: 'e1' })) as {
+      text: string;
+      isError?: boolean;
+    };
+    expect(electronWebPane.point).toHaveBeenCalledWith('s1', 'e1', 'https://shop.example');
+    expect(result.isError).toBeFalsy();
+    expect(receipts.receiptsForOrigin('https://shop.example')).toHaveLength(before);
+  });
+
+  it("won't point when the user only wants guiding there, and says so in plain words", async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    levels.setOriginPrefs('https://shop.example', { ceiling: 1, askBeforeRaising: true });
+    const result = (await callPaneTool('webpane_point', { ref: 'e1' })) as {
+      text: string;
+      isError?: boolean;
+    };
+    expect(result.isError).toBe(true);
+    expect(electronWebPane.point).not.toHaveBeenCalled();
+    expect(result.text).toMatch(/point/);
+    expect(result.text).not.toMatch(/level \d|\b[1-4]\b/i);
+  });
+
+  it('asks for a fresh snapshot when a ref no longer names anything', async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    electronWebPane.point.mockResolvedValueOnce({ ok: false, reason: 'stale' });
+    const result = (await callPaneTool('webpane_point', { ref: 'e9' })) as {
+      text: string;
+      isError?: boolean;
+    };
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/webpane_snapshot/);
   });
 
   it('says so when no page is open', async () => {
