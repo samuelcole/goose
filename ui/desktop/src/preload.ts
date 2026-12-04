@@ -184,6 +184,12 @@ type ElectronAPI = {
     cancelTool: (sessionId: string, callId: string) => Promise<void>;
     onEvent: (callback: (event: WebPaneEvent) => void) => () => void;
   };
+  // goose reaches a site's own MCP server only through this relay, which
+  // forwards without goose's session context (see src/siteRelay.ts).
+  siteRelay: {
+    open: (sessionId: string, url: string) => Promise<{ url: string; token: string }>;
+    close: (sessionId: string) => Promise<void>;
+  };
   // The "pages" MCP server goose attaches to a session (see src/pagesMcpServer.ts):
   // the renderer is the source of truth for a session's tool list and runs its
   // calls; main only hosts the MCP transport and forwards by name.
@@ -374,6 +380,10 @@ const electronAPI: ElectronAPI = {
         ipcRenderer.removeListener('web-pane:event', listener);
       };
     },
+  },
+  siteRelay: {
+    open: (sessionId, url) => ipcRenderer.invoke('site-relay:open', sessionId, url),
+    close: (sessionId) => ipcRenderer.invoke('site-relay:close', sessionId),
   },
   pages: {
     attach: (sessionId) => ipcRenderer.invoke('pages:attach', sessionId),

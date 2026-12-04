@@ -67,6 +67,7 @@ import {
 } from './desktopFileAccess';
 import { registerWebPaneIpc } from './webPaneMain';
 import { registerPagesMcpServer } from './pagesMcpServer';
+import { registerSiteRelay } from './siteRelay';
 import { getWindowIconFilename } from './utils/windowIcon';
 import { createMemoryHost, registerMemoryIpc } from './skink/memory/memoryHost';
 import { registerMemoryAgentServer } from './skink/memory/memoryAgentServer';
@@ -461,7 +462,8 @@ if (process.platform !== 'darwin') {
         const parsedUrl = new URL(protocolUrl);
         // If it's a bot/recipe URL, reuse an existing window or open a new one
         if (parsedUrl.hostname === 'bot' || parsedUrl.hostname === 'recipe') {
-          app.whenReady()
+          app
+            .whenReady()
             .then(() => handleRecipeDeepLink(protocolUrl, parsedUrl))
             .catch((error) => log.error('[Main] Failed to open recipe link:', errorMessage(error)));
           return; // Skip the rest of the handler
@@ -1898,6 +1900,7 @@ ipcMain.on('react-ready', (event) => {
 
 registerWebPaneIpc();
 registerPagesMcpServer(ipcMain);
+registerSiteRelay(ipcMain);
 
 // Skink's memory server (distro/memory/CONTRACT.md): one stdio MCP client
 // for the app's lifetime, started non-blocking at app ready since the first

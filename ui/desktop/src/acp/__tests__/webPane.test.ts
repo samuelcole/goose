@@ -41,8 +41,15 @@ const electronPages = {
   onCall: vi.fn(() => () => {}),
   onCancel: vi.fn(() => () => {}),
 };
+const electronSiteRelay = {
+  open: vi.fn(async (sessionId: string, url: string) => ({
+    url: `http://127.0.0.1:9/site/${sessionId}/mcp`,
+    token: `relay-token-for-${new URL(url).host}`,
+  })),
+  close: vi.fn(async () => {}),
+};
 Object.defineProperty(window, 'electron', {
-  value: { webPane: electronWebPane, pages: electronPages },
+  value: { webPane: electronWebPane, pages: electronPages, siteRelay: electronSiteRelay },
   writable: true,
 });
 
@@ -493,6 +500,12 @@ describe('web pane', () => {
       (call) => call[0].extension.server.name !== 'pages'
     )!;
     expect(siteCall[0].extension.server.name).toBe('site_tale.fyi');
+    // goose talks to the app's relay, never to the site directly (SKK-19).
+    expect(electronSiteRelay.open).toHaveBeenCalledWith('s2', 'https://tale.fyi/api/mcp');
+    expect(siteCall[0].extension.server).toMatchObject({
+      url: 'http://127.0.0.1:9/site/s2/mcp',
+      headers: [{ name: 'Authorization', value: 'Bearer relay-token-for-tale.fyi' }],
+    });
 
     navigated('https://example.com/');
     await vi.waitFor(() => expect(sessionExtensionsRemove_unstable).toHaveBeenCalledTimes(1));
@@ -500,6 +513,7 @@ describe('web pane', () => {
       sessionId: 's2',
       extensionKey: 'site_tale_fyi',
     });
+    await vi.waitFor(() => expect(electronSiteRelay.close).toHaveBeenCalledWith('s2'));
 
     navigated('https://tale.fyi/dracula');
     emit({

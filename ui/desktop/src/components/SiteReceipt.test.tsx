@@ -42,7 +42,7 @@ describe('SiteReceipt', () => {
     expect(receipt.textContent).toContain('passage = p20');
   });
 
-  it("lists what goose adds to every call to a site's own server", () => {
+  it("lists only the arguments for a call to a site's own server; the relay keeps goose's context back", () => {
     recordReceipt({
       id: 'acp-1',
       origin: 'https://tale.fyi',
@@ -55,9 +55,7 @@ describe('SiteReceipt', () => {
     renderReceipt();
     const receipt = screen.getByTestId('site-receipt').textContent;
     expect(receipt).toContain('tale.fyi received: path = walden');
-    expect(receipt).toContain(
-      "goose also sent this chat's ID, the path of the folder it's working in, and an ID for the call"
-    );
+    expect(receipt).not.toContain('goose also sent');
   });
 
   it('says a failed call may not have reached the site', () => {
