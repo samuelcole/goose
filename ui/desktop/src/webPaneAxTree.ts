@@ -23,6 +23,9 @@ export interface AxRef {
   backendId: number;
   role: string;
   name: string;
+  // The nearest heading above it, so the user can tell which of several
+  // same-named buttons an action means.
+  under?: string;
 }
 
 export interface AxOutline {
@@ -86,6 +89,7 @@ export function formatAxTree(nodes: AxNode[], limit: number, firstRef = 1): AxOu
   const refs = new Map<string, AxRef>();
   let length = 0;
   let truncated = false;
+  let lastHeading: string | undefined;
 
   const emit = (
     line: string,
@@ -142,9 +146,16 @@ export function formatAxTree(nodes: AxNode[], limit: number, firstRef = 1): AxOu
       (name ? ` ${quote(name)}` : '') +
       (value && value !== name ? ` value=${quote(value)}` : '') +
       states(node);
-    if (!emit(line, isRoot ? undefined : { backendId: node.backendDOMNodeId, role, name })) {
-      return false;
-    }
+    const target = isRoot
+      ? undefined
+      : {
+          backendId: node.backendDOMNodeId,
+          role,
+          name,
+          ...(lastHeading ? { under: lastHeading } : {}),
+        };
+    if (!emit(line, target)) return false;
+    if (role === 'heading' && name) lastHeading = name;
     return visitChildren(depth + 1, name);
   };
 

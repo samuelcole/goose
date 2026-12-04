@@ -214,7 +214,7 @@ describe('web pane', () => {
     };
   }
 
-  async function onTheShop(targets: Array<{ role: string; name: string } | null>) {
+  async function onTheShop(targets: Array<{ role: string; name: string; under?: string } | null>) {
     await webPane.attachPagesSession('s1');
     await showPage();
     electronWebPane.targets.mockResolvedValue(targets);
@@ -298,7 +298,7 @@ describe('web pane', () => {
   });
 
   it('still asks for paying, posting, sending or deleting when acting on its own, even if the agent calls it harmless', async () => {
-    await onTheShop([HOLD, { role: 'button', name: 'Delete post' }]);
+    await onTheShop([HOLD, { role: 'button', name: 'Delete post', under: 'BUY CHEAP WATCHES' }]);
     actOnOwn();
     const pending = callPaneTool('webpane_act', {
       actions: [
@@ -312,9 +312,23 @@ describe('web pane', () => {
       false,
       true,
     ]);
+    expect(prompt.kind === 'actions' && prompt.actions[1].args.under).toBe(
+      'heading "BUY CHEAP WATCHES"'
+    );
     expect(electronWebPane.act).not.toHaveBeenCalled();
     prompt.answer('no');
     await pending;
+  });
+
+  it("doesn't ask for typing into a box named for comments, since typing alone sends nothing", async () => {
+    await onTheShop([{ role: 'textbox', name: 'Your comment' }]);
+    actOnOwn();
+    const result = (await callPaneTool('webpane_act', {
+      actions: [{ ref: 'e1', do: 'type', text: 'Hi', why: 'draft it', effect: 'none' }],
+    })) as { isError?: boolean };
+    expect(result.isError).toBeFalsy();
+    expect(gate.getApprovalPrompt('s1')).toBeNull();
+    expect(electronWebPane.act).toHaveBeenCalledTimes(1);
   });
 
   it("asks when the agent itself says an action sends, pays, posts, deletes or it isn't sure", async () => {
@@ -396,6 +410,21 @@ describe('web pane', () => {
     expect(result.text).toMatch(/act_with_ok/);
     expect(grants.getGrantPrompt()).toBeNull();
     expect(receipts.receiptOrigins()).toEqual([]);
+  });
+
+  it('tells the agent when it may move up on a site without asking the user', async () => {
+    await webPane.attachPagesSession('s1');
+    levels.setOriginPrefs('https://shop.example', { ceiling: 4, askBeforeRaising: false });
+    electronWebPane.snapshot.mockResolvedValueOnce({
+      url: 'https://shop.example/',
+      title: 'Shop',
+      outline: '- document "Shop"',
+      truncated: false,
+    });
+    const result = (await callPaneTool('webpane_snapshot')) as { text: string };
+    expect(result.text).toMatch(
+      /move up to "act on its own" \(act_on_own\) with set_site_level without asking/
+    );
   });
 
   it('says so when there is no page to read the tree of', async () => {

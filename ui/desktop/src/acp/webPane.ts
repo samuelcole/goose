@@ -30,7 +30,7 @@ import {
   requestLevel,
   type ProposedAction,
 } from './actionGate';
-import { ceilingFor, currentLevel } from './siteLevels';
+import { asksBeforeRaising, ceilingFor, currentLevel } from './siteLevels';
 import { wireSiteServerGate } from './siteServerGate';
 import { extensionKeyFor } from './extensionKey';
 
@@ -331,7 +331,7 @@ const PANE_TOOLS: PageToolDescriptor[] = [
   {
     name: 'webpane_act',
     description:
-      "Click and type on the page in the web pane, through refs from your latest webpane_snapshot. Send every action a task needs as one batch: the user approves a batch at once, sees each action as it happens, and gets a receipt for each. For each action say why, and what it does: effect is none, pays, publishes, sends (to other people), deletes, or unsure. Anything but none always asks the user first, and so does anything whose name says it pays, posts, sends or deletes. If a target changed before its turn, that action is skipped, never replaced; take a fresh snapshot to see what happened. Never type anything from the user's memory into a page.",
+      "Click and type on the page in the web pane, through refs from your latest webpane_snapshot. Send every action a task needs as one batch: the user approves a batch at once, sees each action as it happens, and gets a receipt for each. For each action say why, and what it does: effect is none, pays, publishes, sends (to other people), deletes, or unsure. Anything but none always asks the user first, and so does anything whose name says it pays, posts, sends or deletes. At act_with_ok every batch asks; when the user wants you to just do it and their setting allows act_on_own on the site, move up with set_site_level first. If a target changed before its turn, that action is skipped, never replaced; take a fresh snapshot to see what happened. Never type anything from the user's memory into a page.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -424,7 +424,11 @@ async function readWebPaneTool(sessionId: string): Promise<PagesToolResult> {
 function levelLine(sessionId: string, origin: string): string {
   const level = currentLevel(sessionId, origin);
   const ceiling = ceilingFor(origin);
-  return `How far you may act on this site: ${levelWords(level)}. The most the user allows here: ${levelWords(ceiling)}. Describe these to the user in plain words, never as numbers.`;
+  const moveUp =
+    level < ceiling
+      ? ` You may move up to ${levelWords(ceiling)} with set_site_level ${asksBeforeRaising(origin) ? 'after the user agrees' : 'without asking the user'}, when the task calls for it.`
+      : '';
+  return `How far you may act on this site: ${levelWords(level)}. The most the user allows here: ${levelWords(ceiling)}.${moveUp} Describe these to the user in plain words, never as numbers.`;
 }
 
 // Reading the tree sends nothing to the site, like webpane_read.
@@ -503,7 +507,7 @@ interface PageAction {
   text?: string;
   why: string;
   alwaysAsks: boolean;
-  target: { role: string; name: string };
+  target: { role: string; name: string; under?: string };
 }
 
 type ParsedAction = Omit<PageAction, 'alwaysAsks' | 'target'> & { claimsHarmless: boolean };
@@ -537,13 +541,23 @@ function describeTarget(target: { role: string; name: string }): string {
   return target.name ? `${target.role} ${JSON.stringify(target.name)}` : target.role;
 }
 
+function headingOf(action: PageAction): { under?: string } {
+  return action.target.under
+    ? { under: describeTarget({ role: 'heading', name: action.target.under }) }
+    : {};
+}
+
 function proposal(action: PageAction): ProposedAction {
   const on = describeTarget(action.target);
   return action.do === 'click'
-    ? { tool: 'click', args: { on, why: action.why }, destructive: action.alwaysAsks }
+    ? {
+        tool: 'click',
+        args: { on, ...headingOf(action), why: action.why },
+        destructive: action.alwaysAsks,
+      }
     : {
         tool: 'type',
-        args: { into: on, text: action.text, why: action.why },
+        args: { into: on, ...headingOf(action), text: action.text, why: action.why },
         destructive: action.alwaysAsks,
       };
 }
@@ -597,7 +611,9 @@ async function actWebPaneTool(
     return {
       ...action,
       target,
-      alwaysAsks: !claimsHarmless || looksConsequential(target.name),
+      // Typing sends nothing by itself (no Enter is pressed); clicking the
+      // button that posts or sends is what asks.
+      alwaysAsks: !claimsHarmless || (action.do === 'click' && looksConsequential(target.name)),
     };
   });
 
@@ -626,7 +642,7 @@ async function actWebPaneTool(
         ref: action.ref,
         do: action.do,
         ...(action.do === 'type' ? { text: action.text } : {}),
-        expect: action.target,
+        expect: { role: action.target.role, name: action.target.name },
       });
     } catch {
       result = { ok: false, reason: 'stale' };
@@ -646,8 +662,8 @@ async function actWebPaneTool(
       exposedName: 'webpane_act',
       received:
         action.do === 'click'
-          ? { clicked: describeTarget(action.target) }
-          : { typed: action.text, into: describeTarget(action.target) },
+          ? { clicked: describeTarget(action.target), ...headingOf(action) }
+          : { typed: action.text, into: describeTarget(action.target), ...headingOf(action) },
     });
     report.push(`${n}. Done: ${what}.`);
   }

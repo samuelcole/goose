@@ -15,6 +15,7 @@ import {
 export interface ActTarget {
   role: string;
   name: string;
+  under?: string;
 }
 
 export interface ActRequest {
@@ -38,7 +39,8 @@ export function describeRefs(
 ): Array<ActTarget | null> {
   return refs.map((ref) => {
     const entry = liveRef(target, state, ref);
-    return entry ? { role: entry.role, name: entry.name } : null;
+    if (!entry) return null;
+    return { role: entry.role, name: entry.name, ...(entry.under ? { under: entry.under } : {}) };
   });
 }
 

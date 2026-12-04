@@ -64,6 +64,7 @@ describe('formatAxTree', () => {
       backendId: tree.children[1].children[1].backendDOMNodeId,
       role: 'link',
       name: 'Hold for pickup',
+      under: 'Ghost Squad',
     });
     expect(truncated).toBe(false);
   });
@@ -106,5 +107,19 @@ describe('formatAxTree', () => {
     for (let i = 0; i < 20_000; i++) inner = node('generic', '', [inner]);
     const { truncated } = formatAxTree(flatten(node('RootWebArea', 'x', [inner])), 10_000);
     expect(truncated).toBe(true);
+  });
+
+  it('notes the heading each element sits under, so two "Delete post" buttons can be told apart', () => {
+    id = 0;
+    const tree = node('RootWebArea', 'Board', [
+      node('heading', 'Lost cat', [], { props: { level: 2 } }),
+      node('button', 'Delete post'),
+      node('heading', 'BUY CHEAP WATCHES', [], { props: { level: 2 } }),
+      node('button', 'Delete post'),
+    ]);
+    const { refs } = formatAxTree(flatten(tree), 10_000);
+    expect(refs.get('e2')?.under).toBe('Lost cat');
+    expect(refs.get('e4')?.under).toBe('BUY CHEAP WATCHES');
+    expect(refs.get('e1')?.under).toBeUndefined();
   });
 });

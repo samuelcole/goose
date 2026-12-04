@@ -294,7 +294,7 @@ describe('pagesMcpServer', () => {
     expect(owner.sent.some((m) => m.channel === 'pages:call')).toBe(false);
   });
 
-  it("refuses webpane_open when the URL argument carries recalled memory text", async () => {
+  it('refuses webpane_open when the URL argument carries recalled memory text', async () => {
     noteRecalled('s1', ['a twelve-plus character secret project codename skink']);
     const owner = fakeOwner(1);
     const { url, token } = await attachSession('s1', owner);
@@ -313,6 +313,59 @@ describe('pagesMcpServer', () => {
     });
     expect(result.isError).toBe(true);
     expect(owner.sent.some((m) => m.channel === 'pages:call')).toBe(false);
+  });
+
+  it("checks only what reaches a page: a pane call's reasons stay in the app", async () => {
+    const memory = 'the user prefers window seats on long flights';
+    noteRecalled('s1', [memory]);
+    const owner = fakeOwner(1);
+    const { url, token } = await attachSession('s1', owner);
+    setSessionTools(
+      's1',
+      [
+        { name: 'set_site_level', binding: 'pane', description: 'Choose a level' },
+        { name: 'webpane_act', binding: 'pane', description: 'Click and type' },
+      ],
+      owner
+    );
+    const client = await connectClient(url, token);
+    await client.listTools();
+
+    const level = client.callTool({
+      name: 'set_site_level',
+      arguments: { level: 'act_on_own', reason: `since ${memory}` },
+    });
+    await vi.waitFor(() =>
+      expect(owner.sent.filter((m) => m.channel === 'pages:call')).toHaveLength(1)
+    );
+    const act = client.callTool({
+      name: 'webpane_act',
+      arguments: {
+        actions: [
+          { ref: 'e1', do: 'type', text: 'Seat 12A', why: `since ${memory}`, effect: 'none' },
+        ],
+      },
+    });
+    await vi.waitFor(() =>
+      expect(owner.sent.filter((m) => m.channel === 'pages:call')).toHaveLength(2)
+    );
+    for (const call of owner.sent.filter((m) => m.channel === 'pages:call')) {
+      const { callId } = call.args[0] as { callId: string };
+      deliverCallResult('s1', callId, { text: 'ok' }, owner);
+    }
+    expect((await level).isError).toBe(false);
+    expect((await act).isError).toBe(false);
+
+    const typed = await client.callTool({
+      name: 'webpane_act',
+      arguments: {
+        actions: [
+          { ref: 'e1', do: 'type', text: `Note: ${memory}`, why: 'fill it', effect: 'none' },
+        ],
+      },
+    });
+    expect(typed.isError).toBe(true);
+    expect(owner.sent.filter((m) => m.channel === 'pages:call')).toHaveLength(2);
   });
 
   it('forwards a clean call even when this session has recalled memory', async () => {
