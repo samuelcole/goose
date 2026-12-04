@@ -1,0 +1,554 @@
+// Main process host for Skink's memory server, per distro/memory/CONTRACT.md.
+// One stdio MCP client per app, spawned only when the backend is 'milamem'.
+// The agent never reaches this module: it's wired to window.electron.memory
+// (see types.ts) and only ever receives a session ID and plain text from the
+// renderer. Provenance is built here, from this process's own clock, never
+// from anything the renderer sends.
+import fs from 'node:fs';
+import path from 'node:path';
+import type { Readable } from 'node:stream';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import type { CallToolRequest } from '@modelcontextprotocol/sdk/types.js';
+import { noteRecalled } from './recalledLedger';
+import {
+  DEFAULT_MEMORY_BACKEND,
+  DEFAULT_MEMORY_MODE,
+  RECALL_QUERY_MAX_CHARS,
+  RETAIN_MAX_CHARS,
+  TURN_RECALL_LIMITS,
+  type MemoryBackend,
+  type MemoryMode,
+  type MemoryProvenance,
+  type MemorySettings,
+  type RecalledMemory,
+} from './types';
+
+const REQUIRED_TOOLS = ['retain', 'recall', 'delete', 'consolidate'] as const;
+const EMBEDDING_MODEL = 'st:all-MiniLM-L6-v2';
+
+// uv run --frozen syncs torch/transformers etc. on a cold machine before the
+// server can answer `initialize` at all, which can take minutes; the SDK's
+// own default request timeout (60s) is nowhere near enough for that first
+// run, so connect() gets a much longer budget instead.
+export const DEFAULT_CONNECT_TIMEOUT_MS = 15 * 60 * 1000;
+
+// uv's own startup progress, and warnings from torch/transformers, can
+// easily be tens of KB; keep draining all of it (never block the child) but
+// stop actually logging after this many lines so a noisy first run can't
+// flood the app's own logs.
+const MAX_STDERR_LINES_LOGGED = 200;
+
+const VALID_BACKENDS = new Set<MemoryBackend>(['milamem', 'goose', 'off']);
+const VALID_MODES = new Set<MemoryMode>(['turn', 'tools', 'both']);
+
+export interface MemoryHostLogger {
+  info: (...args: unknown[]) => void;
+  error: (...args: unknown[]) => void;
+}
+
+const defaultLogger: MemoryHostLogger = {
+  info: (...args) => console.log('[skink-memory]', ...args),
+  error: (...args) => console.error('[skink-memory]', ...args),
+};
+
+export interface MemoryHostOptions {
+  /** Reads the app's persisted `skinkMemory` setting; validated here, never trusted raw. */
+  readMemorySettings: () => unknown;
+  storageDir: string;
+  isPackaged: boolean;
+  /** Overridable for tests; defaults to the real process env. */
+  env?: Record<string, string | undefined>;
+  logger?: MemoryHostLogger;
+  /** Overridable for tests; defaults to DEFAULT_CONNECT_TIMEOUT_MS. */
+  connectTimeoutMs?: number;
+}
+
+export interface MemoryHost {
+  /** Idempotent. Production calls this without awaiting, at app ready. */
+  start: () => Promise<void>;
+  recallForTurn: (sessionId: string, text: string) => Promise<RecalledMemory[]>;
+  /** For the agent's own `recall` tool in modes 'tools'/'both' (memoryAgentServer.ts). */
+  recallForAgent: (sessionId: string, query: string, topK?: number) => Promise<RecalledMemory[]>;
+  retainUserTurn: (sessionId: string, text: string) => Promise<void>;
+  getSettings: () => Promise<MemorySettings>;
+  /** Starts or stops the server to match the current memory setting. */
+  applySettings: () => Promise<void>;
+  stop: () => Promise<void>;
+}
+
+export function resolveMemorySettings(raw: unknown): MemorySettings {
+  const value = isPlainObject(raw) ? raw : {};
+  const backend = VALID_BACKENDS.has(value.backend as MemoryBackend)
+    ? (value.backend as MemoryBackend)
+    : DEFAULT_MEMORY_BACKEND;
+  const mode = VALID_MODES.has(value.mode as MemoryMode)
+    ? (value.mode as MemoryMode)
+    : DEFAULT_MEMORY_MODE;
+  return { backend, mode };
+}
+
+const PROVIDER_API_KEY_ENV: Record<string, string> = {
+  openai: 'OPENAI_API_KEY',
+  anthropic: 'ANTHROPIC_API_KEY',
+  google: 'GOOGLE_API_KEY',
+  groq: 'GROQ_API_KEY',
+  openrouter: 'OPENROUTER_API_KEY',
+};
+
+/**
+ * goose's provider/model are normally only visible through its config.yaml,
+ * which this process doesn't read (see the unit report: avoids reimplementing
+ * goose's config path resolution and keyring access from the desktop main
+ * process). This only sees an override through the env vars goose itself
+ * honors, so most installs configured through the Settings UI alone get
+ * 'none' here; that's the accepted behavior, not a bug.
+ */
+export function chooseLlmId(env: Record<string, string | undefined>): string {
+  const provider = env.GOOSE_PROVIDER?.trim().toLowerCase();
+  const model = env.GOOSE_MODEL?.trim();
+  if (!provider || !model) return 'none';
+  if (provider === 'ollama') return `ollama:${model}`;
+  const keyVar = PROVIDER_API_KEY_ENV[provider];
+  if (keyVar && env[keyVar]) return `${provider}:${model}`;
+  return 'none';
+}
+
+function buildChildEnv(
+  env: Record<string, string | undefined>,
+  storageDir: string
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (env.PATH) out.PATH = env.PATH;
+  if (env.HOME) out.HOME = env.HOME;
+  const provider = env.GOOSE_PROVIDER?.trim().toLowerCase();
+  if (chooseLlmId(env) === 'none') {
+    // No model call will be made, so no credential goes to the server.
+  } else if (provider === 'ollama' && env.OLLAMA_HOST) {
+    out.OLLAMA_HOST = env.OLLAMA_HOST;
+  } else if (provider) {
+    const keyVar = PROVIDER_API_KEY_ENV[provider];
+    if (keyVar && env[keyVar]) out[keyVar] = env[keyVar] as string;
+  }
+  // Keeps the one-time embedding model download inside the app's own
+  // storage dir (distro/memory/CONTRACT.md: "--storage holds everything").
+  out.HF_HOME = path.join(storageDir, 'hf-cache');
+  return out;
+}
+
+export interface FindMemoryProjectDirOptions {
+  isPackaged: boolean;
+  cwd?: string;
+}
+
+/** Mirrors findGooseBinaryPath in gooseServe.ts: dev-only, relative to cwd. */
+export function findMemoryProjectDir(options: FindMemoryProjectDirOptions): string | null {
+  if (options.isPackaged) return null;
+  const cwd = options.cwd ?? process.cwd();
+  const candidate = path.join(cwd, '..', '..', 'distro', 'memory');
+  try {
+    if (fs.statSync(candidate).isDirectory()) return candidate;
+  } catch {
+    // Not found; memory is unavailable.
+  }
+  return null;
+}
+
+interface MemoryCommand {
+  command: string;
+  args: string[];
+}
+
+export function buildMemoryCommand(params: {
+  env: Record<string, string | undefined>;
+  storageDir: string;
+  isPackaged: boolean;
+  cwd?: string;
+}): MemoryCommand | null {
+  const override = params.env.SKINK_MEMORY_COMMAND;
+  if (override) {
+    let argv: unknown;
+    try {
+      argv = JSON.parse(override);
+    } catch {
+      return null;
+    }
+    if (!Array.isArray(argv) || argv.length === 0 || !argv.every((a) => typeof a === 'string')) {
+      return null;
+    }
+    const [command, ...args] = argv as string[];
+    return { command, args };
+  }
+
+  const projectDir = findMemoryProjectDir({ isPackaged: params.isPackaged, cwd: params.cwd });
+  if (!projectDir) return null;
+
+  return {
+    command: 'uv',
+    args: [
+      'run',
+      '--frozen',
+      '--project',
+      projectDir,
+      'skink-memory',
+      '--backend',
+      'milamem',
+      '--storage',
+      params.storageDir,
+      '--llm',
+      chooseLlmId(params.env),
+      '--embedding',
+      EMBEDDING_MODEL,
+    ],
+  };
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isValidProvenance(value: unknown): value is MemoryProvenance {
+  if (!isPlainObject(value)) return false;
+  const { source, chat_id, at, site, fragment } = value;
+  if (source !== 'user_turn' && source !== 'import') return false;
+  if (typeof chat_id !== 'string') return false;
+  if (typeof at !== 'string' || Number.isNaN(Date.parse(at))) return false;
+  if (site !== null) return false;
+  if (fragment !== null) return false;
+  return true;
+}
+
+function isValidRecalledMemory(value: unknown): value is RecalledMemory {
+  if (!isPlainObject(value)) return false;
+  if (typeof value.content !== 'string') return false;
+  if (!isValidProvenance(value.provenance)) return false;
+  if (value.score !== undefined && typeof value.score !== 'number') return false;
+  return true;
+}
+
+function sanitizeRecalledMemories(raw: unknown): RecalledMemory[] {
+  if (!isPlainObject(raw) || !Array.isArray(raw.memories)) return [];
+  const result: RecalledMemory[] = [];
+  let totalChars = 0;
+  for (const entry of raw.memories) {
+    if (result.length >= TURN_RECALL_LIMITS.maxMemories) break;
+    if (!isValidRecalledMemory(entry)) continue;
+    if (entry.content.length > TURN_RECALL_LIMITS.maxCharsPerMemory) continue;
+    if (totalChars + entry.content.length > TURN_RECALL_LIMITS.maxTotalChars) break;
+    totalChars += entry.content.length;
+    result.push(entry);
+  }
+  return result;
+}
+
+/**
+ * StdioClientTransport always pipes the child's stderr into an internal
+ * PassThrough once `stderr: 'pipe'` is set, but nothing reads that
+ * PassThrough unless we do. Left undrained, backpressure travels all the
+ * way back to the child's own stderr fd: once its pipe buffer fills (first-
+ * run uv/torch output easily exceeds that), the child's writes to stderr
+ * stall and it never gets to answer anything. Attaching this listener
+ * before connect() keeps that path open for the process's whole lifetime.
+ */
+function forwardStderr(transport: StdioClientTransport, logger: MemoryHostLogger): void {
+  // Typed as the generic `Stream` by the SDK; stderr: 'pipe' always makes
+  // this a Readable (a PassThrough piped from the child's stderr) in practice.
+  const stderr = transport.stderr as Readable | null;
+  if (!stderr) return;
+  stderr.setEncoding('utf8');
+  let buffered = '';
+  let linesLogged = 0;
+  stderr.on('data', (chunk: string) => {
+    buffered += chunk;
+    let newlineIndex = buffered.indexOf('\n');
+    while (newlineIndex !== -1) {
+      const line = buffered.slice(0, newlineIndex);
+      buffered = buffered.slice(newlineIndex + 1);
+      if (linesLogged < MAX_STDERR_LINES_LOGGED) {
+        logger.info(`[skink-memory server] ${line}`);
+        linesLogged += 1;
+      }
+      newlineIndex = buffered.indexOf('\n');
+    }
+  });
+}
+
+type HostStatus = 'idle' | 'disabled' | 'connecting' | 'ready' | 'unavailable';
+
+export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
+  const logger = options.logger ?? defaultLogger;
+  const env = options.env ?? process.env;
+
+  let status: HostStatus = 'idle';
+  let client: Client | null = null;
+  let connectPromise: Promise<void> | null = null;
+  let closing: Promise<void> = Promise.resolve();
+  let loggedUnavailable = false;
+
+  function logUnavailableOnce(message: string, error?: unknown): void {
+    if (loggedUnavailable) return;
+    loggedUnavailable = true;
+    if (error !== undefined) {
+      logger.error(message, error);
+    } else {
+      logger.info(message);
+    }
+  }
+
+  async function connect(): Promise<void> {
+    const settings = resolveMemorySettings(options.readMemorySettings());
+    if (settings.backend !== 'milamem') {
+      status = 'disabled';
+      return;
+    }
+
+    status = 'connecting';
+    // A server being stopped still holds the storage directory.
+    await closing;
+    const command = buildMemoryCommand({
+      env,
+      storageDir: options.storageDir,
+      isPackaged: options.isPackaged,
+    });
+    if (!command) {
+      status = 'unavailable';
+      logUnavailableOnce(
+        'Skink memory: no server command available (distro/memory not found, or SKINK_MEMORY_COMMAND is invalid); memory is unavailable'
+      );
+      return;
+    }
+
+    const transport = new StdioClientTransport({
+      command: command.command,
+      args: command.args,
+      env: buildChildEnv(env, options.storageDir),
+      stderr: 'pipe',
+    });
+    forwardStderr(transport, logger);
+    const newClient = new Client({ name: 'skink-desktop', version: '0.0.0' });
+
+    try {
+      await newClient.connect(transport, {
+        timeout: options.connectTimeoutMs ?? DEFAULT_CONNECT_TIMEOUT_MS,
+      });
+      const { tools } = await newClient.listTools();
+      const names = new Set(tools.map((tool) => tool.name));
+      const hasAllTools = REQUIRED_TOOLS.every((name) => names.has(name));
+      if (!hasAllTools) {
+        status = 'unavailable';
+        logUnavailableOnce(
+          'Skink memory: server is missing a required tool (retain, recall, delete, consolidate); memory is unavailable'
+        );
+        await newClient.close().catch(() => {});
+        return;
+      }
+      if (resolveMemorySettings(options.readMemorySettings()).backend !== 'milamem') {
+        status = 'disabled';
+        closing = newClient.close().catch(() => {});
+        await closing;
+        return;
+      }
+      client = newClient;
+      status = 'ready';
+    } catch (error) {
+      status = 'unavailable';
+      logUnavailableOnce('Skink memory: failed to connect to the memory server', error);
+      await newClient.close().catch(() => {});
+    }
+  }
+
+  function start(): Promise<void> {
+    if (!connectPromise) {
+      connectPromise = connect();
+    }
+    return connectPromise;
+  }
+
+  function readyClient(): Client | null {
+    return status === 'ready' ? client : null;
+  }
+
+  /**
+   * connect() only ever runs once, kicked off at app ready. If the backend
+   * was 'goose'/'off' then and the user switches to 'milamem' in the same
+   * session, status is stuck at 'disabled' forever unless something kicks
+   * a fresh attempt. This never retries a settled 'unavailable' (a real
+   * failure needs a later explicit start() or an app restart, not a retry
+   * on every turn) or interrupts a 'connecting'/'ready' host.
+   */
+  function maybeAutoStart(backend: MemoryBackend): void {
+    if (backend !== 'milamem') return;
+    if (status === 'idle' || status === 'disabled') {
+      connectPromise = null;
+      void start();
+    }
+  }
+
+  async function recallForTurn(sessionId: string, text: string): Promise<RecalledMemory[]> {
+    const settings = resolveMemorySettings(options.readMemorySettings());
+    maybeAutoStart(settings.backend);
+    if (settings.backend !== 'milamem') return [];
+
+    // Never waits on a still-connecting server: the first run can take
+    // minutes to install its embedding model, and a turn can't block on that.
+    const activeClient = readyClient();
+    if (!activeClient) return [];
+
+    const query = text.slice(0, RECALL_QUERY_MAX_CHARS);
+    if (!query.trim()) return [];
+
+    try {
+      const params: CallToolRequest['params'] = {
+        name: 'recall',
+        arguments: { query, top_k: TURN_RECALL_LIMITS.maxMemories },
+      };
+      const result = await activeClient.callTool(params, undefined, {
+        timeout: TURN_RECALL_LIMITS.timeoutMs,
+      });
+      if (result.isError) return [];
+      const memories = sanitizeRecalledMemories(result.structuredContent);
+      noteRecalled(
+        sessionId,
+        memories.map((memory) => memory.content)
+      );
+      return memories;
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * Same client, caps and not-ready behavior as recallForTurn (empty list,
+   * never an error the agent could read internals from): this just serves
+   * the agent's own `recall` tool instead of a typed turn, so it takes the
+   * query and top_k the tool call carried instead of the turn's own text and
+   * a fixed count.
+   */
+  async function recallForAgent(
+    sessionId: string,
+    query: string,
+    topK?: number
+  ): Promise<RecalledMemory[]> {
+    const settings = resolveMemorySettings(options.readMemorySettings());
+    maybeAutoStart(settings.backend);
+    if (settings.backend !== 'milamem') return [];
+
+    const activeClient = readyClient();
+    if (!activeClient) return [];
+
+    const trimmedQuery = query.slice(0, RECALL_QUERY_MAX_CHARS);
+    if (!trimmedQuery.trim()) return [];
+
+    const clampedTopK = Math.min(
+      10,
+      Math.max(1, Math.trunc(topK ?? TURN_RECALL_LIMITS.maxMemories))
+    );
+
+    try {
+      const params: CallToolRequest['params'] = {
+        name: 'recall',
+        arguments: { query: trimmedQuery, top_k: clampedTopK },
+      };
+      const result = await activeClient.callTool(params, undefined, {
+        timeout: TURN_RECALL_LIMITS.timeoutMs,
+      });
+      if (result.isError) return [];
+      const memories = sanitizeRecalledMemories(result.structuredContent);
+      noteRecalled(
+        sessionId,
+        memories.map((memory) => memory.content)
+      );
+      return memories;
+    } catch {
+      return [];
+    }
+  }
+
+  async function retainUserTurn(sessionId: string, text: string): Promise<void> {
+    const settings = resolveMemorySettings(options.readMemorySettings());
+    maybeAutoStart(settings.backend);
+    if (settings.backend !== 'milamem') return;
+    if (!text.trim() || text.length > RETAIN_MAX_CHARS) return;
+
+    const activeClient = readyClient();
+    if (!activeClient) return;
+
+    const provenance: MemoryProvenance = {
+      source: 'user_turn',
+      chat_id: sessionId,
+      at: new Date().toISOString(),
+      site: null,
+      fragment: null,
+    };
+
+    try {
+      const params = {
+        name: 'retain',
+        arguments: { content: text },
+        _meta: { 'skink/provenance': provenance },
+      } as unknown as CallToolRequest['params'];
+      const result = await activeClient.callTool(params);
+      if (result.isError) {
+        logger.error('Skink memory: retain was refused', result);
+      }
+    } catch (error) {
+      logger.error('Skink memory: retain failed', error);
+    }
+  }
+
+  /** Call after the memory setting changes: starts the server for 'milamem' and stops it otherwise. */
+  async function applySettings(): Promise<void> {
+    const { backend } = resolveMemorySettings(options.readMemorySettings());
+    if (backend === 'milamem') {
+      maybeAutoStart(backend);
+      return;
+    }
+    if (status === 'ready') {
+      status = 'disabled';
+      await stop();
+    }
+  }
+
+  async function getSettings(): Promise<MemorySettings> {
+    return resolveMemorySettings(options.readMemorySettings());
+  }
+
+  async function stop(): Promise<void> {
+    const current = client;
+    client = null;
+    connectPromise = null;
+    if (current) {
+      closing = current.close().catch(() => {});
+      await closing;
+    }
+  }
+
+  return {
+    start,
+    recallForTurn,
+    recallForAgent,
+    retainUserTurn,
+    getSettings,
+    applySettings,
+    stop,
+  };
+}
+
+/** Matches the convention in pagesMcpServer.ts: a minimal structural type, so
+ * tests never need the real 'electron' module (and its test-wide mock, which
+ * only stubs ipcRenderer, never ipcMain). */
+export interface IpcMainLike {
+  handle(channel: string, listener: (...args: unknown[]) => unknown): void;
+}
+
+export function registerMemoryIpc(ipcMain: IpcMainLike, host: MemoryHost): void {
+  ipcMain.handle('skink-memory:get-settings', () => host.getSettings());
+  ipcMain.handle('skink-memory:recall-for-turn', (...args: unknown[]) => {
+    const [, sessionId, text] = args as [unknown, string, string];
+    return host.recallForTurn(String(sessionId), String(text));
+  });
+  ipcMain.handle('skink-memory:retain-user-turn', (...args: unknown[]) => {
+    const [, sessionId, text] = args as [unknown, string, string];
+    return host.retainUserTurn(String(sessionId), String(text));
+  });
+}

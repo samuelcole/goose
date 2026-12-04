@@ -1,0 +1,54 @@
+// The desktop app's side of the memory contract in distro/memory/CONTRACT.md.
+
+// Exactly one memory system is active for a new chat. 'milamem' is Skink's
+// memory (distro/memory); 'goose' is goose's built-in text-file memory
+// extension, kept as the baseline to compare against.
+export type MemoryBackend = 'milamem' | 'goose' | 'off';
+
+export const DEFAULT_MEMORY_BACKEND: MemoryBackend = 'milamem';
+
+// How Skink's memory reaches the agent when the backend is 'milamem'.
+export type MemoryMode = 'turn' | 'tools' | 'both';
+
+export const DEFAULT_MEMORY_MODE: MemoryMode = 'turn';
+
+// 'import' marks memories loaded with the `skink-memory import` command.
+export interface MemoryProvenance {
+  source: 'user_turn' | 'import';
+  chat_id: string;
+  at: string;
+  site: null;
+  fragment: null;
+}
+
+export interface RecalledMemory {
+  content: string;
+  provenance: MemoryProvenance;
+  score?: number;
+}
+
+export const TURN_RECALL_LIMITS = {
+  timeoutMs: 2500,
+  maxMemories: 5,
+  maxCharsPerMemory: 1000,
+  maxTotalChars: 4000,
+} as const;
+
+export const RETAIN_MAX_CHARS = 4000;
+export const RECALL_QUERY_MAX_CHARS = 1000;
+
+export interface MemorySettings {
+  backend: MemoryBackend;
+  mode: MemoryMode;
+}
+
+// Exposed on window.electron.memory by the preload script. Every call
+// resolves; when memory is off, not ready or failing, recall gives [] and
+// retain does nothing. Both are no-ops unless the backend is 'milamem'. The
+// main process sets provenance from the session it is told about and its own
+// clock.
+export interface MemoryBridge {
+  getSettings(): Promise<MemorySettings>;
+  recallForTurn(sessionId: string, text: string): Promise<RecalledMemory[]>;
+  retainUserTurn(sessionId: string, text: string): Promise<void>;
+}

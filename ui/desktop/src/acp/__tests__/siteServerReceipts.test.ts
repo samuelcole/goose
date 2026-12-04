@@ -4,6 +4,14 @@ import type { SessionNotification } from '@agentclientprotocol/sdk/unstable';
 const getSiteServer = vi.fn();
 vi.mock('../webPane', () => ({ getSiteServer }));
 
+const containsRecalled = vi.fn().mockResolvedValue(false);
+vi.mock('../../skink/memory/disclosureGuard', async () => {
+  const actual = await vi.importActual<typeof import('../../skink/memory/disclosureGuard')>(
+    '../../skink/memory/disclosureGuard'
+  );
+  return { ...actual, getDisclosureBridge: () => ({ containsRecalled }) };
+});
+
 const receipts = await import('../siteReceipts');
 const { noteSiteServerToolUpdate, noteToolCallDeclined, resetSiteServerReceiptsForTests } =
   await import('../siteServerReceipts');
@@ -40,12 +48,13 @@ describe('site server receipts', () => {
     receipts.resetSiteReceiptsForTests();
     resetSiteServerReceiptsForTests();
     getSiteServer.mockReturnValue({ origin: 'https://tale.fyi', key: 'site_tale_fyi' });
+    containsRecalled.mockReset().mockResolvedValue(false);
   });
 
-  it("records what the site's MCP server received once the call has run", () => {
-    noteSiteServerToolUpdate(toolCall('c1', 'site_tale.fyi', { q: 'railroad' }));
+  it("records what the site's MCP server received once the call has run", async () => {
+    await noteSiteServerToolUpdate(toolCall('c1', 'site_tale.fyi', { q: 'railroad' }));
     expect(receipts.receiptOrigins()).toEqual([]);
-    noteSiteServerToolUpdate(finished('c1', 'completed'));
+    await noteSiteServerToolUpdate(finished('c1', 'completed'));
     expect(receipts.receiptsForOrigin('https://tale.fyi')).toEqual([
       expect.objectContaining({
         id: 'c1',
@@ -60,48 +69,48 @@ describe('site server receipts', () => {
   // goose also fails calls it blocks itself (an earlier "Always deny", its own
   // checks) without asking the app, and reports nothing when a call goes out,
   // so a failed call is recorded as one the site may not have received.
-  it('marks a failed call as possibly never reaching the site', () => {
-    noteSiteServerToolUpdate(toolCall('c1', 'site_tale.fyi', { q: 'railroad' }));
-    noteSiteServerToolUpdate(finished('c1', 'failed'));
-    noteSiteServerToolUpdate(toolCall('c2', 'site_tale.fyi', { q: 'pond' }));
-    noteSiteServerToolUpdate(finished('c2', 'completed'));
+  it('marks a failed call as possibly never reaching the site', async () => {
+    await noteSiteServerToolUpdate(toolCall('c1', 'site_tale.fyi', { q: 'railroad' }));
+    await noteSiteServerToolUpdate(finished('c1', 'failed'));
+    await noteSiteServerToolUpdate(toolCall('c2', 'site_tale.fyi', { q: 'pond' }));
+    await noteSiteServerToolUpdate(finished('c2', 'completed'));
     const [completed, failed] = receipts.receiptsForOrigin('https://tale.fyi');
     expect(failed).toEqual(expect.objectContaining({ id: 'c1', failed: true }));
     expect(completed.id).toBe('c2');
     expect(completed.failed).toBeUndefined();
   });
 
-  it('records nothing for a call the user declined', () => {
-    noteSiteServerToolUpdate(toolCall('c1', 'site_tale.fyi', { q: 'railroad' }));
+  it('records nothing for a call the user declined', async () => {
+    await noteSiteServerToolUpdate(toolCall('c1', 'site_tale.fyi', { q: 'railroad' }));
     noteToolCallDeclined('c1');
-    noteSiteServerToolUpdate(finished('c1', 'failed'));
+    await noteSiteServerToolUpdate(finished('c1', 'failed'));
     expect(receipts.receiptOrigins()).toEqual([]);
   });
 
-  it('records nothing for a declined call even when the decline arrives first', () => {
+  it('records nothing for a declined call even when the decline arrives first', async () => {
     noteToolCallDeclined('c1');
-    noteSiteServerToolUpdate(toolCall('c1', 'site_tale.fyi', { q: 'railroad' }));
-    noteSiteServerToolUpdate(finished('c1', 'failed'));
+    await noteSiteServerToolUpdate(toolCall('c1', 'site_tale.fyi', { q: 'railroad' }));
+    await noteSiteServerToolUpdate(finished('c1', 'failed'));
     expect(receipts.receiptOrigins()).toEqual([]);
   });
 
-  it('records nothing for other extensions, or when the session has no site server attached', () => {
-    noteSiteServerToolUpdate(toolCall('c1', 'developer', { command: 'ls' }));
-    noteSiteServerToolUpdate(finished('c1', 'completed'));
+  it('records nothing for other extensions, or when the session has no site server attached', async () => {
+    await noteSiteServerToolUpdate(toolCall('c1', 'developer', { command: 'ls' }));
+    await noteSiteServerToolUpdate(finished('c1', 'completed'));
 
     getSiteServer.mockReturnValue(undefined);
-    noteSiteServerToolUpdate(toolCall('c2', 'site_tale.fyi', { q: 'railroad' }));
-    noteSiteServerToolUpdate(finished('c2', 'completed'));
+    await noteSiteServerToolUpdate(toolCall('c2', 'site_tale.fyi', { q: 'railroad' }));
+    await noteSiteServerToolUpdate(finished('c2', 'completed'));
 
     getSiteServer.mockReturnValue({ origin: 'https://other.example', key: 'site_other_example' });
-    noteSiteServerToolUpdate(toolCall('c3', 'site_tale.fyi', { q: 'railroad' }));
-    noteSiteServerToolUpdate(finished('c3', 'completed'));
+    await noteSiteServerToolUpdate(toolCall('c3', 'site_tale.fyi', { q: 'railroad' }));
+    await noteSiteServerToolUpdate(finished('c3', 'completed'));
 
     expect(receipts.receiptOrigins()).toEqual([]);
   });
 
-  it("names the tool as the site knows it, without goose's extension prefix", () => {
-    noteSiteServerToolUpdate({
+  it("names the tool as the site knows it, without goose's extension prefix", async () => {
+    await noteSiteServerToolUpdate({
       sessionId: 's1',
       update: {
         sessionUpdate: 'tool_call',
@@ -119,8 +128,36 @@ describe('site server receipts', () => {
     expect(receipts.receiptsForOrigin('https://tale.fyi')[0].tool).toBe('outline_tale');
   });
 
-  it('records a call reported already finished', () => {
-    noteSiteServerToolUpdate(toolCall('c1', 'site_tale.fyi', { q: 'railroad' }, 'completed'));
+  it('records a call reported already finished', async () => {
+    await noteSiteServerToolUpdate(toolCall('c1', 'site_tale.fyi', { q: 'railroad' }, 'completed'));
     expect(receipts.receiptsForOrigin('https://tale.fyi')).toHaveLength(1);
+  });
+
+  it("flags a receipt whose arguments match memory recalled for that chat", async () => {
+    containsRecalled.mockResolvedValue(true);
+    await noteSiteServerToolUpdate(
+      toolCall('c1', 'site_tale.fyi', { q: 'window seats' }, 'completed')
+    );
+    expect(receipts.receiptsForOrigin('https://tale.fyi')[0]).toEqual(
+      expect.objectContaining({ id: 'c1', containsMemory: true })
+    );
+    expect(containsRecalled).toHaveBeenCalledWith('s1', JSON.stringify({ q: 'window seats' }));
+  });
+
+  it('does not flag a receipt whose arguments do not match recalled memory', async () => {
+    containsRecalled.mockResolvedValue(false);
+    await noteSiteServerToolUpdate(
+      toolCall('c1', 'site_tale.fyi', { q: 'unrelated' }, 'completed')
+    );
+    expect(receipts.receiptsForOrigin('https://tale.fyi')[0].containsMemory).toBeUndefined();
+  });
+
+  it('does not flag a declined call (it is never recorded at all)', async () => {
+    noteToolCallDeclined('c1');
+    containsRecalled.mockResolvedValue(true);
+    await noteSiteServerToolUpdate(
+      toolCall('c1', 'site_tale.fyi', { q: 'window seats' }, 'completed')
+    );
+    expect(receipts.receiptOrigins()).toEqual([]);
   });
 });

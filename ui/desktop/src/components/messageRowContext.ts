@@ -10,6 +10,8 @@ import {
   type ToolResponseMessageContent,
 } from '../types/message';
 import { identifyConsecutiveToolCalls } from '../utils/toolCallChaining';
+import { getRecalledMemoriesForMessage } from '../skink/memory/turnMemory';
+import type { RecalledMemory } from '../skink/memory/types';
 
 export interface ToolRenderState {
   requestId: string;
@@ -29,6 +31,8 @@ export interface InferenceModel {
 export interface TurnContext {
   request: string | null;
   earlierMessages: number;
+  /** Set only when the turn recalled memories (Skink's memory, mode 'turn' or 'both'); the receipt UI renders it. */
+  recalledMemories?: RecalledMemory[];
 }
 
 export interface MessageRowContext {
@@ -129,16 +133,24 @@ export function deriveMessageRowContexts(messages: Message[]): MessageRowContext
 
   let previousModel: InferenceModel | null = null;
   let request: string | null = null;
+  let recalledMemories: RecalledMemory[] = [];
   let earlierMessages = 0;
 
   return messages.map((message, messageIndex) => {
-    const turn: TurnContext = { request, earlierMessages };
+    const turn: TurnContext = {
+      request,
+      earlierMessages,
+      ...(recalledMemories.length > 0 ? { recalledMemories } : {}),
+    };
     const text = message.metadata.userVisible
       ? getTextAndImageContent(message).textContent.trim()
       : '';
     if (text) {
       earlierMessages += 1;
-      if (message.role === 'user') request = text;
+      if (message.role === 'user') {
+        request = text;
+        recalledMemories = getRecalledMemoriesForMessage(message.id);
+      }
     }
 
     const currentModel = inferenceModel(message);

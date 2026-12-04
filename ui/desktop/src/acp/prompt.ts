@@ -6,6 +6,7 @@ import type {
 import type { Message } from '../types/message';
 import { getAcpClient } from './acpConnection';
 import { takePendingMcpAppModelContext } from './mcpAppModelContext';
+import { takeTurnRecallBlocks } from '../skink/memory/turnMemory';
 
 function promptWithAppContext(sessionId: string, message: Message): ContentBlock[] {
   return [...takePendingMcpAppModelContext(sessionId), ...messageToAcpPromptContent(message)];
@@ -15,10 +16,14 @@ export async function acpPromptSession(
   sessionId: string,
   message: Message
 ): Promise<PromptResponse> {
+  // Started before any await, so this prompt claims its typed turn before a
+  // dropped duplicate submit of the same text can discard it.
+  const recalling = takeTurnRecallBlocks(sessionId, message);
   const client = await getAcpClient();
+  const recallBlocks = await recalling;
   return client.connection.agent.request(methods.agent.session.prompt, {
     sessionId,
-    prompt: promptWithAppContext(sessionId, message),
+    prompt: [...recallBlocks, ...promptWithAppContext(sessionId, message)],
   });
 }
 

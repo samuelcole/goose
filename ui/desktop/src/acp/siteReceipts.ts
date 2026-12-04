@@ -19,6 +19,11 @@ export interface SiteReceipt {
   received: Record<string, unknown>;
   // The call failed, possibly before it reached the site.
   failed?: true;
+  // This call's arguments matched memory recalled for this chat (see
+  // disclosureGuard.ts). Set only for a 'site_server' receipt: a page or
+  // fragment tool call carrying recalled memory is refused outright
+  // (pagesMcpServer.ts), so it never becomes a receipt at all.
+  containsMemory?: true;
 }
 
 export type NewSiteReceipt = Omit<SiteReceipt, 'at'> & { at?: number };
@@ -36,7 +41,8 @@ function isReceipt(value: unknown): value is SiteReceipt {
     typeof r.exposedName === 'string' &&
     typeof r.received === 'object' &&
     r.received !== null &&
-    (r.failed === undefined || r.failed === true)
+    (r.failed === undefined || r.failed === true) &&
+    (r.containsMemory === undefined || r.containsMemory === true)
   );
 }
 

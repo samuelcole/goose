@@ -2,15 +2,21 @@
  * @vitest-environment jsdom
  */
 import { act, render, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
 import Hub from './Hub';
 import { IntlTestWrapper } from '../i18n/test-utils';
 import { createSession } from '../sessions';
-import { UserInput } from '../types/message';
+import type { Message, UserInput } from '../types/message';
 import { acpGetLiveVoiceAvailability } from '../acp/liveVoice';
 import { subscribeToAcpRecovery } from '../acp/acpConnection';
 import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
+import { resetMemoryBridgeForTests } from '../skink/memory/memoryBridge';
+import {
+  resetTurnMemoryForTests,
+  retainAfterSuccessfulTurn,
+  takeTurnRecallBlocks,
+} from '../skink/memory/turnMemory';
 
 type ChatInputCapture = {
   draftRef?: { current: string };
@@ -113,6 +119,64 @@ describe('Hub', () => {
     captured.chatInput = null;
     vi.mocked(acpGetLiveVoiceAvailability).mockRejectedValue(new Error('ACP unavailable'));
     vi.mocked(subscribeToAcpRecovery).mockReturnValue(() => undefined);
+    resetTurnMemoryForTests();
+    resetMemoryBridgeForTests();
+  });
+
+  afterEach(() => {
+    resetTurnMemoryForTests();
+    resetMemoryBridgeForTests();
+  });
+
+  // The hub screen's input is the first typed message of every new chat
+  // (BaseChat's useAutoSubmit then sends it with the exact same text), so
+  // it must be markable as a typed turn just like BaseChat's own ChatInput
+  // submit, or that first turn can never recall or retain memory.
+  it('marks the submitted text as a typed turn, so the auto-submitted first message of a chat can recall and retain', async () => {
+    vi.mocked(createSession).mockResolvedValue({ id: 'session-1' } as Session);
+    const recallForTurn = vi.fn().mockResolvedValue([
+      {
+        content: 'a stored fact',
+        provenance: {
+          source: 'user_turn',
+          chat_id: 'chat-0',
+          at: '2026-01-01T00:00:00Z',
+          site: null,
+          fragment: null,
+        },
+      },
+    ]);
+    const retainUserTurn = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(window, 'electron', {
+      writable: true,
+      value: {
+        ...window.electron,
+        memory: {
+          getSettings: vi.fn().mockResolvedValue({ backend: 'milamem', mode: 'turn' }),
+          recallForTurn,
+          retainUserTurn,
+        },
+      },
+    });
+
+    renderHub({ current: '' });
+    await submit();
+
+    // What BaseChat's useAutoSubmit (Scenario 1) does next with this exact
+    // session id and text; this is the boundary Hub's own fix feeds.
+    const message: Message = {
+      id: 'auto-submitted-message',
+      role: 'user',
+      created: 1,
+      content: [{ type: 'text', text: DRAFT }],
+      metadata: { userVisible: true, agentVisible: true },
+    };
+    const blocks = await takeTurnRecallBlocks('session-1', message);
+    expect(recallForTurn).toHaveBeenCalledWith('session-1', DRAFT);
+    expect(blocks.length).toBeGreaterThan(0);
+
+    retainAfterSuccessfulTurn('session-1', message);
+    await vi.waitFor(() => expect(retainUserTurn).toHaveBeenCalledWith('session-1', DRAFT));
   });
 
   it.each([undefined, '/projects/payments'])(

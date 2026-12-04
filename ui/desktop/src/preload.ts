@@ -8,6 +8,8 @@ import type { PagesIpcResult, PagesIpcTool } from './acp/pagesIpc';
 import type { Settings, SettingKey } from './utils/settings';
 import { defaultSettings } from './utils/settings';
 import type { OpenExternalUrlResult } from './utils/urlSecurity';
+import type { MemoryBridge } from './skink/memory/types';
+import type { DisclosureIpcBridge } from './skink/memory/disclosureGuard';
 
 // Mapping from settings keys to their old localStorage keys for lazy migration
 const localStorageKeyMap: Partial<Record<SettingKey, string>> = {
@@ -198,6 +200,18 @@ type ElectronAPI = {
       ) => Promise<PagesIpcResult>
     ) => () => void;
     onCancel: (handler: (sessionId: string, callId: string) => void) => () => void;
+  };
+  // Skink's memory bridge (distro/memory/CONTRACT.md, src/skink/memory/memoryHost.ts):
+  // main hosts the memory server and builds provenance; the renderer only
+  // ever passes a session ID and plain text. Widened with DisclosureIpcBridge
+  // (disclosureGuard.ts) for the "recall never goes to a page" receipt flag,
+  // which never needs recalled text to reach the renderer at all.
+  memory: MemoryBridge & DisclosureIpcBridge;
+  // The agent's own memory endpoint (src/skink/memory/memoryAgentServer.ts):
+  // main hosts this session's recall-only MCP server and hands back its URL
+  // and bearer token; the renderer can only ever ask for its own session's.
+  memoryAgent: {
+    attach: (sessionId: string) => Promise<{ url: string; token: string }>;
   };
   // Update-related functions
   getVersion: () => string;
@@ -400,6 +414,18 @@ const electronAPI: ElectronAPI = {
         ipcRenderer.removeListener('pages:cancel', listener);
       };
     },
+  },
+  memory: {
+    getSettings: () => ipcRenderer.invoke('skink-memory:get-settings'),
+    recallForTurn: (sessionId: string, text: string) =>
+      ipcRenderer.invoke('skink-memory:recall-for-turn', sessionId, text),
+    retainUserTurn: (sessionId: string, text: string) =>
+      ipcRenderer.invoke('skink-memory:retain-user-turn', sessionId, text),
+    containsRecalled: (sessionId: string, text: string) =>
+      ipcRenderer.invoke('skink-memory:contains-recalled', sessionId, text),
+  },
+  memoryAgent: {
+    attach: (sessionId: string) => ipcRenderer.invoke('memory-agent:attach', sessionId),
   },
   getVersion: (): string => {
     return config.GOOSE_VERSION || ipcRenderer.sendSync('get-app-version') || '';

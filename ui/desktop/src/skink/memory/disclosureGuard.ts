@@ -1,0 +1,164 @@
+// "Recall never goes to a page": the pure matcher behind that rule, plus the
+// tiny renderer-facing IPC bridge that lets the site-server receipt path ask
+// the same question without copying recalled text out of the main process
+// (see recalledLedger.ts).
+//
+// Two call sites share this matcher:
+// - pagesMcpServer.ts refuses a page or fragment tool call (and webpane_open's
+//   URL) whose arguments contain recalled memory text, before the renderer
+//   is ever asked to run it.
+// - siteServerReceipts.ts flags a completed call to a site's own MCP server
+//   (which goose calls directly, so the app only learns of it afterwards)
+//   that turns out to have carried recalled text.
+//
+// Accepted limits of this matcher, deliberately not solved here: a
+// paraphrase of a memory isn't literal text and so isn't caught; a recalled
+// text split across more than one argument field isn't caught, because each
+// string value is matched on its own, never joined with another field's.
+// Both are called out in distro/web-panes.md as the remaining risk accepted
+// until a Disclose permission exists.
+
+/**
+ * Recalled texts shorter than this are skipped entirely: a short fragment
+ * ("yes", "Paris") is common enough in ordinary tool arguments that matching
+ * it would flag or refuse things that never came from memory.
+ */
+const MIN_RECALLED_TEXT_LENGTH = 12;
+
+/**
+ * Recalled texts at least this long only need a contiguous run of this many
+ * normalized characters to match; the rest of a long memory can differ
+ * (trimmed, re-ordered elsewhere in the call) and the match still holds.
+ * Texts shorter than this must match in full (see MIN_RECALLED_TEXT_LENGTH
+ * for the floor below which they're skipped instead).
+ */
+const MATCH_WINDOW_LENGTH = 32;
+
+/** Unicode NFKC, lowercased, with runs of whitespace collapsed to one space. */
+export function normalizeForDisclosureCheck(text: string): string {
+  return text.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+function looksUrlEncoded(value: string): boolean {
+  return /%[0-9A-Fa-f]{2}/.test(value);
+}
+
+/** The URL-decoded form of `value`, or null when it doesn't look encoded or fails to decode. */
+function tryUrlDecode(value: string): string | null {
+  if (!looksUrlEncoded(value)) return null;
+  try {
+    const decoded = decodeURIComponent(value);
+    return decoded !== value ? decoded : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Every string value in `value`, walking arrays and plain objects, each
+ * alongside its URL-decoded form when it looks URL-encoded. A string passed
+ * directly (the receipt-flag IPC's `text`) is itself one such value.
+ */
+export function collectArgumentStrings(value: unknown): string[] {
+  const out: string[] = [];
+  const walk = (node: unknown): void => {
+    if (typeof node === 'string') {
+      out.push(node);
+      const decoded = tryUrlDecode(node);
+      if (decoded !== null) out.push(decoded);
+      return;
+    }
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item);
+      return;
+    }
+    if (node !== null && typeof node === 'object') {
+      for (const item of Object.values(node as Record<string, unknown>)) walk(item);
+    }
+  };
+  walk(value);
+  return out;
+}
+
+/** Whether a normalized recalled text (whole, or any ≥32-char window of it) appears in `haystack`. */
+function recalledTextAppearsIn(haystack: string, normalizedRecalled: string): boolean {
+  if (normalizedRecalled.length < MATCH_WINDOW_LENGTH) {
+    return haystack.includes(normalizedRecalled);
+  }
+  for (let start = 0; start + MATCH_WINDOW_LENGTH <= normalizedRecalled.length; start += 1) {
+    if (haystack.includes(normalizedRecalled.slice(start, start + MATCH_WINDOW_LENGTH))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * True when any recalled text (whole, or a ≥32-normalized-character window of
+ * it) appears in any string value found by walking `value`. Pure, and the
+ * single source of truth for "recall never goes to a page" matching: both
+ * call sites described above go through this.
+ */
+export function disclosesRecalledMemory(value: unknown, recalledTexts: readonly string[]): boolean {
+  const haystacks = collectArgumentStrings(value)
+    .map(normalizeForDisclosureCheck)
+    .filter((text) => text.length > 0);
+  if (haystacks.length === 0) return false;
+
+  for (const recalled of recalledTexts) {
+    const normalizedRecalled = normalizeForDisclosureCheck(recalled);
+    if (normalizedRecalled.length < MIN_RECALLED_TEXT_LENGTH) continue;
+    for (const haystack of haystacks) {
+      if (recalledTextAppearsIn(haystack, normalizedRecalled)) return true;
+    }
+  }
+  return false;
+}
+
+/** An MCP tool error message for a refused call. Never includes the memory text itself. */
+export const DISCLOSURE_REFUSAL_MESSAGE =
+  'Refused: this call would send something from your memory to a page.';
+
+/**
+ * The renderer's side of the `skink-memory:contains-recalled` IPC: lets the
+ * site-server receipt path (siteServerReceipts.ts) ask main whether a call's
+ * arguments matched recalled memory, without the recalled texts themselves
+ * ever reaching the renderer. Declared here, not in skink/memory/types.ts,
+ * which another unit owns right now; preload.ts widens window.electron.memory
+ * to `MemoryBridge & DisclosureIpcBridge` to carry it.
+ */
+export interface DisclosureIpcBridge {
+  containsRecalled(sessionId: string, text: string): Promise<boolean>;
+}
+
+/** Matches getMemoryBridge in memoryBridge.ts: reads window.electron dynamically so this works whether or not preload.ts's change has landed. */
+export function getDisclosureBridge(): DisclosureIpcBridge | undefined {
+  const electron = (window as { electron?: unknown }).electron;
+  if (!electron) return undefined;
+  const memory = (electron as { memory?: Partial<DisclosureIpcBridge> }).memory;
+  return memory && typeof memory.containsRecalled === 'function'
+    ? (memory as DisclosureIpcBridge)
+    : undefined;
+}
+
+/** Matches the convention in pagesMcpServer.ts and memoryHost.ts: a minimal structural type, so tests never need the real 'electron' module. */
+export interface IpcMainLike {
+  handle(channel: string, listener: (...args: unknown[]) => unknown): void;
+}
+
+/**
+ * Registers the main-process side of `skink-memory:contains-recalled`,
+ * backed by the same matcher pagesMcpServer.ts uses to refuse a call.
+ * `getRecalledTexts` is injected (rather than importing recalledLedger.ts's
+ * recalledTexts directly) so tests can supply a fixed session's memories
+ * without going through noteRecalled.
+ */
+export function registerDisclosureIpc(
+  ipcMain: IpcMainLike,
+  getRecalledTexts: (sessionId: string) => readonly string[]
+): void {
+  ipcMain.handle('skink-memory:contains-recalled', (...args: unknown[]) => {
+    const [, sessionId, text] = args as [unknown, string, string];
+    return disclosesRecalledMemory(String(text), getRecalledTexts(String(sessionId)));
+  });
+}
