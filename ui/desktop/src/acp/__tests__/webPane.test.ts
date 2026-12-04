@@ -469,6 +469,43 @@ describe('web pane', () => {
     ).toBe(true);
   });
 
+  it("closes the site relay if goose can't add the site's server", async () => {
+    await webPane.attachPagesSession('s3');
+    grants.requestGrant('s3', 'https://tale.fyi');
+    grants.getGrantPrompt()!.answer('session');
+    electronSiteRelay.close.mockClear();
+    sessionExtensionsAdd_unstable.mockImplementation(async (request) => {
+      if (request.extension.server.name !== 'pages') throw new Error('ACP is reconnecting');
+    });
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    emit({
+      type: 'navigated',
+      sessionId: 's3',
+      url: 'https://tale.fyi/walden',
+      title: '',
+      canGoBack: false,
+    });
+    emit({
+      type: 'document',
+      sessionId: 's3',
+      documentId: 'doc-1',
+      host: 'tale.fyi',
+      origin: 'https://tale.fyi',
+    });
+    emit({
+      type: 'mcpServer',
+      sessionId: 's3',
+      documentId: 'doc-1',
+      url: 'https://tale.fyi/api/mcp',
+      title: 'tale.fyi',
+    });
+
+    await vi.waitFor(() => expect(electronSiteRelay.close).toHaveBeenCalledWith('s3'));
+    sessionExtensionsAdd_unstable.mockResolvedValue(undefined);
+    errors.mockRestore();
+  });
+
   it("adds the site's own MCP server, prefixed with site_, while the pane stays on that site and the origin has a grant", async () => {
     await webPane.attachPagesSession('s2');
     grants.requestGrant('s2', 'https://tale.fyi');

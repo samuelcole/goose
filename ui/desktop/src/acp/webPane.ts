@@ -116,19 +116,24 @@ async function attachSiteServer(sessionId: string, url: string, title: string): 
   await queueSiteServerChange(sessionId, async () => {
     const relay = await window.electron.siteRelay.open(sessionId, url);
     const client = await getAcpClient();
-    await client.goose.sessionExtensionsAdd_unstable({
-      sessionId,
-      extension: {
-        type: 'mcp',
-        server: {
-          type: 'http',
-          name,
-          url: relay.url,
-          headers: [{ name: 'Authorization', value: `Bearer ${relay.token}` }],
+    try {
+      await client.goose.sessionExtensionsAdd_unstable({
+        sessionId,
+        extension: {
+          type: 'mcp',
+          server: {
+            type: 'http',
+            name,
+            url: relay.url,
+            headers: [{ name: 'Authorization', value: `Bearer ${relay.token}` }],
+          },
+          description: `${label}: the MCP server of ${parsed.origin}, the site open in the web pane.`,
         },
-        description: `${label}: the MCP server of ${parsed.origin}, the site open in the web pane.`,
-      },
-    });
+      });
+    } catch (error) {
+      await window.electron.siteRelay.close(sessionId);
+      throw error;
+    }
   });
 }
 
@@ -137,9 +142,12 @@ async function detachSiteServer(sessionId: string): Promise<void> {
   if (!current) return;
   siteServers.delete(sessionId);
   await queueSiteServerChange(sessionId, async () => {
-    const client = await getAcpClient();
-    await client.goose.sessionExtensionsRemove_unstable({ sessionId, extensionKey: current.key });
-    await window.electron.siteRelay.close(sessionId);
+    try {
+      const client = await getAcpClient();
+      await client.goose.sessionExtensionsRemove_unstable({ sessionId, extensionKey: current.key });
+    } finally {
+      await window.electron.siteRelay.close(sessionId);
+    }
   });
 }
 
