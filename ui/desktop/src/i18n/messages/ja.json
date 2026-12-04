@@ -1,4 +1,52 @@
 {
+  "acting.actionsTitle": {
+    "defaultMessage": "あなたのエージェントは{origin}でこれを実行しようとしています:"
+  },
+  "acting.changedTo": {
+    "defaultMessage": "あなたのエージェントは{origin}を「{from}」から「{to}」に変更しました:{reason}"
+  },
+  "acting.destructive": {
+    "defaultMessage": "支払い、公開投稿、送信、削除は常に確認します"
+  },
+  "acting.hereNow": {
+    "defaultMessage": "ここで、今すぐ"
+  },
+  "acting.level1": {
+    "defaultMessage": "案内のみ"
+  },
+  "acting.level2": {
+    "defaultMessage": "対象を指し示す"
+  },
+  "acting.level3": {
+    "defaultMessage": "確認の上で実行"
+  },
+  "acting.level4": {
+    "defaultMessage": "そのまま実行"
+  },
+  "acting.moveUpTitle": {
+    "defaultMessage": "あなたのエージェントは{origin}で「{from}」から「{to}」へさらに実行しようとしています:"
+  },
+  "acting.no": {
+    "defaultMessage": "いいえ"
+  },
+  "acting.siteCeiling": {
+    "defaultMessage": "このサイトで許可する上限"
+  },
+  "acting.talk": {
+    "defaultMessage": "相談する"
+  },
+  "acting.undo": {
+    "defaultMessage": "元に戻す"
+  },
+  "acting.undone": {
+    "defaultMessage": "元に戻しました"
+  },
+  "acting.useOverall": {
+    "defaultMessage": "全体と同じ（{level}）"
+  },
+  "acting.yes": {
+    "defaultMessage": "はい"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "了解しました"
   },
@@ -2443,6 +2491,12 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "無題のセッション"
+  },
+  "onboarding.ceiling.always": {
+    "defaultMessage": "支払い、公開投稿、送信、削除は常に確認します。設定で変更できます。"
+  },
+  "onboarding.ceiling.question": {
+    "defaultMessage": "ウェブサイト上で、エージェントは案内のみにするか、対象を指し示すか、確認のうえ操作するか、そのまま実行するか、どれにしますか?"
   },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "サーバーの起動中、または一時的に利用できない可能性があります。"
@@ -4891,6 +4945,30 @@
   },
   "contextXray.category.turnContext": {
     "defaultMessage": "ターンコンテキスト"
+  },
+  "settings.acting.ask": {
+    "defaultMessage": "レベルを上げる前に確認する"
+  },
+  "settings.acting.askDescription": {
+    "defaultMessage": "オフにすると、エージェントは確認なしで許可した上限まで自動的にレベルを上げます。"
+  },
+  "settings.acting.ceiling": {
+    "defaultMessage": "エージェントが実行できる上限"
+  },
+  "settings.acting.description": {
+    "defaultMessage": "サイトでエージェントが実行できる上限です。支払い、公開投稿、他者への送信、削除は、選択に関わらず常に確認します。"
+  },
+  "settings.acting.noSites": {
+    "defaultMessage": "まだありません。ページの横のレベルから設定してください。"
+  },
+  "settings.acting.remove": {
+    "defaultMessage": "削除"
+  },
+  "settings.acting.sites": {
+    "defaultMessage": "個別設定のあるサイト"
+  },
+  "settings.acting.title": {
+    "defaultMessage": "サイトでエージェントがどこまで行動できるか"
   },
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "自動"

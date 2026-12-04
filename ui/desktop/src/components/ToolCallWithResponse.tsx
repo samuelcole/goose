@@ -21,6 +21,7 @@ import type { ContentBlock } from '../types/message';
 import McpAppRenderer from './McpApps/McpAppRenderer';
 import ToolApprovalButtons from './ToolApprovalButtons';
 import SiteReceipt from './SiteReceipt';
+import LevelChangeNote from './LevelChangeNote';
 import type { TurnContext } from './messageRowContext';
 import { defineMessages, useIntl } from '../i18n';
 
@@ -287,6 +288,14 @@ export default function ToolCallWithResponse({
             toolName={toolCall.name}
             args={toolCall.arguments ?? {}}
             turn={turn}
+          />
+        )}
+        {sessionId && !isPendingApproval && (
+          <LevelChangeNote
+            sessionId={sessionId}
+            toolCallId={toolRequest.id}
+            toolName={toolCall.name}
+            args={toolCall.arguments ?? {}}
           />
         )}
         {/* Inline approval UI */}

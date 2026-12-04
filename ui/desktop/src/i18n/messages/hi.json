@@ -1,4 +1,52 @@
 {
+  "acting.actionsTitle": {
+    "defaultMessage": "आपका एजेंट {origin} पर यह करना चाहता है:"
+  },
+  "acting.changedTo": {
+    "defaultMessage": "आपके एजेंट ने {origin} को \"{from}\" से \"{to}\" में बदल दिया: {reason}"
+  },
+  "acting.destructive": {
+    "defaultMessage": "भुगतान, सार्वजनिक पोस्ट, भेजना या हटाना: हमेशा पूछता है"
+  },
+  "acting.hereNow": {
+    "defaultMessage": "यहाँ, अभी"
+  },
+  "acting.level1": {
+    "defaultMessage": "केवल मुझे मार्गदर्शन दें"
+  },
+  "acting.level2": {
+    "defaultMessage": "चीज़ों की ओर इशारा करें"
+  },
+  "acting.level3": {
+    "defaultMessage": "मेरी सहमति से कार्य करें"
+  },
+  "acting.level4": {
+    "defaultMessage": "बस कर दें"
+  },
+  "acting.moveUpTitle": {
+    "defaultMessage": "आपका एजेंट {origin} पर \"{from}\" से \"{to}\" तक अधिक करना चाहता है:"
+  },
+  "acting.no": {
+    "defaultMessage": "नहीं"
+  },
+  "acting.siteCeiling": {
+    "defaultMessage": "इस साइट के लिए अधिकतम स्तर"
+  },
+  "acting.talk": {
+    "defaultMessage": "बात करते हैं"
+  },
+  "acting.undo": {
+    "defaultMessage": "पूर्ववत करें"
+  },
+  "acting.undone": {
+    "defaultMessage": "पूर्ववत किया गया"
+  },
+  "acting.useOverall": {
+    "defaultMessage": "कुल मिलाकर जैसा ({level})"
+  },
+  "acting.yes": {
+    "defaultMessage": "हाँ"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "समझ गया!"
   },
@@ -2443,6 +2491,12 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "शीर्षकहीन सत्र"
+  },
+  "onboarding.ceiling.always": {
+    "defaultMessage": "भुगतान करना, सार्वजनिक रूप से पोस्ट करना, भेजना और हटाना हमेशा पूछते हैं। आप इसे सेटिंग्स में बदल सकते हैं।"
+  },
+  "onboarding.ceiling.question": {
+    "defaultMessage": "वेबसाइटों पर, क्या आपका एजेंट केवल मार्गदर्शन करे, चीज़ों की ओर इशारा करे, आपकी सहमति से क्लिक करे, या बस कर दे?"
   },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "सर्वर चालू हो सकता है या अस्थायी रूप से अनुपलब्ध हो सकता है।"
@@ -4891,6 +4945,30 @@
   },
   "contextXray.category.turnContext": {
     "defaultMessage": "टर्न कॉन्टेक्स्ट"
+  },
+  "settings.acting.ask": {
+    "defaultMessage": "स्तर बढ़ाने से पहले पूछें"
+  },
+  "settings.acting.askDescription": {
+    "defaultMessage": "बंद होने पर आपका एजेंट बिना पहले पूछे आपकी अनुमति की अधिकतम सीमा तक बढ़ सकता है।"
+  },
+  "settings.acting.ceiling": {
+    "defaultMessage": "आपका एजेंट अधिकतम क्या कर सकता है"
+  },
+  "settings.acting.description": {
+    "defaultMessage": "किसी साइट पर आपका एजेंट अधिकतम क्या कर सकता है। भुगतान करना, सार्वजनिक रूप से पोस्ट करना, दूसरों को भेजना और हटाना हमेशा पूछते हैं, आप जो भी चुनें।"
+  },
+  "settings.acting.noSites": {
+    "defaultMessage": "अभी तक कोई नहीं। किसी पेज के पास के स्तर से एक सेट करें।"
+  },
+  "settings.acting.remove": {
+    "defaultMessage": "हटाएं"
+  },
+  "settings.acting.sites": {
+    "defaultMessage": "अपनी खुद की सेटिंग वाली साइटें"
+  },
+  "settings.acting.title": {
+    "defaultMessage": "साइटों पर आपका एजेंट कितनी दूर तक कार्य कर सकता है"
   },
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "स्वचालित"

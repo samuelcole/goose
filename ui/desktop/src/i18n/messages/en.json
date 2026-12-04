@@ -20,6 +20,54 @@
   "acpReadinessPanel.connectionNotChecked": {
     "defaultMessage": "Check your account connection before continuing."
   },
+  "acting.actionsTitle": {
+    "defaultMessage": "Your agent wants to do this on {origin}:"
+  },
+  "acting.changedTo": {
+    "defaultMessage": "Your agent changed {origin} from “{from}” to “{to}”: {reason}"
+  },
+  "acting.destructive": {
+    "defaultMessage": "May pay, post, send or delete: always asks"
+  },
+  "acting.hereNow": {
+    "defaultMessage": "Here, right now"
+  },
+  "acting.level1": {
+    "defaultMessage": "Only guide me"
+  },
+  "acting.level2": {
+    "defaultMessage": "Point at things"
+  },
+  "acting.level3": {
+    "defaultMessage": "Act with my OK"
+  },
+  "acting.level4": {
+    "defaultMessage": "Just do it"
+  },
+  "acting.moveUpTitle": {
+    "defaultMessage": "Your agent wants to do more on {origin}, from “{from}” to “{to}”:"
+  },
+  "acting.no": {
+    "defaultMessage": "No"
+  },
+  "acting.siteCeiling": {
+    "defaultMessage": "Most this site may use"
+  },
+  "acting.talk": {
+    "defaultMessage": "Let's talk"
+  },
+  "acting.undo": {
+    "defaultMessage": "Undo"
+  },
+  "acting.undone": {
+    "defaultMessage": "Undone"
+  },
+  "acting.useOverall": {
+    "defaultMessage": "Same as overall ({level})"
+  },
+  "acting.yes": {
+    "defaultMessage": "Yes"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Got it!"
   },
@@ -2537,6 +2585,12 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Untitled session"
   },
+  "onboarding.ceiling.always": {
+    "defaultMessage": "Paying, posting publicly, sending and deleting always ask. You can change this in Settings."
+  },
+  "onboarding.ceiling.question": {
+    "defaultMessage": "On websites, should your agent only guide you, point at things, click with your OK, or just do it?"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "The server may be starting up or temporarily unavailable."
   },
@@ -4042,6 +4096,30 @@
   },
   "sessions.toast.updated": {
     "defaultMessage": "Session description updated successfully"
+  },
+  "settings.acting.ask": {
+    "defaultMessage": "Ask before moving up"
+  },
+  "settings.acting.askDescription": {
+    "defaultMessage": "Off lets your agent move up to the most you allow without asking first."
+  },
+  "settings.acting.ceiling": {
+    "defaultMessage": "Most your agent may do"
+  },
+  "settings.acting.description": {
+    "defaultMessage": "The most your agent may do on a site. Paying, posting publicly, sending to others and deleting always ask, whatever you choose."
+  },
+  "settings.acting.noSites": {
+    "defaultMessage": "None yet. Set one from the level beside a page."
+  },
+  "settings.acting.remove": {
+    "defaultMessage": "Remove"
+  },
+  "settings.acting.sites": {
+    "defaultMessage": "Sites with their own setting"
+  },
+  "settings.acting.title": {
+    "defaultMessage": "How far your agent may act on sites"
   },
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Auto"

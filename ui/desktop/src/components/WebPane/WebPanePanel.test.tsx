@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IntlTestWrapper } from '../../i18n/test-utils';
+import * as gate from '../../acp/actionGate';
 
 const paneStore = vi.hoisted(() => {
   const open = { url: 'https://tale.fyi/read/1', title: 'Chapter one', canGoBack: false };
@@ -66,7 +67,14 @@ function startPageCall(sessionId: string, cancelled: string[]) {
     sessionId,
     'doc-1',
     'tale.fyi page',
-    [{ name: 'point_at', description: 'points at a passage' }],
+    [
+      {
+        name: 'point_at',
+        description: 'points at a passage',
+        // Read-only, so the level gate lets it run without asking.
+        annotations: { readOnlyHint: true },
+      },
+    ],
     {
       call: () => new Promise<{ text: string }>(() => {}),
       cancel: (callId) => cancelled.push(callId),
@@ -83,6 +91,7 @@ function startPageCall(sessionId: string, cancelled: string[]) {
 describe('WebPanePanel', () => {
   beforeEach(() => {
     registry.resetPagesRegistryForTests();
+    gate.resetActionGateForTests();
     paneStore.reset();
     resetSidebarFoldForTests();
     localStorage.clear();
@@ -139,6 +148,40 @@ describe('WebPanePanel', () => {
 
     await act(async () => {
       dialog.remove();
+    });
+    expect(setBounds).toHaveBeenLastCalledWith('s1', expect.objectContaining({ x: 0 }));
+  });
+
+  it('hides the page while the agent is asking to act, and shows the level beside it', async () => {
+    const setBounds = vi.mocked(window.electron.webPane.setBounds);
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    expect(screen.getByTestId('acting-level')).toHaveTextContent('Act with my OK');
+
+    let asked: ReturnType<typeof gate.askApproval> | undefined;
+    await act(async () => {
+      asked = gate.askApproval({
+        kind: 'actions',
+        sessionId: 's1',
+        origin: 'https://tale.fyi',
+        actions: [{ tool: 'publish', args: {}, destructive: true }],
+      });
+    });
+    expect(setBounds).toHaveBeenLastCalledWith('s1', null);
+
+    await act(async () => asked!.withdraw());
+    expect(setBounds).toHaveBeenLastCalledWith('s1', expect.objectContaining({ x: 0 }));
+  });
+
+  it("leaves this chat's page alone while another chat's question is open", async () => {
+    const setBounds = vi.mocked(window.electron.webPane.setBounds);
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    await act(async () => {
+      gate.askApproval({
+        kind: 'actions',
+        sessionId: 'other-chat',
+        origin: 'https://tale.fyi',
+        actions: [{ tool: 'publish', args: {}, destructive: true }],
+      });
     });
     expect(setBounds).toHaveBeenLastCalledWith('s1', expect.objectContaining({ x: 0 }));
   });

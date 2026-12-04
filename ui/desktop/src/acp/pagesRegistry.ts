@@ -10,6 +10,7 @@
 import { pageToolsSchema, type PageToolDescriptor } from './pageTool';
 import type { PagesIpcResult, PagesIpcTool } from './pagesIpc';
 import { recordReceipt } from './siteReceipts';
+import { ANSWER_RESULTS, askApproval, classifyTool, decide } from './actionGate';
 
 export const MAX_TOOLS_PER_DOCUMENT = 64;
 const MAX_TOOL_NAME_LEN = 128;
@@ -19,6 +20,8 @@ const MAX_EXPOSED_NAME_LEN = 48;
 export const CALL_TIMEOUT_MS = 60_000;
 // Opening a page can wait on the user's answer to the site prompt.
 export const OPEN_CALL_TIMEOUT_MS = 120_000;
+// Moving up a level can wait on the user's answer; main's backstop is 300s.
+export const LEVEL_CALL_TIMEOUT_MS = 290_000;
 
 const TOOL_NAME_PATTERN = /^[A-Za-z0-9_.-]{1,128}$/;
 
@@ -353,6 +356,43 @@ async function callWithTimeout(
   }
 }
 
+// Waits on the user's answer like any pending call, so the pane's stop and a
+// cancellation from goose both take the question down and grant nothing.
+async function askBeforeCall(
+  sessionId: string,
+  callId: string,
+  documentId: string,
+  handler: ToolHandler,
+  origin: string,
+  toolName: string,
+  annotations: Record<string, unknown> | undefined,
+  args: Record<string, unknown>
+): Promise<true | PagesToolResult> {
+  const asked = askApproval({
+    kind: 'actions',
+    sessionId,
+    origin,
+    actions: [{ tool: toolName, args, destructive: classifyTool(annotations) === 'destructive' }],
+  });
+  const withdrawn = new Promise<PagesToolResult>((resolve) => {
+    setPendingCall(callId, {
+      sessionId,
+      documentId,
+      handler: { call: handler.call, cancel: asked.withdraw },
+      fail: resolve,
+      tool: toolName,
+      origin,
+    });
+  });
+  try {
+    const answer = await Promise.race([asked.answer, withdrawn]);
+    if (typeof answer !== 'string') return answer;
+    return answer === 'yes' ? true : ANSWER_RESULTS[answer];
+  } finally {
+    deletePendingCall(callId);
+  }
+}
+
 /**
  * Runs a call from main against the document the agent was shown (`binding`),
  * never against whatever registered the same name since.
@@ -373,6 +413,22 @@ export async function handleCall(
     };
   }
   if (entry.origin) {
+    const { annotations } = exposed.descriptor;
+    const decision = decide(sessionId, entry.origin, exposed.toolName, annotations);
+    if (decision.kind === 'refuse') return { text: decision.text, isError: true };
+    if (decision.kind === 'ask') {
+      const answer = await askBeforeCall(
+        sessionId,
+        callId,
+        binding,
+        entry.handler,
+        entry.origin,
+        exposed.toolName,
+        annotations,
+        args
+      );
+      if (answer !== true) return answer;
+    }
     recordReceipt({
       id: `page:${sessionId}:${callId}`,
       origin: entry.origin,
@@ -383,7 +439,12 @@ export async function handleCall(
       received: args,
     });
   }
-  const timeoutMs = exposed.exposedName === 'webpane_open' ? OPEN_CALL_TIMEOUT_MS : CALL_TIMEOUT_MS;
+  const timeoutMs =
+    exposed.exposedName === 'webpane_open'
+      ? OPEN_CALL_TIMEOUT_MS
+      : exposed.exposedName === 'set_site_level'
+        ? LEVEL_CALL_TIMEOUT_MS
+        : CALL_TIMEOUT_MS;
   return callWithTimeout(
     sessionId,
     binding,

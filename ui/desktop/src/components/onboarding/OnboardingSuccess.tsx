@@ -1,5 +1,6 @@
 import { Button } from '../ui/button';
 import { defineMessages, useIntl } from '../../i18n';
+import CeilingQuestion from './CeilingQuestion';
 
 const LOCAL_PROVIDER = 'local';
 
@@ -58,6 +59,8 @@ export default function OnboardingSuccess({ providerName, onFinish }: Onboarding
               </h2>
               <p className="text-text-muted text-sm">{intl.formatMessage(i18n.allSet)}</p>
             </div>
+
+            <CeilingQuestion />
 
             <Button onClick={() => onFinish(false)} className="w-full">
               {intl.formatMessage(i18n.getStarted)}

@@ -1,4 +1,52 @@
 {
+  "acting.actionsTitle": {
+    "defaultMessage": "Tu agente quiere hacer esto en {origin}:"
+  },
+  "acting.changedTo": {
+    "defaultMessage": "Tu agente cambió {origin} de «{from}» a «{to}»: {reason}"
+  },
+  "acting.destructive": {
+    "defaultMessage": "Puede pagar, publicar, enviar o eliminar: siempre pregunta"
+  },
+  "acting.hereNow": {
+    "defaultMessage": "Aquí, ahora mismo"
+  },
+  "acting.level1": {
+    "defaultMessage": "Solo guiarme"
+  },
+  "acting.level2": {
+    "defaultMessage": "Señalar cosas"
+  },
+  "acting.level3": {
+    "defaultMessage": "Actuar con mi aprobación"
+  },
+  "acting.level4": {
+    "defaultMessage": "Simplemente hacerlo"
+  },
+  "acting.moveUpTitle": {
+    "defaultMessage": "Tu agente quiere hacer más en {origin}, de «{from}» a «{to}»:"
+  },
+  "acting.no": {
+    "defaultMessage": "No"
+  },
+  "acting.siteCeiling": {
+    "defaultMessage": "Lo máximo que puede usar este sitio"
+  },
+  "acting.talk": {
+    "defaultMessage": "Hablemos"
+  },
+  "acting.undo": {
+    "defaultMessage": "Deshacer"
+  },
+  "acting.undone": {
+    "defaultMessage": "Deshecho"
+  },
+  "acting.useOverall": {
+    "defaultMessage": "Igual que en general ({level})"
+  },
+  "acting.yes": {
+    "defaultMessage": "Sí"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "¡Entendido!"
   },
@@ -2443,6 +2491,12 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "Sesión sin título"
+  },
+  "onboarding.ceiling.always": {
+    "defaultMessage": "Pagar, publicar públicamente, enviar y eliminar siempre preguntan. Puedes cambiar esto en Configuración."
+  },
+  "onboarding.ceiling.question": {
+    "defaultMessage": "En los sitios web, ¿tu agente debería solo guiarte, señalar cosas, hacer clic con tu aprobación o simplemente hacerlo?"
   },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "Puede que el servidor se esté iniciando o no esté disponible temporalmente."
@@ -4891,6 +4945,30 @@
   },
   "contextXray.category.turnContext": {
     "defaultMessage": "Contexto del turno"
+  },
+  "settings.acting.ask": {
+    "defaultMessage": "Preguntar antes de subir de nivel"
+  },
+  "settings.acting.askDescription": {
+    "defaultMessage": "Desactivado permite que tu agente suba hasta lo máximo que permitas sin preguntar antes."
+  },
+  "settings.acting.ceiling": {
+    "defaultMessage": "Lo máximo que puede hacer tu agente"
+  },
+  "settings.acting.description": {
+    "defaultMessage": "Lo máximo que tu agente puede hacer en un sitio. Pagar, publicar públicamente, enviar a otros y eliminar siempre preguntan, sea lo que elijas."
+  },
+  "settings.acting.noSites": {
+    "defaultMessage": "Ninguno todavía. Configura uno desde el nivel junto a una página."
+  },
+  "settings.acting.remove": {
+    "defaultMessage": "Quitar"
+  },
+  "settings.acting.sites": {
+    "defaultMessage": "Sitios con su propia configuración"
+  },
+  "settings.acting.title": {
+    "defaultMessage": "Hasta dónde puede actuar tu agente en los sitios"
   },
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Automático"

@@ -34,7 +34,8 @@ function tool(
   name: string,
   overrides: Partial<Parameters<typeof registry.setDocumentTools>[3][number]> = {}
 ) {
-  return { name, description: 'does a thing', ...overrides };
+  // Read-only, so the level gate (actionGate.test.ts) lets it through unasked.
+  return { name, description: 'does a thing', annotations: { readOnlyHint: true }, ...overrides };
 }
 
 function echoHandler(prefix: string) {
@@ -139,7 +140,7 @@ describe('pagesRegistry', () => {
         binding: 'doc-new',
         description: 'does a thing',
         inputSchema: undefined,
-        annotations: undefined,
+        annotations: { readOnlyHint: true },
       },
     ]);
 

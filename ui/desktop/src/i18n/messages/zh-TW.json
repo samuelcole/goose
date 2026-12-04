@@ -1,4 +1,52 @@
 {
+  "acting.actionsTitle": {
+    "defaultMessage": "你的代理想在 {origin} 上執行此操作："
+  },
+  "acting.changedTo": {
+    "defaultMessage": "你的代理已將 {origin} 從「{from}」變更為「{to}」：{reason}"
+  },
+  "acting.destructive": {
+    "defaultMessage": "付款、公開發布、傳送或刪除：一律會詢問"
+  },
+  "acting.hereNow": {
+    "defaultMessage": "此刻，就在這裡"
+  },
+  "acting.level1": {
+    "defaultMessage": "只提供引導"
+  },
+  "acting.level2": {
+    "defaultMessage": "指出重點"
+  },
+  "acting.level3": {
+    "defaultMessage": "經我同意後操作"
+  },
+  "acting.level4": {
+    "defaultMessage": "直接執行"
+  },
+  "acting.moveUpTitle": {
+    "defaultMessage": "你的代理想在 {origin} 上做更多操作，從「{from}」到「{to}」："
+  },
+  "acting.no": {
+    "defaultMessage": "否"
+  },
+  "acting.siteCeiling": {
+    "defaultMessage": "此網站允許的最高等級"
+  },
+  "acting.talk": {
+    "defaultMessage": "我們先聊聊"
+  },
+  "acting.undo": {
+    "defaultMessage": "復原"
+  },
+  "acting.undone": {
+    "defaultMessage": "已復原"
+  },
+  "acting.useOverall": {
+    "defaultMessage": "與整體設定相同（{level}）"
+  },
+  "acting.yes": {
+    "defaultMessage": "是"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "知道了！"
   },
@@ -2443,6 +2491,12 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "未命名工作階段"
+  },
+  "onboarding.ceiling.always": {
+    "defaultMessage": "付款、公開發布、傳送和刪除一律會詢問。你可以在設定中變更此項。"
+  },
+  "onboarding.ceiling.question": {
+    "defaultMessage": "在網站上，你的代理應該只提供引導、指出重點、經你同意後點擊，還是直接執行？"
   },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "伺服器可能正在啟動或暫時無法使用。"
@@ -4891,6 +4945,30 @@
   },
   "contextXray.category.turnContext": {
     "defaultMessage": "回合上下文"
+  },
+  "settings.acting.ask": {
+    "defaultMessage": "升級前先詢問"
+  },
+  "settings.acting.askDescription": {
+    "defaultMessage": "關閉後，你的代理可以在不先詢問的情況下升級到你允許的最高等級。"
+  },
+  "settings.acting.ceiling": {
+    "defaultMessage": "你的代理最多可以做什麼"
+  },
+  "settings.acting.description": {
+    "defaultMessage": "你的代理在某個網站上最多可以做什麼。無論你如何選擇，付款、公開發布、傳送給他人和刪除一律會詢問。"
+  },
+  "settings.acting.noSites": {
+    "defaultMessage": "尚無。可從頁面旁的等級處設定一個。"
+  },
+  "settings.acting.remove": {
+    "defaultMessage": "移除"
+  },
+  "settings.acting.sites": {
+    "defaultMessage": "有個別設定的網站"
+  },
+  "settings.acting.title": {
+    "defaultMessage": "你的代理在網站上最多可以操作到什麼程度"
   },
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "自動"

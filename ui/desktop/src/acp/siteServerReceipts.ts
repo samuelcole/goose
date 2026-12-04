@@ -19,6 +19,28 @@ interface PendingSiteCall {
 
 const pending = new Map<string, PendingSiteCall>();
 const declined = new Set<string>();
+// Calls the level gate held back in the relay (siteServerGate.ts). goose sees
+// them fail without learning why, so they're matched here on what was asked.
+const withheld: string[] = [];
+
+function withheldKey(sessionId: string, tool: string, args: Record<string, unknown>): string {
+  return JSON.stringify([sessionId, tool, args]);
+}
+
+export function noteWithheldSiteCall(
+  sessionId: string,
+  tool: string,
+  args: Record<string, unknown>
+): void {
+  withheld.push(withheldKey(sessionId, tool, args));
+}
+
+function takeWithheld(call: PendingSiteCall): boolean {
+  const index = withheld.indexOf(withheldKey(call.sessionId, call.tool, call.received));
+  if (index === -1) return false;
+  withheld.splice(index, 1);
+  return true;
+}
 
 // A receipt's arguments are checked against this chat's recalled memory
 // through main (see disclosureGuard.ts): the renderer never holds the
@@ -40,6 +62,7 @@ async function finish(toolCallId: string, failed: boolean): Promise<void> {
   const call = pending.get(toolCallId);
   pending.delete(toolCallId);
   if (!call || declined.delete(toolCallId)) return;
+  if (failed && takeWithheld(call)) return;
   const containsMemory = await containsRecalledMemory(call.sessionId, call.received);
   recordReceipt({
     id: toolCallId,
@@ -89,6 +112,7 @@ export function noteToolCallDeclined(toolCallId: string): void {
 }
 
 export function resetSiteServerReceiptsForTests(): void {
+  withheld.length = 0;
   pending.clear();
   declined.clear();
 }

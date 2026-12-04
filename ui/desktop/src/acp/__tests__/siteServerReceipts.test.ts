@@ -13,8 +13,12 @@ vi.mock('../../skink/memory/disclosureGuard', async () => {
 });
 
 const receipts = await import('../siteReceipts');
-const { noteSiteServerToolUpdate, noteToolCallDeclined, resetSiteServerReceiptsForTests } =
-  await import('../siteServerReceipts');
+const {
+  noteSiteServerToolUpdate,
+  noteToolCallDeclined,
+  noteWithheldSiteCall,
+  resetSiteServerReceiptsForTests,
+} = await import('../siteServerReceipts');
 
 function toolCall(
   toolCallId: string,
@@ -87,6 +91,19 @@ describe('site server receipts', () => {
     expect(receipts.receiptOrigins()).toEqual([]);
   });
 
+  it('records nothing for a call the level gate held back, and only for that call', async () => {
+    noteWithheldSiteCall('s1', 'search_passages', { q: 'railroad' });
+    await noteSiteServerToolUpdate(toolCall('c1', 'site_tale.fyi', { q: 'railroad' }));
+    await noteSiteServerToolUpdate(finished('c1', 'failed'));
+    expect(receipts.receiptOrigins()).toEqual([]);
+
+    await noteSiteServerToolUpdate(toolCall('c2', 'site_tale.fyi', { q: 'railroad' }));
+    await noteSiteServerToolUpdate(finished('c2', 'failed'));
+    expect(receipts.receiptsForOrigin('https://tale.fyi')).toEqual([
+      expect.objectContaining({ id: 'c2', failed: true }),
+    ]);
+  });
+
   it('records nothing for a declined call even when the decline arrives first', async () => {
     noteToolCallDeclined('c1');
     await noteSiteServerToolUpdate(toolCall('c1', 'site_tale.fyi', { q: 'railroad' }));
@@ -133,7 +150,7 @@ describe('site server receipts', () => {
     expect(receipts.receiptsForOrigin('https://tale.fyi')).toHaveLength(1);
   });
 
-  it("flags a receipt whose arguments match memory recalled for that chat", async () => {
+  it('flags a receipt whose arguments match memory recalled for that chat', async () => {
     containsRecalled.mockResolvedValue(true);
     await noteSiteServerToolUpdate(
       toolCall('c1', 'site_tale.fyi', { q: 'window seats' }, 'completed')

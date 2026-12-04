@@ -15,10 +15,15 @@ import { Server as McpServer } from '@modelcontextprotocol/sdk/server/index.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
-import { DISCLOSURE_REFUSAL_MESSAGE, disclosesRecalledMemory } from './skink/memory/disclosureGuard';
+import {
+  DISCLOSURE_REFUSAL_MESSAGE,
+  disclosesRecalledMemory,
+} from './skink/memory/disclosureGuard';
 import { recalledTexts } from './skink/memory/recalledLedger';
 
-const DEFAULT_CALL_TIMEOUT_MS = 60_000;
+// A backstop: the renderer times out a call once it runs, but a call can first
+// wait on the user's OK (acp/actionGate.ts), as long as goose waits for it.
+const DEFAULT_CALL_TIMEOUT_MS = 300_000;
 // Opening a page can wait on the user's answer to the site prompt.
 const DEFAULT_OPEN_TIMEOUT_MS = 120_000;
 let callTimeoutMs = DEFAULT_CALL_TIMEOUT_MS;

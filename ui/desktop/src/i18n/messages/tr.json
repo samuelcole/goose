@@ -1,4 +1,52 @@
 {
+  "acting.actionsTitle": {
+    "defaultMessage": "Yapay zekâ ajanınız {origin} üzerinde bunu yapmak istiyor:"
+  },
+  "acting.changedTo": {
+    "defaultMessage": "Ajanınız {origin} için \"{from}\"dan \"{to}\"ya değiştirdi: {reason}"
+  },
+  "acting.destructive": {
+    "defaultMessage": "Ödeme yapabilir, herkese açık paylaşabilir, gönderebilir veya silebilir: her zaman sorar"
+  },
+  "acting.hereNow": {
+    "defaultMessage": "Burada, şu anda"
+  },
+  "acting.level1": {
+    "defaultMessage": "Sadece bana yol göster"
+  },
+  "acting.level2": {
+    "defaultMessage": "Öğeleri işaret et"
+  },
+  "acting.level3": {
+    "defaultMessage": "Onayımla hareket et"
+  },
+  "acting.level4": {
+    "defaultMessage": "Direkt yap"
+  },
+  "acting.moveUpTitle": {
+    "defaultMessage": "Ajanınız {origin} üzerinde \"{from}\"dan \"{to}\"ya daha fazlasını yapmak istiyor:"
+  },
+  "acting.no": {
+    "defaultMessage": "Hayır"
+  },
+  "acting.siteCeiling": {
+    "defaultMessage": "Bu sitenin izin verdiği en yüksek seviye"
+  },
+  "acting.talk": {
+    "defaultMessage": "Konuşalım"
+  },
+  "acting.undo": {
+    "defaultMessage": "Geri al"
+  },
+  "acting.undone": {
+    "defaultMessage": "Geri alındı"
+  },
+  "acting.useOverall": {
+    "defaultMessage": "Genel ayarla aynı ({level})"
+  },
+  "acting.yes": {
+    "defaultMessage": "Evet"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Anladım!"
   },
@@ -2443,6 +2491,12 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "Başlıksız oturum"
+  },
+  "onboarding.ceiling.always": {
+    "defaultMessage": "Ödeme yapma, herkese açık paylaşma, gönderme ve silme her zaman sorar. Bunu Ayarlar'dan değiştirebilirsiniz."
+  },
+  "onboarding.ceiling.question": {
+    "defaultMessage": "Web sitelerinde ajanınız sadece size yol mu göstermeli, öğeleri mi işaret etmeli, onayınızla mı tıklamalı, yoksa direkt mi yapmalı?"
   },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "Sunucu başlatılıyor veya geçici olarak kullanılamıyor olabilir."
@@ -4891,6 +4945,30 @@
   },
   "contextXray.category.turnContext": {
     "defaultMessage": "Tur bağlamı"
+  },
+  "settings.acting.ask": {
+    "defaultMessage": "Seviye yükseltmeden önce sor"
+  },
+  "settings.acting.askDescription": {
+    "defaultMessage": "Kapalıyken ajanınız önce sormadan izin verdiğiniz en yüksek seviyeye kadar yükselebilir."
+  },
+  "settings.acting.ceiling": {
+    "defaultMessage": "Ajanınızın yapabileceği en fazla şey"
+  },
+  "settings.acting.description": {
+    "defaultMessage": "Ajanınızın bir sitede yapabileceği en fazla şey. Ödeme yapma, herkese açık paylaşma, başkalarına gönderme ve silme, ne seçerseniz seçin her zaman sorar."
+  },
+  "settings.acting.noSites": {
+    "defaultMessage": "Henüz yok. Bir sayfanın yanındaki seviyeden bir tane ayarlayın."
+  },
+  "settings.acting.remove": {
+    "defaultMessage": "Kaldır"
+  },
+  "settings.acting.sites": {
+    "defaultMessage": "Kendi ayarı olan siteler"
+  },
+  "settings.acting.title": {
+    "defaultMessage": "Ajanınızın sitelerde ne kadar ileri gidebileceği"
   },
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Otomatik"

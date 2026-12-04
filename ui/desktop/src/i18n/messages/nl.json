@@ -20,6 +20,54 @@
   "acpReadinessPanel.connectionNotChecked": {
     "defaultMessage": "Controleer je accountverbinding voordat je verdergaat."
   },
+  "acting.actionsTitle": {
+    "defaultMessage": "Je agent wil dit doen op {origin}:"
+  },
+  "acting.changedTo": {
+    "defaultMessage": "Je agent heeft {origin} veranderd van \"{from}\" naar \"{to}\": {reason}"
+  },
+  "acting.destructive": {
+    "defaultMessage": "Kan betalen, openbaar plaatsen, verzenden of verwijderen: vraagt altijd"
+  },
+  "acting.hereNow": {
+    "defaultMessage": "Hier, nu"
+  },
+  "acting.level1": {
+    "defaultMessage": "Alleen begeleiden"
+  },
+  "acting.level2": {
+    "defaultMessage": "Dingen aanwijzen"
+  },
+  "acting.level3": {
+    "defaultMessage": "Handelen met mijn akkoord"
+  },
+  "acting.level4": {
+    "defaultMessage": "Gewoon doen"
+  },
+  "acting.moveUpTitle": {
+    "defaultMessage": "Je agent wil meer doen op {origin}, van \"{from}\" naar \"{to}\":"
+  },
+  "acting.no": {
+    "defaultMessage": "Nee"
+  },
+  "acting.siteCeiling": {
+    "defaultMessage": "Maximaal toegestaan voor deze site"
+  },
+  "acting.talk": {
+    "defaultMessage": "Laten we praten"
+  },
+  "acting.undo": {
+    "defaultMessage": "Ongedaan maken"
+  },
+  "acting.undone": {
+    "defaultMessage": "Ongedaan gemaakt"
+  },
+  "acting.useOverall": {
+    "defaultMessage": "Zelfde als algemeen ({level})"
+  },
+  "acting.yes": {
+    "defaultMessage": "Ja"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Duidelijk!"
   },
@@ -2537,6 +2585,12 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Sessie zonder titel"
   },
+  "onboarding.ceiling.always": {
+    "defaultMessage": "Betalen, openbaar plaatsen, verzenden en verwijderen vragen altijd. Je kunt dit wijzigen in Instellingen."
+  },
+  "onboarding.ceiling.question": {
+    "defaultMessage": "Moet je agent op websites alleen begeleiden, dingen aanwijzen, klikken met jouw akkoord, of het gewoon doen?"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "De server is misschien aan het opstarten of even niet bereikbaar."
   },
@@ -4042,6 +4096,30 @@
   },
   "sessions.toast.updated": {
     "defaultMessage": "Omschrijving van de sessie bijgewerkt"
+  },
+  "settings.acting.ask": {
+    "defaultMessage": "Vragen voordat niveau omhoog gaat"
+  },
+  "settings.acting.askDescription": {
+    "defaultMessage": "Uit laat je agent zonder te vragen omhoog gaan tot het maximum dat je toestaat."
+  },
+  "settings.acting.ceiling": {
+    "defaultMessage": "Het maximum dat je agent mag doen"
+  },
+  "settings.acting.description": {
+    "defaultMessage": "Het maximum dat je agent op een site mag doen. Betalen, openbaar plaatsen, naar anderen verzenden en verwijderen vragen altijd, wat je ook kiest."
+  },
+  "settings.acting.noSites": {
+    "defaultMessage": "Nog geen. Stel er een in vanuit het niveau naast een pagina."
+  },
+  "settings.acting.remove": {
+    "defaultMessage": "Verwijderen"
+  },
+  "settings.acting.sites": {
+    "defaultMessage": "Sites met een eigen instelling"
+  },
+  "settings.acting.title": {
+    "defaultMessage": "Hoe ver je agent mag handelen op sites"
   },
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Automatisch"
