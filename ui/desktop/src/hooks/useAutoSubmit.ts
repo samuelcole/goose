@@ -36,12 +36,10 @@ export function useAutoSubmit({
   handleSubmit,
 }: UseAutoSubmitProps): UseAutoSubmitReturn {
   const [searchParams, setSearchParams] = useSearchParams();
-  const hasAutoSubmittedRef = useRef(false);
-
-  // Reset auto-submit flag when session changes
-  useEffect(() => {
-    hasAutoSubmittedRef.current = false;
-  }, [sessionId]);
+  // Records the session rather than a flag reset by an effect: React reruns
+  // effects on a fresh mount in development, and a reset there would send
+  // the first message twice.
+  const autoSubmittedSessionRef = useRef<string | null>(null);
 
   const clearInitialMessage = useCallback(() => {
     window.dispatchEvent(
@@ -57,7 +55,7 @@ export function useAutoSubmit({
     const isCurrentSession = currentSessionId === sessionId;
     const shouldStartAgent = isCurrentSession && searchParams.get('shouldStartAgent') === 'true';
 
-    if (!session || hasAutoSubmittedRef.current) {
+    if (!session || autoSubmittedSessionRef.current === sessionId) {
       return;
     }
 
@@ -72,7 +70,7 @@ export function useAutoSubmit({
     // The ref resets when the chat remounts (opening Settings does that), so
     // shouldStartAgent must also leave the URL to stay a one-shot trigger.
     const markAutoSubmitted = () => {
-      hasAutoSubmittedRef.current = true;
+      autoSubmittedSessionRef.current = sessionId;
       if (shouldStartAgent) {
         setSearchParams(
           (prev) => {
@@ -125,6 +123,6 @@ export function useAutoSubmit({
   ]);
 
   return {
-    hasAutoSubmitted: hasAutoSubmittedRef.current,
+    hasAutoSubmitted: autoSubmittedSessionRef.current === sessionId,
   };
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, renderHook } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router';
-import type { PropsWithChildren } from 'react';
+import { StrictMode, type PropsWithChildren } from 'react';
 import { useAutoSubmit } from './useAutoSubmit';
 import { ChatState } from '../types/chatState';
 import { createUserMessage, type UserInput } from '../types/message';
@@ -79,6 +79,28 @@ function openSettingsAndGoBack(router: RouterHandle) {
 describe('useAutoSubmit', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("sends a new chat's first message once when React runs its effects twice", () => {
+    const handleSubmit = vi.fn();
+
+    render(
+      <StrictMode>
+        <MemoryRouter initialEntries={['/pair?resumeSessionId=sess-1']}>
+          <AutoSubmitChat
+            sessionId="sess-1"
+            session={makeSession()}
+            messages={[]}
+            chatState={ChatState.Idle}
+            initialMessage={initialMessage}
+            canAutoSubmit
+            handleSubmit={handleSubmit}
+          />
+        </MemoryRouter>
+      </StrictMode>
+    );
+
+    expect(handleSubmit).toHaveBeenCalledTimes(1);
   });
 
   it('does not auto-submit while recipe acceptance is unresolved', () => {

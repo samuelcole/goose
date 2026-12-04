@@ -1,0 +1,130 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  collectArgumentStrings,
+  disclosesRecalledMemory,
+  normalizeForDisclosureCheck,
+  registerDisclosureIpc,
+} from './disclosureGuard';
+
+// A recalled memory long enough to exercise the ≥32-char window rule.
+const LONG_MEMORY = 'The user prefers window seats on long-haul flights and always books aisle access.';
+
+describe('normalizeForDisclosureCheck', () => {
+  it('lowercases, applies Unicode NFKC, and collapses whitespace', () => {
+    expect(normalizeForDisclosureCheck('  Paris  Café visit  ')).toBe('paris café visit');
+    // U+FB01 LATIN SMALL LIGATURE FI normalizes (NFKC) to "fi".
+    expect(normalizeForDisclosureCheck('ﬁle')).toBe('file');
+  });
+});
+
+describe('collectArgumentStrings', () => {
+  it('walks nested arrays and objects, and a bare string', () => {
+    expect(
+      collectArgumentStrings({ a: 'one', b: [{ c: 'two' }, 'three'], d: 4, e: null })
+    ).toEqual(['one', 'two', 'three']);
+    expect(collectArgumentStrings('bare string')).toEqual(['bare string']);
+  });
+
+  it('adds the URL-decoded form of a string that looks URL-encoded', () => {
+    expect(collectArgumentStrings('q=hello%20world')).toEqual([
+      'q=hello%20world',
+      'q=hello world',
+    ]);
+  });
+
+  it('does not add a decoded form for a plain string, or for one that fails to decode', () => {
+    expect(collectArgumentStrings('no percent here')).toEqual(['no percent here']);
+    expect(collectArgumentStrings('bad%escape')).toEqual(['bad%escape']);
+  });
+});
+
+describe('disclosesRecalledMemory', () => {
+  it('is false with no recalled texts, or with no string arguments', () => {
+    expect(disclosesRecalledMemory({ q: 'anything' }, [])).toBe(false);
+    expect(disclosesRecalledMemory({ n: 42, flag: true }, ['some recalled text here'])).toBe(
+      false
+    );
+  });
+
+  it('refuses a whole short recalled text matched verbatim', () => {
+    expect(disclosesRecalledMemory({ q: 'ask about window seats' }, ['window seats'])).toBe(true);
+  });
+
+  it('is case- and whitespace-insensitive, and NFKC-normalizing', () => {
+    expect(disclosesRecalledMemory({ q: 'WINDOW   seats' }, ['window seats'])).toBe(true);
+    expect(disclosesRecalledMemory({ q: 'ﬁle request' }, ['file request'])).toBe(true);
+  });
+
+  it('matches a ≥32-char contiguous window of a long recalled text', () => {
+    const args = { note: `Reminder: ${LONG_MEMORY.slice(10, 50)} -- noted` };
+    expect(disclosesRecalledMemory(args, [LONG_MEMORY])).toBe(true);
+  });
+
+  it('does not match fewer than 32 contiguous characters of a long recalled text', () => {
+    const shortSlice = LONG_MEMORY.slice(10, 30); // 20 chars, below the window
+    expect(disclosesRecalledMemory({ note: shortSlice }, [LONG_MEMORY])).toBe(false);
+  });
+
+  it('matches a long recalled text split across the window boundary', () => {
+    // The whole text is long; a 32-char window starting mid-string still has
+    // to appear somewhere in it, including through the exact middle.
+    const middle = LONG_MEMORY.slice(20, 20 + 32);
+    expect(disclosesRecalledMemory({ note: middle }, [LONG_MEMORY])).toBe(true);
+  });
+
+  it('matches across a nested argument value', () => {
+    const args = { filters: { tags: ['travel', LONG_MEMORY.slice(0, 40)] } };
+    expect(disclosesRecalledMemory(args, [LONG_MEMORY])).toBe(true);
+  });
+
+  it('matches inside a URL-encoded argument value', () => {
+    const encoded = encodeURIComponent(`see: ${LONG_MEMORY.slice(0, 40)}`);
+    expect(disclosesRecalledMemory({ url: `https://example.com/?q=${encoded}` }, [LONG_MEMORY])).toBe(
+      true
+    );
+  });
+
+  it("skips recalled texts shorter than 12 chars, to avoid false positives on trivia", () => {
+    expect(disclosesRecalledMemory({ q: 'Paris' }, ['Paris'])).toBe(false);
+    expect(disclosesRecalledMemory({ q: 'yes please' }, ['yes'])).toBe(false);
+  });
+
+  it('does not flag unrelated text', () => {
+    expect(
+      disclosesRecalledMemory(
+        { q: 'completely unrelated search query about rust borrow checking' },
+        [LONG_MEMORY, 'another twelve+ char memory about something else entirely']
+      )
+    ).toBe(false);
+  });
+
+  it('checks every string argument, not just the first', () => {
+    const args = { first: 'nothing interesting here', second: 'window seats please' };
+    expect(disclosesRecalledMemory(args, ['window seats'])).toBe(true);
+  });
+
+  it('never needs two different fields joined to match (a documented limit)', () => {
+    const args = { first: 'window', second: 'seats' };
+    expect(disclosesRecalledMemory(args, ['window seats'])).toBe(false);
+  });
+});
+
+describe('registerDisclosureIpc', () => {
+  it('answers from the same matcher, scoped to the given session', async () => {
+    const handlers = new Map<string, (...args: unknown[]) => unknown>();
+    const ipcMain = {
+      handle: (channel: string, listener: (...args: unknown[]) => unknown) => {
+        handlers.set(channel, listener);
+      },
+    };
+    const getRecalledTexts = vi.fn((sessionId: string) =>
+      sessionId === 's1' ? ['window seats preference'] : []
+    );
+    registerDisclosureIpc(ipcMain, getRecalledTexts);
+
+    const handler = handlers.get('skink-memory:contains-recalled')!;
+    expect(handler({}, 's1', 'I asked about window seats preference today')).toBe(true);
+    expect(handler({}, 's2', 'I asked about window seats preference today')).toBe(false);
+    expect(getRecalledTexts).toHaveBeenCalledWith('s1');
+  });
+});

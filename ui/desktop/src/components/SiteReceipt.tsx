@@ -10,7 +10,8 @@ import {
 import { defineMessages, useIntl } from '../i18n';
 import { cn } from '../utils';
 import type { TurnContext } from './messageRowContext';
-import { receivedFields, siteHost, visitedUrl } from './siteReceiptFormat';
+import { receivedFields, siteHost, truncateMemoryText, visitedUrl } from './siteReceiptFormat';
+import type { RecalledMemory } from '../skink/memory/types';
 
 const i18n = defineMessages({
   received: { id: 'siteReceipt.received', defaultMessage: '{site} received:' },
@@ -41,7 +42,21 @@ const i18n = defineMessages({
     defaultMessage:
       'This conversation: {count, plural, one {# earlier message} other {# earlier messages}}',
   },
-  memories: { id: 'siteReceipt.memories', defaultMessage: 'Memories: none yet' },
+  memoriesNone: { id: 'siteReceipt.memoriesNone', defaultMessage: 'Memories: none' },
+  memoriesCount: {
+    id: 'siteReceipt.memoriesCount',
+    defaultMessage: '{count, plural, one {Memories: # memory} other {Memories: # memories}}',
+  },
+  memoryFromChat: {
+    id: 'siteReceipt.memoryFromChat',
+    defaultMessage: 'from a chat on {date}',
+  },
+  memoryImported: { id: 'siteReceipt.memoryImported', defaultMessage: 'imported' },
+  memoryEntry: { id: 'siteReceipt.memoryEntry', defaultMessage: '{text} ({source})' },
+  containsMemory: {
+    id: 'siteReceipt.containsMemory',
+    defaultMessage: 'This call included something from your memory.',
+  },
   earlierSites: {
     id: 'siteReceipt.earlierSites',
     defaultMessage: 'What sites returned earlier: {sites}',
@@ -96,6 +111,15 @@ export default function SiteReceipt({
       ? fields
       : [intl.formatMessage(i18n.nothing, { tool: receipt.tool })];
   const others = open ? earlierSites(receipt) : [];
+  const memories = turn?.recalledMemories ?? [];
+
+  function memorySourceLabel(memory: RecalledMemory): string {
+    return memory.provenance.source === 'import'
+      ? intl.formatMessage(i18n.memoryImported)
+      : intl.formatMessage(i18n.memoryFromChat, {
+          date: intl.formatDate(memory.provenance.at, { dateStyle: 'medium' }),
+        });
+  }
 
   return (
     <div data-testid="site-receipt" className="border-t border-border-primary px-4 py-2 text-xs">
@@ -110,6 +134,9 @@ export default function SiteReceipt({
       )}
       {receipt.failed && (
         <div className="text-text-muted">{intl.formatMessage(i18n.failed, { site })}</div>
+      )}
+      {receipt.containsMemory && (
+        <div className="text-text-muted">{intl.formatMessage(i18n.containsMemory)}</div>
       )}
       <button
         type="button"
@@ -129,7 +156,23 @@ export default function SiteReceipt({
               : intl.formatMessage(i18n.noRequest)}
           </p>
           <p>{intl.formatMessage(i18n.conversation, { count: turn?.earlierMessages ?? 0 })}</p>
-          <p>{intl.formatMessage(i18n.memories)}</p>
+          <p>
+            {memories.length > 0
+              ? intl.formatMessage(i18n.memoriesCount, { count: memories.length })
+              : intl.formatMessage(i18n.memoriesNone)}
+          </p>
+          {memories.length > 0 && (
+            <ul className="list-disc space-y-0.5 pl-4">
+              {memories.map((memory, index) => (
+                <li key={index}>
+                  {intl.formatMessage(i18n.memoryEntry, {
+                    text: truncateMemoryText(memory.content),
+                    source: memorySourceLabel(memory),
+                  })}
+                </li>
+              ))}
+            </ul>
+          )}
           {others.length > 0 && (
             <p>{intl.formatMessage(i18n.earlierSites, { sites: others.join(', ') })}</p>
           )}
