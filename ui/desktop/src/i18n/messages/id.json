@@ -2525,6 +2525,96 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Model lokal siap"
   },
+  "otariConnect.apiKey": {
+    "defaultMessage": "Kunci API"
+  },
+  "otariConnect.cancel": {
+    "defaultMessage": "Batal"
+  },
+  "otariConnect.check": {
+    "defaultMessage": "Periksa"
+  },
+  "otariConnect.checkAgain": {
+    "defaultMessage": "Periksa lagi"
+  },
+  "otariConnect.checking": {
+    "defaultMessage": "Mencari Otari…"
+  },
+  "otariConnect.checkingModel": {
+    "defaultMessage": "Memeriksa model…"
+  },
+  "otariConnect.clientId": {
+    "defaultMessage": "ID klien"
+  },
+  "otariConnect.connect": {
+    "defaultMessage": "Hubungkan"
+  },
+  "otariConnect.differentServer": {
+    "defaultMessage": "Gunakan server lain"
+  },
+  "otariConnect.foundLocal": {
+    "defaultMessage": "Otari berjalan di komputer ini."
+  },
+  "otariConnect.foundRemote": {
+    "defaultMessage": "Otari ini dijalankan oleh {host}, bukan di komputer ini. Obrolan Anda dikirim ke server itu."
+  },
+  "otariConnect.insecure": {
+    "defaultMessage": "Gunakan alamat https://. http:// biasa hanya berfungsi untuk komputer ini."
+  },
+  "otariConnect.invalid": {
+    "defaultMessage": "Masukkan alamat server, misalnya http://localhost:8000."
+  },
+  "otariConnect.keyRefused": {
+    "defaultMessage": "Otari tidak menerima kunci itu. Hubungkan lagi, atau tempel kunci lain."
+  },
+  "otariConnect.model": {
+    "defaultMessage": "Model"
+  },
+  "otariConnect.modelsFailed": {
+    "defaultMessage": "Terhubung, tetapi model Otari tidak dapat dimuat. Coba lagi."
+  },
+  "otariConnect.noModels": {
+    "defaultMessage": "Otari tidak punya model untuk kunci ini. Tambahkan satu di Otari, lalu coba lagi."
+  },
+  "otariConnect.noSignIn": {
+    "defaultMessage": "Otari ini tidak menyediakan masuk untuk aplikasi. Tempel kunci API dari dasbor atau konfigurasi Otari."
+  },
+  "otariConnect.noTools": {
+    "defaultMessage": "{model} tidak dapat menggunakan alat, yang dibutuhkan Skink. Pilih model lain."
+  },
+  "otariConnect.notOtari": {
+    "defaultMessage": "Ada yang merespons di {address}, tetapi itu bukan Otari."
+  },
+  "otariConnect.probeFailed": {
+    "defaultMessage": "Tidak dapat memeriksa {model}. Otari mungkin sedang sibuk. Coba lagi."
+  },
+  "otariConnect.saveFailed": {
+    "defaultMessage": "Tidak dapat menyimpan Otari sebagai penyedia Anda. Coba lagi."
+  },
+  "otariConnect.serverAddress": {
+    "defaultMessage": "Alamat server"
+  },
+  "otariConnect.signInFailed": {
+    "defaultMessage": "Masuk ke Otari gagal. Anda dapat menempelkan kunci API dari Otari sebagai gantinya."
+  },
+  "otariConnect.signingIn": {
+    "defaultMessage": "Selesaikan masuk ke Otari di browser Anda."
+  },
+  "otariConnect.unreachableLocal": {
+    "defaultMessage": "Tidak dapat menjangkau Otari di {address}. Jalankan (misalnya, jalankan `docker compose up -d otari` di foldernya), lalu periksa lagi."
+  },
+  "otariConnect.unreachableRemote": {
+    "defaultMessage": "Tidak dapat menjangkau Otari di {address}. Periksa alamatnya, atau tanyakan pengelola server."
+  },
+  "otariConnect.useKey": {
+    "defaultMessage": "Gunakan kunci"
+  },
+  "otariConnect.useKeyInstead": {
+    "defaultMessage": "Gunakan kunci API sebagai gantinya"
+  },
+  "otariConnect.useModel": {
+    "defaultMessage": "Gunakan model ini"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "Nilai Default"
   },
@@ -2957,11 +3047,17 @@
   "providerSelector.localModelDescription": {
     "defaultMessage": "Unduh model dan jalankan sepenuhnya di mesin Anda. Tanpa kunci API, tanpa akun."
   },
+  "providerSelector.otariDescription": {
+    "defaultMessage": "Hubungkan ke gateway Otari, di komputer ini atau server yang Anda percayai."
+  },
   "providerSelector.selectProvider": {
     "defaultMessage": "Pilih penyedia"
   },
   "providerSelector.useLocalModel": {
     "defaultMessage": "Gunakan Model Lokal"
+  },
+  "providerSelector.useOtari": {
+    "defaultMessage": "Gunakan Otari"
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "Pengaturan Konfigurasi Penyedia"

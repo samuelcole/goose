@@ -2525,6 +2525,96 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Yerli model hazır"
   },
+  "otariConnect.apiKey": {
+    "defaultMessage": "API anahtarı"
+  },
+  "otariConnect.cancel": {
+    "defaultMessage": "İptal"
+  },
+  "otariConnect.check": {
+    "defaultMessage": "Denetle"
+  },
+  "otariConnect.checkAgain": {
+    "defaultMessage": "Yeniden denetle"
+  },
+  "otariConnect.checking": {
+    "defaultMessage": "Otari aranıyor…"
+  },
+  "otariConnect.checkingModel": {
+    "defaultMessage": "Model denetleniyor…"
+  },
+  "otariConnect.clientId": {
+    "defaultMessage": "İstemci kimliği"
+  },
+  "otariConnect.connect": {
+    "defaultMessage": "Bağlan"
+  },
+  "otariConnect.differentServer": {
+    "defaultMessage": "Başka bir sunucu kullan"
+  },
+  "otariConnect.foundLocal": {
+    "defaultMessage": "Otari bu bilgisayarda çalışıyor."
+  },
+  "otariConnect.foundRemote": {
+    "defaultMessage": "Bu Otari'yi bu bilgisayar değil, {host} çalıştırıyor. Sohbetleriniz o sunucuya gider."
+  },
+  "otariConnect.insecure": {
+    "defaultMessage": "https:// adresi kullanın. Düz http:// yalnızca bu bilgisayar için çalışır."
+  },
+  "otariConnect.invalid": {
+    "defaultMessage": "Bir sunucu adresi girin, örneğin http://localhost:8000."
+  },
+  "otariConnect.keyRefused": {
+    "defaultMessage": "Otari bu anahtarı kabul etmedi. Yeniden bağlanın veya başka bir anahtar yapıştırın."
+  },
+  "otariConnect.model": {
+    "defaultMessage": "Model"
+  },
+  "otariConnect.modelsFailed": {
+    "defaultMessage": "Bağlandı, ancak Otari'nin modelleri yüklenemedi. Yeniden deneyin."
+  },
+  "otariConnect.noModels": {
+    "defaultMessage": "Otari'de bu anahtar için model yok. Otari'de bir tane ekleyip yeniden deneyin."
+  },
+  "otariConnect.noSignIn": {
+    "defaultMessage": "Bu Otari uygulamalar için oturum açma sunmuyor. Otari'nin panosundan veya yapılandırmasından bir API anahtarı yapıştırın."
+  },
+  "otariConnect.noTools": {
+    "defaultMessage": "{model} araç kullanamıyor ve Skink'in araçlara ihtiyacı var. Başka bir model seçin."
+  },
+  "otariConnect.notOtari": {
+    "defaultMessage": "{address} adresinde bir şey yanıt veriyor, ama Otari değil."
+  },
+  "otariConnect.probeFailed": {
+    "defaultMessage": "{model} denetlenemedi. Otari meşgul olabilir. Yeniden deneyin."
+  },
+  "otariConnect.saveFailed": {
+    "defaultMessage": "Otari sağlayıcınız olarak kaydedilemedi. Yeniden deneyin."
+  },
+  "otariConnect.serverAddress": {
+    "defaultMessage": "Sunucu adresi"
+  },
+  "otariConnect.signInFailed": {
+    "defaultMessage": "Otari'de oturum açılamadı. Bunun yerine Otari'den bir API anahtarı yapıştırabilirsiniz."
+  },
+  "otariConnect.signingIn": {
+    "defaultMessage": "Otari'de oturum açmayı tarayıcınızda tamamlayın."
+  },
+  "otariConnect.unreachableLocal": {
+    "defaultMessage": "{address} adresindeki Otari'ye ulaşılamıyor. Başlatın (örneğin klasöründe `docker compose up -d otari` çalıştırın), sonra yeniden denetleyin."
+  },
+  "otariConnect.unreachableRemote": {
+    "defaultMessage": "{address} adresindeki Otari'ye ulaşılamıyor. Adresi denetleyin veya sunucuyu çalıştıran kişiye sorun."
+  },
+  "otariConnect.useKey": {
+    "defaultMessage": "Anahtarı kullan"
+  },
+  "otariConnect.useKeyInstead": {
+    "defaultMessage": "Bunun yerine API anahtarı kullan"
+  },
+  "otariConnect.useModel": {
+    "defaultMessage": "Bu modeli kullan"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "Varsayılan Değer"
   },
@@ -2957,11 +3047,17 @@
   "providerSelector.localModelDescription": {
     "defaultMessage": "Bir model indirin ve tamamen makinenizde çalıştırın. API anahtarı yok, hesap yok."
   },
+  "providerSelector.otariDescription": {
+    "defaultMessage": "Bu bilgisayardaki veya güvendiğiniz bir Otari ağ geçidine bağlanın."
+  },
   "providerSelector.selectProvider": {
     "defaultMessage": "Bir sağlayıcı seçin"
   },
   "providerSelector.useLocalModel": {
     "defaultMessage": "Yerel Bir Model Kullanın"
+  },
+  "providerSelector.useOtari": {
+    "defaultMessage": "Otari kullan"
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "Sağlayıcı Yapılandırma Ayarları"

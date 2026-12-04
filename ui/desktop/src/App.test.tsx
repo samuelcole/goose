@@ -195,6 +195,7 @@ const mockElectron = {
   createChatWindow: vi.fn(),
   getSetting: vi.fn().mockResolvedValue(null),
   setSetting: vi.fn().mockResolvedValue(undefined),
+  otari: (window as any).electron.otari,
 };
 
 // Mock appConfig

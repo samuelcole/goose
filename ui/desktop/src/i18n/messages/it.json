@@ -2525,6 +2525,96 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Modello locale pronto"
   },
+  "otariConnect.apiKey": {
+    "defaultMessage": "Chiave API"
+  },
+  "otariConnect.cancel": {
+    "defaultMessage": "Annulla"
+  },
+  "otariConnect.check": {
+    "defaultMessage": "Verifica"
+  },
+  "otariConnect.checkAgain": {
+    "defaultMessage": "Verifica di nuovo"
+  },
+  "otariConnect.checking": {
+    "defaultMessage": "Ricerca di Otari…"
+  },
+  "otariConnect.checkingModel": {
+    "defaultMessage": "Verifica del modello…"
+  },
+  "otariConnect.clientId": {
+    "defaultMessage": "ID client"
+  },
+  "otariConnect.connect": {
+    "defaultMessage": "Connetti"
+  },
+  "otariConnect.differentServer": {
+    "defaultMessage": "Usa un altro server"
+  },
+  "otariConnect.foundLocal": {
+    "defaultMessage": "Otari è in esecuzione su questo computer."
+  },
+  "otariConnect.foundRemote": {
+    "defaultMessage": "Questo Otari è gestito da {host}, non da questo computer. Le tue chat vanno a quel server."
+  },
+  "otariConnect.insecure": {
+    "defaultMessage": "Usa un indirizzo https://. Il semplice http:// funziona solo per questo computer."
+  },
+  "otariConnect.invalid": {
+    "defaultMessage": "Inserisci l'indirizzo di un server, ad esempio http://localhost:8000."
+  },
+  "otariConnect.keyRefused": {
+    "defaultMessage": "Otari non ha accettato questa chiave. Connettiti di nuovo o incolla un'altra chiave."
+  },
+  "otariConnect.model": {
+    "defaultMessage": "Modello"
+  },
+  "otariConnect.modelsFailed": {
+    "defaultMessage": "Connesso, ma non è stato possibile caricare i modelli di Otari. Riprova."
+  },
+  "otariConnect.noModels": {
+    "defaultMessage": "Otari non ha modelli per questa chiave. Aggiungine uno in Otari, poi riprova."
+  },
+  "otariConnect.noSignIn": {
+    "defaultMessage": "Questo Otari non offre l'accesso per le app. Incolla una chiave API dalla dashboard o dalla configurazione di Otari."
+  },
+  "otariConnect.noTools": {
+    "defaultMessage": "{model} non può usare strumenti, che servono a Skink. Scegli un altro modello."
+  },
+  "otariConnect.notOtari": {
+    "defaultMessage": "Qualcosa risponde a {address}, ma non è Otari."
+  },
+  "otariConnect.probeFailed": {
+    "defaultMessage": "Impossibile verificare {model}. Otari potrebbe essere occupato. Riprova."
+  },
+  "otariConnect.saveFailed": {
+    "defaultMessage": "Impossibile salvare Otari come provider. Riprova."
+  },
+  "otariConnect.serverAddress": {
+    "defaultMessage": "Indirizzo del server"
+  },
+  "otariConnect.signInFailed": {
+    "defaultMessage": "L'accesso a Otari non è riuscito. Puoi incollare una chiave API di Otari."
+  },
+  "otariConnect.signingIn": {
+    "defaultMessage": "Completa l'accesso a Otari nel browser."
+  },
+  "otariConnect.unreachableLocal": {
+    "defaultMessage": "Impossibile raggiungere Otari a {address}. Avvialo (ad esempio con `docker compose up -d otari` nella sua cartella), poi verifica di nuovo."
+  },
+  "otariConnect.unreachableRemote": {
+    "defaultMessage": "Impossibile raggiungere Otari a {address}. Controlla l'indirizzo o chiedi a chi gestisce il server."
+  },
+  "otariConnect.useKey": {
+    "defaultMessage": "Usa chiave"
+  },
+  "otariConnect.useKeyInstead": {
+    "defaultMessage": "Usa una chiave API"
+  },
+  "otariConnect.useModel": {
+    "defaultMessage": "Usa questo modello"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "Valore predefinito"
   },
@@ -2957,11 +3047,17 @@
   "providerSelector.localModelDescription": {
     "defaultMessage": "Scarica un modello ed eseguilo interamente sul tuo computer. Niente chiavi API, niente account."
   },
+  "providerSelector.otariDescription": {
+    "defaultMessage": "Connettiti a un gateway Otari, su questo computer o su uno di cui ti fidi."
+  },
   "providerSelector.selectProvider": {
     "defaultMessage": "Seleziona un provider"
   },
   "providerSelector.useLocalModel": {
     "defaultMessage": "Usa un modello locale"
+  },
+  "providerSelector.useOtari": {
+    "defaultMessage": "Usa Otari"
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "Impostazioni di configurazione del provider"

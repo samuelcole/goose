@@ -2525,6 +2525,96 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "本機模型已就緒"
   },
+  "otariConnect.apiKey": {
+    "defaultMessage": "API 金鑰"
+  },
+  "otariConnect.cancel": {
+    "defaultMessage": "取消"
+  },
+  "otariConnect.check": {
+    "defaultMessage": "檢查"
+  },
+  "otariConnect.checkAgain": {
+    "defaultMessage": "重新檢查"
+  },
+  "otariConnect.checking": {
+    "defaultMessage": "正在尋找 Otari…"
+  },
+  "otariConnect.checkingModel": {
+    "defaultMessage": "正在檢查模型…"
+  },
+  "otariConnect.clientId": {
+    "defaultMessage": "用戶端 ID"
+  },
+  "otariConnect.connect": {
+    "defaultMessage": "連線"
+  },
+  "otariConnect.differentServer": {
+    "defaultMessage": "使用其他伺服器"
+  },
+  "otariConnect.foundLocal": {
+    "defaultMessage": "Otari 正在這台電腦上執行。"
+  },
+  "otariConnect.foundRemote": {
+    "defaultMessage": "這個 Otari 由 {host} 營運，不在這台電腦上。你的聊天會傳送到該伺服器。"
+  },
+  "otariConnect.insecure": {
+    "defaultMessage": "請使用 https:// 位址。一般 http:// 只適用於這台電腦。"
+  },
+  "otariConnect.invalid": {
+    "defaultMessage": "請輸入伺服器位址，例如 http://localhost:8000。"
+  },
+  "otariConnect.keyRefused": {
+    "defaultMessage": "Otari 不接受這個金鑰。請重新連線，或貼上其他金鑰。"
+  },
+  "otariConnect.model": {
+    "defaultMessage": "模型"
+  },
+  "otariConnect.modelsFailed": {
+    "defaultMessage": "已連線，但無法載入 Otari 的模型。請再試一次。"
+  },
+  "otariConnect.noModels": {
+    "defaultMessage": "Otari 沒有可用於這個金鑰的模型。請在 Otari 中新增一個，然後再試一次。"
+  },
+  "otariConnect.noSignIn": {
+    "defaultMessage": "這個 Otari 不支援應用程式登入。請貼上來自 Otari 控制台或設定的 API 金鑰。"
+  },
+  "otariConnect.noTools": {
+    "defaultMessage": "{model} 無法使用工具，而 Skink 需要工具。請選擇其他模型。"
+  },
+  "otariConnect.notOtari": {
+    "defaultMessage": "{address} 上有服務在回應，但不是 Otari。"
+  },
+  "otariConnect.probeFailed": {
+    "defaultMessage": "無法檢查 {model}。Otari 可能正忙。請再試一次。"
+  },
+  "otariConnect.saveFailed": {
+    "defaultMessage": "無法將 Otari 儲存為你的供應商。請再試一次。"
+  },
+  "otariConnect.serverAddress": {
+    "defaultMessage": "伺服器位址"
+  },
+  "otariConnect.signInFailed": {
+    "defaultMessage": "登入 Otari 失敗。你可以改為貼上 Otari 的 API 金鑰。"
+  },
+  "otariConnect.signingIn": {
+    "defaultMessage": "請在瀏覽器中完成 Otari 登入。"
+  },
+  "otariConnect.unreachableLocal": {
+    "defaultMessage": "無法連線到 {address} 上的 Otari。請先啟動它（例如在其資料夾中執行 `docker compose up -d otari`），然後重新檢查。"
+  },
+  "otariConnect.unreachableRemote": {
+    "defaultMessage": "無法連線到 {address} 上的 Otari。請檢查位址，或詢問伺服器的營運者。"
+  },
+  "otariConnect.useKey": {
+    "defaultMessage": "使用金鑰"
+  },
+  "otariConnect.useKeyInstead": {
+    "defaultMessage": "改用 API 金鑰"
+  },
+  "otariConnect.useModel": {
+    "defaultMessage": "使用此模型"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "預設值"
   },
@@ -2957,11 +3047,17 @@
   "providerSelector.localModelDescription": {
     "defaultMessage": "下載模型並完全在您的電腦上執行。無需 API 金鑰，無需帳號。"
   },
+  "providerSelector.otariDescription": {
+    "defaultMessage": "連線到 Otari 閘道，可以在這台電腦上，也可以是你信任的伺服器。"
+  },
   "providerSelector.selectProvider": {
     "defaultMessage": "選取提供者"
   },
   "providerSelector.useLocalModel": {
     "defaultMessage": "使用本機模型"
+  },
+  "providerSelector.useOtari": {
+    "defaultMessage": "使用 Otari"
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "提供者組態設定"

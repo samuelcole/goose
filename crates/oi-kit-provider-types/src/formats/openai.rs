@@ -1360,6 +1360,10 @@ where
         let mut pending_inline_thinking = String::new();
         let mut last_seen_model: Option<String> = None;
         let mut last_response_id: Option<String> = None;
+        // One stream is one response, so one message. Some OpenAI-compatible
+        // gateways send a new `id` on every chunk; keying messages on that
+        // would render each token as its own message.
+        let mut stream_message_id: Option<String> = None;
         let mut last_finish_reason: Option<String> = None;
         let mut output_token_limit_reached = false;
         let mut output_token_limit_metadata_emitted = false;
@@ -1388,6 +1392,7 @@ where
             }
             if let Some(id) = &chunk.id {
                 last_response_id = Some(id.clone());
+                stream_message_id.get_or_insert_with(|| id.clone());
             }
             if chunk.choices.first().is_some_and(|choice| choice.delta.is_model_output()) {
                 first_token_at.get_or_insert_with(chrono::Utc::now);
@@ -1562,7 +1567,7 @@ where
                             filtered_contents,
                         );
 
-                        if let Some(id) = chunk.id.clone() {
+                        if let Some(id) = stream_message_id.clone() {
                             msg = msg.with_id(id);
                         }
 
@@ -1660,8 +1665,7 @@ where
                     contents,
                 );
 
-                // Add ID if present
-                if let Some(id) = chunk.id {
+                if let Some(id) = stream_message_id.clone() {
                     msg = msg.with_id(id);
                 }
                 msg.metadata.output_token_limit_reached = output_token_limit_reached;
@@ -1710,7 +1714,7 @@ where
                         content,
                     );
 
-                    if let Some(id) = chunk.id {
+                    if let Some(id) = stream_message_id.clone() {
                         msg = msg.with_id(id);
                     }
 
@@ -1755,7 +1759,7 @@ where
                 chrono::Utc::now().timestamp(),
                 content,
             );
-            if let Some(id) = last_response_id.clone() {
+            if let Some(id) = stream_message_id.clone() {
                 message = message.with_id(id);
             }
             message.metadata.output_token_limit_reached =
@@ -1766,7 +1770,7 @@ where
         }
 
         if output_token_limit_reached && !output_token_limit_metadata_emitted {
-            yield (Some(output_token_limit_marker(last_response_id.clone())), None)
+            yield (Some(output_token_limit_marker(stream_message_id.clone())), None)
         }
 
         if !usage_emitted && (last_response_id.is_some() || last_finish_reason.is_some()) {

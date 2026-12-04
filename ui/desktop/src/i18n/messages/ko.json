@@ -2525,6 +2525,96 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "로컬 모델 준비됨"
   },
+  "otariConnect.apiKey": {
+    "defaultMessage": "API 키"
+  },
+  "otariConnect.cancel": {
+    "defaultMessage": "취소"
+  },
+  "otariConnect.check": {
+    "defaultMessage": "확인"
+  },
+  "otariConnect.checkAgain": {
+    "defaultMessage": "다시 확인"
+  },
+  "otariConnect.checking": {
+    "defaultMessage": "Otari를 찾는 중…"
+  },
+  "otariConnect.checkingModel": {
+    "defaultMessage": "모델을 확인하는 중…"
+  },
+  "otariConnect.clientId": {
+    "defaultMessage": "클라이언트 ID"
+  },
+  "otariConnect.connect": {
+    "defaultMessage": "연결"
+  },
+  "otariConnect.differentServer": {
+    "defaultMessage": "다른 서버 사용"
+  },
+  "otariConnect.foundLocal": {
+    "defaultMessage": "Otari가 이 컴퓨터에서 실행 중입니다."
+  },
+  "otariConnect.foundRemote": {
+    "defaultMessage": "이 Otari는 이 컴퓨터가 아니라 {host}에서 운영합니다. 채팅은 그 서버로 전송됩니다."
+  },
+  "otariConnect.insecure": {
+    "defaultMessage": "https:// 주소를 사용하세요. 일반 http://는 이 컴퓨터에서만 작동합니다."
+  },
+  "otariConnect.invalid": {
+    "defaultMessage": "서버 주소를 입력하세요(예: http://localhost:8000)."
+  },
+  "otariConnect.keyRefused": {
+    "defaultMessage": "Otari가 그 키를 받지 않았습니다. 다시 연결하거나 다른 키를 붙여넣으세요."
+  },
+  "otariConnect.model": {
+    "defaultMessage": "모델"
+  },
+  "otariConnect.modelsFailed": {
+    "defaultMessage": "연결했지만 Otari의 모델을 불러오지 못했습니다. 다시 시도하세요."
+  },
+  "otariConnect.noModels": {
+    "defaultMessage": "이 키로 사용할 수 있는 Otari 모델이 없습니다. Otari에서 추가한 후 다시 시도하세요."
+  },
+  "otariConnect.noSignIn": {
+    "defaultMessage": "이 Otari는 앱 로그인을 제공하지 않습니다. Otari 대시보드나 설정에서 API 키를 붙여넣으세요."
+  },
+  "otariConnect.noTools": {
+    "defaultMessage": "{model}은(는) 도구를 사용할 수 없는데, Skink에는 도구가 필요합니다. 다른 모델을 선택하세요."
+  },
+  "otariConnect.notOtari": {
+    "defaultMessage": "{address}에서 무언가 응답하지만 Otari가 아닙니다."
+  },
+  "otariConnect.probeFailed": {
+    "defaultMessage": "{model}을(를) 확인하지 못했습니다. Otari가 바쁠 수 있습니다. 다시 시도하세요."
+  },
+  "otariConnect.saveFailed": {
+    "defaultMessage": "Otari를 제공자로 저장하지 못했습니다. 다시 시도하세요."
+  },
+  "otariConnect.serverAddress": {
+    "defaultMessage": "서버 주소"
+  },
+  "otariConnect.signInFailed": {
+    "defaultMessage": "Otari 로그인이 되지 않았습니다. 대신 Otari의 API 키를 붙여넣을 수 있습니다."
+  },
+  "otariConnect.signingIn": {
+    "defaultMessage": "브라우저에서 Otari 로그인을 마치세요."
+  },
+  "otariConnect.unreachableLocal": {
+    "defaultMessage": "{address}의 Otari에 연결할 수 없습니다. Otari를 시작한 후(예: 해당 폴더에서 `docker compose up -d otari` 실행) 다시 확인하세요."
+  },
+  "otariConnect.unreachableRemote": {
+    "defaultMessage": "{address}의 Otari에 연결할 수 없습니다. 주소를 확인하거나 서버 운영자에게 문의하세요."
+  },
+  "otariConnect.useKey": {
+    "defaultMessage": "키 사용"
+  },
+  "otariConnect.useKeyInstead": {
+    "defaultMessage": "대신 API 키 사용"
+  },
+  "otariConnect.useModel": {
+    "defaultMessage": "이 모델 사용"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "기본값"
   },
@@ -2957,11 +3047,17 @@
   "providerSelector.localModelDescription": {
     "defaultMessage": "모델을 다운로드하여 이 기기에서 실행하세요. API 키나 계정이 필요하지 않습니다."
   },
+  "providerSelector.otariDescription": {
+    "defaultMessage": "이 컴퓨터나 신뢰하는 서버의 Otari 게이트웨이에 연결합니다."
+  },
   "providerSelector.selectProvider": {
     "defaultMessage": "제공업체 선택"
   },
   "providerSelector.useLocalModel": {
     "defaultMessage": "로컬 모델 사용"
+  },
+  "providerSelector.useOtari": {
+    "defaultMessage": "Otari 사용"
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "제공업체 구성 설정"

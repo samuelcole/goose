@@ -1,0 +1,232 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { IntlTestWrapper } from '../../i18n/test-utils';
+import type { OtariIpcBridge } from './otariMain';
+
+const acp = vi.hoisted(() => ({
+  acpCreateCustomProviderFromRequest: vi.fn(),
+  acpUpdateCustomProviderFromRequest: vi.fn(),
+  acpListProviderDetails: vi.fn(),
+  acpGetCustomProvider: vi.fn(),
+}));
+vi.mock('../../acp/providers', () => acp);
+
+import OtariConnect from './OtariConnect';
+
+const LOCAL = {
+  status: 'found',
+  origin: 'http://localhost:8000',
+  prefix: '/api/v1',
+  operator: { kind: 'local' },
+  signIn: true,
+} as const;
+
+let otari: { [K in keyof OtariIpcBridge]: ReturnType<typeof vi.fn> };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  otari = {
+    check: vi.fn().mockResolvedValue(LOCAL),
+    connect: vi.fn().mockResolvedValue({ ok: true, key: 'otari-key' }),
+    cancelConnect: vi.fn().mockResolvedValue(undefined),
+    listModels: vi.fn().mockResolvedValue({ ok: true, models: ['ollama:qwen3', 'ollama:gemma'] }),
+    probeTools: vi.fn().mockResolvedValue('supported'),
+  };
+  (window.electron as unknown as { otari: typeof otari }).otari = otari;
+  acp.acpListProviderDetails.mockResolvedValue([]);
+  acp.acpCreateCustomProviderFromRequest.mockResolvedValue({ provider_name: 'custom_otari' });
+});
+
+function renderConnect() {
+  const onConfigured = vi.fn();
+  render(<OtariConnect onConfigured={onConfigured} />, { wrapper: IntlTestWrapper });
+  return { onConfigured, user: userEvent.setup() };
+}
+
+async function chooseModel(user: ReturnType<typeof userEvent.setup>, model: string) {
+  await user.selectOptions(await screen.findByLabelText('Model'), model);
+  await user.click(screen.getByRole('button', { name: 'Use this model' }));
+}
+
+describe('OtariConnect', () => {
+  it('finds Otari on this computer without being asked', async () => {
+    renderConnect();
+    expect(await screen.findByText('Otari is running on this computer.')).toBeInTheDocument();
+    expect(otari.check).toHaveBeenCalledWith('http://localhost:8000');
+  });
+
+  it('says how to start Otari when nothing answers, and checks again on request', async () => {
+    otari.check.mockResolvedValueOnce({
+      status: 'unreachable',
+      origin: 'http://localhost:8000',
+      operator: { kind: 'local' },
+    });
+    const { user } = renderConnect();
+    expect(
+      await screen.findByText(/Can't reach Otari at http:\/\/localhost:8000/)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/docker compose up -d otari/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Check again' }));
+    expect(await screen.findByText('Otari is running on this computer.')).toBeInTheDocument();
+  });
+
+  it('connects, checks the model can use tools, and saves Otari as the provider', async () => {
+    const { user, onConfigured } = renderConnect();
+    await user.click(await screen.findByRole('button', { name: 'Connect' }));
+    expect(otari.connect).toHaveBeenCalledWith('http://localhost:8000/api/v1', 'skink');
+
+    await chooseModel(user, 'ollama:qwen3');
+    expect(otari.probeTools).toHaveBeenCalledWith(
+      'http://localhost:8000/api/v1',
+      'otari-key',
+      'ollama:qwen3'
+    );
+    await waitFor(() => expect(onConfigured).toHaveBeenCalledWith('custom_otari', 'ollama:qwen3'));
+    expect(acp.acpCreateCustomProviderFromRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        display_name: 'Otari',
+        engine: 'openai',
+        api_url: 'http://localhost:8000/api/v1/chat/completions',
+        api_key: 'otari-key',
+        requires_auth: true,
+        models: ['ollama:qwen3', 'ollama:gemma'],
+      })
+    );
+  });
+
+  it('refuses a model that cannot use tools', async () => {
+    otari.probeTools.mockResolvedValueOnce('unsupported');
+    const { user, onConfigured } = renderConnect();
+    await user.click(await screen.findByRole('button', { name: 'Connect' }));
+    await chooseModel(user, 'ollama:gemma');
+    expect(await screen.findByText(/ollama:gemma can't use tools/)).toBeInTheDocument();
+    expect(acp.acpCreateCustomProviderFromRequest).not.toHaveBeenCalled();
+    expect(onConfigured).not.toHaveBeenCalled();
+  });
+
+  it('falls back to a pasted key when signing in fails', async () => {
+    otari.connect.mockResolvedValueOnce({ ok: false, reason: 'token' });
+    const { user, onConfigured } = renderConnect();
+    await user.click(await screen.findByRole('button', { name: 'Connect' }));
+    expect(await screen.findByText(/Signing in to Otari didn't work/)).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('API key'), 'sk-pasted');
+    await user.click(screen.getByRole('button', { name: 'Use key' }));
+    expect(otari.listModels).toHaveBeenCalledWith('http://localhost:8000/api/v1', 'sk-pasted');
+    await chooseModel(user, 'ollama:qwen3');
+    await waitFor(() => expect(onConfigured).toHaveBeenCalled());
+    expect(acp.acpCreateCustomProviderFromRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ api_key: 'sk-pasted' })
+    );
+  });
+
+  it('goes straight to a pasted key when the server has no app sign-in', async () => {
+    otari.check.mockResolvedValueOnce({ ...LOCAL, signIn: false });
+    const { user, onConfigured } = renderConnect();
+    expect(
+      await screen.findByText(/This Otari doesn't offer sign-in for apps/)
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('API key'), 'sk-team');
+    await user.click(screen.getByRole('button', { name: 'Use key' }));
+    await chooseModel(user, 'ollama:qwen3');
+    await waitFor(() => expect(onConfigured).toHaveBeenCalledWith('custom_otari', 'ollama:qwen3'));
+    expect(otari.connect).not.toHaveBeenCalled();
+  });
+
+  it('asks to reconnect when Otari refuses the key', async () => {
+    otari.listModels.mockResolvedValueOnce({ ok: false, reason: 'unauthorized' });
+    const { user } = renderConnect();
+    await user.click(await screen.findByRole('button', { name: 'Connect' }));
+    expect(await screen.findByText(/Otari didn't accept that key/)).toBeInTheDocument();
+  });
+
+  it('names who runs a remote server, and keeps it apart from a local one', async () => {
+    otari.check.mockImplementation(async (address: string) =>
+      address === 'http://localhost:8000'
+        ? LOCAL
+        : {
+            status: 'found',
+            origin: 'https://otari.example.org',
+            prefix: '/v1',
+            operator: { kind: 'remote', host: 'otari.example.org' },
+            signIn: true,
+          }
+    );
+    acp.acpCreateCustomProviderFromRequest.mockResolvedValue({
+      provider_name: 'custom_otari__otari_example_org_',
+    });
+    const { user, onConfigured } = renderConnect();
+    await screen.findByText('Otari is running on this computer.');
+
+    await user.click(screen.getByRole('button', { name: 'Use a different server' }));
+    const address = screen.getByLabelText('Server address');
+    await user.clear(address);
+    await user.type(address, 'https://otari.example.org/v1');
+    await user.click(screen.getByRole('button', { name: 'Check' }));
+    expect(
+      await screen.findByText(/run by otari\.example\.org, not on this computer/)
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Connect' }));
+    expect(otari.connect).toHaveBeenCalledWith('https://otari.example.org/v1', 'skink');
+    await chooseModel(user, 'ollama:qwen3');
+    await waitFor(() => expect(onConfigured).toHaveBeenCalled());
+    expect(acp.acpCreateCustomProviderFromRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        display_name: 'Otari (otari.example.org)',
+        api_url: 'https://otari.example.org/v1/chat/completions',
+      })
+    );
+  });
+
+  it('sends the client ID set under a different server', async () => {
+    const { user } = renderConnect();
+    await screen.findByText('Otari is running on this computer.');
+    await user.click(screen.getByRole('button', { name: 'Use a different server' }));
+    const clientId = screen.getByLabelText('Client ID');
+    await user.clear(clientId);
+    await user.type(clientId, 'my-skink');
+    await user.click(screen.getByRole('button', { name: 'Connect' }));
+    expect(otari.connect).toHaveBeenCalledWith('http://localhost:8000/api/v1', 'my-skink');
+  });
+
+  it('leaves alone a provider that only shares the name', async () => {
+    acp.acpListProviderDetails.mockResolvedValue([
+      { name: 'custom_otari', metadata: { display_name: 'Otari' } },
+    ]);
+    acp.acpGetCustomProvider.mockResolvedValue({
+      provider: { apiUrl: 'https://llm.example.net/v1/chat/completions' },
+    });
+    acp.acpCreateCustomProviderFromRequest.mockResolvedValue({ provider_name: 'custom_otari_1' });
+    const { user, onConfigured } = renderConnect();
+    await user.click(await screen.findByRole('button', { name: 'Connect' }));
+    await chooseModel(user, 'ollama:qwen3');
+    await waitFor(() =>
+      expect(onConfigured).toHaveBeenCalledWith('custom_otari_1', 'ollama:qwen3')
+    );
+    expect(acp.acpUpdateCustomProviderFromRequest).not.toHaveBeenCalled();
+  });
+
+  it('updates the Otari provider it saved before instead of adding another', async () => {
+    acp.acpListProviderDetails.mockResolvedValue([
+      { name: 'custom_otari', metadata: { display_name: 'Otari' } },
+    ]);
+    acp.acpGetCustomProvider.mockResolvedValue({
+      provider: { apiUrl: 'http://localhost:8000/api/v1/chat/completions' },
+    });
+    const { user, onConfigured } = renderConnect();
+    await user.click(await screen.findByRole('button', { name: 'Connect' }));
+    await chooseModel(user, 'ollama:qwen3');
+    await waitFor(() => expect(onConfigured).toHaveBeenCalledWith('custom_otari', 'ollama:qwen3'));
+    expect(acp.acpCreateCustomProviderFromRequest).not.toHaveBeenCalled();
+    expect(acp.acpUpdateCustomProviderFromRequest).toHaveBeenCalledWith(
+      'custom_otari',
+      expect.objectContaining({ api_key: 'otari-key' })
+    );
+  });
+});
