@@ -2525,6 +2525,93 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Modelo local pronto"
   },
+  "otariConnect.apiKey": {
+    "defaultMessage": "Chave de API"
+  },
+  "otariConnect.cancel": {
+    "defaultMessage": "Cancelar"
+  },
+  "otariConnect.check": {
+    "defaultMessage": "Verificar"
+  },
+  "otariConnect.checkAgain": {
+    "defaultMessage": "Verificar novamente"
+  },
+  "otariConnect.checking": {
+    "defaultMessage": "Procurando o Otari…"
+  },
+  "otariConnect.checkingModel": {
+    "defaultMessage": "Verificando o modelo…"
+  },
+  "otariConnect.clientId": {
+    "defaultMessage": "ID do cliente"
+  },
+  "otariConnect.connect": {
+    "defaultMessage": "Conectar"
+  },
+  "otariConnect.differentServer": {
+    "defaultMessage": "Usar outro servidor"
+  },
+  "otariConnect.foundLocal": {
+    "defaultMessage": "O Otari está em execução neste computador."
+  },
+  "otariConnect.foundRemote": {
+    "defaultMessage": "Este Otari é operado por {host}, não neste computador. Suas conversas vão para esse servidor."
+  },
+  "otariConnect.insecure": {
+    "defaultMessage": "Use um endereço https://. http:// simples só funciona para este computador."
+  },
+  "otariConnect.invalid": {
+    "defaultMessage": "Digite o endereço de um servidor, como http://localhost:8000."
+  },
+  "otariConnect.keyRefused": {
+    "defaultMessage": "O Otari não aceitou essa chave. Conecte novamente ou cole outra chave."
+  },
+  "otariConnect.model": {
+    "defaultMessage": "Modelo"
+  },
+  "otariConnect.modelsFailed": {
+    "defaultMessage": "Conectado, mas não foi possível carregar os modelos do Otari. Tente novamente."
+  },
+  "otariConnect.noModels": {
+    "defaultMessage": "O Otari não tem modelos para esta chave. Adicione um no Otari e tente novamente."
+  },
+  "otariConnect.noTools": {
+    "defaultMessage": "{model} não pode usar ferramentas, que o Skink precisa. Escolha outro modelo."
+  },
+  "otariConnect.notOtari": {
+    "defaultMessage": "Algo responde em {address}, mas não é o Otari."
+  },
+  "otariConnect.probeFailed": {
+    "defaultMessage": "Não foi possível verificar {model}. O Otari pode estar ocupado. Tente novamente."
+  },
+  "otariConnect.saveFailed": {
+    "defaultMessage": "Não foi possível salvar o Otari como seu provedor. Tente novamente."
+  },
+  "otariConnect.serverAddress": {
+    "defaultMessage": "Endereço do servidor"
+  },
+  "otariConnect.signInFailed": {
+    "defaultMessage": "Não foi possível entrar no Otari. Você pode colar uma chave de API do Otari."
+  },
+  "otariConnect.signingIn": {
+    "defaultMessage": "Termine de entrar no Otari no seu navegador."
+  },
+  "otariConnect.unreachableLocal": {
+    "defaultMessage": "Não foi possível acessar o Otari em {address}. Inicie-o (por exemplo, execute `docker compose up -d otari` na pasta dele) e verifique novamente."
+  },
+  "otariConnect.unreachableRemote": {
+    "defaultMessage": "Não foi possível acessar o Otari em {address}. Confira o endereço ou pergunte a quem opera o servidor."
+  },
+  "otariConnect.useKey": {
+    "defaultMessage": "Usar chave"
+  },
+  "otariConnect.useKeyInstead": {
+    "defaultMessage": "Usar uma chave de API"
+  },
+  "otariConnect.useModel": {
+    "defaultMessage": "Usar este modelo"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "Valor predefinido"
   },
@@ -2957,11 +3044,17 @@
   "providerSelector.localModelDescription": {
     "defaultMessage": "Baixe um modelo e execute-o inteiramente na sua máquina. Sem chaves de API, sem contas."
   },
+  "providerSelector.otariDescription": {
+    "defaultMessage": "Conecte-se a um gateway Otari, neste computador ou em um servidor de confiança."
+  },
   "providerSelector.selectProvider": {
     "defaultMessage": "Selecione um fornecedor"
   },
   "providerSelector.useLocalModel": {
     "defaultMessage": "Usar um modelo local"
+  },
+  "providerSelector.useOtari": {
+    "defaultMessage": "Usar o Otari"
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "Definições de configuração do fornecedor"

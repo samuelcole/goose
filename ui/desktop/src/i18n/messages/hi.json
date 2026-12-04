@@ -2525,6 +2525,93 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "स्थानीय मॉडल तैयार"
   },
+  "otariConnect.apiKey": {
+    "defaultMessage": "API कुंजी"
+  },
+  "otariConnect.cancel": {
+    "defaultMessage": "रद्द करें"
+  },
+  "otariConnect.check": {
+    "defaultMessage": "जाँचें"
+  },
+  "otariConnect.checkAgain": {
+    "defaultMessage": "फिर से जाँचें"
+  },
+  "otariConnect.checking": {
+    "defaultMessage": "Otari खोजा जा रहा है…"
+  },
+  "otariConnect.checkingModel": {
+    "defaultMessage": "मॉडल की जाँच हो रही है…"
+  },
+  "otariConnect.clientId": {
+    "defaultMessage": "क्लाइंट ID"
+  },
+  "otariConnect.connect": {
+    "defaultMessage": "कनेक्ट करें"
+  },
+  "otariConnect.differentServer": {
+    "defaultMessage": "कोई दूसरा सर्वर इस्तेमाल करें"
+  },
+  "otariConnect.foundLocal": {
+    "defaultMessage": "Otari इस कंप्यूटर पर चल रहा है।"
+  },
+  "otariConnect.foundRemote": {
+    "defaultMessage": "यह Otari {host} चलाता है, यह इस कंप्यूटर पर नहीं है। आपकी चैट उस सर्वर पर जाती हैं।"
+  },
+  "otariConnect.insecure": {
+    "defaultMessage": "https:// पता इस्तेमाल करें। सादा http:// केवल इस कंप्यूटर के लिए काम करता है।"
+  },
+  "otariConnect.invalid": {
+    "defaultMessage": "सर्वर का पता डालें, जैसे http://localhost:8000."
+  },
+  "otariConnect.keyRefused": {
+    "defaultMessage": "Otari ने वह कुंजी स्वीकार नहीं की। फिर से कनेक्ट करें या कोई दूसरी कुंजी चिपकाएँ।"
+  },
+  "otariConnect.model": {
+    "defaultMessage": "मॉडल"
+  },
+  "otariConnect.modelsFailed": {
+    "defaultMessage": "कनेक्ट हो गया, लेकिन Otari के मॉडल लोड नहीं हो सके। फिर से कोशिश करें।"
+  },
+  "otariConnect.noModels": {
+    "defaultMessage": "इस कुंजी के लिए Otari में कोई मॉडल नहीं है। Otari में एक जोड़ें, फिर कोशिश करें।"
+  },
+  "otariConnect.noTools": {
+    "defaultMessage": "{model} टूल इस्तेमाल नहीं कर सकता, जिनकी Skink को ज़रूरत है। कोई दूसरा मॉडल चुनें।"
+  },
+  "otariConnect.notOtari": {
+    "defaultMessage": "{address} पर कुछ जवाब दे रहा है, लेकिन वह Otari नहीं है।"
+  },
+  "otariConnect.probeFailed": {
+    "defaultMessage": "{model} की जाँच नहीं हो सकी। Otari व्यस्त हो सकता है। फिर से कोशिश करें।"
+  },
+  "otariConnect.saveFailed": {
+    "defaultMessage": "Otari को आपके प्रदाता के रूप में सहेजा नहीं जा सका। फिर से कोशिश करें।"
+  },
+  "otariConnect.serverAddress": {
+    "defaultMessage": "सर्वर का पता"
+  },
+  "otariConnect.signInFailed": {
+    "defaultMessage": "Otari में साइन इन नहीं हो सका। इसके बजाय आप Otari की API कुंजी चिपका सकते हैं।"
+  },
+  "otariConnect.signingIn": {
+    "defaultMessage": "अपने ब्राउज़र में Otari में साइन इन पूरा करें।"
+  },
+  "otariConnect.unreachableLocal": {
+    "defaultMessage": "{address} पर Otari तक नहीं पहुँचा जा सका। इसे शुरू करें (जैसे, इसके फ़ोल्डर में `docker compose up -d otari` चलाएँ), फिर से जाँचें।"
+  },
+  "otariConnect.unreachableRemote": {
+    "defaultMessage": "{address} पर Otari तक नहीं पहुँचा जा सका। पता जाँचें, या सर्वर चलाने वाले से पूछें।"
+  },
+  "otariConnect.useKey": {
+    "defaultMessage": "कुंजी इस्तेमाल करें"
+  },
+  "otariConnect.useKeyInstead": {
+    "defaultMessage": "इसके बजाय API कुंजी इस्तेमाल करें"
+  },
+  "otariConnect.useModel": {
+    "defaultMessage": "यह मॉडल इस्तेमाल करें"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "डिफ़ॉल्ट मान"
   },
@@ -2957,11 +3044,17 @@
   "providerSelector.localModelDescription": {
     "defaultMessage": "एक मॉडल डाउनलोड करें और पूरी तरह से अपनी मशीन पर चलाएं। कोई API कुंजी नहीं, कोई खाता नहीं।"
   },
+  "providerSelector.otariDescription": {
+    "defaultMessage": "किसी Otari गेटवे से कनेक्ट करें, इस कंप्यूटर पर या किसी भरोसेमंद सर्वर पर।"
+  },
   "providerSelector.selectProvider": {
     "defaultMessage": "एक प्रदाता चुनें"
   },
   "providerSelector.useLocalModel": {
     "defaultMessage": "स्थानीय मॉडल का प्रयोग करें"
+  },
+  "providerSelector.useOtari": {
+    "defaultMessage": "Otari इस्तेमाल करें"
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "प्रदाता कॉन्फ़िगरेशन Settings"

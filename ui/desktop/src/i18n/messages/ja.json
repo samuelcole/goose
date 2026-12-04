@@ -2525,6 +2525,93 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "ローカルモデルの準備ができました"
   },
+  "otariConnect.apiKey": {
+    "defaultMessage": "API キー"
+  },
+  "otariConnect.cancel": {
+    "defaultMessage": "キャンセル"
+  },
+  "otariConnect.check": {
+    "defaultMessage": "確認"
+  },
+  "otariConnect.checkAgain": {
+    "defaultMessage": "もう一度確認"
+  },
+  "otariConnect.checking": {
+    "defaultMessage": "Otari を探しています…"
+  },
+  "otariConnect.checkingModel": {
+    "defaultMessage": "モデルを確認しています…"
+  },
+  "otariConnect.clientId": {
+    "defaultMessage": "クライアント ID"
+  },
+  "otariConnect.connect": {
+    "defaultMessage": "接続"
+  },
+  "otariConnect.differentServer": {
+    "defaultMessage": "別のサーバーを使う"
+  },
+  "otariConnect.foundLocal": {
+    "defaultMessage": "Otari はこのコンピューターで動いています。"
+  },
+  "otariConnect.foundRemote": {
+    "defaultMessage": "この Otari は {host} が運用しており、このコンピューター上ではありません。チャットはそのサーバーに送られます。"
+  },
+  "otariConnect.insecure": {
+    "defaultMessage": "https:// のアドレスを使ってください。暗号化されない http:// はこのコンピューターでのみ使えます。"
+  },
+  "otariConnect.invalid": {
+    "defaultMessage": "サーバーのアドレスを入力してください（例: http://localhost:8000）。"
+  },
+  "otariConnect.keyRefused": {
+    "defaultMessage": "Otari がそのキーを受け付けませんでした。もう一度接続するか、別のキーを貼り付けてください。"
+  },
+  "otariConnect.model": {
+    "defaultMessage": "モデル"
+  },
+  "otariConnect.modelsFailed": {
+    "defaultMessage": "接続しましたが、Otari のモデルを読み込めませんでした。もう一度お試しください。"
+  },
+  "otariConnect.noModels": {
+    "defaultMessage": "このキーで使える Otari のモデルがありません。Otari で追加してから、もう一度お試しください。"
+  },
+  "otariConnect.noTools": {
+    "defaultMessage": "{model} はツールを使えません。Skink にはツールが必要です。別のモデルを選んでください。"
+  },
+  "otariConnect.notOtari": {
+    "defaultMessage": "{address} で何かが応答していますが、Otari ではありません。"
+  },
+  "otariConnect.probeFailed": {
+    "defaultMessage": "{model} を確認できませんでした。Otari が混み合っている可能性があります。もう一度お試しください。"
+  },
+  "otariConnect.saveFailed": {
+    "defaultMessage": "Otari をプロバイダーとして保存できませんでした。もう一度お試しください。"
+  },
+  "otariConnect.serverAddress": {
+    "defaultMessage": "サーバーのアドレス"
+  },
+  "otariConnect.signInFailed": {
+    "defaultMessage": "Otari にサインインできませんでした。代わりに Otari の API キーを貼り付けられます。"
+  },
+  "otariConnect.signingIn": {
+    "defaultMessage": "ブラウザーで Otari へのサインインを完了してください。"
+  },
+  "otariConnect.unreachableLocal": {
+    "defaultMessage": "{address} の Otari に接続できません。起動してから（例: フォルダーで `docker compose up -d otari` を実行）、もう一度確認してください。"
+  },
+  "otariConnect.unreachableRemote": {
+    "defaultMessage": "{address} の Otari に接続できません。アドレスを確認するか、サーバーの運用者に問い合わせてください。"
+  },
+  "otariConnect.useKey": {
+    "defaultMessage": "キーを使う"
+  },
+  "otariConnect.useKeyInstead": {
+    "defaultMessage": "代わりに API キーを使う"
+  },
+  "otariConnect.useModel": {
+    "defaultMessage": "このモデルを使う"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "デフォルト値"
   },
@@ -2957,11 +3044,17 @@
   "providerSelector.localModelDescription": {
     "defaultMessage": "モデルをダウンロードして、すべて自分のマシン上で実行します。APIキーもアカウントも不要です。"
   },
+  "providerSelector.otariDescription": {
+    "defaultMessage": "このコンピューター上か、信頼できる Otari ゲートウェイに接続します。"
+  },
   "providerSelector.selectProvider": {
     "defaultMessage": "プロバイダーを選択"
   },
   "providerSelector.useLocalModel": {
     "defaultMessage": "ローカルモデルを使用"
+  },
+  "providerSelector.useOtari": {
+    "defaultMessage": "Otari を使う"
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "プロバイダー設定"

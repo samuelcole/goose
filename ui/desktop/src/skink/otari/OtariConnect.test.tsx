@@ -61,7 +61,9 @@ describe('OtariConnect', () => {
       operator: { kind: 'local' },
     });
     const { user } = renderConnect();
-    expect(await screen.findByText(/Can't reach Otari at http:\/\/localhost:8000/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Can't reach Otari at http:\/\/localhost:8000/)
+    ).toBeInTheDocument();
     expect(screen.getByText(/docker compose up -d otari/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument();
 

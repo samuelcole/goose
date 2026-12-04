@@ -2525,6 +2525,93 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Modèle local prêt"
   },
+  "otariConnect.apiKey": {
+    "defaultMessage": "Clé d'API"
+  },
+  "otariConnect.cancel": {
+    "defaultMessage": "Annuler"
+  },
+  "otariConnect.check": {
+    "defaultMessage": "Vérifier"
+  },
+  "otariConnect.checkAgain": {
+    "defaultMessage": "Vérifier à nouveau"
+  },
+  "otariConnect.checking": {
+    "defaultMessage": "Recherche d'Otari…"
+  },
+  "otariConnect.checkingModel": {
+    "defaultMessage": "Vérification du modèle…"
+  },
+  "otariConnect.clientId": {
+    "defaultMessage": "ID client"
+  },
+  "otariConnect.connect": {
+    "defaultMessage": "Se connecter"
+  },
+  "otariConnect.differentServer": {
+    "defaultMessage": "Utiliser un autre serveur"
+  },
+  "otariConnect.foundLocal": {
+    "defaultMessage": "Otari fonctionne sur cet ordinateur."
+  },
+  "otariConnect.foundRemote": {
+    "defaultMessage": "Cet Otari est géré par {host}, pas sur cet ordinateur. Vos conversations sont envoyées à ce serveur."
+  },
+  "otariConnect.insecure": {
+    "defaultMessage": "Utilisez une adresse https://. http:// simple ne fonctionne que pour cet ordinateur."
+  },
+  "otariConnect.invalid": {
+    "defaultMessage": "Saisissez l'adresse d'un serveur, par exemple http://localhost:8000."
+  },
+  "otariConnect.keyRefused": {
+    "defaultMessage": "Otari a refusé cette clé. Reconnectez-vous ou collez une autre clé."
+  },
+  "otariConnect.model": {
+    "defaultMessage": "Modèle"
+  },
+  "otariConnect.modelsFailed": {
+    "defaultMessage": "Connecté, mais impossible de charger les modèles d'Otari. Réessayez."
+  },
+  "otariConnect.noModels": {
+    "defaultMessage": "Otari n'a aucun modèle pour cette clé. Ajoutez-en un dans Otari, puis réessayez."
+  },
+  "otariConnect.noTools": {
+    "defaultMessage": "{model} ne peut pas utiliser d'outils, dont Skink a besoin. Choisissez un autre modèle."
+  },
+  "otariConnect.notOtari": {
+    "defaultMessage": "Quelque chose répond à {address}, mais ce n'est pas Otari."
+  },
+  "otariConnect.probeFailed": {
+    "defaultMessage": "Impossible de vérifier {model}. Otari est peut-être occupé. Réessayez."
+  },
+  "otariConnect.saveFailed": {
+    "defaultMessage": "Impossible d'enregistrer Otari comme fournisseur. Réessayez."
+  },
+  "otariConnect.serverAddress": {
+    "defaultMessage": "Adresse du serveur"
+  },
+  "otariConnect.signInFailed": {
+    "defaultMessage": "La connexion à Otari a échoué. Vous pouvez coller une clé d'API Otari à la place."
+  },
+  "otariConnect.signingIn": {
+    "defaultMessage": "Terminez la connexion à Otari dans votre navigateur."
+  },
+  "otariConnect.unreachableLocal": {
+    "defaultMessage": "Impossible de joindre Otari à {address}. Démarrez-le (par exemple avec `docker compose up -d otari` dans son dossier), puis vérifiez à nouveau."
+  },
+  "otariConnect.unreachableRemote": {
+    "defaultMessage": "Impossible de joindre Otari à {address}. Vérifiez l'adresse ou demandez à la personne qui gère le serveur."
+  },
+  "otariConnect.useKey": {
+    "defaultMessage": "Utiliser la clé"
+  },
+  "otariConnect.useKeyInstead": {
+    "defaultMessage": "Utiliser une clé d'API à la place"
+  },
+  "otariConnect.useModel": {
+    "defaultMessage": "Utiliser ce modèle"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "Valeur par défaut"
   },
@@ -2957,11 +3044,17 @@
   "providerSelector.localModelDescription": {
     "defaultMessage": "Téléchargez un modèle et exécutez-le entièrement sur votre machine. Aucune clé d'API, aucun compte."
   },
+  "providerSelector.otariDescription": {
+    "defaultMessage": "Connectez-vous à une passerelle Otari, sur cet ordinateur ou sur un serveur de confiance."
+  },
   "providerSelector.selectProvider": {
     "defaultMessage": "Sélectionner un fournisseur"
   },
   "providerSelector.useLocalModel": {
     "defaultMessage": "Utiliser un modèle local"
+  },
+  "providerSelector.useOtari": {
+    "defaultMessage": "Utiliser Otari"
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "Paramètres de configuration du fournisseur"

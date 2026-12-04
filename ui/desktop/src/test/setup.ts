@@ -91,5 +91,14 @@ Object.defineProperty(window, 'electron', {
     logError: vi.fn(),
     on: vi.fn(),
     off: vi.fn(),
+    otari: {
+      check: vi.fn(() =>
+        Promise.resolve({ status: 'unreachable', origin: '', operator: { kind: 'local' } })
+      ),
+      connect: vi.fn(() => Promise.resolve({ ok: false, reason: 'cancelled' })),
+      cancelConnect: vi.fn(() => Promise.resolve()),
+      listModels: vi.fn(() => Promise.resolve({ ok: false, reason: 'error' })),
+      probeTools: vi.fn(() => Promise.resolve('error')),
+    },
   },
 });

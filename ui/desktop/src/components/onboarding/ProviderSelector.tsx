@@ -9,11 +9,20 @@ import ProviderConfigForm from './ProviderConfigForm';
 import LocalModelPicker from './LocalModelPicker';
 import CustomProviderForm from '../settings/providers/modal/subcomponents/forms/CustomProviderForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
-import { HardDrive, Key, Plus } from 'lucide-react';
+import { HardDrive, Key, Plus, Server } from 'lucide-react';
+import OtariConnect from '../../skink/otari/OtariConnect';
 import { defineMessages, useIntl } from '../../i18n';
 import { useFeatures } from '../../contexts/FeaturesContext';
 
 const i18n = defineMessages({
+  useOtari: {
+    id: 'providerSelector.useOtari',
+    defaultMessage: 'Use Otari',
+  },
+  otariDescription: {
+    id: 'providerSelector.otariDescription',
+    defaultMessage: 'Connect to an Otari gateway, on this computer or one you trust.',
+  },
   useLocalModel: {
     id: 'providerSelector.useLocalModel',
     defaultMessage: 'Use a Local Model',
@@ -44,10 +53,11 @@ const i18n = defineMessages({
   },
 });
 
+const OTARI = 'otari' as const;
 const LOCAL_MODEL = 'local-model' as const;
 const OWN_PROVIDER = 'own-provider' as const;
 
-type SelectedPath = typeof LOCAL_MODEL | typeof OWN_PROVIDER | null;
+type SelectedPath = typeof OTARI | typeof LOCAL_MODEL | typeof OWN_PROVIDER | null;
 
 interface ProviderOption {
   value: string;
@@ -68,7 +78,8 @@ export default function ProviderSelector({
   const { localInference } = useFeatures();
   const [providerList, setProviderList] = useState<ProviderDetails[]>([]);
   const [selectedOption, setSelectedOption] = useState<ProviderOption | null>(null);
-  const [selectedPath, setSelectedPath] = useState<SelectedPath>(null);
+  // Skink's default path is Otari (distro/otari.md).
+  const [selectedPath, setSelectedPath] = useState<SelectedPath>(OTARI);
   const [showCustomModal, setShowCustomModal] = useState(false);
 
   useEffect(() => {
@@ -105,6 +116,11 @@ export default function ProviderSelector({
     );
   };
 
+  const handleOtariClick = () => {
+    setSelectedPath(OTARI);
+    setSelectedOption(null);
+  };
+
   const handleLocalModelClick = () => {
     setSelectedPath(LOCAL_MODEL);
     setSelectedOption(null);
@@ -133,7 +149,24 @@ export default function ProviderSelector({
 
   return (
     <div>
-      <div className={`grid ${localInference ? 'grid-cols-2' : 'grid-cols-1'} gap-3 mb-6`}>
+      <div className={`grid ${localInference ? 'grid-cols-3' : 'grid-cols-2'} gap-3 mb-6`}>
+        <div
+          onClick={handleOtariClick}
+          className={`p-4 border rounded-xl transition-all duration-200 cursor-pointer group ${
+            selectedPath === OTARI
+              ? 'border-blue-400 bg-background-muted'
+              : 'border-border-default bg-background-muted hover:border-blue-400'
+          }`}
+        >
+          <Server size={20} className="text-text-muted mb-2" />
+          <span className="font-medium text-text-default text-base block">
+            {intl.formatMessage(i18n.useOtari)}
+          </span>
+          <p className="text-text-muted text-sm mt-1">
+            {intl.formatMessage(i18n.otariDescription)}
+          </p>
+        </div>
+
         {localInference && (
           <div
             onClick={handleLocalModelClick}
@@ -170,6 +203,12 @@ export default function ProviderSelector({
           </p>
         </div>
       </div>
+
+      {selectedPath === OTARI && (
+        <div className="animate-in fade-in slide-in-from-top-2 duration-300">
+          <OtariConnect onConfigured={onConfigured} />
+        </div>
+      )}
 
       {localInference && selectedPath === LOCAL_MODEL && (
         <div className="animate-in fade-in slide-in-from-top-2 duration-300">

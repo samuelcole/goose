@@ -22,12 +22,10 @@ const PROBE_TIMEOUT_MS = 60_000;
 export const OAUTH_TIMEOUT_MS = 5 * 60_000;
 
 export type OtariDetection =
-  | { status: 'found'; prefix: OtariApiPrefix }
-  | { status: 'unreachable' | 'not-otari' };
+  { status: 'found'; prefix: OtariApiPrefix } | { status: 'unreachable' | 'not-otari' };
 
 export type OtariModelList =
-  | { ok: true; models: string[] }
-  | { ok: false; reason: 'unauthorized' | 'error' };
+  { ok: true; models: string[] } | { ok: false; reason: 'unauthorized' | 'error' };
 
 export type OtariToolSupport = 'supported' | 'unsupported' | 'unauthorized' | 'error';
 
@@ -35,7 +33,11 @@ export type OtariOAuthResult =
   | { ok: true; key: string }
   | { ok: false; reason: 'denied' | 'token' | 'timeout' | 'cancelled' | 'error' };
 
-function otariFetch(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+function otariFetch(
+  url: string,
+  init: Parameters<typeof fetch>[1],
+  timeoutMs: number
+): Promise<Response> {
   return fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
 }
 
@@ -68,7 +70,8 @@ export async function listOtariModels(api: string, key: string): Promise<OtariMo
       { headers: { authorization: `Bearer ${key}` } },
       REQUEST_TIMEOUT_MS
     );
-    if (response.status === 401 || response.status === 403) return { ok: false, reason: 'unauthorized' };
+    if (response.status === 401 || response.status === 403)
+      return { ok: false, reason: 'unauthorized' };
     if (!response.ok) return { ok: false, reason: 'error' };
     const body = (await response.json()) as { data?: { id?: unknown }[] };
     const models = (body.data ?? [])
@@ -190,7 +193,10 @@ export async function runOtariOAuth(options: OtariOAuthOptions): Promise<OtariOA
     }
   });
 
-  const timer = setTimeout(() => settle({ error: { ok: false, reason: 'timeout' } }), options.timeoutMs);
+  const timer = setTimeout(
+    () => settle({ error: { ok: false, reason: 'timeout' } }),
+    options.timeoutMs
+  );
   const onAbort = () => settle({ error: { ok: false, reason: 'cancelled' } });
   options.signal?.addEventListener('abort', onAbort);
 
@@ -336,7 +342,9 @@ export function registerOtariIpc(ipcMain: IpcMain, openUrl: (url: string) => Pro
 
   ipcMain.handle(OTARI_IPC.listModels, async (_event, address: string, key: string) => {
     const api = await resolveApi(String(address));
-    return api ? listOtariModels(api, String(key)) : ({ ok: false, reason: 'error' } satisfies OtariModelList);
+    return api
+      ? listOtariModels(api, String(key))
+      : ({ ok: false, reason: 'error' } satisfies OtariModelList);
   });
 
   ipcMain.handle(

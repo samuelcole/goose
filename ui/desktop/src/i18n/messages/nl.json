@@ -2618,6 +2618,93 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Lokaal model klaar"
   },
+  "otariConnect.apiKey": {
+    "defaultMessage": "API-sleutel"
+  },
+  "otariConnect.cancel": {
+    "defaultMessage": "Annuleren"
+  },
+  "otariConnect.check": {
+    "defaultMessage": "Controleren"
+  },
+  "otariConnect.checkAgain": {
+    "defaultMessage": "Opnieuw controleren"
+  },
+  "otariConnect.checking": {
+    "defaultMessage": "Otari zoeken…"
+  },
+  "otariConnect.checkingModel": {
+    "defaultMessage": "Model controleren…"
+  },
+  "otariConnect.clientId": {
+    "defaultMessage": "Client-ID"
+  },
+  "otariConnect.connect": {
+    "defaultMessage": "Verbinden"
+  },
+  "otariConnect.differentServer": {
+    "defaultMessage": "Een andere server gebruiken"
+  },
+  "otariConnect.foundLocal": {
+    "defaultMessage": "Otari draait op deze computer."
+  },
+  "otariConnect.foundRemote": {
+    "defaultMessage": "Deze Otari wordt beheerd door {host}, niet op deze computer. Je chats gaan naar die server."
+  },
+  "otariConnect.insecure": {
+    "defaultMessage": "Gebruik een https://-adres. Gewoon http:// werkt alleen voor deze computer."
+  },
+  "otariConnect.invalid": {
+    "defaultMessage": "Voer een serveradres in, zoals http://localhost:8000."
+  },
+  "otariConnect.keyRefused": {
+    "defaultMessage": "Otari heeft die sleutel niet geaccepteerd. Maak opnieuw verbinding of plak een andere sleutel."
+  },
+  "otariConnect.model": {
+    "defaultMessage": "Model"
+  },
+  "otariConnect.modelsFailed": {
+    "defaultMessage": "Verbonden, maar de modellen van Otari konden niet worden geladen. Probeer het opnieuw."
+  },
+  "otariConnect.noModels": {
+    "defaultMessage": "Otari heeft geen modellen voor deze sleutel. Voeg er een toe in Otari en probeer het opnieuw."
+  },
+  "otariConnect.noTools": {
+    "defaultMessage": "{model} kan geen tools gebruiken, en Skink heeft die nodig. Kies een ander model."
+  },
+  "otariConnect.notOtari": {
+    "defaultMessage": "Er antwoordt iets op {address}, maar het is geen Otari."
+  },
+  "otariConnect.probeFailed": {
+    "defaultMessage": "{model} kon niet worden gecontroleerd. Otari is misschien druk. Probeer het opnieuw."
+  },
+  "otariConnect.saveFailed": {
+    "defaultMessage": "Otari kon niet als je provider worden opgeslagen. Probeer het opnieuw."
+  },
+  "otariConnect.serverAddress": {
+    "defaultMessage": "Serveradres"
+  },
+  "otariConnect.signInFailed": {
+    "defaultMessage": "Inloggen bij Otari is niet gelukt. Je kunt in plaats daarvan een API-sleutel van Otari plakken."
+  },
+  "otariConnect.signingIn": {
+    "defaultMessage": "Rond het inloggen bij Otari af in je browser."
+  },
+  "otariConnect.unreachableLocal": {
+    "defaultMessage": "Otari op {address} is niet bereikbaar. Start het (bijvoorbeeld met `docker compose up -d otari` in de map) en controleer opnieuw."
+  },
+  "otariConnect.unreachableRemote": {
+    "defaultMessage": "Otari op {address} is niet bereikbaar. Controleer het adres of vraag het aan wie de server beheert."
+  },
+  "otariConnect.useKey": {
+    "defaultMessage": "Sleutel gebruiken"
+  },
+  "otariConnect.useKeyInstead": {
+    "defaultMessage": "Een API-sleutel gebruiken"
+  },
+  "otariConnect.useModel": {
+    "defaultMessage": "Dit model gebruiken"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "Standaardwaarde"
   },
@@ -3062,11 +3149,17 @@
   "providerSelector.localModelDescription": {
     "defaultMessage": "Download een model en laat het op dit apparaat draaien. Geen API-sleutel of account nodig."
   },
+  "providerSelector.otariDescription": {
+    "defaultMessage": "Maak verbinding met een Otari-gateway, op deze computer of een die je vertrouwt."
+  },
   "providerSelector.selectProvider": {
     "defaultMessage": "Kies een provider"
   },
   "providerSelector.useLocalModel": {
     "defaultMessage": "Een lokaal model gebruiken"
+  },
+  "providerSelector.useOtari": {
+    "defaultMessage": "Otari gebruiken"
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "Providerconfiguratie"

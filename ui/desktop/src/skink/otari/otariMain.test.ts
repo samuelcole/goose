@@ -5,12 +5,7 @@ import { createHash } from 'node:crypto';
 import { createServer, request as httpRequest, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  detectOtari,
-  listOtariModels,
-  probeOtariToolCalling,
-  runOtariOAuth,
-} from './otariMain';
+import { detectOtari, listOtariModels, probeOtariToolCalling, runOtariOAuth } from './otariMain';
 import { otariEndpoints } from './otariAddress';
 
 type Handler = (req: IncomingMessage, body: string) => { status: number; json?: unknown };
@@ -27,7 +22,12 @@ beforeEach(async () => {
     let body = '';
     req.on('data', (chunk) => (body += chunk));
     req.on('end', () => {
-      seen.push({ method: req.method ?? '', url: req.url ?? '', auth: req.headers.authorization, body });
+      seen.push({
+        method: req.method ?? '',
+        url: req.url ?? '',
+        auth: req.headers.authorization,
+        body,
+      });
       const { status, json } = handler(req, body);
       res.writeHead(status, { 'content-type': 'application/json' });
       res.end(json === undefined ? '' : JSON.stringify(json));
@@ -74,7 +74,8 @@ describe('detectOtari', () => {
   });
 
   it('checks only the prefix the user typed', async () => {
-    handler = (req) => (req.url === '/api/v1/models' ? { status: 200, json: { data: [] } } : { status: 404 });
+    handler = (req) =>
+      req.url === '/api/v1/models' ? { status: 200, json: { data: [] } } : { status: 404 };
     expect(await detectOtari(origin, '/v1')).toEqual({ status: 'not-otari' });
   });
 
@@ -87,7 +88,10 @@ describe('detectOtari', () => {
 
 describe('listOtariModels', () => {
   it('lists model IDs with the key as a bearer token', async () => {
-    handler = () => ({ status: 200, json: { data: [{ id: 'ollama:qwen3' }, { id: 'ollama:llama3.2' }] } });
+    handler = () => ({
+      status: 200,
+      json: { data: [{ id: 'ollama:qwen3' }, { id: 'ollama:llama3.2' }] },
+    });
     const api = otariEndpoints(origin, '/api/v1').api;
     expect(await listOtariModels(api, 'sk-test')).toEqual({
       ok: true,
@@ -120,7 +124,9 @@ describe('probeOtariToolCalling', () => {
 
   it('fails a model that only works without tools', async () => {
     handler = (_req, body) =>
-      JSON.parse(body).tools ? { status: 400, json: { error: 'does not support tools' } } : { status: 200, json: completion };
+      JSON.parse(body).tools
+        ? { status: 400, json: { error: 'does not support tools' } }
+        : { status: 200, json: completion };
     expect(await probeOtariToolCalling(api(), 'sk', 'ollama:gemma')).toBe('unsupported');
   });
 
@@ -188,7 +194,9 @@ describe('runOtariOAuth', () => {
         token.setChallenge(p.get('code_challenge')!);
         const redirect = p.get('redirect_uri')!;
         expect((await get(`${redirect}?code=evil&state=wrong`)).status).toBe(400);
-        expect((await get(`${redirect}?code=the-code&state=${p.get('state')}`, 'evil.example')).status).toBe(403);
+        expect(
+          (await get(`${redirect}?code=the-code&state=${p.get('state')}`, 'evil.example')).status
+        ).toBe(403);
         expect((await get(`${redirect}favicon.ico`)).status).toBe(404);
         expect((await get(`${redirect}?code=the-code&state=${p.get('state')}`)).status).toBe(200);
       },

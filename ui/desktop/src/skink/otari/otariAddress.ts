@@ -49,7 +49,8 @@ export function parseOtariAddress(input: string): ParsedOtariAddress {
     return { ok: false, reason: 'invalid' };
   }
 
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return { ok: false, reason: 'invalid' };
+  if (url.protocol !== 'https:' && url.protocol !== 'http:')
+    return { ok: false, reason: 'invalid' };
   if (url.username || url.password || url.search || url.hash || trimmed.includes('#')) {
     return { ok: false, reason: 'invalid' };
   }

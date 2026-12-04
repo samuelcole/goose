@@ -22,7 +22,10 @@ describe('parseOtariAddress', () => {
   });
 
   it('refuses plain HTTP to anything but loopback', () => {
-    expect(parseOtariAddress('http://otari.example.org')).toEqual({ ok: false, reason: 'insecure' });
+    expect(parseOtariAddress('http://otari.example.org')).toEqual({
+      ok: false,
+      reason: 'insecure',
+    });
     expect(parseOtariAddress('http://192.168.1.5:8000')).toEqual({ ok: false, reason: 'insecure' });
     expect(parseOtariAddress('http://localhost.example.org')).toEqual({
       ok: false,
