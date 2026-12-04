@@ -268,6 +268,18 @@ describe('the fixed check for paying, posting, sending and deleting', () => {
     ]) {
       expect(gate.classifyTool(ACT, name)).toBe('destructive');
     }
+    for (const name of ['create_posts', 'add_comments', 'make_payments', 'check_out_cart']) {
+      expect(gate.classifyTool(ACT, name)).toBe('destructive');
+    }
+    for (const name of [
+      'payment_status',
+      'paymentMethods',
+      'new_order_count',
+      'retrieve_post',
+      'summarize_comment',
+    ]) {
+      expect(gate.classifyTool(READ, name)).toBe('read');
+    }
     for (const name of ['get_posts', 'list_comments', 'read_message', 'search_orders']) {
       expect(gate.classifyTool(READ, name)).toBe('read');
     }

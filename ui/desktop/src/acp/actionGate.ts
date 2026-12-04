@@ -80,9 +80,9 @@ const PLAIN_WORDS =
 // "Publish" isn't here, because on some sites it only makes a private link.
 const CONSEQUENTIAL_NAME =
   /\b(pay\w*|buy|purchase|checkout|check out|(?:place|confirm|complete|submit) (?:an |your |the |my )?order|order now|donate|subscribe|send|post|repost|tweet|retweet|reply|comment|share|transfer|book now|delete|remove|discard|trash|erase|destroy)\b/i;
-const CONSEQUENTIAL_WORDS = new Set([
+// A tool name starting with one of these does it.
+const CONSEQUENTIAL_VERBS = new Set([
   'pay',
-  'payment',
   'buy',
   'purchase',
   'checkout',
@@ -104,22 +104,23 @@ const CONSEQUENTIAL_WORDS = new Set([
   'erase',
   'destroy',
 ]);
-const ORDERING_WORDS = new Set(['create', 'submit', 'place', 'confirm', 'complete', 'make', 'new']);
-// A tool that starts by reading (get_posts, list_comments) only looks at those things.
-const READING_WORDS = new Set([
-  'get',
-  'list',
-  'read',
-  'search',
-  'find',
-  'show',
-  'view',
-  'fetch',
-  'lookup',
-  'query',
-  'describe',
-  'count',
-  'preview',
+// A tool name starting with one of these makes or submits whatever follows.
+const MAKING_VERBS = new Set([
+  'create',
+  'add',
+  'make',
+  'submit',
+  'place',
+  'confirm',
+  'complete',
+  'bulk',
+]);
+const CONSEQUENTIAL_THINGS = new Set([
+  ...CONSEQUENTIAL_VERBS,
+  'payment',
+  'order',
+  'donation',
+  'message',
 ]);
 
 /** Whether a page element's name says it pays, posts, sends or deletes. */
@@ -127,17 +128,23 @@ export function looksConsequential(name: string): boolean {
   return CONSEQUENTIAL_NAME.test(name);
 }
 
+function singular(word: string): string {
+  return word.length > 3 && word.endsWith('s') && !word.endsWith('ss') ? word.slice(0, -1) : word;
+}
+
+// Judged from how the name starts, so payment_status or retrieve_post stays a
+// read while create_posts or make_payment doesn't.
 function toolDoesConsequentialThing(tool: string): boolean {
   const words = tool
     .replace(/([a-z])([A-Z])/g, '$1_$2')
     .toLowerCase()
     .split(/[^a-z]+/)
-    .filter(Boolean);
-  if (words.length === 0 || READING_WORDS.has(words[0])) return false;
-  return (
-    words.some((word) => CONSEQUENTIAL_WORDS.has(word)) ||
-    (words.includes('order') && words.some((word) => ORDERING_WORDS.has(word)))
-  );
+    .filter(Boolean)
+    .map(singular);
+  const [first, ...rest] = words;
+  if (!first) return false;
+  if (CONSEQUENTIAL_VERBS.has(first) || (first === 'check' && rest[0] === 'out')) return true;
+  return MAKING_VERBS.has(first) && rest.some((word) => CONSEQUENTIAL_THINGS.has(word));
 }
 
 export function classifyTool(

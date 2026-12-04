@@ -374,6 +374,31 @@ describe('web pane', () => {
     await pending;
   });
 
+  it('fits the whole question in what the dialog shows, even with characters that escape long', async () => {
+    const control = '\u0001';
+    await onTheShop([{ role: 'textbox', name: control.repeat(5000), under: '"'.repeat(5000) }]);
+    const text = '"'.repeat(499);
+    const pending = callPaneTool('webpane_act', {
+      actions: [{ ref: 'e1', do: 'type', text, why: control.repeat(5000), effect: 'none' }],
+    });
+    await vi.waitFor(() => expect(gate.getApprovalPrompt('s1')).not.toBeNull());
+    const prompt = gate.getApprovalPrompt('s1')!;
+    const args = prompt.kind === 'actions' ? prompt.actions[0].args : {};
+    // The dialog shows JSON.stringify(args, null, 2), cut at 2000 characters.
+    expect(JSON.stringify(args, null, 2).length).toBeLessThanOrEqual(2000);
+    expect(args.text).toBe(text);
+    prompt.answer('no');
+    await pending;
+  });
+
+  it('measures typed text as the question shows it, escapes included', async () => {
+    await onTheShop([NAME]);
+    const result = (await callPaneTool('webpane_act', {
+      actions: [{ ref: 'e1', do: 'type', text: '"'.repeat(600), why: 'w', effect: 'none' }],
+    })) as { isError?: boolean };
+    expect(result.isError).toBe(true);
+  });
+
   it('refuses text too long to show in the question', async () => {
     await onTheShop([NAME]);
     const result = (await callPaneTool('webpane_act', {

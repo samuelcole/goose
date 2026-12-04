@@ -147,7 +147,9 @@ async function hitsTarget(
   const { result } = (await target.debugger.sendCommand('Runtime.callFunctionOn', {
     objectId: self,
     functionDeclaration:
-      'function (hit) { for (let n = hit; n; n = n.parentNode || n.host) { if (n === this) return true; } return false; }',
+      // A label stands in for its control: a visually hidden checkbox is
+      // clicked through its label.
+      'function (hit) { const own = [this, ...(this.labels || [])]; for (let n = hit; n; n = n.parentNode || n.host) { if (own.includes(n)) return true; } return false; }',
     arguments: [{ objectId: other }],
     returnByValue: true,
   })) as { result?: { value?: unknown } };

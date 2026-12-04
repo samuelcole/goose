@@ -529,7 +529,7 @@ function parseActions(value: unknown): ParsedAction[] | string {
     if (typeof a.ref !== 'string' || !a.ref) return `Action ${n} needs a ref.`;
     if (a.do !== 'click' && a.do !== 'type') return `Action ${n}: do is click or type.`;
     if (a.do === 'type' && typeof a.text !== 'string') return `Action ${n} needs text to type.`;
-    if (a.do === 'type' && (a.text as string).length > MAX_TYPED_CHARS) {
+    if (a.do === 'type' && shownLength(a.text as string) > MAX_TYPED_CHARS) {
       return `Action ${n}: type at most ${MAX_TYPED_CHARS} characters at a time, so the user can read it all.`;
     }
     if (typeof a.why !== 'string' || !a.why.trim()) {
@@ -547,8 +547,17 @@ function parseActions(value: unknown): ParsedAction[] | string {
   return actions;
 }
 
+// Lengths as the question shows them: JSON, where a quote or line break takes
+// two characters and a control character six.
+function shownLength(text: string): number {
+  return JSON.stringify(text).length - 2;
+}
+
 function shorten(text: string, max: number): string {
-  return text.length > max ? `${text.slice(0, max)}…` : text;
+  if (shownLength(text) <= max) return text;
+  let end = Math.min(text.length, max);
+  while (end > 0 && shownLength(text.slice(0, end)) + 1 > max) end -= 1;
+  return `${text.slice(0, end)}…`;
 }
 
 function describeTarget(target: { role: string; name: string }): string {
