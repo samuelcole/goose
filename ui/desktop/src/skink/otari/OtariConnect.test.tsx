@@ -8,6 +8,7 @@ const acp = vi.hoisted(() => ({
   acpCreateCustomProviderFromRequest: vi.fn(),
   acpUpdateCustomProviderFromRequest: vi.fn(),
   acpListProviderDetails: vi.fn(),
+  acpGetCustomProvider: vi.fn(),
 }));
 vi.mock('../../acp/providers', () => acp);
 
@@ -194,10 +195,28 @@ describe('OtariConnect', () => {
     expect(otari.connect).toHaveBeenCalledWith('http://localhost:8000/api/v1', 'my-skink');
   });
 
+  it('leaves alone a provider that only shares the name', async () => {
+    acp.acpListProviderDetails.mockResolvedValue([
+      { name: 'custom_otari', metadata: { display_name: 'Otari' } },
+    ]);
+    acp.acpGetCustomProvider.mockResolvedValue({
+      provider: { apiUrl: 'https://llm.example.net/v1/chat/completions' },
+    });
+    acp.acpCreateCustomProviderFromRequest.mockResolvedValue({ provider_name: 'custom_otari_1' });
+    const { user, onConfigured } = renderConnect();
+    await user.click(await screen.findByRole('button', { name: 'Connect' }));
+    await chooseModel(user, 'ollama:qwen3');
+    await waitFor(() => expect(onConfigured).toHaveBeenCalledWith('custom_otari_1', 'ollama:qwen3'));
+    expect(acp.acpUpdateCustomProviderFromRequest).not.toHaveBeenCalled();
+  });
+
   it('updates the Otari provider it saved before instead of adding another', async () => {
     acp.acpListProviderDetails.mockResolvedValue([
       { name: 'custom_otari', metadata: { display_name: 'Otari' } },
     ]);
+    acp.acpGetCustomProvider.mockResolvedValue({
+      provider: { apiUrl: 'http://localhost:8000/api/v1/chat/completions' },
+    });
     const { user, onConfigured } = renderConnect();
     await user.click(await screen.findByRole('button', { name: 'Connect' }));
     await chooseModel(user, 'ollama:qwen3');

@@ -282,6 +282,24 @@ describe('runOtariOAuth', () => {
     expect(result).toEqual({ ok: false, reason: 'timeout' });
   });
 
+  it('stays cancelled when the cancel comes while the code is being exchanged', async () => {
+    const token = fakeTokenEndpoint();
+    const controller = new AbortController();
+    const result = await runOtariOAuth({
+      endpoints: otariEndpoints(origin, '/api/v1'),
+      clientId: 'skink',
+      timeoutMs: 5000,
+      signal: controller.signal,
+      openUrl: async (url: string) => {
+        const p = new URL(url).searchParams;
+        token.setChallenge(p.get('code_challenge')!);
+        await get(`${p.get('redirect_uri')}?code=the-code&state=${p.get('state')}`);
+        controller.abort();
+      },
+    });
+    expect(result).toEqual({ ok: false, reason: 'cancelled' });
+  });
+
   it('stops when cancelled', async () => {
     const controller = new AbortController();
     const result = await runOtariOAuth({
