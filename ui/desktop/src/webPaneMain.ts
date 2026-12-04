@@ -30,6 +30,13 @@ export type WebPaneEvent =
   | { type: 'mcpServer'; sessionId: string; documentId: string; url: string; title: string }
   | { type: 'closed'; sessionId: string };
 
+export interface WebPageReading {
+  url: string;
+  title: string;
+  text: string;
+  selection: string;
+}
+
 export interface WebPaneToolResult {
   text: string;
   structuredContent?: Record<string, unknown>;
@@ -45,6 +52,20 @@ interface Pane {
   httpStatus?: number;
   pendingCalls: Map<string, (result: WebPaneToolResult) => void>;
 }
+
+// Reading runs in its own isolated world, so a page's scripts can't replace
+// the DOM getters it uses. The text itself is still whatever the page shows.
+const READ_WORLD_ID = 1013;
+const readPageScript = (limit: number) => `(() => {
+  const text = document.body ? document.body.innerText : '';
+  const selection = String(window.getSelection() ?? '');
+  return {
+    url: location.href,
+    title: document.title,
+    text: text.slice(0, ${limit + 1}),
+    selection: selection.slice(0, ${limit + 1}),
+  };
+})()`;
 
 const panes = new Map<string, Pane>();
 const panesByPageId = new Map<number, Pane>();
@@ -187,6 +208,22 @@ export function registerWebPaneIpc(): void {
       url: pane.view.webContents.getURL(),
       title: pane.view.webContents.getTitle(),
       status: pane.httpStatus,
+    };
+  });
+
+  ipcMain.handle('web-pane:read', async (event, sessionId: string, limit: number) => {
+    const page = paneFor(event, sessionId)?.view.webContents;
+    if (!page) return null;
+    const result = await page.executeJavaScriptInIsolatedWorld(READ_WORLD_ID, [
+      { code: readPageScript(Math.max(0, Math.floor(limit))) },
+    ]);
+    // URL and title come from the same document as the text, so a navigation
+    // landing mid-read can't pair one page's address with another's words.
+    return {
+      url: typeof result?.url === 'string' ? result.url : page.getURL(),
+      title: typeof result?.title === 'string' ? result.title : page.getTitle(),
+      text: typeof result?.text === 'string' ? result.text : '',
+      selection: typeof result?.selection === 'string' ? result.selection : '',
     };
   });
 

@@ -3,7 +3,7 @@ import type { AcpConnectionInfo } from './gooseServeLeaseRegistry';
 import { Recipe } from './recipe';
 import type { GooseApp } from './types/apps';
 import type { StartRecipePayload } from './types/recipeDeepLink';
-import type { WebPaneBounds, WebPaneEvent, WebPaneToolResult } from './webPaneMain';
+import type { WebPageReading, WebPaneBounds, WebPaneEvent, WebPaneToolResult } from './webPaneMain';
 import type { PagesIpcResult, PagesIpcTool } from './acp/pagesIpc';
 import type { Settings, SettingKey } from './utils/settings';
 import { defaultSettings } from './utils/settings';
@@ -172,6 +172,7 @@ type ElectronAPI = {
       url: string
     ) => Promise<{ url: string; title: string; status?: number }>;
     close: (sessionId: string) => Promise<void>;
+    read: (sessionId: string, limit: number) => Promise<WebPageReading | null>;
     setBounds: (sessionId: string, bounds: WebPaneBounds | null) => Promise<void>;
     navigate: (sessionId: string, action: 'back' | 'forward' | 'reload') => Promise<void>;
     callTool: (
@@ -367,6 +368,7 @@ const electronAPI: ElectronAPI = {
   webPane: {
     open: (sessionId, url) => ipcRenderer.invoke('web-pane:open', sessionId, url),
     close: (sessionId) => ipcRenderer.invoke('web-pane:close', sessionId),
+    read: (sessionId, limit) => ipcRenderer.invoke('web-pane:read', sessionId, limit),
     setBounds: (sessionId, bounds) => ipcRenderer.invoke('web-pane:set-bounds', sessionId, bounds),
     navigate: (sessionId, action) => ipcRenderer.invoke('web-pane:navigate', sessionId, action),
     callTool: (sessionId, documentId, callId, name, args) =>
