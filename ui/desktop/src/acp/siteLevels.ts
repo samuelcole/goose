@@ -166,6 +166,23 @@ export function latestChange(sessionId: string, origin: string): LevelChange | u
   return id ? changes.get(id) : undefined;
 }
 
+/** The agent's change a set_site_level call made, matched on what it asked for. */
+export function findAgentChange(
+  sessionId: string,
+  to: unknown,
+  reason: unknown
+): LevelChange | undefined {
+  if (typeof reason !== 'string') return undefined;
+  const found = [...changes.values()].filter(
+    (change) =>
+      change.sessionId === sessionId &&
+      change.by === 'agent' &&
+      change.to === to &&
+      change.reason === reason.trim()
+  );
+  return found.at(-1);
+}
+
 /** Puts the level back to where this change found it. Undoing never raises past the ceiling. */
 export function undoLevelChange(id: string): void {
   const change = changes.get(id);

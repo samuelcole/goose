@@ -13,6 +13,8 @@ import {
 import { defineMessages, useIntl } from '../../i18n';
 import { Button } from '../ui/button';
 import { useNavigationContextSafe } from '../Layout/NavigationContext';
+import { hasApprovalPrompt, subscribeToApprovals } from '../../acp/actionGate';
+import { ApprovalPromptDialog, LevelBadge, LevelStrip } from './ActingControls';
 
 const DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"]';
 
@@ -81,7 +83,8 @@ function useHasGrant(sessionId: string, origin: string | undefined) {
 export function WebPaneOriginPrompt({ sessionId }: { sessionId: string }) {
   const intl = useIntl();
   const prompt = useGrantPrompt();
-  if (!prompt || prompt.sessionId !== sessionId) return null;
+  if (!prompt || prompt.sessionId !== sessionId)
+    return <ApprovalPromptDialog sessionId={sessionId} />;
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
       <div className="w-full max-w-sm rounded-lg bg-background-primary p-4 shadow-lg">
@@ -252,6 +255,8 @@ export default function WebPanePanel({
   const intl = useIntl();
   const pane = useWebPane(sessionId);
   const prompt = useGrantPrompt();
+  const approval = useSyncExternalStore(subscribeToApprovals, hasApprovalPrompt);
+  const [levelsOpen, setLevelsOpen] = useState(false);
   const dialogOpen = useDialogOpen();
   const bodyRef = useRef<HTMLDivElement>(null);
   const isOpen = pane !== undefined;
@@ -264,7 +269,7 @@ export default function WebPanePanel({
   useEffect(() => {
     const body = bodyRef.current;
     if (!isOpen || !body) return;
-    if (prompt || dialogOpen) {
+    if (prompt || approval || dialogOpen) {
       void window.electron.webPane.setBounds(sessionId, null);
       return;
     }
@@ -281,7 +286,7 @@ export default function WebPanePanel({
       window.removeEventListener('resize', update);
       void window.electron.webPane.setBounds(sessionId, null);
     };
-  }, [sessionId, isOpen, prompt, dialogOpen]);
+  }, [sessionId, isOpen, prompt, approval, dialogOpen]);
 
   if (!pane) return null;
 
@@ -315,6 +320,14 @@ export default function WebPanePanel({
           <div className="truncate text-xs text-text-secondary">{pane.url}</div>
         </div>
         <AgentActivity sessionId={sessionId} onStop={onStop} />
+        {origin && (
+          <LevelBadge
+            sessionId={sessionId}
+            origin={origin}
+            open={levelsOpen}
+            onToggle={() => setLevelsOpen((open) => !open)}
+          />
+        )}
         {origin && originGranted && (
           <button
             className={button}
@@ -336,6 +349,7 @@ export default function WebPanePanel({
           <X size={16} />
         </button>
       </div>
+      {origin && levelsOpen && <LevelStrip sessionId={sessionId} origin={origin} />}
       <OriginOfferBanner sessionId={sessionId} />
       <div ref={bodyRef} className="min-h-0 flex-1" data-testid="web-pane-body" />
     </div>

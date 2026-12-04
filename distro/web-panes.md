@@ -5,7 +5,7 @@ Skink opens real web pages beside the chat, and lets a page, and the MCP App fra
 ## How it fits together
 
 - **The pages server** (`ui/desktop/src/pagesMcpServer.ts`) is a streamable-HTTP MCP server in Electron's main process, on `127.0.0.1` at a random port. Each chat session gets its own random path and bearer token, bound to the window that attached it. A token only ever lists and calls its own session's tools. Main hosts the transport and forwards calls by name; it has no opinion about what the tools do.
-- **The registry** (`ui/desktop/src/acp/pagesRegistry.ts`) in the renderer is the source of truth for each session's tools: the pane's own `webpane_open`, `webpane_read` and `webpane_close`, the open page's tools, and any fragment's tools. It names them, binds each to the document that registered it, and pushes the list to main, which sends `tools/list_changed`.
+- **The registry** (`ui/desktop/src/acp/pagesRegistry.ts`) in the renderer is the source of truth for each session's tools: the pane's own `webpane_open`, `webpane_read`, `set_site_level` and `webpane_close`, the open page's tools, and any fragment's tools. It names them, binds each to the document that registered it, and pushes the list to main, which sends `tools/list_changed`.
 - **Attaching**: when a chat is shown, the desktop app adds the server to the session with `_goose/unstable/session/extensions/add` (`acp/webPane.ts`). It adds it again after an ACP reconnect, and a chat's first message waits briefly for it. Attaching again from the same window keeps the same binding. goose prefixes the tools, so the agent sees `pages__webpane_open` and `pages__tale_fyi_page__point_at`.
 - **The pane** itself is a `WebContentsView` (`webPaneMain.ts`, `webPanePreload.ts`). Pages register tools with WebMCP's `document.modelContext.registerTool` (`modelContextShim.ts`) and can name their site's MCP server with `<link rel="mcp">` or `rel="mcp-server"`.
 
@@ -29,12 +29,35 @@ The pane's toolbar sits above the window's titlebar drag strip (`.titlebar-drag-
 - **Capped.** Text and selection are each capped at 30,000 characters, and the result says when either was cut short.
 - **Not yet.** It doesn't read iframes from other origins, text inside closed shadow roots, or the accessibility tree; the tree comes with acting on pages (SKK-41). A page whose main thread never yields can hold a read until the call times out; stop ends the agent's wait but not the page's script.
 
+## Acting levels
+
+The user decides how far the agent may act on a site, and the agent works under that (SKK-41).
+
+| Level | The agent |
+| --- | --- |
+| 1 · Only guide me | reads the page and tells the user what to do |
+| 2 · Point at things | shows the user where (built with the accessibility tree) |
+| 3 · Act with my OK | acts after the user approves each proposal |
+| 4 · Just do it | acts, showing each action as it happens |
+| 5 | destructive without asking: nobody can set it |
+
+- **Ceiling.** The user sets the most the agent may do, overall and per origin; a site's own setting replaces the overall one. Onboarding asks only this. Until it's answered the ceiling is 3, for existing users too. Settings → "How far your agent may act on sites" holds the overall ceiling, "Ask before moving up" and the per-site list; the badge beside the pane ("Level 3 of 4") opens the same controls for that site (`acp/siteLevels.ts`).
+- **The agent's level.** Per chat and origin, starting at 3 or the ceiling, whichever is lower. The agent moves it with the `set_site_level(level, reason, origin?)` pane tool. It can never pass the ceiling; only the user can raise that. Moving up asks first unless the user turned "Ask before moving up" off. Moving down never asks. Each change by the agent shows under its call in the chat, with the reason and an Undo, and lowering a ceiling lowers the level at once.
+- **The gate.** App code, never the model, decides each call to a site's tools (`acp/actionGate.ts`). A tool's level comes from its MCP annotations, read with MCP's defaults:
+  - `readOnlyHint: true` is reading, and runs at every level. It may still send data to the site; the expose grant and receipts cover that.
+  - Anything else is acting: refused below 3, with a message telling the agent why and what it can offer instead; asked at 3; run at 4.
+  - Destructive, meaning `destructiveHint: true`, or acting without `destructiveHint: false`, or no annotations at all, always asks, at every level.
+- **Asking.** One question with **Yes**, **No** and **Let's talk**, showing each tool and its exact arguments, over the page (which hides meanwhile). The answer covers exactly the calls shown. **No** and **Let's talk** send nothing; **Let's talk** tells the agent to discuss it in the chat and propose again. The pane's stop, or goose cancelling the call, takes the question down and grants nothing. A batch of several actions comes with acting on pages; for now each call is a batch of one.
+- **Site servers too.** The relay keeps the annotations from each `tools/list` answer (JSON or server-sent events) and holds every `tools/call` until the window that owns it answers over IPC (`acp/siteServerGate.ts`). A refused call never reaches the site; goose gets an error result instead. A tool the site never listed counts as having no annotations. JSON-RPC batches containing a call are rejected.
+- **Annotations are the site's claims.** A site could mislabel a tool. Receipts show every call that ran, so a false claim is visible, and acting on pages (SKK-41) adds a fixed check for paying, posting publicly, sending and deleting that no site or guide can turn off.
+- **Timeouts.** The pages server's backstop is five minutes, so a question can wait as long as goose waits for the call; once a call runs, the renderer's own timeout applies.
+
 ## What a site may reach
 
 There are three separate permissions. Granting one never grants another.
 
 1. **Expose**: may this site offer its capabilities to the agent? One answer per origin covers both the page's own tools and the site's MCP server. The agent opening a site asks "Let the agent open tale.fyi and use what it offers?" with **This session** (the default), **Always** or **No**. A site the user navigates to in the pane offers nothing until granted; a banner asks. Grants are revoked from the pane or from Settings → Site access, and revocation takes effect in running chats at once (`acp/pageGrants.ts`).
-2. **Execute**: may the agent run this tool? That's goose's normal tool approval. An expose grant doesn't skip it.
+2. **Execute**: may the agent run this tool? That's the level gate above. goose runs in `auto` mode in Skink and never sees a page's annotations, so the gate is the only thing that asks. An expose grant doesn't skip it.
 3. **Disclose**: may the agent send personal context to this site? Defined, not built yet. Until it is, the app refuses page and fragment tool calls that carry recalled memory text, and marks site-server receipts that do (see [memory.md](memory.md#what-pages-can-reach)). Receipts (below) show what each site received.
 
 A site's MCP server is added as `site_<host>` only with an expose grant, and only when it's on the page's own origin. It's removed when the pane leaves that origin, closes or loses its grant.
