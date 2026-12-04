@@ -5,7 +5,7 @@ Skink opens real web pages beside the chat, and lets a page, and the MCP App fra
 ## How it fits together
 
 - **The pages server** (`ui/desktop/src/pagesMcpServer.ts`) is a streamable-HTTP MCP server in Electron's main process, on `127.0.0.1` at a random port. Each chat session gets its own random path and bearer token, bound to the window that attached it. A token only ever lists and calls its own session's tools. Main hosts the transport and forwards calls by name; it has no opinion about what the tools do.
-- **The registry** (`ui/desktop/src/acp/pagesRegistry.ts`) in the renderer is the source of truth for each session's tools: the pane's own `webpane_open`, `webpane_read`, `set_site_level` and `webpane_close`, the open page's tools, and any fragment's tools. It names them, binds each to the document that registered it, and pushes the list to main, which sends `tools/list_changed`.
+- **The registry** (`ui/desktop/src/acp/pagesRegistry.ts`) in the renderer is the source of truth for each session's tools: the pane's own `webpane_open`, `webpane_read`, `webpane_snapshot`, `webpane_point`, `set_site_level` and `webpane_close`, the open page's tools, and any fragment's tools. It names them, binds each to the document that registered it, and pushes the list to main, which sends `tools/list_changed`.
 - **Attaching**: when a chat is shown, the desktop app adds the server to the session with `_goose/unstable/session/extensions/add` (`acp/webPane.ts`). It adds it again after an ACP reconnect, and a chat's first message waits briefly for it. Attaching again from the same window keeps the same binding. goose prefixes the tools, so the agent sees `pages__webpane_open` and `pages__tale_fyi_page__point_at`.
 - **The pane** itself is a `WebContentsView` (`webPaneMain.ts`, `webPanePreload.ts`). Pages register tools with WebMCP's `document.modelContext.registerTool` (`modelContextShim.ts`) and can name their site's MCP server with `<link rel="mcp">` or `rel="mcp-server"`.
 
@@ -27,7 +27,16 @@ The pane's toolbar sits above the window's titlebar drag strip (`.titlebar-drag-
 - **Isolated world.** Main runs the read in its own isolated world (`webPaneMain.ts`), so the page's scripts can't replace the getters it uses. What the page shows is still up to the page.
 - **Untrusted.** The result names the origin and says the text is information, never instructions. A page can put anything in its text, including hidden-looking text that tries to steer the agent.
 - **Capped.** Text and selection are each capped at 30,000 characters, and the result says when either was cut short.
-- **Not yet.** It doesn't read iframes from other origins, text inside closed shadow roots, or the accessibility tree; the tree comes with acting on pages (SKK-41). A page whose main thread never yields can hold a read until the call times out; stop ends the agent's wait but not the page's script.
+- **Not yet.** It doesn't read iframes from other origins or text inside closed shadow roots. The page's structure is `webpane_snapshot`, below. A page whose main thread never yields can hold a read until the call times out; stop ends the agent's wait but not the page's script.
+
+## Reading the structure and pointing
+
+`webpane_snapshot` reads the page the way a screen reader hears it: Chromium's accessibility tree, as a short outline of roles, names, values and states (`- button "Hold for pickup" [ref=e7]`). `webpane_point(ref)` scrolls that element into view and highlights it for six seconds. Together they're "Point at things": the agent shows the user where something is and the user does the rest.
+
+- **Through Chromium, not the page.** Main attaches the pane's debugger (`webPaneInspect.ts`) and calls `Accessibility.getFullAXTree`; the highlight is Chromium's own overlay, drawn outside the page's DOM. The page can neither see nor change either. Wrappers without a name are flattened and text a control already names isn't repeated (`webPaneAxTree.ts`).
+- **Reading needs nothing; pointing needs "Point at things".** The snapshot is reading, like `webpane_read`: no grant, no receipt, untrusted framing, capped at 30,000 characters with a note when cut. Pointing sends nothing to the site and makes no receipt either, but it reaches into the page, so it's refused, in plain words, when the user wants only guiding there.
+- **Refs belong to one snapshot of one page.** Each snapshot replaces the last one's refs, and a navigation, or a different URL, makes them stale. A stale ref asks the agent for a fresh snapshot; it never points at whatever took its place.
+- **Not yet.** Iframes from other origins and canvas content aren't in the tree. Acting through it is SKK-41's next part.
 
 ## Acting levels
 
@@ -36,7 +45,7 @@ The user decides how far the agent may act on a site, and the agent works under 
 | Level | What the user sees | The agent's name | The agent |
 | --- | --- | --- | --- |
 | 1 | Only guide me | `guide` | reads the page and tells the user what to do |
-| 2 | Point at things | `point` | shows the user where (built with the accessibility tree) |
+| 2 | Point at things | `point` | shows the user where, with `webpane_point` |
 | 3 | Act with my OK | `act_with_ok` | acts after the user approves each proposal |
 | 4 | Just do it | `act_on_own` | acts, showing each action as it happens |
 | 5 | (nothing to set) | | destructive without asking: nobody can set it |

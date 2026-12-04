@@ -9,6 +9,17 @@ import {
   type Rectangle,
   type WebContents,
 } from 'electron';
+import {
+  forgetRefs,
+  newInspectState,
+  pointAt,
+  snapshotPage,
+  type InspectState,
+  type PointResult,
+  type WebPaneSnapshot,
+} from './webPaneInspect';
+
+export type { PointResult, WebPaneSnapshot };
 
 // A web pane is a real top-level page shown beside a chat: one per chat, per
 // window. Pages get their own persistent profile, so a site keeps its storage,
@@ -51,6 +62,7 @@ interface Pane {
   // HTTP status of the last main-frame document, e.g. 404 for a guessed URL.
   httpStatus?: number;
   pendingCalls: Map<string, (result: WebPaneToolResult) => void>;
+  inspect: InspectState;
 }
 
 // Reading runs in its own isolated world, so a page's scripts can't replace
@@ -153,7 +165,14 @@ function createPane(owner: WebContents, sessionId: string): Pane {
   view.setVisible(false);
   window.contentView.addChildView(view);
 
-  const pane: Pane = { view, owner, sessionId, documentId: null, pendingCalls: new Map() };
+  const pane: Pane = {
+    view,
+    owner,
+    sessionId,
+    documentId: null,
+    pendingCalls: new Map(),
+    inspect: newInspectState(),
+  };
   const page = view.webContents;
   panes.set(paneKey(owner, sessionId), pane);
   panesByPageId.set(page.id, pane);
@@ -167,6 +186,9 @@ function createPane(owner: WebContents, sessionId: string): Pane {
   });
   page.on('will-navigate', (event, url) => {
     if (!isWebUrl(url)) event.preventDefault();
+  });
+  page.on('did-start-navigation', (_event, _url, isSameDocument, isMainFrame) => {
+    if (isMainFrame && !isSameDocument) forgetRefs(pane.inspect);
   });
   page.on('did-navigate', (_event, _url, httpResponseCode) => {
     pane.httpStatus = httpResponseCode > 0 ? httpResponseCode : undefined;
@@ -226,6 +248,24 @@ export function registerWebPaneIpc(): void {
       selection: typeof result?.selection === 'string' ? result.selection : '',
     };
   });
+
+  ipcMain.handle(
+    'web-pane:snapshot',
+    async (event, sessionId: string, limit: number): Promise<WebPaneSnapshot | null> => {
+      const pane = paneFor(event, sessionId);
+      if (!pane) return null;
+      return snapshotPage(pane.view.webContents, pane.inspect, Math.max(0, Math.floor(limit)));
+    }
+  );
+
+  ipcMain.handle(
+    'web-pane:point',
+    async (event, sessionId: string, ref: string): Promise<PointResult | null> => {
+      const pane = paneFor(event, sessionId);
+      if (!pane) return null;
+      return pointAt(pane.view.webContents, pane.inspect, String(ref));
+    }
+  );
 
   ipcMain.handle('web-pane:close', (event, sessionId: string) => {
     const pane = paneFor(event, sessionId);
