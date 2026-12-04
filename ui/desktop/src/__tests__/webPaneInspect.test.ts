@@ -5,6 +5,9 @@ function target(nodes: unknown[]) {
   const sent: Array<{ method: string; params?: Record<string, unknown> }> = [];
   let attached = false;
   const failing = new Set<string>();
+  // Chromium refuses the overlay until the DOM agent is on, and the highlight
+  // until the overlay is.
+  const enabled = new Set<string>();
   return {
     sent,
     failing,
@@ -17,6 +20,13 @@ function target(nodes: unknown[]) {
       sendCommand: vi.fn(async (method: string, params?: Record<string, unknown>) => {
         sent.push({ method, params });
         if (failing.has(method)) throw new Error('No node with given id found');
+        if (method === 'Overlay.enable' && !enabled.has('DOM')) {
+          throw new Error('DOM should be enabled first');
+        }
+        if (method === 'Overlay.highlightNode' && !enabled.has('Overlay')) {
+          throw new Error('Overlay must be enabled before a tool can be shown');
+        }
+        if (method.endsWith('.enable')) enabled.add(method.split('.')[0]);
         if (method === 'Accessibility.getFullAXTree') return { nodes };
         return {};
       }),

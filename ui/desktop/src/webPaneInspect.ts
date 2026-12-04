@@ -32,10 +32,14 @@ export interface WebPaneSnapshot {
 export type PointResult = { ok: true } | { ok: false; reason: 'stale' };
 
 const HIGHLIGHT_MS = 6_000;
+// Chromium paints each CSS box separately, so content, padding and border all
+// get the tint; most buttons are padding and no border.
+const TINT = { r: 255, g: 170, b: 0, a: 0.55 };
 const HIGHLIGHT = {
   showInfo: false,
-  contentColor: { r: 255, g: 196, b: 0, a: 0.25 },
-  borderColor: { r: 230, g: 120, b: 0, a: 1 },
+  contentColor: TINT,
+  paddingColor: TINT,
+  borderColor: { r: 230, g: 110, b: 0, a: 0.9 },
 };
 
 export function newInspectState(): InspectState {
@@ -79,6 +83,8 @@ export async function pointAt(
   ensureAttached(target);
   try {
     await target.debugger.sendCommand('DOM.scrollIntoViewIfNeeded', { backendNodeId });
+    // Chromium's order: the overlay needs the DOM agent on first.
+    await target.debugger.sendCommand('DOM.enable');
     await target.debugger.sendCommand('Overlay.enable');
     await target.debugger.sendCommand('Overlay.highlightNode', {
       highlightConfig: HIGHLIGHT,
