@@ -18,6 +18,7 @@ import { defaultSettings } from './utils/settings';
 import type { OpenExternalUrlResult } from './utils/urlSecurity';
 import type { MemoryBridge } from './skink/memory/types';
 import type { DisclosureIpcBridge } from './skink/memory/disclosureGuard';
+import type { OtariIpcBridge } from './skink/otari/otariMain';
 
 // Mapping from settings keys to their old localStorage keys for lazy migration
 const localStorageKeyMap: Partial<Record<SettingKey, string>> = {
@@ -233,6 +234,8 @@ type ElectronAPI = {
   memoryAgent: {
     attach: (sessionId: string) => Promise<{ url: string; token: string }>;
   };
+  // Connecting to an Otari gateway (src/skink/otari/otariMain.ts).
+  otari: OtariIpcBridge;
   // Update-related functions
   getVersion: () => string;
   checkForUpdates: () => Promise<{ updateInfo: unknown; error: string | null }>;
@@ -471,6 +474,16 @@ const electronAPI: ElectronAPI = {
   },
   memoryAgent: {
     attach: (sessionId: string) => ipcRenderer.invoke('memory-agent:attach', sessionId),
+  },
+  otari: {
+    check: (address: string) => ipcRenderer.invoke('skink-otari:check', address),
+    connect: (address: string, clientId: string) =>
+      ipcRenderer.invoke('skink-otari:connect', address, clientId),
+    cancelConnect: () => ipcRenderer.invoke('skink-otari:cancel-connect'),
+    listModels: (address: string, key: string) =>
+      ipcRenderer.invoke('skink-otari:list-models', address, key),
+    probeTools: (address: string, key: string, model: string) =>
+      ipcRenderer.invoke('skink-otari:probe-tools', address, key, model),
   },
   getVersion: (): string => {
     return config.GOOSE_VERSION || ipcRenderer.sendSync('get-app-version') || '';
