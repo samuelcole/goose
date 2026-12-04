@@ -31,7 +31,8 @@ If Otari later refuses the key, chats fail with goose's provider error. Connect 
 - `ui/desktop/src/skink/otari/otariAddress.ts`: address rules, endpoints, local or remote.
 - `ui/desktop/src/skink/otari/otariMain.ts`: the main process side: finding Otari, the sign-in check, OAuth with the loopback listener, the model list, the tool probe, and IPC. Each handler re-parses the address it's given, so the renderer can only reach an HTTPS server or one on this computer, and only Otari's endpoints. It runs in main so requests aren't subject to the page's CORS and the listener can exist.
 - `ui/desktop/src/skink/otari/OtariConnect.tsx`: the onboarding screen.
-- Upstream files touched: `ProviderSelector.tsx` (the Otari card, selected by default), `main.ts` and `preload.ts` (the IPC bridge), `test/setup.ts` (the bridge's mock).
+- Upstream files touched: `ProviderSelector.tsx` (the Otari card, selected by default), `main.ts` and `preload.ts` (the IPC bridge), `test/setup.ts` and `App.test.tsx` (the bridge's mock).
+- `ui/desktop/tests/e2e/otari-onboarding.spec.ts`: onboarding through a running Otari to one reply. It skips unless given a key and a throwaway goose directory; the command is at the top of the file.
 - `crates/oi-kit-provider-types/src/formats/openai.rs`: Otari 0.54 gives every streamed chunk a new `id`, and goose took each message's ID from it, so replies rendered one message per token. The decoder keeps the stream's first `id`. See [stock-binary-ledger.md](stock-binary-ledger.md).
 
 ## Not here
