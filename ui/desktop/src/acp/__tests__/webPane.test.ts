@@ -423,6 +423,18 @@ describe('web pane', () => {
     expect(result.text).toMatch(/2\. Not done/);
   });
 
+  it('says why an action was skipped when something covered it or took the focus', async () => {
+    await onTheShop([HOLD, NAME]);
+    actOnOwn();
+    electronWebPane.act
+      .mockResolvedValueOnce({ ok: false, reason: 'covered' })
+      .mockResolvedValueOnce({ ok: false, reason: 'unfocused' });
+    const result = (await callPaneTool('webpane_act', { actions: HOLD_FLOW })) as { text: string };
+    expect(result.text).toMatch(/1\. Skipped .*on top of it/);
+    expect(result.text).toMatch(/2\. Skipped .*focus/);
+    expect(result.text).not.toMatch(/undefined/);
+  });
+
   it('asks for a fresh snapshot, and asks the user nothing, when a ref names nothing', async () => {
     await onTheShop([HOLD, null]);
     const result = (await callPaneTool('webpane_act', { actions: HOLD_FLOW })) as {

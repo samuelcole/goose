@@ -498,7 +498,10 @@ const MAX_ACTIONS = 50;
 const MAX_TYPED_CHARS = 1000;
 const MAX_SHOWN_NAME_CHARS = 120;
 const MAX_SHOWN_WHY_CHARS = 300;
-const ACT_SKIPS: Record<string, string> = {
+const ACT_SKIPS: Record<import('../webPaneAct').ActSkip, string> = {
+  covered:
+    'something else on the page, like a banner, dialog or menu, is on top of it; deal with that first or ask the user',
+  unfocused: 'the page moved the typing focus somewhere else',
   stale: 'the page changed, or the element is gone',
   changed: 'the element there is no longer the one approved',
   disabled: 'it is disabled',
