@@ -133,7 +133,7 @@ describe('site server receipts', () => {
     expect(receipts.receiptsForOrigin('https://tale.fyi')).toHaveLength(1);
   });
 
-  it("flags a receipt whose arguments match memory recalled for that chat", async () => {
+  it('flags a receipt whose arguments match memory recalled for that chat', async () => {
     containsRecalled.mockResolvedValue(true);
     await noteSiteServerToolUpdate(
       toolCall('c1', 'site_tale.fyi', { q: 'window seats' }, 'completed')

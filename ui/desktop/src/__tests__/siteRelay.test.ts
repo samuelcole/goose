@@ -1,6 +1,13 @@
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { openRelay, closeRelay, stopSiteRelayForTests, type RelayOwner } from '../siteRelay';
+import {
+  openRelay,
+  closeRelay,
+  deliverGateAnswer,
+  stopSiteRelayForTests,
+  type GateRequest,
+  type RelayOwner,
+} from '../siteRelay';
 
 interface Received {
   method: string;
@@ -14,12 +21,20 @@ let received: Received[];
 
 function owner(id: number): RelayOwner & { destroy(): void } {
   const listeners: Array<() => void> = [];
-  return {
+  // Lets every call through the level gate; siteRelayGate.test.ts covers the gate.
+  const window: RelayOwner & { destroy(): void } = {
     id,
     isDestroyed: () => false,
     once: (_event, listener) => listeners.push(listener),
+    send: (channel, payload) => {
+      if (channel !== 'site-relay:gate') return;
+      queueMicrotask(() =>
+        deliverGateAnswer((payload as GateRequest).requestId, { allow: true }, window)
+      );
+    },
     destroy: () => listeners.forEach((listener) => listener()),
   };
+  return window;
 }
 
 beforeEach(async () => {

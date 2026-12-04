@@ -4,6 +4,7 @@ import { Recipe } from './recipe';
 import type { GooseApp } from './types/apps';
 import type { StartRecipePayload } from './types/recipeDeepLink';
 import type { WebPageReading, WebPaneBounds, WebPaneEvent, WebPaneToolResult } from './webPaneMain';
+import type { GateAnswer, GateRequest } from './siteRelay';
 import type { PagesIpcResult, PagesIpcTool } from './acp/pagesIpc';
 import type { Settings, SettingKey } from './utils/settings';
 import { defaultSettings } from './utils/settings';
@@ -190,6 +191,9 @@ type ElectronAPI = {
   siteRelay: {
     open: (sessionId: string, url: string) => Promise<{ url: string; token: string }>;
     close: (sessionId: string) => Promise<void>;
+    // The level gate for a site server's calls (acp/siteServerGate.ts).
+    onGate: (handler: (request: GateRequest) => Promise<GateAnswer>) => () => void;
+    onGateWithdraw: (handler: (requestId: string) => void) => () => void;
   };
   // The "pages" MCP server goose attaches to a session (see src/pagesMcpServer.ts):
   // the renderer is the source of truth for a session's tool list and runs its
@@ -386,6 +390,24 @@ const electronAPI: ElectronAPI = {
   siteRelay: {
     open: (sessionId, url) => ipcRenderer.invoke('site-relay:open', sessionId, url),
     close: (sessionId) => ipcRenderer.invoke('site-relay:close', sessionId),
+    onGate: (handler) => {
+      const listener = (_event: Electron.IpcRendererEvent, request: GateRequest) => {
+        void handler(request).then((answer) =>
+          ipcRenderer.send('site-relay:gate-answer', request.requestId, answer)
+        );
+      };
+      ipcRenderer.on('site-relay:gate', listener);
+      return () => {
+        ipcRenderer.removeListener('site-relay:gate', listener);
+      };
+    },
+    onGateWithdraw: (handler) => {
+      const listener = (_event: Electron.IpcRendererEvent, requestId: string) => handler(requestId);
+      ipcRenderer.on('site-relay:gate-withdraw', listener);
+      return () => {
+        ipcRenderer.removeListener('site-relay:gate-withdraw', listener);
+      };
+    },
   },
   pages: {
     attach: (sessionId) => ipcRenderer.invoke('pages:attach', sessionId),

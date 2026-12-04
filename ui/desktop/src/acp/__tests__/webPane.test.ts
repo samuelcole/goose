@@ -48,6 +48,8 @@ const electronSiteRelay = {
     token: `relay-token-for-${new URL(url).host}`,
   })),
   close: vi.fn(async () => {}),
+  onGate: vi.fn(() => () => {}),
+  onGateWithdraw: vi.fn(() => () => {}),
 };
 Object.defineProperty(window, 'electron', {
   value: { webPane: electronWebPane, pages: electronPages, siteRelay: electronSiteRelay },
@@ -56,6 +58,8 @@ Object.defineProperty(window, 'electron', {
 
 const webPane = await import('../webPane');
 const grants = await import('../pageGrants');
+const levels = await import('../siteLevels');
+const gate = await import('../actionGate');
 const receipts = await import('../siteReceipts');
 
 async function answerPrompt(choice: 'session' | 'always' | 'no') {
@@ -76,6 +80,8 @@ describe('web pane', () => {
     localStorage.clear();
     grants.resetPageGrantsForTests();
     receipts.resetSiteReceiptsForTests();
+    levels.resetSiteLevelsForTests();
+    gate.resetActionGateForTests();
     webPane.resetWebPaneForTests();
     vi.clearAllMocks();
   });
@@ -136,6 +142,51 @@ describe('web pane', () => {
     const result = (await callPaneTool('webpane_read')) as { text: string; isError?: boolean };
     expect(result.isError).toBe(true);
     expect(result.text).toMatch(/changed or closed while reading/i);
+  });
+
+  it('lets the agent move a site down without asking, and records why', async () => {
+    await webPane.attachPagesSession('s1');
+    const result = (await callPaneTool('set_site_level', {
+      origin: 'https://shop.example/books',
+      level: 1,
+      reason: 'just reading here',
+    })) as { text: string; isError?: boolean };
+    expect(result.isError).toBeFalsy();
+    expect(levels.currentLevel('s1', 'https://shop.example')).toBe(1);
+    expect(levels.latestChange('s1', 'https://shop.example')).toMatchObject({
+      by: 'agent',
+      reason: 'just reading here',
+    });
+  });
+
+  it("won't let the agent go past the user's ceiling", async () => {
+    await webPane.attachPagesSession('s1');
+    const result = (await callPaneTool('set_site_level', {
+      origin: 'https://shop.example',
+      level: 4,
+      reason: 'forty holds',
+    })) as { text: string; isError?: boolean };
+    expect(result.isError).toBe(true);
+    expect(levels.currentLevel('s1', 'https://shop.example')).toBe(3);
+  });
+
+  it('takes a level question down when the call is cancelled', async () => {
+    levels.setOverallPrefs({ ceiling: 4 });
+    await webPane.attachPagesSession('s1');
+    const handler = setPaneTools.mock.calls.at(-1)![2] as {
+      call: (name: string, args: Record<string, unknown>, callId: string) => Promise<unknown>;
+      cancel: (callId: string) => void;
+    };
+    const pending = handler.call(
+      'set_site_level',
+      { origin: 'https://shop.example', level: 4, reason: 'forty holds' },
+      'call-9'
+    );
+    await vi.waitFor(() => expect(gate.getApprovalPrompt('s1')).not.toBeNull());
+    handler.cancel('call-9');
+    expect(((await pending) as { isError?: boolean }).isError).toBe(true);
+    expect(gate.getApprovalPrompt('s1')).toBeNull();
+    expect(levels.currentLevel('s1', 'https://shop.example')).toBe(3);
   });
 
   it('says so when no page is open', async () => {

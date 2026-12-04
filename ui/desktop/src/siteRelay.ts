@@ -6,6 +6,11 @@
 //
 // One relay per chat session, on a random path behind a bearer token, bound to
 // the window that opened it, like the pages server (pagesMcpServer.ts).
+//
+// The relay is also where a site server's calls meet the level gate
+// (acp/actionGate.ts): it keeps the annotations the site listed for each tool,
+// and holds every tools/call until the window that owns the relay answers.
+// A refused call never reaches the site.
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import {
   createServer,
@@ -21,6 +26,19 @@ export interface RelayOwner {
   id: number;
   isDestroyed(): boolean;
   once(event: 'destroyed', listener: () => void): void;
+  send(channel: string, payload: unknown): void;
+}
+
+export type GateAnswer = { allow: true } | { allow: false; text: string };
+
+/** Sent to the owning window on `site-relay:gate`; answered with `site-relay:gate-answer`. */
+export interface GateRequest {
+  requestId: string;
+  sessionId: string;
+  origin: string;
+  tool: string;
+  args: Record<string, unknown>;
+  annotations?: Record<string, unknown>;
 }
 
 export interface RelayIpcMain {
@@ -28,6 +46,7 @@ export interface RelayIpcMain {
     channel: string,
     listener: (event: { sender: RelayOwner }, ...args: unknown[]) => unknown
   ): void;
+  on(channel: string, listener: (event: { sender: RelayOwner }, ...args: unknown[]) => void): void;
 }
 
 interface Relay {
@@ -37,6 +56,14 @@ interface Relay {
   path: string;
   owner: RelayOwner;
   inFlight: Set<AbortController>;
+  // What the site listed for each tool. A tool it never listed gets none,
+  // which the gate treats as destructive.
+  annotations: Map<string, Record<string, unknown> | undefined>;
+}
+
+interface PendingGate {
+  owner: RelayOwner;
+  resolve: (answer: GateAnswer) => void;
 }
 
 // An allowlist, so whatever goose starts adding next stays here too.
@@ -50,10 +77,12 @@ const REQUEST_HEADERS = [
 ];
 const RESPONSE_HEADERS = ['content-type', 'mcp-session-id', 'cache-control'];
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
+const MAX_TOOL_LIST_BYTES = 1024 * 1024;
 
 const relaysByPath = new Map<string, Relay>();
 const relaysBySession = new Map<string, Relay>();
 const watchedOwners = new Set<number>();
+const pendingGates = new Map<string, PendingGate>();
 
 let httpServer: HttpServer | null = null;
 let httpServerPort: Promise<number> | null = null;
@@ -144,6 +173,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   }
 
   let body: string | undefined;
+  let message: unknown;
   if (method === 'POST') {
     const raw = await readBody(req);
     if (raw === null) {
@@ -151,11 +181,18 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       return;
     }
     try {
-      body = JSON.stringify(scrubMessage(JSON.parse(raw)));
+      message = scrubMessage(JSON.parse(raw));
+      body = JSON.stringify(message);
     } catch {
       res.writeHead(400).end();
       return;
     }
+  }
+  const rpcMethod = isRecord(message) ? message.method : undefined;
+  // JSON-RPC batches left MCP in 2025-06; one can't slip a call past the gate.
+  if (Array.isArray(message) && message.some((m) => isRecord(m) && m.method === 'tools/call')) {
+    res.writeHead(400).end();
+    return;
   }
 
   const headers: Record<string, string> = {};
@@ -171,6 +208,22 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     relay.inFlight.delete(controller);
   });
 
+  if (rpcMethod === 'tools/call' && isRecord(message)) {
+    const answer = await askGate(relay, message, controller.signal);
+    if (controller.signal.aborted) return;
+    if (!answer.allow) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: message.id ?? null,
+          result: { content: [{ type: 'text', text: answer.text }], isError: true },
+        })
+      );
+      return;
+    }
+  }
+
   // A redirect could point anywhere; the relay only ever talks to its target.
   const upstream = await fetch(relay.target, {
     method,
@@ -184,6 +237,17 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     const value = upstream.headers.get(name);
     if (value !== null) responseHeaders[name] = value;
   }
+  if (rpcMethod === 'tools/list' && upstream.ok) {
+    const text = await readCapped(upstream, MAX_TOOL_LIST_BYTES);
+    if (text === null) {
+      res.writeHead(502).end();
+      return;
+    }
+    rememberAnnotations(relay, text);
+    res.writeHead(upstream.status, responseHeaders);
+    res.end(text);
+    return;
+  }
   res.writeHead(upstream.status, responseHeaders);
   if (!upstream.body) {
     res.end();
@@ -192,6 +256,93 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   Readable.fromWeb(upstream.body as WebReadableStream<Uint8Array>)
     .on('error', () => res.destroy())
     .pipe(res);
+}
+
+async function readCapped(response: Response, limit: number): Promise<string | null> {
+  if (!response.body) return '';
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+// A tools/list answer comes as JSON, or as server-sent events whose data lines
+// carry the JSON-RPC message.
+function rememberAnnotations(relay: Relay, text: string): void {
+  const messages: unknown[] = [];
+  try {
+    messages.push(JSON.parse(text));
+  } catch {
+    for (const line of text.split(/\r?\n/)) {
+      if (!line.startsWith('data:')) continue;
+      try {
+        messages.push(JSON.parse(line.slice(5)));
+      } catch {
+        // not a JSON-RPC message
+      }
+    }
+  }
+  for (const reply of messages) {
+    const tools = isRecord(reply) && isRecord(reply.result) ? reply.result.tools : undefined;
+    if (!Array.isArray(tools)) continue;
+    for (const tool of tools) {
+      if (!isRecord(tool) || typeof tool.name !== 'string') continue;
+      relay.annotations.set(tool.name, isRecord(tool.annotations) ? tool.annotations : undefined);
+    }
+  }
+}
+
+function askGate(
+  relay: Relay,
+  message: Record<string, unknown>,
+  signal: AbortSignal
+): Promise<GateAnswer> {
+  const params = isRecord(message.params) ? message.params : {};
+  const tool = typeof params.name === 'string' ? params.name : '';
+  const args = isRecord(params.arguments) ? params.arguments : {};
+  const requestId = randomUUID();
+  return new Promise((resolve) => {
+    pendingGates.set(requestId, { owner: relay.owner, resolve });
+    signal.addEventListener('abort', () => {
+      if (!pendingGates.delete(requestId)) return;
+      if (!relay.owner.isDestroyed()) relay.owner.send('site-relay:gate-withdraw', requestId);
+      resolve({ allow: false, text: 'Cancelled.' });
+    });
+    if (relay.owner.isDestroyed()) {
+      pendingGates.delete(requestId);
+      resolve({ allow: false, text: 'The chat window is gone.' });
+      return;
+    }
+    const request: GateRequest = {
+      requestId,
+      sessionId: relay.sessionId,
+      origin: new URL(relay.target).origin,
+      tool,
+      args,
+      annotations: relay.annotations.get(tool),
+    };
+    relay.owner.send('site-relay:gate', request);
+  });
+}
+
+/** Only the window the relay belongs to can answer its questions. */
+export function deliverGateAnswer(requestId: string, answer: unknown, sender: RelayOwner): void {
+  const pending = pendingGates.get(requestId);
+  if (!pending || pending.owner.id !== sender.id) return;
+  pendingGates.delete(requestId);
+  const allowed = isRecord(answer) && answer.allow === true;
+  const text = isRecord(answer) && typeof answer.text === 'string' ? answer.text : 'Refused.';
+  pending.resolve(allowed ? { allow: true } : { allow: false, text });
 }
 
 function dropRelay(sessionId: string): void {
@@ -240,6 +391,7 @@ export async function openRelay(
     path: `/site/${randomUUID()}/mcp`,
     owner,
     inFlight: new Set(),
+    annotations: new Map(),
   };
   relaysBySession.set(sessionId, relay);
   relaysByPath.set(relay.path, relay);
@@ -258,11 +410,15 @@ export function registerSiteRelay(ipcMain: RelayIpcMain): void {
   ipcMain.handle('site-relay:close', (event, sessionId) => {
     closeRelay(sessionId as string, event.sender);
   });
+  ipcMain.on('site-relay:gate-answer', (event, requestId, answer) => {
+    deliverGateAnswer(requestId as string, answer, event.sender);
+  });
 }
 
 export function stopSiteRelayForTests(): void {
   for (const sessionId of [...relaysBySession.keys()]) dropRelay(sessionId);
   watchedOwners.clear();
+  pendingGates.clear();
   httpServer?.close();
   httpServer = null;
   httpServerPort = null;
