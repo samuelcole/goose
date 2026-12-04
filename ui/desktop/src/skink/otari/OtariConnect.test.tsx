@@ -206,7 +206,9 @@ describe('OtariConnect', () => {
     const { user, onConfigured } = renderConnect();
     await user.click(await screen.findByRole('button', { name: 'Connect' }));
     await chooseModel(user, 'ollama:qwen3');
-    await waitFor(() => expect(onConfigured).toHaveBeenCalledWith('custom_otari_1', 'ollama:qwen3'));
+    await waitFor(() =>
+      expect(onConfigured).toHaveBeenCalledWith('custom_otari_1', 'ollama:qwen3')
+    );
     expect(acp.acpUpdateCustomProviderFromRequest).not.toHaveBeenCalled();
   });
 

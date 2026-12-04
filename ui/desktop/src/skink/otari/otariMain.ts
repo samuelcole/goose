@@ -239,7 +239,8 @@ export async function runOtariOAuth(options: OtariOAuthOptions): Promise<OtariOA
 
     const outcome = await callback;
     if ('error' in outcome) return outcome.error;
-    return await exchangeCode(options, outcome.code, verifier, redirectUri);
+    const exchanged = await exchangeCode(options, outcome.code, verifier, redirectUri);
+    return options.signal?.aborted ? { ok: false, reason: 'cancelled' } : exchanged;
   } catch {
     return { ok: false, reason: 'error' };
   } finally {

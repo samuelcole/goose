@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   acpCreateCustomProviderFromRequest,
+  acpGetCustomProvider,
   acpListProviderDetails,
   acpUpdateCustomProviderFromRequest,
 } from '../../acp/providers';
@@ -122,6 +123,23 @@ function otariDisplayName(server: FoundServer): string {
   return server.operator.kind === 'local' ? 'Otari' : `Otari (${server.operator.host})`;
 }
 
+/**
+ * The provider an earlier connect to this same server saved. A custom
+ * provider that only shares the name (one the user made by hand, say) is
+ * left alone, and goose gives the new one a numbered ID instead.
+ */
+async function findSavedOtari(displayName: string, apiUrl: string) {
+  const candidates = (await acpListProviderDetails()).filter(
+    (provider) =>
+      provider.name.startsWith('custom_') && provider.metadata.display_name === displayName
+  );
+  for (const candidate of candidates) {
+    const { provider } = await acpGetCustomProvider(candidate.name);
+    if (provider.apiUrl === apiUrl) return candidate;
+  }
+  return undefined;
+}
+
 export default function OtariConnect({ onConfigured }: OtariConnectProps) {
   const intl = useIntl();
   const [address, setAddress] = useState(DEFAULT_OTARI_ADDRESS);
@@ -213,10 +231,7 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
       supports_streaming: true,
       toolshim: false,
     };
-    const existing = (await acpListProviderDetails()).find(
-      (provider) =>
-        provider.name.startsWith('custom_') && provider.metadata.display_name === displayName
-    );
+    const existing = await findSavedOtari(displayName, request.api_url);
     if (existing) {
       await acpUpdateCustomProviderFromRequest(existing.name, request);
       await onConfigured(existing.name, chosen);
