@@ -10,6 +10,9 @@ import type {
   WebPaneToolResult,
   PointResult,
   WebPaneSnapshot,
+  ActRequest,
+  ActResult,
+  ActTarget,
 } from './webPaneMain';
 import type { GateAnswer, GateRequest } from './siteRelay';
 import type { PagesIpcResult, PagesIpcTool } from './acp/pagesIpc';
@@ -184,6 +187,8 @@ type ElectronAPI = {
     read: (sessionId: string, limit: number) => Promise<WebPageReading | null>;
     snapshot: (sessionId: string, limit: number) => Promise<WebPaneSnapshot | null>;
     point: (sessionId: string, ref: string, origin: string) => Promise<PointResult | null>;
+    targets: (sessionId: string, refs: string[]) => Promise<Array<ActTarget | null> | null>;
+    act: (sessionId: string, origin: string, request: ActRequest) => Promise<ActResult | null>;
     setBounds: (sessionId: string, bounds: WebPaneBounds | null) => Promise<void>;
     navigate: (sessionId: string, action: 'back' | 'forward' | 'reload') => Promise<void>;
     callTool: (
@@ -387,6 +392,9 @@ const electronAPI: ElectronAPI = {
     read: (sessionId, limit) => ipcRenderer.invoke('web-pane:read', sessionId, limit),
     snapshot: (sessionId, limit) => ipcRenderer.invoke('web-pane:snapshot', sessionId, limit),
     point: (sessionId, ref, origin) => ipcRenderer.invoke('web-pane:point', sessionId, ref, origin),
+    targets: (sessionId, refs) => ipcRenderer.invoke('web-pane:targets', sessionId, refs),
+    act: (sessionId, origin, request) =>
+      ipcRenderer.invoke('web-pane:act', sessionId, origin, request),
     setBounds: (sessionId, bounds) => ipcRenderer.invoke('web-pane:set-bounds', sessionId, bounds),
     navigate: (sessionId, action) => ipcRenderer.invoke('web-pane:navigate', sessionId, action),
     callTool: (sessionId, documentId, callId, name, args) =>

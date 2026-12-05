@@ -237,6 +237,21 @@ describe('pagesRegistry', () => {
     vi.useRealTimers();
   });
 
+  it('lets webpane_act wait as long as a level question, since the user reads the batch first', async () => {
+    vi.useFakeTimers();
+    const cancelled: string[] = [];
+    registry.setPaneTools('s1', [tool('webpane_act')], {
+      call: () => new Promise(() => {}),
+      cancel: (callId) => cancelled.push(callId),
+    });
+    const resultPromise = registry.handleCall('s1', 'call-1', 'webpane_act', {}, '__pane__:s1');
+    await vi.advanceTimersByTimeAsync(registry.CALL_TIMEOUT_MS * 2);
+    expect(cancelled).toEqual([]);
+    await vi.advanceTimersByTimeAsync(registry.LEVEL_CALL_TIMEOUT_MS);
+    expect((await resultPromise).isError).toBe(true);
+    vi.useRealTimers();
+  });
+
   it('gives a pane-tool-named webpane_open the longer timeout, as exposed under its literal (unfolded) name', async () => {
     vi.useFakeTimers();
     const cancelled: string[] = [];

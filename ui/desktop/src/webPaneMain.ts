@@ -19,8 +19,16 @@ import {
   type PointResult,
   type WebPaneSnapshot,
 } from './webPaneInspect';
+import {
+  actOn,
+  asActRequest,
+  describeRefs,
+  type ActRequest,
+  type ActResult,
+  type ActTarget,
+} from './webPaneAct';
 
-export type { PointResult, WebPaneSnapshot };
+export type { ActRequest, ActResult, ActTarget, PointResult, WebPaneSnapshot };
 
 // A web pane is a real top-level page shown beside a chat: one per chat, per
 // window. Pages get their own persistent profile, so a site keeps its storage,
@@ -271,6 +279,30 @@ export function registerWebPaneIpc(): void {
       const pane = paneFor(event, sessionId);
       if (!pane) return null;
       return pointAt(pane.view.webContents, pane.inspect, String(ref), String(origin));
+    }
+  );
+
+  ipcMain.handle(
+    'web-pane:targets',
+    (event, sessionId: string, refs: unknown): Array<ActTarget | null> | null => {
+      const pane = paneFor(event, sessionId);
+      if (!pane || !Array.isArray(refs)) return null;
+      return describeRefs(pane.view.webContents, pane.inspect, refs.map(String));
+    }
+  );
+
+  ipcMain.handle(
+    'web-pane:act',
+    async (
+      event,
+      sessionId: string,
+      origin: string,
+      request: unknown
+    ): Promise<ActResult | null> => {
+      const pane = paneFor(event, sessionId);
+      const parsed = asActRequest(request);
+      if (!pane || !parsed) return null;
+      return actOn(pane.view.webContents, pane.inspect, parsed, String(origin));
     }
   );
 

@@ -115,6 +115,30 @@ export function disclosesRecalledMemory(value: unknown, recalledTexts: readonly 
   return false;
 }
 
+// The pane's own tools, and which of their arguments a site ever receives.
+// Everything else on the pages server is a site's tool, all of whose arguments
+// go to the page. Reasons for the user, levels and refs stay in the app.
+const PANE_TOOLS_REACHING_A_PAGE: Record<string, (args: Record<string, unknown>) => unknown> = {
+  webpane_open: (args) => args.url,
+  webpane_act: (args) =>
+    Array.isArray(args.actions)
+      ? args.actions.map((action) => (action as { text?: unknown } | null)?.text)
+      : undefined,
+  webpane_read: () => undefined,
+  webpane_snapshot: () => undefined,
+  webpane_point: () => undefined,
+  webpane_close: () => undefined,
+  set_site_level: () => undefined,
+};
+
+/** The part of a pages-server call that a site would receive, for the disclosure check. */
+export function pageBoundArguments(tool: string, args: Record<string, unknown>): unknown {
+  const pick = Object.hasOwn(PANE_TOOLS_REACHING_A_PAGE, tool)
+    ? PANE_TOOLS_REACHING_A_PAGE[tool]
+    : undefined;
+  return pick ? pick(args) : args;
+}
+
 /** An MCP tool error message for a refused call. Never includes the memory text itself. */
 export const DISCLOSURE_REFUSAL_MESSAGE =
   'Refused: this call would send something from your memory to a page.';

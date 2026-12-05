@@ -213,3 +213,75 @@ describe('site levels', () => {
     expect(levels.currentLevel('s1', ORIGIN)).toBe(1);
   });
 });
+
+describe('the fixed check for paying, posting, sending and deleting', () => {
+  it.each([
+    'Pay now',
+    'Buy',
+    'Place order',
+    'Check out',
+    'Proceed to checkout',
+    'Donate $5',
+    'Send',
+    'Post',
+    'Reply',
+    'Add a comment',
+    'Share to group',
+    'Delete post',
+    'Remove member',
+    'Move to trash',
+    'Submit payment',
+    'Make a payment',
+    'Confirm order',
+    'Complete purchase',
+    'Subscribe',
+    'Tweet',
+    'Repost',
+    'Transfer $200',
+    'Book now',
+    'Discard draft',
+  ])('treats a target named %j as always asking', (name) => {
+    expect(gate.looksConsequential(name)).toBe(true);
+  });
+
+  it.each(['Hold for pickup', 'Next page', 'Name for the hold', 'Publish', 'Show more', 'Search'])(
+    "leaves %j to the agent's judgment",
+    (name) => {
+      expect(gate.looksConsequential(name)).toBe(false);
+    }
+  );
+
+  it('counts a site tool that pays, sends, posts or deletes as destructive, whatever its annotations say', () => {
+    expect(gate.classifyTool(ACT, 'delete_listing')).toBe('destructive');
+    expect(gate.classifyTool(ACT, 'sendMessage')).toBe('destructive');
+    expect(gate.classifyTool(READ, 'pay_invoice')).toBe('destructive');
+    expect(gate.classifyTool(READ, 'get_posts')).toBe('read');
+    expect(gate.classifyTool(ACT, 'prepare_hold')).toBe('act');
+    for (const name of [
+      'create_post',
+      'add_comment',
+      'make_payment',
+      'submit_order',
+      'transfer_funds',
+      'bulk_delete',
+      'createOrder',
+    ]) {
+      expect(gate.classifyTool(ACT, name)).toBe('destructive');
+    }
+    for (const name of ['create_posts', 'add_comments', 'make_payments', 'check_out_cart']) {
+      expect(gate.classifyTool(ACT, name)).toBe('destructive');
+    }
+    for (const name of [
+      'payment_status',
+      'paymentMethods',
+      'new_order_count',
+      'retrieve_post',
+      'summarize_comment',
+    ]) {
+      expect(gate.classifyTool(READ, name)).toBe('read');
+    }
+    for (const name of ['get_posts', 'list_comments', 'read_message', 'search_orders']) {
+      expect(gate.classifyTool(READ, name)).toBe('read');
+    }
+  });
+});
