@@ -97,9 +97,11 @@ async function mapNote(sessionId: string, url: string): Promise<string | undefin
   ]);
   const key = `${sessionId}\0${parsed.origin}`;
   if (!mapsShown.has(key)) {
-    const full = renderMap(parsed.origin);
-    if (full) mapsShown.add(key);
-    return full;
+    mapsShown.add(key);
+    return (
+      renderMap(parsed.origin) ??
+      `No map of ${parsed.origin} yet. Once you've worked out how this site is organised and finished the task, save what would help next time with webpane_map_save.`
+    );
   }
   const section = sectionAt(parsed.origin, parsed.pathname);
   return section
@@ -937,7 +939,8 @@ async function openWebPaneTool(
     }
   }
   const map = await mapNote(sessionId, page.url);
-  return { text: map ? `${JSON.stringify(result)}\n\n${map}` : JSON.stringify(result) };
+  if (map) result.map = map;
+  return { text: JSON.stringify(result) };
 }
 
 // Saving sends nothing to the site and needs no level. Recalled memory in a
