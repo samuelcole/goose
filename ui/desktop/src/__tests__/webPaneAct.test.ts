@@ -193,6 +193,7 @@ describe('acting on the page, in main', () => {
         ref: 'e1',
         do: 'click',
         expect: { role: 'link', name: 'Hold for pickup' },
+        approved: true,
       })
     );
     expect(result).toEqual({ ok: true });
@@ -219,6 +220,7 @@ describe('acting on the page, in main', () => {
         do: 'type',
         text: 'Mila',
         expect: { role: 'textbox', name: 'Name for the hold' },
+        approved: true,
       })
     );
     expect(result).toEqual({ ok: true });
@@ -248,6 +250,7 @@ describe('acting on the page, in main', () => {
           ref: 'e1',
           do: 'click',
           expect: { role: 'link', name: 'Hold for pickup' },
+          approved: true,
         })
       )
     ).toEqual({ ok: false, reason: 'changed' });
@@ -259,6 +262,7 @@ describe('acting on the page, in main', () => {
           do: 'type',
           text: 'Mila',
           expect: { role: 'textbox', name: 'Name for the hold' },
+          approved: true,
         })
       )
     ).toEqual({ ok: false, reason: 'stale' });
@@ -272,7 +276,7 @@ describe('acting on the page, in main', () => {
     await snapshotPage(page, state, 10_000);
     expect(
       await settle(
-        actOn(page, state, { ref: 'e3', do: 'click', expect: { role: 'button', name: 'Confirm' } })
+        actOn(page, state, { ref: 'e3', do: 'click', expect: { role: 'button', name: 'Confirm' }, approved: true })
       )
     ).toEqual({ ok: false, reason: 'disabled' });
     expect(
@@ -282,6 +286,7 @@ describe('acting on the page, in main', () => {
           do: 'type',
           text: 'x',
           expect: { role: 'link', name: 'Hold for pickup' },
+          approved: true,
         })
       )
     ).toEqual({ ok: false, reason: 'not_text' });
@@ -295,6 +300,7 @@ describe('acting on the page, in main', () => {
       ref: 'e1',
       do: 'click',
       expect: { role: 'link', name: 'Hold for pickup' },
+      approved: true,
     });
     await Promise.resolve();
     await Promise.resolve();
@@ -312,7 +318,7 @@ describe('acting on the page, in main', () => {
         actOn(
           page,
           state,
-          { ref: 'e1', do: 'click', expect: { role: 'link', name: 'Hold for pickup' } },
+          { ref: 'e1', do: 'click', expect: { role: 'link', name: 'Hold for pickup' }, approved: true },
           'https://other.example'
         )
       )
@@ -330,6 +336,7 @@ describe('acting on the page, in main', () => {
           ref: 'e1',
           do: 'click',
           expect: { role: 'link', name: 'Hold for pickup' },
+          approved: true,
         })
       )
     ).toEqual({ ok: false, reason: 'changed' });
@@ -347,6 +354,7 @@ describe('acting on the page, in main', () => {
           ref: 'e1',
           do: 'click',
           expect: { role: 'link', name: 'Hold for pickup' },
+          approved: true,
         })
       )
     ).toEqual({ ok: false, reason: 'covered' });
@@ -369,6 +377,7 @@ describe('acting on the page, in main', () => {
           do: 'type',
           text: 'Mila',
           expect: { role: 'textbox', name: 'Name for the hold' },
+          approved: true,
         })
       )
     ).toEqual({ ok: false, reason: 'unfocused' });
@@ -386,6 +395,7 @@ describe('acting on the page, in main', () => {
           do: 'type',
           text: 'x',
           expect: { role: 'combobox', name: 'Format' },
+          approved: true,
         })
       )
     ).toEqual({ ok: false, reason: 'not_text' });
@@ -401,10 +411,27 @@ describe('acting on the page, in main', () => {
         do: 'type',
         text: 'Mila',
         expect: { role: 'textbox', name: 'Name for the hold' },
+        approved: true,
       })
     );
     const keyDown = page.sent.find((entry) => entry.params?.type === 'rawKeyDown');
     expect(keyDown?.params?.modifiers).toBeGreaterThan(0);
+  });
+
+  it("skips a click that wasn't approved if it now always asks, since an earlier action may have changed the form", async () => {
+    const page = chromium({ 42: { role: 'button', name: 'Weiter' } });
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    page.live[42] = { role: 'button', name: 'Weiter', clickAlwaysAsks: true };
+    const request = {
+      ref: 'e1',
+      do: 'click' as const,
+      expect: { role: 'button', name: 'Weiter' },
+      approved: false,
+    };
+    expect(await settle(actOn(page, state, request))).toEqual({ ok: false, reason: 'now_asks' });
+    expect(methods(page)).not.toContain('Input.dispatchMouseEvent');
+    expect(await settle(actOn(page, state, { ...request, approved: true }))).toEqual({ ok: true });
   });
 
   it('accepts only well-formed requests from the renderer', () => {
@@ -413,6 +440,13 @@ describe('acting on the page, in main', () => {
       ref: 'e1',
       do: 'click',
       expect: expect_,
+      approved: false,
+    });
+    expect(asActRequest({ ref: 'e1', do: 'click', expect: expect_, approved: 'yes' })).toMatchObject(
+      { approved: false }
+    );
+    expect(asActRequest({ ref: 'e1', do: 'click', expect: expect_, approved: true })).toMatchObject({
+      approved: true,
     });
     expect(asActRequest({ ref: 'e1', do: 'type', expect: expect_ })).toBeNull();
     expect(asActRequest({ ref: 'e1', do: 'submit', expect: expect_ })).toBeNull();
@@ -482,6 +516,12 @@ describe('what makes a click always ask, read from the page', () => {
     expect(asks(payment, 'a')).toBe(true);
     expect(
       asks('<form><input type="password"><button type="button">Show</button></form>', 'button')
+    ).toBe(true);
+    expect(
+      asks(
+        '<form id="f"><button type="button">Next</button></form><input type="password" form="f">',
+        'button'
+      )
     ).toBe(true);
     expect(
       asks(

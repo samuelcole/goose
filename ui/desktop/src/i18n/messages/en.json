@@ -2586,7 +2586,7 @@
     "defaultMessage": "Untitled session"
   },
   "onboarding.ceiling.always": {
-    "defaultMessage": "Sending a form, using payment or password fields, and anything your agent says may pay, post, send or delete always ask. You can change this in Settings."
+    "defaultMessage": "Submitting most forms, clicking near payment or password fields, and anything your agent says may pay, post, send or delete always ask. You can change this in Settings."
   },
   "onboarding.ceiling.question": {
     "defaultMessage": "On websites, should your agent only guide you, point at things, click with your OK, or just do it?"
@@ -4203,7 +4203,7 @@
     "defaultMessage": "Most your agent may do"
   },
   "settings.acting.description": {
-    "defaultMessage": "The most your agent may do on a site. Sending a form, using payment or password fields, and anything your agent says may pay, post, send or delete always ask, whatever you choose."
+    "defaultMessage": "The most your agent may do on a site. Submitting most forms, clicking near payment or password fields, and anything your agent says may pay, post, send or delete always ask, whatever you choose."
   },
   "settings.acting.noSites": {
     "defaultMessage": "None yet. Set one from the level beside a page."

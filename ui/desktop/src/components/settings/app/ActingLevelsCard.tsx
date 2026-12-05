@@ -19,7 +19,7 @@ const i18n = defineMessages({
   description: {
     id: 'settings.acting.description',
     defaultMessage:
-      'The most your agent may do on a site. Sending a form, using payment or password fields, and anything your agent says may pay, post, send or delete always ask, whatever you choose.',
+      'The most your agent may do on a site. Submitting most forms, clicking near payment or password fields, and anything your agent says may pay, post, send or delete always ask, whatever you choose.',
   },
   ceiling: { id: 'settings.acting.ceiling', defaultMessage: 'Most your agent may do' },
   ask: { id: 'settings.acting.ask', defaultMessage: 'Ask before moving up' },

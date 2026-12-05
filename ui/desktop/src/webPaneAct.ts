@@ -29,9 +29,19 @@ export interface ActRequest {
   do: 'click' | 'type';
   text?: string;
   expect: ActTarget;
+  // Whether the user approved this batch. If not, a click that now always asks
+  // (an earlier action may have changed the form) is skipped.
+  approved: boolean;
 }
 
-export type ActSkip = 'stale' | 'changed' | 'disabled' | 'not_text' | 'covered' | 'unfocused';
+export type ActSkip =
+  | 'stale'
+  | 'changed'
+  | 'disabled'
+  | 'not_text'
+  | 'covered'
+  | 'unfocused'
+  | 'now_asks';
 export type ActResult = { ok: true } | { ok: false; reason: ActSkip };
 
 // Long enough to see the highlight land before the page reacts.
@@ -53,6 +63,7 @@ export function asActRequest(value: unknown): ActRequest | null {
     do: r.do,
     ...(r.do === 'type' ? { text: r.text as string } : {}),
     expect: { role: expect.role, name: expect.name },
+    approved: r.approved === true,
   };
 }
 
@@ -76,6 +87,13 @@ export function clickAlwaysAsks(this: Element): boolean {
     if (method === 'post') return true;
   }
   const scope = form ?? el.ownerDocument;
+  // A form's elements include fields attached from outside it with form=.
+  const fields = form
+    ? [
+        ...Array.from((form as Element & { elements?: ArrayLike<Element> }).elements ?? []),
+        ...Array.from(form.querySelectorAll('[autocomplete]')),
+      ]
+    : Array.from(scope.querySelectorAll('input, [autocomplete]'));
   const sensitiveAutocomplete = (value: string) =>
     value
       .toLowerCase()
@@ -84,7 +102,7 @@ export function clickAlwaysAsks(this: Element): boolean {
         (token) =>
           token.startsWith('cc-') || token === 'current-password' || token === 'new-password'
       );
-  for (const field of Array.from(scope.querySelectorAll('input, [autocomplete]'))) {
+  for (const field of fields) {
     if (field.tagName.toLowerCase() === 'input' && (field as HTMLInputElement).type === 'password') {
       return true;
     }
@@ -293,6 +311,13 @@ export async function actOn(
     if (!stillHere()) return { ok: false, reason: 'stale' };
     const now = await check(target, entry.backendId, request);
     if (now) return { ok: false, reason: now };
+    if (
+      request.do === 'click' &&
+      !request.approved &&
+      (await clickAlwaysAsksOn(target, entry.backendId))
+    ) {
+      return { ok: false, reason: 'now_asks' };
+    }
     const skipped =
       request.do === 'click'
         ? await click(target, entry.backendId)

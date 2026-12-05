@@ -330,7 +330,7 @@ const PANE_TOOLS: PageToolDescriptor[] = [
   {
     name: 'webpane_act',
     description:
-      "Click and type on the page in the web pane, through refs from your latest webpane_snapshot. Send every action a task needs as one batch: the user approves a batch at once, sees each action as it happens, and gets a receipt for each. For each action say why, and what it does: effect is none, pays, publishes, sends (to other people), deletes, or unsure. Anything but none always asks the user first, and so does a click that submits a form or sits by password or card fields. At act_with_ok every batch asks; when the user wants you to just do it and their setting allows act_on_own on the site, move up with set_site_level first. If a target changed before its turn, that action is skipped, never replaced; take a fresh snapshot to see what happened. Never type anything from the user's memory into a page.",
+      "Click and type on the page in the web pane, through refs from your latest webpane_snapshot. Send every action a task needs as one batch: the user approves a batch at once, sees each action as it happens, and gets a receipt for each. For each action say why, and what it does: effect is none, pays, publishes, sends (to other people), deletes, or unsure. Anything but none always asks the user first, and so does a click that sends a form (not a search or other GET form) or is in a form, or on a page, with password or card fields. At act_with_ok every batch asks; when the user wants you to just do it and their setting allows act_on_own on the site, move up with set_site_level first. If a target changed before its turn, that action is skipped, never replaced; take a fresh snapshot to see what happened. Never type anything from the user's memory into a page.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -505,6 +505,8 @@ const ACT_SKIPS: Record<import('../webPaneAct').ActSkip, string> = {
   changed: 'the element there is no longer the one approved',
   disabled: 'it is disabled',
   not_text: "it isn't a text field",
+  now_asks:
+    "it now needs the user's OK, since the page changed the form around it; take a fresh webpane_snapshot and propose it again",
 };
 
 interface PageAction {
@@ -647,7 +649,7 @@ async function actWebPaneTool(
       // A line break can send in a chat box or rich editor.
       alwaysAsks:
         !claimsHarmless ||
-        (action.do === 'click' && target.clickAlwaysAsks) ||
+        (action.do === 'click' && target.clickAlwaysAsks !== false) ||
         (action.do === 'type' && /[\r\n]/.test(action.text ?? '')),
     };
   });
@@ -684,6 +686,7 @@ async function actWebPaneTool(
         do: action.do,
         ...(action.do === 'type' ? { text: action.text } : {}),
         expect: { role: action.target.role, name: action.target.name },
+        approved: asked,
       });
     } catch {
       result = { ok: false, reason: 'stale' };
