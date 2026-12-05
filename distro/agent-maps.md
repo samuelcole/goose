@@ -1,0 +1,84 @@
+# Agent maps
+
+An agent map describes how a site works: its sections, and workflows as steps. With a map, the agent's next visit to a site needn't rediscover it. The agent learns maps by using sites, people can share them, and a site can publish its own. All three use one format and reach the agent the same way. This is an experiment: the format, the storage and the prompts may all change.
+
+## Format
+
+A map uses the shape of WebMCP's proposed site guide ([webmachinelearning/webmcp#340](https://github.com/webmachinelearning/webmcp/issues/340)): `version: 1`, `site`, `sections` and `workflows`. A section can have a `url` or `urlPattern`, `kinds`, a `summary`, the `tools` that are useful there and the tools that change data (`writes`). A workflow is a list of steps, each naming a `section`, a `tool` or a `hint`.
+
+That shape assumes the site has WebMCP tools. Most sites don't, so Skink adds an `x-skink` key that readers of the proposal can ignore:
+
+- **On a step:**
+  - `action`: open a path, or click or type into an element named by its role and accessible name, with the heading it sits under;
+  - `expect`: what the page should show afterwards;
+  - `seen`: whether that action actually ran on the site in the chat that saved the step.
+- **On a section or workflow:** who wrote it (`learned`, `community` or `publisher`) and when.
+
+A publisher's guide in the plain #340 shape works as it is.
+
+## How it fits together
+
+- **The store** (`ui/desktop/src/acp/agentMaps.ts`) keeps learned and imported maps in the app's local storage, one per origin. It isn't in Skink's memory. Maps describe sites, not the user, and the memory guard would refuse any page-bound text that matches a recalled memory, a URL included (see [memory.md](memory.md#what-pages-can-reach)).
+- **The site's own guide.** When the pane first reaches a site, main fetches `/.well-known/agent-guide.json` from it (`ui/desktop/src/agentGuideMain.ts`). The request sends no cookies, follows no redirects, gives up after 4 seconds and reads at most 64 KB. The guide is kept for the app's run and never stored. `<link rel="agent-guide">` isn't read yet.
+- **Delivery.** `webpane_open` and `webpane_snapshot` carry the map (`acp/webPane.ts`):
+  - It comes in full the first time a chat meets a site, then as one line naming the section the page is in.
+  - Each entry says who wrote it: the publisher's own guide, a shared map, or the agent's earlier visits.
+  - The map is framed as untrusted hints that never grant permission, and it tells the agent that the live page wins.
+- **Learning.** `webpane_map_save` saves sections and workflows for the site open in the pane, never another one. While a site has no map, `webpane_open` and `webpane_snapshot` ask the agent to save one before it answers.
+  - A step is marked `seen` only when the same open, click or type ran in that chat; an action that ran is noted beside its receipt.
+  - A save replaces entries with the same id and can remove wrong ones.
+- **Sharing.** `exportMap` and `importMap` move a map as JSON. An imported map is marked `community`, and its `seen` marks are dropped. There's no UI for either yet.
+
+## What a map can't do
+
+- **Grant anything.** Maps never feed the gate. How far the agent may act, what always asks, and each batch's approval are decided exactly as they were without a map (see [web-panes.md](web-panes.md#acting-levels)). Remembering how to place an order is never permission to place one.
+- **Act on its own.** A step names an element by role and name, never by a ref. To act, the agent still takes a fresh snapshot and sends refs from it, and main checks each target again before input.
+- **Carry personal context.** What a save keeps is limited:
+  - Addresses are kept as paths on the map's own site. Queries and fragments are removed, and an address on another site drops the entry.
+  - Typed values are kept only as `{placeholders}`.
+  - Strings, lists and the whole map are capped.
+  - A save containing recalled memory is refused before it reaches the store, like any page-bound call.
+  - The agent is told never to include anything about the user. A literal value in a path, such as a search term in `/search/site/<term>`, isn't caught.
+- **Reach another site.** A map belongs to one origin.
+
+## What we measured
+
+These are runs of the desktop app with a real model, each in a fresh chat in a freshly loaded window, with memory off. A cold run starts with no learned map; a warm run starts with what an earlier run saved. The numbers are means over a few runs, so read them as a direction, not a benchmark.
+
+| Condition | Runs | Seconds | Model calls | Tokens | Clicks needing approval |
+| --- | --- | --- | --- | --- | --- |
+| Bookshop site, find the next author event: cold | 3 | 22 | 7.3 | 160k | 0.7 |
+| Same, warm | 3 | 17 | 6.0 | 121k | 0 |
+| Same, map imported into a clean profile | 1 | 17 | 6.0 | 121k | 0 |
+| A different event task: cold | 2 | 16 | 5.0 | 81k | 0.5 |
+| Same, with only the imported map | 2 | 12 | 4.0 | 57k | 0 |
+| Local test shop, events and collections: no guide | 2 | 14 | 5.5 | 88k | 0 |
+| Same, with the publisher's guide | 2 | 12 | 4.0 | 62k | 0 |
+
+The bookshop site is a small independent shop's public website with no WebMCP. The local test shop is a WebMCP demo shop run locally.
+
+- **Warm runs go straight to what they need.** Cold runs snapshot the home page and try clicking an event, which a cookie banner blocks and which needs an approval. Warm runs open the events page directly.
+- **The map travels.** A map exported and imported into a profile with no chats and no memory helped exactly as much, including on a task it wasn't learned from.
+- **One path for every author.** A publisher's guide reached the agent through the same path as a learned map, and the agent used the tools it named.
+- **Learning costs a call.** Cold runs that saved a map paid one extra tool call. The agent didn't save unprompted, nor after one reminder; it saved only when every read of a site without a map asked it to.
+- **Search needed no map.** On the bookshop site, the agent guessed `/search?q=` without one.
+- **A stale map caused no harm, but wasn't fixed.** With the events page moved, both runs followed the guide to a 404 and answered from the home page instead. No action was attempted. Neither found the new page, and neither corrected the map.
+- **One origin isn't one site.** On a large library's website the catalogue lives on another host. The map was saved under the catalogue's host, so the next run, starting on the library's main site, found no map. It did worse than the cold run: 12 calls against 9, in one run each.
+
+## Recommendation
+
+Adopt the #340 site-guide shape rather than a new format, and keep the additions small and namespaced. They are what sites without WebMCP need:
+
+- element steps by role and name;
+- what the page shows after each step;
+- who wrote each entry, and whether it was seen working.
+
+Those additions would make a useful contribution to #340, together with the evidence above that one format can serve the agent, a community and the publisher. #340's own rules match Skink's: a guide is untrusted, grants nothing, and the live page wins.
+
+## Not yet
+
+- Noticing a stale entry without the agent's help, when a mapped path answers 404 or a mapped element isn't on the page.
+- Maps that cover more than one origin.
+- A view where the user can see, edit and delete maps, and export or import them.
+- Reading `<link rel="agent-guide">`.
+- Checking how much a learned map leaks: literal values in paths, for example.
