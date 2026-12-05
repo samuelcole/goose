@@ -16,7 +16,12 @@ describe('agentMaps', () => {
     let maps = await load();
     const result = maps.saveLearned(SHOP, {
       sections: [
-        { id: 'staff-picks', title: 'Staff picks', urlPattern: '/staff-picks*', summary: 'Picks by genre.' },
+        {
+          id: 'staff-picks',
+          title: 'Staff picks',
+          urlPattern: '/staff-picks*',
+          summary: 'Picks by genre.',
+        },
       ],
       workflows: [
         {
@@ -124,7 +129,9 @@ describe('agentMaps', () => {
         sections: [
           { id: 'tasks', title: 'Tasks', urlPattern: '/tasks*', tools: ['list_tasks'], writes: [] },
         ],
-        workflows: [{ id: 'w', title: 'W', steps: [{ section: 'tasks', tool: 'list_tasks', hint: 'h' }] }],
+        workflows: [
+          { id: 'w', title: 'W', steps: [{ section: 'tasks', tool: 'list_tasks', hint: 'h' }] },
+        ],
       }),
       'publisher'
     );
@@ -139,7 +146,10 @@ describe('agentMaps', () => {
     const maps = await load();
     maps.setPublisherGuide(
       SHOP,
-      maps.parseGuide(JSON.stringify({ version: 1, sections: [{ id: 'p', title: 'From the shop', url: '/p' }] }), 'publisher')
+      maps.parseGuide(
+        JSON.stringify({ version: 1, sections: [{ id: 'p', title: 'From the shop', url: '/p' }] }),
+        'publisher'
+      )
     );
     maps.saveLearned(SHOP, { sections: [{ id: 'l', title: 'Learned', url: '/l' }] });
     const text = maps.renderMap(SHOP)!;
