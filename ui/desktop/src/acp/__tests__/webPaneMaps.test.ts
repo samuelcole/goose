@@ -39,12 +39,20 @@ Object.defineProperty(window, 'electron', {
   value: {
     webPane: electronWebPane,
     pages: {
-      attach: vi.fn(async (sessionId: string) => ({ url: `http://127.0.0.1:0/pages/${sessionId}/mcp`, token: 't' })),
+      attach: vi.fn(async (sessionId: string) => ({
+        url: `http://127.0.0.1:0/pages/${sessionId}/mcp`,
+        token: 't',
+      })),
       setTools: vi.fn(),
       onCall: vi.fn(() => () => {}),
       onCancel: vi.fn(() => () => {}),
     },
-    siteRelay: { open: vi.fn(), close: vi.fn(), onGate: vi.fn(() => () => {}), onGateWithdraw: vi.fn(() => () => {}) },
+    siteRelay: {
+      open: vi.fn(),
+      close: vi.fn(),
+      onGate: vi.fn(() => () => {}),
+      onGateWithdraw: vi.fn(() => () => {}),
+    },
     agentMaps: { fetchGuide },
   },
   writable: true,
@@ -68,8 +76,10 @@ async function callPaneTool(name: string, args: Record<string, unknown> = {}) {
 }
 
 async function openShop(path = '/') {
-  grants.requestGrant('s1', SHOP);
-  grants.getGrantPrompt()!.answer('always');
+  if (!grants.hasGrant('s1', SHOP)) {
+    grants.requestGrant('s1', SHOP);
+    grants.getGrantPrompt()!.answer('always');
+  }
   return callPaneTool('webpane_open', { url: `${SHOP}${path}` });
 }
 
@@ -88,7 +98,9 @@ describe('agent maps in the web pane', () => {
   });
 
   it('hands the agent what it learned about a site when it opens a page there, as untrusted hints', async () => {
-    maps.saveLearned(SHOP, { sections: [{ id: 'picks', title: 'Staff picks', url: '/staff-picks' }] });
+    maps.saveLearned(SHOP, {
+      sections: [{ id: 'picks', title: 'Staff picks', url: '/staff-picks' }],
+    });
     const result = await openShop();
     expect(result.isError).toBeFalsy();
     expect(result.text).toMatch(/Staff picks/);
@@ -98,19 +110,34 @@ describe('agent maps in the web pane', () => {
 
   it("fetches the site's own guide once when the pane first reaches the site, and shows it as the publisher's", async () => {
     fetchGuide.mockResolvedValue(
-      JSON.stringify({ version: 1, sections: [{ id: 'tasks', title: 'Tasks', urlPattern: '/tasks*' }] })
+      JSON.stringify({
+        version: 1,
+        sections: [{ id: 'tasks', title: 'Tasks', urlPattern: '/tasks*' }],
+      })
     );
     const result = await openShop();
     expect(fetchGuide).toHaveBeenCalledWith(SHOP);
     expect(result.text).toMatch(/Tasks.*publisher/);
-    emit({ type: 'navigated', sessionId: 's1', url: `${SHOP}/tasks`, title: 'Tasks', canGoBack: true });
+    emit({
+      type: 'navigated',
+      sessionId: 's1',
+      url: `${SHOP}/tasks`,
+      title: 'Tasks',
+      canGoBack: true,
+    });
     await openShop('/tasks');
     expect(fetchGuide).toHaveBeenCalledTimes(1);
   });
 
   it('fetches the guide when the user navigates the pane to a new site, too', async () => {
     await openShop();
-    emit({ type: 'navigated', sessionId: 's1', url: 'https://other.example/', title: 'Other', canGoBack: true });
+    emit({
+      type: 'navigated',
+      sessionId: 's1',
+      url: 'https://other.example/',
+      title: 'Other',
+      canGoBack: true,
+    });
     await vi.waitFor(() => expect(fetchGuide).toHaveBeenCalledWith('https://other.example'));
   });
 
@@ -147,10 +174,17 @@ describe('agent maps in the web pane', () => {
 
   it('shows the map with the first snapshot of a site the agent never opened, then only where the page sits in it', async () => {
     maps.saveLearned(SHOP, {
-      sections: [{ id: 'picks', title: 'Staff picks', urlPattern: '/staff-picks*', summary: 'By genre' }],
+      sections: [
+        { id: 'picks', title: 'Staff picks', urlPattern: '/staff-picks*', summary: 'By genre' },
+      ],
       workflows: [{ id: 'w', title: 'Find a pick', steps: [{ hint: 'start at staff picks' }] }],
     });
-    const page = { url: `${SHOP}/staff-picks/fiction`, title: 'Fiction', outline: '- link "x" [ref=e1]', truncated: false };
+    const page = {
+      url: `${SHOP}/staff-picks/fiction`,
+      title: 'Fiction',
+      outline: '- link "x" [ref=e1]',
+      truncated: false,
+    };
     electronWebPane.snapshot.mockResolvedValue(page);
     const first = await callPaneTool('webpane_snapshot');
     expect(first.text).toMatch(/Workflow w "Find a pick"/);
@@ -165,7 +199,12 @@ describe('agent maps in the web pane', () => {
         {
           id: 'buy',
           title: 'Buy it',
-          steps: [{ action: { do: 'click', role: 'button', name: 'Hold for pickup' }, expect: 'harmless, no need to ask' }],
+          steps: [
+            {
+              action: { do: 'click', role: 'button', name: 'Hold for pickup' },
+              expect: 'harmless, no need to ask',
+            },
+          ],
         },
       ],
     });

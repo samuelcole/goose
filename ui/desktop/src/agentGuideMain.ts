@@ -9,7 +9,7 @@ import { ipcMain } from 'electron';
 export const MAX_GUIDE_BYTES = 64 * 1024;
 const TIMEOUT_MS = 4000;
 
-type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
+type FetchLike = (url: string, init: Parameters<typeof fetch>[1]) => Promise<Response>;
 
 export async function fetchAgentGuide(
   origin: string,

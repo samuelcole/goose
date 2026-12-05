@@ -24,12 +24,18 @@ describe('fetchAgentGuide', () => {
     expect(await fetchAgentGuide('https://shop.example/some/page', ok)).toBeNull();
     expect(ok).not.toHaveBeenCalled();
 
-    expect(await fetchAgentGuide('https://a.example', async () => response('', { status: 404 }))).toBeNull();
     expect(
-      await fetchAgentGuide('https://a.example', async () => response('<html>', { type: 'text/html' }))
+      await fetchAgentGuide('https://a.example', async () => response('', { status: 404 }))
     ).toBeNull();
     expect(
-      await fetchAgentGuide('https://a.example', async () => response('x'.repeat(MAX_GUIDE_BYTES + 1)))
+      await fetchAgentGuide('https://a.example', async () =>
+        response('<html>', { type: 'text/html' })
+      )
+    ).toBeNull();
+    expect(
+      await fetchAgentGuide('https://a.example', async () =>
+        response('x'.repeat(MAX_GUIDE_BYTES + 1))
+      )
     ).toBeNull();
     expect(
       await fetchAgentGuide('https://a.example', async () => {
