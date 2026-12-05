@@ -139,6 +139,33 @@ describe('agent maps in the web pane', () => {
     expect(fetchGuide).toHaveBeenCalledTimes(1);
   });
 
+  it("shows the full map again once a slow site's guide arrives, rather than losing it for the chat", async () => {
+    maps.saveLearned(SHOP, { sections: [{ id: 'picks', title: 'Staff picks', url: '/picks' }] });
+    let deliver: (json: string | null) => void = () => {};
+    fetchGuide.mockImplementation(() => new Promise((resolve) => (deliver = resolve)));
+    const page = {
+      url: `${SHOP}/`,
+      title: 'Shop',
+      outline: '- link "x" [ref=e1]',
+      truncated: false,
+    };
+    electronWebPane.snapshot.mockResolvedValue(page);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const first = callPaneTool('webpane_snapshot');
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect((await first).text).toMatch(/Staff picks/);
+    } finally {
+      vi.useRealTimers();
+    }
+    deliver(
+      JSON.stringify({ version: 1, sections: [{ id: 'tasks', title: 'Tasks', url: '/tasks' }] })
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const second = await callPaneTool('webpane_snapshot');
+    expect(second.text).toMatch(/Tasks.*publisher/);
+  });
+
   it('fetches the guide when the user navigates the pane to a new site, too', async () => {
     await openShop();
     emit({

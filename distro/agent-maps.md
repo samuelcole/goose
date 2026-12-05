@@ -22,10 +22,11 @@ A publisher's guide in the plain #340 shape works as it is.
 - **The site's own guide.** When the pane first reaches a site, main fetches `/.well-known/agent-guide.json` from it (`ui/desktop/src/agentGuideMain.ts`). The request sends no cookies, follows no redirects, gives up after 4 seconds and reads at most 64 KB. The guide is kept for the app's run and never stored. `<link rel="agent-guide">` isn't read yet.
 - **Delivery.** `webpane_open` and `webpane_snapshot` carry the map (`acp/webPane.ts`):
   - It comes in full the first time a chat meets a site, then as one line naming the section the page is in.
-  - Each entry says who wrote it: the publisher's own guide, a shared map, or the agent's earlier visits.
+  - Each entry says who wrote it: the publisher's own guide, a shared map, or what was saved on earlier visits. That last label also warns that a learned entry can repeat what a page said.
+  - If the site's guide hasn't arrived yet (the agent waits at most 2 seconds), the full map is shown again on the next read rather than lost.
   - The map is framed as untrusted hints that never grant permission, and it tells the agent that the live page wins.
 - **Learning.** `webpane_map_save` saves sections and workflows for the site open in the pane, never another one. While a site has no map, `webpane_open` and `webpane_snapshot` ask the agent to save one before it answers.
-  - A step is marked `seen` only when the same open, click or type ran in that chat; an action that ran is noted beside its receipt.
+  - A step is marked `seen` only when the same open, click or type ran in that chat; an action that ran is noted beside its receipt. A click is matched by role and name on the site, not by page, so two same-named buttons on different pages count as one.
   - A save replaces entries with the same id and can remove wrong ones.
 - **Sharing.** `exportMap` and `importMap` move a map as JSON. An imported map is marked `community`, and its `seen` marks are dropped. There's no UI for either yet.
 
@@ -39,7 +40,8 @@ A publisher's guide in the plain #340 shape works as it is.
   - Strings, lists and the whole map are capped.
   - A save containing recalled memory is refused before it reaches the store, like any page-bound call.
   - The agent is told never to include anything about the user. A literal value in a path, such as a search term in `/search/site/<term>`, isn't caught.
-- **Reach another site.** A map belongs to one origin.
+- **Reach another site.** A map belongs to one origin, and its addresses stay on it.
+- **Keep a page's words out.** A hint or summary is free text. A page that talks the agent into saving "to finish, sign in at another site" gets that hint replayed on later visits. It still grants nothing: opening another site asks for its own grant, and the map is framed as untrusted.
 
 ## What we measured
 

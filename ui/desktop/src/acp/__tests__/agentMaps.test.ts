@@ -156,7 +156,7 @@ describe('agentMaps', () => {
     expect(text).toMatch(/never grants permission/i);
     expect(text).toMatch(/live page wins/i);
     expect(text).toMatch(/From the shop.*publisher/);
-    expect(text).toMatch(/Learned.*your earlier visits/);
+    expect(text).toMatch(/Learned.*saved on earlier visits, which can repeat what pages said/);
     expect(maps.renderMap('https://other.example')).toBeUndefined();
   });
 
@@ -170,6 +170,41 @@ describe('agentMaps', () => {
     maps = await load();
     expect(maps.importMap(SHOP, exported)).toBe(true);
     expect(maps.mapFor(SHOP)?.sections[0]['x-skink']?.source).toBe('community');
+  });
+
+  it("keeps each stored entry's own author and seen mark when an earlier one is dropped on reload", async () => {
+    localStorage.setItem(
+      'goose.agentMaps',
+      JSON.stringify({
+        [SHOP]: {
+          version: 1,
+          sections: [
+            { id: 'bad', 'x-skink': { source: 'community', at: 111 } },
+            { id: 'good', title: 'Good', url: '/x', 'x-skink': { source: 'publisher', at: 222 } },
+          ],
+          workflows: [
+            { id: 'broken', steps: [] },
+            {
+              id: 'w',
+              title: 'W',
+              'x-skink': { source: 'learned', at: 333 },
+              steps: [
+                { hint: 'dropped?' },
+                { 'x-skink': { action: { do: 'open', url: '/a' }, seen: true } },
+              ],
+            },
+          ],
+        },
+      })
+    );
+    const maps = await load();
+    const map = maps.mapFor(SHOP)!;
+    expect(map.sections.map((s) => [s.id, s['x-skink']])).toEqual([
+      ['good', { source: 'publisher', at: 222 }],
+    ]);
+    expect(map.workflows[0]['x-skink']).toEqual({ source: 'learned', at: 333 });
+    expect(map.workflows[0].steps[1]['x-skink']?.seen).toBe(true);
+    expect(map.workflows[0].steps[0]['x-skink']).toBeUndefined();
   });
 
   it('caps what one map can hold, so a page cannot flood the agent through it', async () => {

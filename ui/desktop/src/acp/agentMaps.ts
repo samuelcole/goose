@@ -142,14 +142,38 @@ function stepAction(value: unknown, origin: string): StepAction | undefined {
   };
 }
 
+// 'own' is the agent's save (flat action/expect per step); 'shared' is a
+// guide or someone else's map; 'stored' is this app's own store, read back
+// with the author and seen marks each entry was saved with.
+type ParseMode = 'own' | 'shared' | 'stored';
+
+function storedProvenance(value: unknown): Provenance | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const p = value as Record<string, unknown>;
+  return (p.source === 'learned' || p.source === 'community' || p.source === 'publisher') &&
+    typeof p.at === 'number'
+    ? { source: p.source, at: p.at }
+    : undefined;
+}
+
+function provenanceOf(
+  value: Record<string, unknown>,
+  fallback: Provenance,
+  mode: ParseMode
+): Provenance {
+  return (mode === 'stored' ? storedProvenance(value['x-skink']) : undefined) ?? fallback;
+}
+
 function parseSection(
   value: unknown,
   origin: string,
-  provenance: Provenance,
+  fallback: Provenance,
+  mode: ParseMode,
   dropped: string[]
 ): MapSection | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const s = value as Record<string, unknown>;
+  const provenance = provenanceOf(s, fallback, mode);
   const sectionId = id(s.id);
   const title = text(s.title, MAX_TITLE);
   if (!sectionId || !title) return undefined;
@@ -177,12 +201,11 @@ function parseSection(
   };
 }
 
-function parseStep(value: unknown, origin: string, own: boolean): MapStep | undefined {
+function parseStep(value: unknown, origin: string, mode: ParseMode): MapStep | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const s = value as Record<string, unknown>;
-  // The agent's own saves use flat action/expect; a shared map carries them
-  // under x-skink.
-  const ext = (own ? s : s['x-skink']) as Record<string, unknown> | undefined;
+  const ext = (mode === 'own' ? s : s['x-skink']) as Record<string, unknown> | undefined;
+  const seen = mode === 'stored' && typeof ext?.seen === 'boolean' ? ext.seen : undefined;
   const action = stepAction(ext?.action, origin);
   const expect = text(ext?.expect, MAX_TEXT);
   const section = id(s.section);
@@ -194,7 +217,13 @@ function parseStep(value: unknown, origin: string, own: boolean): MapStep | unde
     ...(tool ? { tool } : {}),
     ...(hint ? { hint } : {}),
     ...(action || expect
-      ? { 'x-skink': { ...(action ? { action } : {}), ...(expect ? { expect } : {}) } }
+      ? {
+          'x-skink': {
+            ...(action ? { action } : {}),
+            ...(expect ? { expect } : {}),
+            ...(seen !== undefined && action ? { seen } : {}),
+          },
+        }
       : {}),
   };
 }
@@ -202,17 +231,18 @@ function parseStep(value: unknown, origin: string, own: boolean): MapStep | unde
 function parseWorkflow(
   value: unknown,
   origin: string,
-  provenance: Provenance,
-  own: boolean
+  fallback: Provenance,
+  mode: ParseMode
 ): MapWorkflow | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const w = value as Record<string, unknown>;
+  const provenance = provenanceOf(w, fallback, mode);
   const workflowId = id(w.id);
   const title = text(w.title, MAX_TITLE);
   if (!workflowId || !title || !Array.isArray(w.steps)) return undefined;
   const steps = w.steps
     .slice(0, MAX_STEPS)
-    .map((step) => parseStep(step, origin, own))
+    .map((step) => parseStep(step, origin, mode))
     .filter((step): step is MapStep => !!step);
   return steps.length > 0 ? { id: workflowId, title, steps, 'x-skink': provenance } : undefined;
 }
@@ -221,20 +251,20 @@ function parseMap(
   value: unknown,
   origin: string,
   source: MapSource,
-  own = false,
+  mode: ParseMode = 'shared',
   dropped: string[] = []
 ): AgentMap | null {
   if (typeof value !== 'object' || value === null) return null;
   const m = value as Record<string, unknown>;
-  if (!own && m.version !== 1) return null;
+  if (mode !== 'own' && m.version !== 1) return null;
   const provenance = { source, at: Date.now() };
   const sections = (Array.isArray(m.sections) ? m.sections : [])
     .slice(0, MAX_SECTIONS)
-    .map((s) => parseSection(s, origin, provenance, dropped))
+    .map((s) => parseSection(s, origin, provenance, mode, dropped))
     .filter((s): s is MapSection => !!s);
   const workflows = (Array.isArray(m.workflows) ? m.workflows : [])
     .slice(0, MAX_WORKFLOWS)
-    .map((w) => parseWorkflow(w, origin, provenance, own))
+    .map((w) => parseWorkflow(w, origin, provenance, mode))
     .filter((w): w is MapWorkflow => !!w);
   const site = m.site as Record<string, unknown> | undefined;
   const name = text(site?.name, MAX_TITLE);
@@ -268,23 +298,8 @@ function readStored(): Map<string, AgentMap> {
     const stored: unknown = JSON.parse(localStorage.getItem(MAPS_KEY) ?? '{}');
     if (typeof stored !== 'object' || stored === null) return byOrigin;
     for (const [origin, value] of Object.entries(stored)) {
-      // Stored entries keep the provenance they were saved with.
-      const map = parseMap(value, origin, 'learned');
-      if (!map) continue;
-      const raw = value as AgentMap;
-      map.sections.forEach((s, i) => {
-        const p = raw.sections?.[i]?.['x-skink'];
-        if (p) s['x-skink'] = p;
-      });
-      map.workflows.forEach((w, i) => {
-        const p = raw.workflows?.[i]?.['x-skink'];
-        if (p) w['x-skink'] = p;
-        w.steps.forEach((step, j) => {
-          const seen = raw.workflows?.[i]?.steps?.[j]?.['x-skink']?.seen;
-          if (typeof seen === 'boolean' && step['x-skink']) step['x-skink'].seen = seen;
-        });
-      });
-      byOrigin.set(origin, map);
+      const map = parseMap(value, origin, 'learned', 'stored');
+      if (map) byOrigin.set(origin, map);
     }
   } catch {
     // An unreadable store starts empty rather than blocking the app.
@@ -342,7 +357,7 @@ export function saveLearned(
     { sections: input.sections, workflows: input.workflows },
     origin,
     'learned',
-    true,
+    'own',
     dropped
   )!;
   const seen = sessionId ? ran.get(`${sessionId}\0${origin}`) : undefined;
@@ -417,7 +432,7 @@ export function clearMap(origin: string): void {
 const AUTHORS: Record<MapSource, string> = {
   publisher: "the publisher's own guide",
   community: 'a shared map',
-  learned: 'your earlier visits',
+  learned: 'what was saved on earlier visits, which can repeat what pages said',
 };
 
 function describeAction(action: StepAction): string {

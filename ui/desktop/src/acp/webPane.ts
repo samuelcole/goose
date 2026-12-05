@@ -69,6 +69,7 @@ const documents = new Map<string, DocumentState>();
 const siteServers = new Map<string, { origin: string; key: string }>();
 // A site's own guide is fetched once per run, when the pane first reaches it.
 const guideLoads = new Map<string, Promise<void>>();
+const guidesSettled = new Set<string>();
 // Which sites' maps each session has already been shown in full.
 const mapsShown = new Set<string>();
 const GUIDE_WAIT_MS = 2000;
@@ -80,6 +81,7 @@ function loadGuide(origin: string): Promise<void> {
       const fetchGuide = window.electron.agentMaps?.fetchGuide;
       const json = fetchGuide ? await fetchGuide(origin).catch(() => null) : null;
       setPublisherGuide(origin, json ? parseGuide(json, 'publisher', origin) : null);
+      guidesSettled.add(origin);
     })();
     guideLoads.set(origin, load);
   }
@@ -101,7 +103,9 @@ async function mapNote(sessionId: string, url: string): Promise<string | undefin
     return `No map of ${parsed.origin} yet. Before you give the user your answer, save what you worked out about this site with webpane_map_save: its sections, and the steps that got you there as a workflow. It takes one call and saves the next visit from starting over.`;
   }
   if (!mapsShown.has(key)) {
-    mapsShown.add(key);
+    // A guide still on its way when this was shown gets the full map shown
+    // again on the next read, rather than never.
+    if (guidesSettled.has(parsed.origin)) mapsShown.add(key);
     return full;
   }
   const section = sectionAt(parsed.origin, parsed.pathname);
@@ -1085,5 +1089,6 @@ export function resetWebPaneForTests(): void {
   attachedSessions.clear();
   pendingAttaches.clear();
   guideLoads.clear();
+  guidesSettled.clear();
   mapsShown.clear();
 }

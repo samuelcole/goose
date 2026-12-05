@@ -31,8 +31,23 @@ export async function fetchAgentGuide(
     });
     if (!response.ok) return null;
     if (!/json/i.test(response.headers.get('content-type') ?? '')) return null;
-    const body = await response.text();
-    return new TextEncoder().encode(body).length > MAX_GUIDE_BYTES ? null : body;
+    if (Number(response.headers.get('content-length') ?? 0) > MAX_GUIDE_BYTES) return null;
+    // Stop reading at the cap rather than buffering whatever the site sends.
+    const reader = response.body?.getReader();
+    if (!reader) return null;
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_GUIDE_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+    return new TextDecoder().decode(Buffer.concat(chunks));
   } catch {
     return null;
   }

@@ -37,6 +37,18 @@ describe('fetchAgentGuide', () => {
         response('x'.repeat(MAX_GUIDE_BYTES + 1))
       )
     ).toBeNull();
+    const huge = vi.fn(
+      async () =>
+        new Response(
+          new ReadableStream({
+            pull(controller) {
+              controller.enqueue(new Uint8Array(16 * 1024).fill(32));
+            },
+          }),
+          { headers: { 'content-type': 'application/json' } }
+        )
+    );
+    expect(await fetchAgentGuide('https://a.example', huge)).toBeNull();
     expect(
       await fetchAgentGuide('https://a.example', async () => {
         throw new Error('offline');
