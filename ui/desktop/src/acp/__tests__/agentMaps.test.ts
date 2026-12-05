@@ -1,0 +1,220 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+async function load() {
+  vi.resetModules();
+  return import('../agentMaps');
+}
+
+const SHOP = 'https://shop.example';
+
+describe('agentMaps', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('saves what the agent learned about a site and keeps it across restarts, per origin', async () => {
+    let maps = await load();
+    const result = maps.saveLearned(SHOP, {
+      sections: [
+        {
+          id: 'staff-picks',
+          title: 'Staff picks',
+          urlPattern: '/staff-picks*',
+          summary: 'Picks by genre.',
+        },
+      ],
+      workflows: [
+        {
+          id: 'find-pick',
+          title: 'Find a staff pick in {genre}',
+          steps: [
+            { section: 'staff-picks', action: { do: 'open', url: '/staff-picks' } },
+            {
+              action: { do: 'click', role: 'link', name: '{genre}' },
+              expect: 'A list of books in that genre',
+            },
+          ],
+        },
+      ],
+    });
+    expect(result.saved).toEqual({ sections: 1, workflows: 1 });
+
+    maps = await load();
+    const map = maps.mapFor(SHOP);
+    expect(map?.sections.map((s) => s.id)).toEqual(['staff-picks']);
+    expect(map?.sections[0]['x-skink']?.source).toBe('learned');
+    expect(map?.workflows[0].steps[1]['x-skink']).toMatchObject({
+      action: { do: 'click', role: 'link', name: '{genre}' },
+      expect: 'A list of books in that genre',
+    });
+    expect(maps.mapFor('https://other.example')).toBeUndefined();
+  });
+
+  it('replaces a learned entry with the same id, so a stale workflow can be repaired', async () => {
+    const maps = await load();
+    maps.saveLearned(SHOP, { sections: [{ id: 'picks', title: 'Old', url: '/old' }] });
+    maps.saveLearned(SHOP, { sections: [{ id: 'picks', title: 'New', url: '/new' }] });
+    expect(maps.mapFor(SHOP)?.sections).toHaveLength(1);
+    expect(maps.mapFor(SHOP)?.sections[0]).toMatchObject({ title: 'New', url: '/new' });
+    maps.saveLearned(SHOP, { remove: ['picks'] });
+    expect(maps.mapFor(SHOP)).toBeUndefined();
+  });
+
+  it('keeps addresses to paths on the same site, without queries or fragments', async () => {
+    const maps = await load();
+    const result = maps.saveLearned(SHOP, {
+      sections: [
+        { id: 'a', title: 'A', url: 'https://shop.example/account/orders?id=8812&token=abc#top' },
+        { id: 'b', title: 'B', url: 'https://evil.example/phish' },
+        { id: 'c', title: 'C', urlPattern: '/search?q=*' },
+      ],
+    });
+    const sections = maps.mapFor(SHOP)!.sections;
+    expect(sections.find((s) => s.id === 'a')?.url).toBe('/account/orders');
+    expect(sections.find((s) => s.id === 'b')).toBeUndefined();
+    expect(sections.find((s) => s.id === 'c')?.urlPattern).toBe('/search');
+    expect(result.dropped.join(' ')).toMatch(/another site/);
+  });
+
+  it('never keeps a literal value typed into a page, only a {placeholder}', async () => {
+    const maps = await load();
+    maps.saveLearned(SHOP, {
+      workflows: [
+        {
+          id: 'search',
+          title: 'Search the catalogue',
+          steps: [
+            { action: { do: 'type', role: 'searchbox', name: 'Search', text: 'jane@example.com' } },
+            { action: { do: 'type', role: 'searchbox', name: 'Search', text: '{title}' } },
+          ],
+        },
+      ],
+    });
+    const steps = maps.mapFor(SHOP)!.workflows[0].steps;
+    expect(steps[0]['x-skink']?.action).not.toHaveProperty('text');
+    expect(steps[1]['x-skink']?.action).toMatchObject({ text: '{title}' });
+  });
+
+  it('marks a step as seen only when that action actually ran on the site in this session', async () => {
+    const maps = await load();
+    maps.noteActionRan('s1', SHOP, { do: 'click', role: 'link', name: 'Fiction' });
+    maps.noteActionRan('s1', SHOP, { do: 'open', url: 'https://shop.example/staff-picks?x=1' });
+    maps.saveLearned(
+      SHOP,
+      {
+        workflows: [
+          {
+            id: 'w',
+            title: 'W',
+            steps: [
+              { action: { do: 'open', url: '/staff-picks' } },
+              { action: { do: 'click', role: 'link', name: 'Fiction' } },
+              { action: { do: 'click', role: 'button', name: 'Buy now' } },
+            ],
+          },
+        ],
+      },
+      's1'
+    );
+    const seen = maps.mapFor(SHOP)!.workflows[0].steps.map((s) => s['x-skink']?.seen);
+    expect(seen).toEqual([true, true, false]);
+  });
+
+  it('reads a publisher guide in the WebMCP site-guide shape and labels it as the publisher', async () => {
+    const maps = await load();
+    const guide = maps.parseGuide(
+      JSON.stringify({
+        version: 1,
+        site: { name: 'Shop' },
+        sections: [
+          { id: 'tasks', title: 'Tasks', urlPattern: '/tasks*', tools: ['list_tasks'], writes: [] },
+        ],
+        workflows: [
+          { id: 'w', title: 'W', steps: [{ section: 'tasks', tool: 'list_tasks', hint: 'h' }] },
+        ],
+      }),
+      'publisher'
+    );
+    expect(guide?.sections[0]).toMatchObject({ id: 'tasks', tools: ['list_tasks'] });
+    expect(guide?.sections[0]['x-skink']?.source).toBe('publisher');
+    expect(guide?.workflows[0].steps[0]).toMatchObject({ tool: 'list_tasks', hint: 'h' });
+    expect(maps.parseGuide('not json', 'publisher')).toBeNull();
+    expect(maps.parseGuide(JSON.stringify({ version: 2, sections: [] }), 'publisher')).toBeNull();
+  });
+
+  it('shows the agent one map with each entry labelled by who wrote it, framed as untrusted hints', async () => {
+    const maps = await load();
+    maps.setPublisherGuide(
+      SHOP,
+      maps.parseGuide(
+        JSON.stringify({ version: 1, sections: [{ id: 'p', title: 'From the shop', url: '/p' }] }),
+        'publisher'
+      )
+    );
+    maps.saveLearned(SHOP, { sections: [{ id: 'l', title: 'Learned', url: '/l' }] });
+    const text = maps.renderMap(SHOP)!;
+    expect(text).toMatch(/never grants permission/i);
+    expect(text).toMatch(/live page wins/i);
+    expect(text).toMatch(/From the shop.*publisher/);
+    expect(text).toMatch(/Learned.*saved on earlier visits, which can repeat what pages said/);
+    expect(maps.renderMap('https://other.example')).toBeUndefined();
+  });
+
+  it('exports a learned map and imports it elsewhere as community-provided', async () => {
+    let maps = await load();
+    maps.saveLearned(SHOP, { sections: [{ id: 'l', title: 'Learned', url: '/l' }] });
+    const exported = maps.exportMap(SHOP)!;
+    expect(JSON.parse(exported)).toMatchObject({ version: 1 });
+
+    localStorage.clear();
+    maps = await load();
+    expect(maps.importMap(SHOP, exported)).toBe(true);
+    expect(maps.mapFor(SHOP)?.sections[0]['x-skink']?.source).toBe('community');
+  });
+
+  it("keeps each stored entry's own author and seen mark when an earlier one is dropped on reload", async () => {
+    localStorage.setItem(
+      'goose.agentMaps',
+      JSON.stringify({
+        [SHOP]: {
+          version: 1,
+          sections: [
+            { id: 'bad', 'x-skink': { source: 'community', at: 111 } },
+            { id: 'good', title: 'Good', url: '/x', 'x-skink': { source: 'publisher', at: 222 } },
+          ],
+          workflows: [
+            { id: 'broken', steps: [] },
+            {
+              id: 'w',
+              title: 'W',
+              'x-skink': { source: 'learned', at: 333 },
+              steps: [
+                { hint: 'dropped?' },
+                { 'x-skink': { action: { do: 'open', url: '/a' }, seen: true } },
+              ],
+            },
+          ],
+        },
+      })
+    );
+    const maps = await load();
+    const map = maps.mapFor(SHOP)!;
+    expect(map.sections.map((s) => [s.id, s['x-skink']])).toEqual([
+      ['good', { source: 'publisher', at: 222 }],
+    ]);
+    expect(map.workflows[0]['x-skink']).toEqual({ source: 'learned', at: 333 });
+    expect(map.workflows[0].steps[1]['x-skink']?.seen).toBe(true);
+    expect(map.workflows[0].steps[0]['x-skink']).toBeUndefined();
+  });
+
+  it('caps what one map can hold, so a page cannot flood the agent through it', async () => {
+    const maps = await load();
+    maps.saveLearned(SHOP, {
+      sections: Array.from({ length: 500 }, (_, i) => ({ id: `s${i}`, title: 'x'.repeat(5000) })),
+    });
+    const map = maps.mapFor(SHOP)!;
+    expect(map.sections.length).toBeLessThanOrEqual(maps.MAX_SECTIONS);
+    expect(map.sections[0].title.length).toBeLessThanOrEqual(120);
+    expect(maps.renderMap(SHOP)!.length).toBeLessThanOrEqual(maps.MAX_RENDERED_CHARS + 200);
+  });
+});
