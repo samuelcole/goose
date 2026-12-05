@@ -1,4 +1,3 @@
-import { resetRecalledLedgerForTests } from './recalledLedger';
 import { describe, expect, it, vi } from 'vitest';
 import {
   collectArgumentStrings,
@@ -6,6 +5,7 @@ import {
   normalizeForDisclosureCheck,
   registerDisclosureIpc,
 } from './disclosureGuard';
+import { resetRecalledLedgerForTests } from './recalledLedger';
 
 // A recalled memory long enough to exercise the ≥32-char window rule.
 const LONG_MEMORY =
