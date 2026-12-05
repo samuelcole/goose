@@ -201,6 +201,10 @@ type ElectronAPI = {
     cancelTool: (sessionId: string, callId: string) => Promise<void>;
     onEvent: (callback: (event: WebPaneEvent) => void) => () => void;
   };
+  // A site's own guide for agents, fetched by main (src/agentGuideMain.ts).
+  agentMaps: {
+    fetchGuide: (origin: string) => Promise<string | null>;
+  };
   // goose reaches a site's own MCP server only through this relay, which
   // forwards without goose's session context (see src/siteRelay.ts).
   siteRelay: {
@@ -408,6 +412,9 @@ const electronAPI: ElectronAPI = {
         ipcRenderer.removeListener('web-pane:event', listener);
       };
     },
+  },
+  agentMaps: {
+    fetchGuide: (origin) => ipcRenderer.invoke('agent-maps:fetch-guide', origin),
   },
   siteRelay: {
     open: (sessionId, url) => ipcRenderer.invoke('site-relay:open', sessionId, url),

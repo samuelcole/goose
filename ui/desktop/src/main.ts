@@ -66,6 +66,7 @@ import {
   readSelectedRecipe,
 } from './desktopFileAccess';
 import { registerWebPaneIpc } from './webPaneMain';
+import { registerAgentGuideIpc } from './agentGuideMain';
 import { registerPagesMcpServer } from './pagesMcpServer';
 import { registerSiteRelay } from './siteRelay';
 import { getWindowIconFilename } from './utils/windowIcon';
@@ -1900,6 +1901,7 @@ ipcMain.on('react-ready', (event) => {
 });
 
 registerWebPaneIpc();
+registerAgentGuideIpc();
 registerPagesMcpServer(ipcMain);
 registerSiteRelay(ipcMain);
 
