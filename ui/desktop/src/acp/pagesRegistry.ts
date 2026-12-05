@@ -373,7 +373,7 @@ async function askBeforeCall(
     sessionId,
     origin,
     actions: [
-      { tool: toolName, args, destructive: classifyTool(annotations, toolName) === 'destructive' },
+      { tool: toolName, args, destructive: classifyTool(annotations) === 'destructive' },
     ],
   });
   const withdrawn = new Promise<PagesToolResult>((resolve) => {

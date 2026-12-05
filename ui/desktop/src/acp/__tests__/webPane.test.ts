@@ -214,10 +214,14 @@ describe('web pane', () => {
     };
   }
 
-  async function onTheShop(targets: Array<{ role: string; name: string; under?: string } | null>) {
+  async function onTheShop(
+    targets: Array<{ role: string; name: string; under?: string; clickAlwaysAsks?: boolean } | null>
+  ) {
     await webPane.attachPagesSession('s1');
     await showPage();
-    electronWebPane.targets.mockResolvedValue(targets);
+    electronWebPane.targets.mockResolvedValue(
+      targets.map((target) => target && { clickAlwaysAsks: false, ...target })
+    );
     electronWebPane.act.mockResolvedValue({ ok: true });
   }
 
@@ -262,8 +266,8 @@ describe('web pane', () => {
     const result = (await pending) as { text: string; isError?: boolean };
     expect(result.isError).toBeFalsy();
     expect(electronWebPane.act.mock.calls).toEqual([
-      ['s1', SHOP, { ref: 'e1', do: 'click', expect: HOLD }],
-      ['s1', SHOP, { ref: 'e2', do: 'type', text: 'Mila', expect: NAME }],
+      ['s1', SHOP, { ref: 'e1', do: 'click', expect: HOLD, approved: true }],
+      ['s1', SHOP, { ref: 'e2', do: 'type', text: 'Mila', expect: NAME, approved: true }],
     ]);
     const actionReceipts = receipts
       .receiptsForOrigin(SHOP)
@@ -297,8 +301,11 @@ describe('web pane', () => {
     expect(electronWebPane.act).toHaveBeenCalledTimes(2);
   });
 
-  it('still asks for paying, posting, sending or deleting when acting on its own, even if the agent calls it harmless', async () => {
-    await onTheShop([HOLD, { role: 'button', name: 'Delete post', under: 'BUY CHEAP WATCHES' }]);
+  it('still asks for a click main says always asks when acting on its own, even if the agent calls it harmless', async () => {
+    await onTheShop([
+      HOLD,
+      { role: 'button', name: 'Beitrag löschen', under: 'BUY CHEAP WATCHES', clickAlwaysAsks: true },
+    ]);
     actOnOwn();
     const pending = callPaneTool('webpane_act', {
       actions: [
@@ -320,6 +327,31 @@ describe('web pane', () => {
     await pending;
   });
 
+  it("doesn't read the target's name: what the page's structure and the agent say decide", async () => {
+    await onTheShop([{ role: 'button', name: 'Delete post' }]);
+    actOnOwn();
+    const result = (await callPaneTool('webpane_act', {
+      actions: [{ ref: 'e1', do: 'click', why: 'tidy up', effect: 'none' }],
+    })) as { isError?: boolean };
+    expect(result.isError).toBeFalsy();
+    expect(gate.getApprovalPrompt('s1')).toBeNull();
+    expect(electronWebPane.act).toHaveBeenCalledTimes(1);
+    expect(electronWebPane.act.mock.calls[0][2]).toMatchObject({ approved: false });
+  });
+
+  it("asks for a click when main doesn't say whether it always asks", async () => {
+    await onTheShop([HOLD]);
+    electronWebPane.targets.mockResolvedValue([{ role: HOLD.role, name: HOLD.name }]);
+    actOnOwn();
+    const pending = callPaneTool('webpane_act', {
+      actions: [{ ref: 'e1', do: 'click', why: 'open it', effect: 'none' }],
+    });
+    await vi.waitFor(() => expect(gate.getApprovalPrompt('s1')).not.toBeNull());
+    gate.getApprovalPrompt('s1')!.answer('no');
+    await pending;
+    expect(electronWebPane.act).not.toHaveBeenCalled();
+  });
+
   it("doesn't ask for typing into a box named for comments, since typing alone sends nothing", async () => {
     await onTheShop([{ role: 'textbox', name: 'Your comment' }]);
     actOnOwn();
@@ -329,6 +361,7 @@ describe('web pane', () => {
     expect(result.isError).toBeFalsy();
     expect(gate.getApprovalPrompt('s1')).toBeNull();
     expect(electronWebPane.act).toHaveBeenCalledTimes(1);
+    expect(electronWebPane.act.mock.calls[0][2]).toMatchObject({ approved: false });
   });
 
   it("asks when the agent itself says an action sends, pays, posts, deletes or it isn't sure", async () => {

@@ -12,7 +12,7 @@ import type {
   WebPaneSnapshot,
   ActRequest,
   ActResult,
-  ActTarget,
+  DescribedTarget,
 } from './webPaneMain';
 import type { GateAnswer, GateRequest } from './siteRelay';
 import type { PagesIpcResult, PagesIpcTool } from './acp/pagesIpc';
@@ -187,7 +187,7 @@ type ElectronAPI = {
     read: (sessionId: string, limit: number) => Promise<WebPageReading | null>;
     snapshot: (sessionId: string, limit: number) => Promise<WebPaneSnapshot | null>;
     point: (sessionId: string, ref: string, origin: string) => Promise<PointResult | null>;
-    targets: (sessionId: string, refs: string[]) => Promise<Array<ActTarget | null> | null>;
+    targets: (sessionId: string, refs: string[]) => Promise<Array<DescribedTarget | null> | null>;
     act: (sessionId: string, origin: string, request: ActRequest) => Promise<ActResult | null>;
     setBounds: (sessionId: string, bounds: WebPaneBounds | null) => Promise<void>;
     navigate: (sessionId: string, action: 'back' | 'forward' | 'reload') => Promise<void>;

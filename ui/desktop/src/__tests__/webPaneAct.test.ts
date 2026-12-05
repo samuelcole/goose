@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { actOn, asActRequest, describeRefs } from '../webPaneAct';
+import { actOn, asActRequest, clickAlwaysAsks, describeRefs } from '../webPaneAct';
 import { forgetRefs, newInspectState, snapshotPage } from '../webPaneInspect';
 
 interface FakeNode {
@@ -7,6 +7,7 @@ interface FakeNode {
   name: string;
   disabled?: boolean;
   editable?: boolean;
+  clickAlwaysAsks?: boolean;
 }
 
 // A stand-in for Chromium's debugger that keeps its rules: the overlay needs
@@ -56,6 +57,11 @@ function chromium(nodes: Record<number, FakeNode>) {
           return {};
         }
         if (method === 'Accessibility.getFullAXTree') return { nodes: axNodes };
+        if (method === 'Runtime.callFunctionOn' && !params.arguments) {
+          const self = Number(String(params.objectId).replace('obj-', ''));
+          if (!live[self]) throw new Error('No node with given id found');
+          return { result: { value: live[self].clickAlwaysAsks ?? false } };
+        }
         if (method === 'Runtime.callFunctionOn') {
           const self = Number(String(params.objectId).replace('obj-', ''));
           const hit = Number(
@@ -149,13 +155,33 @@ describe('acting on the page, in main', () => {
     const page = chromium(SHOP);
     const state = newInspectState();
     await snapshotPage(page, state, 10_000);
-    expect(describeRefs(page, state, ['e1', 'e2', 'e9'])).toEqual([
-      { role: 'link', name: 'Hold for pickup' },
-      { role: 'textbox', name: 'Name for the hold' },
+    expect(await describeRefs(page, state, ['e1', 'e2', 'e9'])).toEqual([
+      { role: 'link', name: 'Hold for pickup', clickAlwaysAsks: false },
+      { role: 'textbox', name: 'Name for the hold', clickAlwaysAsks: false },
       null,
     ]);
     page.url = 'https://shop.example/books/furia';
-    expect(describeRefs(page, state, ['e1'])).toEqual([null]);
+    expect(await describeRefs(page, state, ['e1'])).toEqual([null]);
+  });
+
+  it("asks the page itself whether a click always asks, and asks the user when the page can't say", async () => {
+    const page = chromium({
+      42: { role: 'button', name: 'Weiter', clickAlwaysAsks: true },
+      43: { role: 'link', name: 'Hilfe' },
+    });
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    expect(await describeRefs(page, state, ['e1', 'e2'])).toEqual([
+      { role: 'button', name: 'Weiter', clickAlwaysAsks: true },
+      { role: 'link', name: 'Hilfe', clickAlwaysAsks: false },
+    ]);
+    const call = page.sent.find((entry) => entry.method === 'Runtime.callFunctionOn');
+    expect(call?.params?.functionDeclaration).toBe(clickAlwaysAsks.toString());
+
+    delete page.live[43];
+    expect(await describeRefs(page, state, ['e2'])).toEqual([
+      { role: 'link', name: 'Hilfe', clickAlwaysAsks: true },
+    ]);
   });
 
   it('clicks with real mouse input at the centre of the element, after showing it', async () => {
@@ -167,6 +193,7 @@ describe('acting on the page, in main', () => {
         ref: 'e1',
         do: 'click',
         expect: { role: 'link', name: 'Hold for pickup' },
+        approved: true,
       })
     );
     expect(result).toEqual({ ok: true });
@@ -193,6 +220,7 @@ describe('acting on the page, in main', () => {
         do: 'type',
         text: 'Mila',
         expect: { role: 'textbox', name: 'Name for the hold' },
+        approved: true,
       })
     );
     expect(result).toEqual({ ok: true });
@@ -222,6 +250,7 @@ describe('acting on the page, in main', () => {
           ref: 'e1',
           do: 'click',
           expect: { role: 'link', name: 'Hold for pickup' },
+          approved: true,
         })
       )
     ).toEqual({ ok: false, reason: 'changed' });
@@ -233,6 +262,7 @@ describe('acting on the page, in main', () => {
           do: 'type',
           text: 'Mila',
           expect: { role: 'textbox', name: 'Name for the hold' },
+          approved: true,
         })
       )
     ).toEqual({ ok: false, reason: 'stale' });
@@ -246,7 +276,7 @@ describe('acting on the page, in main', () => {
     await snapshotPage(page, state, 10_000);
     expect(
       await settle(
-        actOn(page, state, { ref: 'e3', do: 'click', expect: { role: 'button', name: 'Confirm' } })
+        actOn(page, state, { ref: 'e3', do: 'click', expect: { role: 'button', name: 'Confirm' }, approved: true })
       )
     ).toEqual({ ok: false, reason: 'disabled' });
     expect(
@@ -256,6 +286,7 @@ describe('acting on the page, in main', () => {
           do: 'type',
           text: 'x',
           expect: { role: 'link', name: 'Hold for pickup' },
+          approved: true,
         })
       )
     ).toEqual({ ok: false, reason: 'not_text' });
@@ -269,6 +300,7 @@ describe('acting on the page, in main', () => {
       ref: 'e1',
       do: 'click',
       expect: { role: 'link', name: 'Hold for pickup' },
+      approved: true,
     });
     await Promise.resolve();
     await Promise.resolve();
@@ -286,7 +318,7 @@ describe('acting on the page, in main', () => {
         actOn(
           page,
           state,
-          { ref: 'e1', do: 'click', expect: { role: 'link', name: 'Hold for pickup' } },
+          { ref: 'e1', do: 'click', expect: { role: 'link', name: 'Hold for pickup' }, approved: true },
           'https://other.example'
         )
       )
@@ -304,6 +336,7 @@ describe('acting on the page, in main', () => {
           ref: 'e1',
           do: 'click',
           expect: { role: 'link', name: 'Hold for pickup' },
+          approved: true,
         })
       )
     ).toEqual({ ok: false, reason: 'changed' });
@@ -321,6 +354,7 @@ describe('acting on the page, in main', () => {
           ref: 'e1',
           do: 'click',
           expect: { role: 'link', name: 'Hold for pickup' },
+          approved: true,
         })
       )
     ).toEqual({ ok: false, reason: 'covered' });
@@ -343,6 +377,7 @@ describe('acting on the page, in main', () => {
           do: 'type',
           text: 'Mila',
           expect: { role: 'textbox', name: 'Name for the hold' },
+          approved: true,
         })
       )
     ).toEqual({ ok: false, reason: 'unfocused' });
@@ -360,6 +395,7 @@ describe('acting on the page, in main', () => {
           do: 'type',
           text: 'x',
           expect: { role: 'combobox', name: 'Format' },
+          approved: true,
         })
       )
     ).toEqual({ ok: false, reason: 'not_text' });
@@ -375,10 +411,27 @@ describe('acting on the page, in main', () => {
         do: 'type',
         text: 'Mila',
         expect: { role: 'textbox', name: 'Name for the hold' },
+        approved: true,
       })
     );
     const keyDown = page.sent.find((entry) => entry.params?.type === 'rawKeyDown');
     expect(keyDown?.params?.modifiers).toBeGreaterThan(0);
+  });
+
+  it("skips a click that wasn't approved if it now always asks, since an earlier action may have changed the form", async () => {
+    const page = chromium({ 42: { role: 'button', name: 'Weiter' } });
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    page.live[42] = { role: 'button', name: 'Weiter', clickAlwaysAsks: true };
+    const request = {
+      ref: 'e1',
+      do: 'click' as const,
+      expect: { role: 'button', name: 'Weiter' },
+      approved: false,
+    };
+    expect(await settle(actOn(page, state, request))).toEqual({ ok: false, reason: 'now_asks' });
+    expect(methods(page)).not.toContain('Input.dispatchMouseEvent');
+    expect(await settle(actOn(page, state, { ...request, approved: true }))).toEqual({ ok: true });
   });
 
   it('accepts only well-formed requests from the renderer', () => {
@@ -387,10 +440,140 @@ describe('acting on the page, in main', () => {
       ref: 'e1',
       do: 'click',
       expect: expect_,
+      approved: false,
+    });
+    expect(asActRequest({ ref: 'e1', do: 'click', expect: expect_, approved: 'yes' })).toMatchObject(
+      { approved: false }
+    );
+    expect(asActRequest({ ref: 'e1', do: 'click', expect: expect_, approved: true })).toMatchObject({
+      approved: true,
     });
     expect(asActRequest({ ref: 'e1', do: 'type', expect: expect_ })).toBeNull();
     expect(asActRequest({ ref: 'e1', do: 'submit', expect: expect_ })).toBeNull();
     expect(asActRequest({ ref: 'e1', do: 'click' })).toBeNull();
     expect(asActRequest(null)).toBeNull();
+  });
+});
+
+// The check runs inside the page, so these use real documents. It reads
+// structure only, so the words on the page, in any language, change nothing.
+describe('what makes a click always ask, read from the page', () => {
+  function asks(html: string, selector: string): boolean {
+    document.body.innerHTML = html;
+    const element = document.querySelector(selector);
+    if (!element) throw new Error(`no ${selector}`);
+    return clickAlwaysAsks.call(element);
+  }
+
+  // As the page would run it: from source, with nothing from this module.
+  function asksFromSource(html: string, selector: string): boolean {
+    document.body.innerHTML = html;
+    const element = document.querySelector(selector);
+    const fn = new Function(`return (${clickAlwaysAsks.toString()})`)() as (this: Element) => boolean;
+    return fn.call(element!);
+  }
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('asks for a button that submits a form that sends', () => {
+    const form = '<form method="post" action="/comments"><textarea name="c"></textarea>';
+    expect(asks(`${form}<button>Go</button></form>`, 'button')).toBe(true);
+    expect(asks(`${form}<input type="submit" value="Go"></form>`, 'input[type=submit]')).toBe(true);
+    expect(asks(`${form}<input type="image" alt="Go"></form>`, 'input[type=image]')).toBe(true);
+    expect(
+      asks(
+        '<form id="f" method="post"></form><button form="f">Go</button>',
+        'button'
+      )
+    ).toBe(true);
+    expect(
+      asks('<form method="get"><button formmethod="post">Go</button></form>', 'button')
+    ).toBe(true);
+  });
+
+  it('asks the same on a page in another language', () => {
+    expect(
+      asks(
+        '<form method="post" action="/kommentare"><textarea></textarea><button>Weiter</button></form>',
+        'button'
+      )
+    ).toBe(true);
+    expect(
+      asks(
+        '<form method="post"><button>\u9001\u4fe1</button><button type="button">\u2795</button></form>',
+        'button[type=button]'
+      )
+    ).toBe(false);
+    expect(asks('<button>Supprimer</button><a href="/aide">Aide</a>', 'button')).toBe(false);
+  });
+
+  it('asks for any click in a form with password or card fields', () => {
+    const payment =
+      '<form><input autocomplete="cc-number"><button type="button">Next</button><a href="#t">Terms</a></form>';
+    expect(asks(payment, 'button')).toBe(true);
+    expect(asks(payment, 'a')).toBe(true);
+    expect(
+      asks('<form><input type="password"><button type="button">Show</button></form>', 'button')
+    ).toBe(true);
+    expect(
+      asks(
+        '<form id="f"><button type="button">Next</button></form><input type="password" form="f">',
+        'button'
+      )
+    ).toBe(true);
+    expect(
+      asks(
+        '<form><input autocomplete="section-pay shipping cc-exp"><span role="button">x</span></form>',
+        'span'
+      )
+    ).toBe(true);
+    expect(
+      asks(
+        '<form><iframe allow="payment *; clipboard-write"></iframe><button type="button">Pay</button></form>',
+        'button'
+      )
+    ).toBe(true);
+  });
+
+  it("checks the page when the target is in no form, but not other forms' fields", () => {
+    expect(
+      asks(
+        '<div><input autocomplete="cc-csc"><div role="button">Bestellen</div></div>',
+        '[role=button]'
+      )
+    ).toBe(true);
+    expect(asks('<iframe allowpaymentrequest></iframe><button>Buy</button>', 'button')).toBe(true);
+    const loginInHeader =
+      '<header><form method="post"><input type="password"><button>Log in</button></form></header><a href="/next">Next</a>';
+    expect(asks(loginInHeader, 'a')).toBe(true);
+    expect(
+      asks(
+        '<form method="post"><input type="password"></form><form method="get"><button>Search</button></form>',
+        'form[method=get] button'
+      )
+    ).toBe(false);
+  });
+
+  it("leaves a search or filter form's submit to the agent's judgment", () => {
+    expect(asks('<form action="/search"><input name="q"><button>Search</button></form>', 'button')).toBe(
+      false
+    );
+    expect(
+      asks('<form method="GET"><select name="sort"></select><input type="submit"></form>', 'input[type=submit]')
+    ).toBe(false);
+    expect(asks('<form method="dialog"><button>Close</button></form>', 'button')).toBe(false);
+    expect(asks('<form method="post"><button type="button">More</button></form>', 'button')).toBe(
+      false
+    );
+    expect(asks('<a href="/next">Next</a>', 'a')).toBe(false);
+  });
+
+  it('works when sent to the page as source', () => {
+    expect(
+      asksFromSource('<form method="post"><button>Envoyer</button></form>', 'button')
+    ).toBe(true);
+    expect(asksFromSource('<a href="/x">x</a>', 'a')).toBe(false);
   });
 });

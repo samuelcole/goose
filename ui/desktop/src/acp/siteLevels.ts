@@ -1,7 +1,7 @@
 // How far the agent may act on a site (distro/web-panes.md, "Acting levels").
 // The user sets a ceiling, overall and per origin; the agent works at a level
 // under it, per chat and origin. Level 5, destructive actions without asking,
-// isn't a level anyone can set: the gate (actionGate.ts) always asks for those.
+// isn't a level anyone can set: the gates (actionGate.ts, webPane.ts) always ask for those.
 export type ActingLevel = 1 | 2 | 3 | 4;
 
 export interface OriginPrefs {

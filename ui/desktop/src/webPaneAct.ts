@@ -18,14 +18,30 @@ export interface ActTarget {
   under?: string;
 }
 
+// What the renderer's gate gets for each ref: what the user will approve, and
+// whether a click on it always asks.
+export interface DescribedTarget extends ActTarget {
+  clickAlwaysAsks: boolean;
+}
+
 export interface ActRequest {
   ref: string;
   do: 'click' | 'type';
   text?: string;
   expect: ActTarget;
+  // Whether the user approved this batch. If not, a click that now always asks
+  // (an earlier action may have changed the form) is skipped.
+  approved: boolean;
 }
 
-export type ActSkip = 'stale' | 'changed' | 'disabled' | 'not_text' | 'covered' | 'unfocused';
+export type ActSkip =
+  | 'stale'
+  | 'changed'
+  | 'disabled'
+  | 'not_text'
+  | 'covered'
+  | 'unfocused'
+  | 'now_asks';
 export type ActResult = { ok: true } | { ok: false; reason: ActSkip };
 
 // Long enough to see the highlight land before the page reacts.
@@ -47,19 +63,97 @@ export function asActRequest(value: unknown): ActRequest | null {
     do: r.do,
     ...(r.do === 'type' ? { text: r.text as string } : {}),
     expect: { role: expect.role, name: expect.name },
+    approved: r.approved === true,
   };
 }
 
-export function describeRefs(
+// Runs in the page with `this` as the target, and is sent there as source, so
+// it must not reach for anything outside itself. It reads structure only, never
+// words, so it works in any language (distro/web-panes.md, "What always asks").
+// A click always asks when it submits a form that sends (not a GET form, which
+// only loads a page), or when its form, or the page if it's in no form, has
+// password or card fields, or a frame allowed to take payments.
+export function clickAlwaysAsks(this: Element): boolean {
+  const el = this as Element & { form?: Element | null; type?: string };
+  const tag = el.tagName.toLowerCase();
+  const form = el.form ?? el.closest('form');
+  const isSubmit =
+    (tag === 'button' && el.type === 'submit') ||
+    (tag === 'input' && (el.type === 'submit' || el.type === 'image'));
+  if (form && isSubmit) {
+    const method = (el.getAttribute('formmethod') ?? form.getAttribute('method') ?? 'get')
+      .trim()
+      .toLowerCase();
+    if (method === 'post') return true;
+  }
+  const scope = form ?? el.ownerDocument;
+  // A form's elements include fields attached from outside it with form=.
+  const fields = form
+    ? [
+        ...Array.from((form as Element & { elements?: ArrayLike<Element> }).elements ?? []),
+        ...Array.from(form.querySelectorAll('[autocomplete]')),
+      ]
+    : Array.from(scope.querySelectorAll('input, [autocomplete]'));
+  const sensitiveAutocomplete = (value: string) =>
+    value
+      .toLowerCase()
+      .split(/\s+/)
+      .some(
+        (token) =>
+          token.startsWith('cc-') || token === 'current-password' || token === 'new-password'
+      );
+  for (const field of fields) {
+    if (field.tagName.toLowerCase() === 'input' && (field as HTMLInputElement).type === 'password') {
+      return true;
+    }
+    if (sensitiveAutocomplete(field.getAttribute('autocomplete') ?? '')) return true;
+  }
+  for (const frame of Array.from(scope.querySelectorAll('iframe'))) {
+    if (frame.hasAttribute('allowpaymentrequest')) return true;
+    if (/(^|[\s;])payment(\s|;|$)/i.test(frame.getAttribute('allow') ?? '')) return true;
+  }
+  return false;
+}
+
+// Asked of the page itself; if it can't be asked, the click asks the user.
+async function clickAlwaysAsksOn(target: InspectTarget, backendNodeId: number): Promise<boolean> {
+  try {
+    ensureAttached(target);
+    const { object } = (await target.debugger.sendCommand('DOM.resolveNode', {
+      backendNodeId,
+    })) as { object?: { objectId?: string } };
+    if (!object?.objectId) return true;
+    const { result } = (await target.debugger.sendCommand('Runtime.callFunctionOn', {
+      objectId: object.objectId,
+      functionDeclaration: clickAlwaysAsks.toString(),
+      returnByValue: true,
+    })) as { result?: { value?: unknown } };
+    return result?.value !== false;
+  } catch {
+    return true;
+  }
+}
+
+export async function describeRefs(
   target: InspectTarget,
   state: InspectState,
   refs: string[]
-): Array<ActTarget | null> {
-  return refs.map((ref) => {
+): Promise<Array<DescribedTarget | null>> {
+  const described: Array<DescribedTarget | null> = [];
+  for (const ref of refs) {
     const entry = liveRef(target, state, ref);
-    if (!entry) return null;
-    return { role: entry.role, name: entry.name, ...(entry.under ? { under: entry.under } : {}) };
-  });
+    if (!entry) {
+      described.push(null);
+      continue;
+    }
+    described.push({
+      role: entry.role,
+      name: entry.name,
+      ...(entry.under ? { under: entry.under } : {}),
+      clickAlwaysAsks: await clickAlwaysAsksOn(target, entry.backendId),
+    });
+  }
+  return described;
 }
 
 interface AxProperty {
@@ -217,6 +311,13 @@ export async function actOn(
     if (!stillHere()) return { ok: false, reason: 'stale' };
     const now = await check(target, entry.backendId, request);
     if (now) return { ok: false, reason: now };
+    if (
+      request.do === 'click' &&
+      !request.approved &&
+      (await clickAlwaysAsksOn(target, entry.backendId))
+    ) {
+      return { ok: false, reason: 'now_asks' };
+    }
     const skipped =
       request.do === 'click'
         ? await click(target, entry.backendId)

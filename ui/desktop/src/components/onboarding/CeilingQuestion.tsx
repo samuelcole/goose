@@ -18,7 +18,7 @@ const i18n = defineMessages({
   always: {
     id: 'onboarding.ceiling.always',
     defaultMessage:
-      'Paying, posting publicly, sending and deleting always ask. You can change this in Settings.',
+      'Submitting most forms, clicking near payment or password fields, and anything your agent says may pay, post, send or delete always ask. You can change this in Settings.',
   },
 });
 
