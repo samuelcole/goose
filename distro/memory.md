@@ -34,7 +34,7 @@ Only one memory system is active in a chat, so the same conversation can be comp
 
 ## What pages can reach
 
-Pages and fragments can't store, recall or delete memories. Recalled memories go only to the agent. When the agent calls a page or fragment tool with arguments that contain recalled memory text, the app refuses the call and tells the agent why, without repeating the memory. The check matches a whole memory or any 32 characters of one, after normalizing case, spacing and Unicode, and also URL-decoded. It doesn't catch a paraphrase.
+Pages and fragments can't store, recall or delete memories. Recalled memories go only to the agent. When the agent calls a page or fragment tool with arguments that contain recalled memory text, the app refuses the call and tells the agent why, without repeating the memory. The check matches a whole memory or any 32 characters of one, after normalizing case, spacing and Unicode, and also URL-decoded. It doesn't catch a paraphrase. Text you typed yourself in that chat doesn't count as memory: an address you opened before and type again opens, even when a memory contains it. The parts of a memory you didn't type are still refused, and text the app submits for you (from a fragment or a recipe) never counts as typed.
 
 Calls to a site's own MCP server go straight from goose to the site, so the app can't stop them. Their receipt is marked "This call included something from your memory." when it can see that. The receipt's **What stayed with you** section lists the memories the agent had for that turn and where each came from. Asking before personal context goes to a site, the Disclose permission in [web-panes.md](web-panes.md), isn't built yet.
 

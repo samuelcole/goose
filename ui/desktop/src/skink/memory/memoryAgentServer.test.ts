@@ -136,20 +136,26 @@ describe('memoryAgentServer', () => {
 
     const noToken = await fetch(a.url, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
       body: LIST_TOOLS,
     });
     expect(noToken.status).toBe(401);
 
-    const wrongPath = await fetch(`http://127.0.0.1:${new URL(a.url).port}/memory-agent/not-a-real-path/mcp`, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        accept: 'application/json, text/event-stream',
-        authorization: `Bearer ${a.token}`,
-      },
-      body: LIST_TOOLS,
-    });
+    const wrongPath = await fetch(
+      `http://127.0.0.1:${new URL(a.url).port}/memory-agent/not-a-real-path/mcp`,
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          authorization: `Bearer ${a.token}`,
+        },
+        body: LIST_TOOLS,
+      }
+    );
     expect(wrongPath.status).toBe(404);
   });
 

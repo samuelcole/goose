@@ -45,7 +45,10 @@ vi.mock('../../acp/acpConnection', () => ({
 
 const SESSION_ID = 'session-1';
 
-function installBridge(bridge: Partial<MemoryBridge>, memoryAgentAttach?: ReturnType<typeof vi.fn>): void {
+function installBridge(
+  bridge: Partial<MemoryBridge>,
+  memoryAgentAttach?: ReturnType<typeof vi.fn>
+): void {
   Object.defineProperty(window, 'electron', {
     writable: true,
     value: {
@@ -56,11 +59,17 @@ function installBridge(bridge: Partial<MemoryBridge>, memoryAgentAttach?: Return
   });
 }
 
-function withSettings(settings: MemorySettings, attach = vi.fn().mockResolvedValue({
-  url: 'http://127.0.0.1:1234/memory-agent/abc/mcp',
-  token: 'tok',
-})) {
-  installBridge({ getSettings: vi.fn().mockResolvedValue(settings) } as Partial<MemoryBridge>, attach);
+function withSettings(
+  settings: MemorySettings,
+  attach = vi.fn().mockResolvedValue({
+    url: 'http://127.0.0.1:1234/memory-agent/abc/mcp',
+    token: 'tok',
+  })
+) {
+  installBridge(
+    { getSettings: vi.fn().mockResolvedValue(settings) } as Partial<MemoryBridge>,
+    attach
+  );
   return attach;
 }
 
@@ -78,10 +87,7 @@ describe('syncMemoryAgentExtension', () => {
     const attach = withSettings({ backend: 'milamem', mode: 'tools' });
     const { syncMemoryAgentExtension } = await import('./memoryAgentAttach');
 
-    await Promise.all([
-      syncMemoryAgentExtension(SESSION_ID),
-      syncMemoryAgentExtension(SESSION_ID),
-    ]);
+    await Promise.all([syncMemoryAgentExtension(SESSION_ID), syncMemoryAgentExtension(SESSION_ID)]);
 
     expect(attach).toHaveBeenCalledTimes(1);
     expect(attach).toHaveBeenCalledWith(SESSION_ID);

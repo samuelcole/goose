@@ -51,7 +51,10 @@ describe('syncGooseMemoryExtension', () => {
     await Promise.all([syncGooseMemoryExtension(SESSION_ID), syncGooseMemoryExtension(SESSION_ID)]);
 
     expect(addSessionExtension).toHaveBeenCalledTimes(1);
-    expect(addSessionExtension).toHaveBeenCalledWith(SESSION_ID, { type: 'builtin', name: 'memory' });
+    expect(addSessionExtension).toHaveBeenCalledWith(SESSION_ID, {
+      type: 'builtin',
+      name: 'memory',
+    });
     expect(removeSessionExtension).not.toHaveBeenCalled();
   });
 

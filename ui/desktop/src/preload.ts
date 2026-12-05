@@ -479,6 +479,8 @@ const electronAPI: ElectronAPI = {
       ipcRenderer.invoke('skink-memory:retain-user-turn', sessionId, text),
     containsRecalled: (sessionId: string, text: string) =>
       ipcRenderer.invoke('skink-memory:contains-recalled', sessionId, text),
+    noteTyped: (sessionId: string, text: string) =>
+      ipcRenderer.invoke('skink-memory:note-typed', sessionId, text),
   },
   memoryAgent: {
     attach: (sessionId: string) => ipcRenderer.invoke('memory-agent:attach', sessionId),

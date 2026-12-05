@@ -18,6 +18,8 @@
 // Both are called out in distro/web-panes.md as the remaining risk accepted
 // until a Disclose permission exists.
 
+import { noteTyped, typedTexts } from './recalledLedger';
+
 /**
  * Recalled texts shorter than this are skipped entirely: a short fragment
  * ("yes", "Paris") is common enough in ordinary tool arguments that matching
@@ -80,13 +82,22 @@ export function collectArgumentStrings(value: unknown): string[] {
   return out;
 }
 
-/** Whether a normalized recalled text (whole, or any ≥32-char window of it) appears in `haystack`. */
-function recalledTextAppearsIn(haystack: string, normalizedRecalled: string): boolean {
+/**
+ * Whether a normalized recalled text (whole, or any ≥32-char window of it)
+ * appears in `haystack`, not counting any part the user typed themselves.
+ */
+function recalledTextAppearsIn(
+  haystack: string,
+  normalizedRecalled: string,
+  typed: readonly string[]
+): boolean {
+  const disclosed = (part: string) =>
+    haystack.includes(part) && !typed.some((text) => text.includes(part));
   if (normalizedRecalled.length < MATCH_WINDOW_LENGTH) {
-    return haystack.includes(normalizedRecalled);
+    return disclosed(normalizedRecalled);
   }
   for (let start = 0; start + MATCH_WINDOW_LENGTH <= normalizedRecalled.length; start += 1) {
-    if (haystack.includes(normalizedRecalled.slice(start, start + MATCH_WINDOW_LENGTH))) {
+    if (disclosed(normalizedRecalled.slice(start, start + MATCH_WINDOW_LENGTH))) {
       return true;
     }
   }
@@ -97,19 +108,26 @@ function recalledTextAppearsIn(haystack: string, normalizedRecalled: string): bo
  * True when any recalled text (whole, or a ≥32-normalized-character window of
  * it) appears in any string value found by walking `value`. Pure, and the
  * single source of truth for "recall never goes to a page" matching: both
- * call sites described above go through this.
+ * call sites described above go through this. Text the user typed in this
+ * chat (`typedTexts`) is theirs to send, so the parts of a memory it covers
+ * don't count.
  */
-export function disclosesRecalledMemory(value: unknown, recalledTexts: readonly string[]): boolean {
+export function disclosesRecalledMemory(
+  value: unknown,
+  recalledTexts: readonly string[],
+  typedTexts: readonly string[] = []
+): boolean {
   const haystacks = collectArgumentStrings(value)
     .map(normalizeForDisclosureCheck)
     .filter((text) => text.length > 0);
   if (haystacks.length === 0) return false;
+  const typed = typedTexts.map(normalizeForDisclosureCheck);
 
   for (const recalled of recalledTexts) {
     const normalizedRecalled = normalizeForDisclosureCheck(recalled);
     if (normalizedRecalled.length < MIN_RECALLED_TEXT_LENGTH) continue;
     for (const haystack of haystacks) {
-      if (recalledTextAppearsIn(haystack, normalizedRecalled)) return true;
+      if (recalledTextAppearsIn(haystack, normalizedRecalled, typed)) return true;
     }
   }
   return false;
@@ -183,6 +201,14 @@ export function registerDisclosureIpc(
 ): void {
   ipcMain.handle('skink-memory:contains-recalled', (...args: unknown[]) => {
     const [, sessionId, text] = args as [unknown, string, string];
-    return disclosesRecalledMemory(String(text), getRecalledTexts(String(sessionId)));
+    return disclosesRecalledMemory(
+      String(text),
+      getRecalledTexts(String(sessionId)),
+      typedTexts(String(sessionId))
+    );
+  });
+  ipcMain.handle('skink-memory:note-typed', (...args: unknown[]) => {
+    const [, sessionId, text] = args as [unknown, string, string];
+    noteTyped(String(sessionId), String(text));
   });
 }

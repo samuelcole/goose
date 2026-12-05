@@ -68,7 +68,10 @@ describe('deriveMessageRowContexts exposes recalled memories to the receipt', ()
     resetTurnMemoryForTests();
     markTypedSubmission('session-x', 'hi');
 
-    const contexts = deriveMessageRowContexts([userMessage('u2', 'hi'), assistantMessage('a2', 'hey')]);
+    const contexts = deriveMessageRowContexts([
+      userMessage('u2', 'hi'),
+      assistantMessage('a2', 'hey'),
+    ]);
 
     expect(contexts[1].turn).toEqual({ request: 'hi', earlierMessages: 1 });
     expect('recalledMemories' in contexts[1].turn).toBe(false);

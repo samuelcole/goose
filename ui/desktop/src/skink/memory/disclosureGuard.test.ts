@@ -1,3 +1,4 @@
+import { resetRecalledLedgerForTests } from './recalledLedger';
 import { describe, expect, it, vi } from 'vitest';
 import {
   collectArgumentStrings,
@@ -7,7 +8,8 @@ import {
 } from './disclosureGuard';
 
 // A recalled memory long enough to exercise the ≥32-char window rule.
-const LONG_MEMORY = 'The user prefers window seats on long-haul flights and always books aisle access.';
+const LONG_MEMORY =
+  'The user prefers window seats on long-haul flights and always books aisle access.';
 
 describe('normalizeForDisclosureCheck', () => {
   it('lowercases, applies Unicode NFKC, and collapses whitespace', () => {
@@ -19,17 +21,14 @@ describe('normalizeForDisclosureCheck', () => {
 
 describe('collectArgumentStrings', () => {
   it('walks nested arrays and objects, and a bare string', () => {
-    expect(
-      collectArgumentStrings({ a: 'one', b: [{ c: 'two' }, 'three'], d: 4, e: null })
-    ).toEqual(['one', 'two', 'three']);
+    expect(collectArgumentStrings({ a: 'one', b: [{ c: 'two' }, 'three'], d: 4, e: null })).toEqual(
+      ['one', 'two', 'three']
+    );
     expect(collectArgumentStrings('bare string')).toEqual(['bare string']);
   });
 
   it('adds the URL-decoded form of a string that looks URL-encoded', () => {
-    expect(collectArgumentStrings('q=hello%20world')).toEqual([
-      'q=hello%20world',
-      'q=hello world',
-    ]);
+    expect(collectArgumentStrings('q=hello%20world')).toEqual(['q=hello%20world', 'q=hello world']);
   });
 
   it('does not add a decoded form for a plain string, or for one that fails to decode', () => {
@@ -41,9 +40,7 @@ describe('collectArgumentStrings', () => {
 describe('disclosesRecalledMemory', () => {
   it('is false with no recalled texts, or with no string arguments', () => {
     expect(disclosesRecalledMemory({ q: 'anything' }, [])).toBe(false);
-    expect(disclosesRecalledMemory({ n: 42, flag: true }, ['some recalled text here'])).toBe(
-      false
-    );
+    expect(disclosesRecalledMemory({ n: 42, flag: true }, ['some recalled text here'])).toBe(false);
   });
 
   it('refuses a whole short recalled text matched verbatim', () => {
@@ -79,12 +76,12 @@ describe('disclosesRecalledMemory', () => {
 
   it('matches inside a URL-encoded argument value', () => {
     const encoded = encodeURIComponent(`see: ${LONG_MEMORY.slice(0, 40)}`);
-    expect(disclosesRecalledMemory({ url: `https://example.com/?q=${encoded}` }, [LONG_MEMORY])).toBe(
-      true
-    );
+    expect(
+      disclosesRecalledMemory({ url: `https://example.com/?q=${encoded}` }, [LONG_MEMORY])
+    ).toBe(true);
   });
 
-  it("skips recalled texts shorter than 12 chars, to avoid false positives on trivia", () => {
+  it('skips recalled texts shorter than 12 chars, to avoid false positives on trivia', () => {
     expect(disclosesRecalledMemory({ q: 'Paris' }, ['Paris'])).toBe(false);
     expect(disclosesRecalledMemory({ q: 'yes please' }, ['yes'])).toBe(false);
   });
@@ -109,6 +106,46 @@ describe('disclosesRecalledMemory', () => {
   });
 });
 
+describe('text you typed yourself', () => {
+  const ADDRESS = 'http://localhost:4417/shop/index.html';
+  const MEMORY = `Opened ${ADDRESS} to place a hold for saturday morning pickup`;
+
+  it('is not memory: an address you typed opens even when a memory contains it', () => {
+    expect(disclosesRecalledMemory({ url: ADDRESS }, [MEMORY])).toBe(true);
+    expect(disclosesRecalledMemory({ url: ADDRESS }, [MEMORY], [`open ${ADDRESS} again`])).toBe(
+      false
+    );
+  });
+
+  it('still refuses the parts of a memory you never typed', () => {
+    const args = { url: `${ADDRESS}?q=place a hold for saturday morning pickup` };
+    expect(disclosesRecalledMemory(args, [MEMORY], [`open ${ADDRESS} again`])).toBe(true);
+  });
+
+  it('excuses a short memory only when you typed all of it', () => {
+    expect(
+      disclosesRecalledMemory(
+        { q: 'window seats please' },
+        ['window seats please'],
+        ['I want window seats please']
+      )
+    ).toBe(false);
+    expect(
+      disclosesRecalledMemory(
+        { q: 'window seats please' },
+        ['window seats please'],
+        ['window seats']
+      )
+    ).toBe(true);
+  });
+
+  it('matches what you typed the same loose way as memory', () => {
+    expect(
+      disclosesRecalledMemory({ url: ADDRESS }, [MEMORY], [`OPEN   ${ADDRESS.toUpperCase()}`])
+    ).toBe(false);
+  });
+});
+
 describe('registerDisclosureIpc', () => {
   it('answers from the same matcher, scoped to the given session', async () => {
     const handlers = new Map<string, (...args: unknown[]) => unknown>();
@@ -126,5 +163,21 @@ describe('registerDisclosureIpc', () => {
     expect(handler({}, 's1', 'I asked about window seats preference today')).toBe(true);
     expect(handler({}, 's2', 'I asked about window seats preference today')).toBe(false);
     expect(getRecalledTexts).toHaveBeenCalledWith('s1');
+  });
+
+  it('records what you typed per chat and excuses it in the answer', async () => {
+    const handlers = new Map<string, (...args: unknown[]) => unknown>();
+    const ipcMain = {
+      handle: (channel: string, listener: (...args: unknown[]) => unknown) => {
+        handlers.set(channel, listener);
+      },
+    };
+    resetRecalledLedgerForTests();
+    registerDisclosureIpc(ipcMain, () => ['window seats preference']);
+
+    const contains = handlers.get('skink-memory:contains-recalled')!;
+    handlers.get('skink-memory:note-typed')!({}, 's1', 'remember my window seats preference');
+    expect(contains({}, 's1', 'window seats preference')).toBe(false);
+    expect(contains({}, 's2', 'window seats preference')).toBe(true);
   });
 });
