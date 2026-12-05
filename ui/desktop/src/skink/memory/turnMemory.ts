@@ -179,6 +179,13 @@ export async function takeTurnRecallBlocks(
     return [];
   }
 
+  // Before the prompt goes out, so the agent's first tool call already knows
+  // this text came from you, not from memory.
+  const bridge = getMemoryBridge();
+  if (typeof bridge?.noteTyped === 'function') {
+    await bridge.noteTyped(sessionId, claimed.text).catch(() => {});
+  }
+
   const settings = await getSessionMemorySettings(sessionId);
   if (settings.backend !== 'milamem' || settings.mode === 'tools') {
     return [];

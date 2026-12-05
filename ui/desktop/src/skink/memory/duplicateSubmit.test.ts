@@ -40,6 +40,7 @@ describe('a duplicate submit of the same typed text', () => {
     request.mockClear();
     const memory: MemoryBridge = {
       getSettings: vi.fn().mockResolvedValue({ backend: 'milamem', mode: 'turn' }),
+      noteTyped: vi.fn().mockResolvedValue(undefined),
       recallForTurn: vi.fn().mockResolvedValue([
         {
           content: 'I read best in the evening.',

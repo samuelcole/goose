@@ -20,7 +20,7 @@ import {
   disclosesRecalledMemory,
   pageBoundArguments,
 } from './skink/memory/disclosureGuard';
-import { recalledTexts } from './skink/memory/recalledLedger';
+import { recalledTexts, typedTexts } from './skink/memory/recalledLedger';
 
 // A backstop: the renderer times out a call once it runs, but a call can first
 // wait on the user's OK (acp/actionGate.ts), as long as goose waits for it.
@@ -279,7 +279,13 @@ function buildMcpServer(binding: Binding): McpServer {
     // renderer is asked to run it, and nothing is recorded as received, since
     // the page never got it. The refusal never echoes the memory text.
     const bound = pageBoundArguments(name, args as Record<string, unknown>);
-    if (disclosesRecalledMemory(bound, recalledTexts(binding.sessionId))) {
+    if (
+      disclosesRecalledMemory(
+        bound,
+        recalledTexts(binding.sessionId),
+        typedTexts(binding.sessionId)
+      )
+    ) {
       return toMcpResult({ text: DISCLOSURE_REFUSAL_MESSAGE, isError: true });
     }
     return forwardCall(binding, name, args as Record<string, unknown>, extra.signal);

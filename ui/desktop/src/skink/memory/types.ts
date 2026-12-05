@@ -51,4 +51,6 @@ export interface MemoryBridge {
   getSettings(): Promise<MemorySettings>;
   recallForTurn(sessionId: string, text: string): Promise<RecalledMemory[]>;
   retainUserTurn(sessionId: string, text: string): Promise<void>;
+  // Records text you typed, so the disclosure guard doesn't mistake it for memory.
+  noteTyped(sessionId: string, text: string): Promise<void>;
 }

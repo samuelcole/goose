@@ -85,7 +85,7 @@ describe('two overlapping turns on the same session', () => {
     expect(retainUserTurn).toHaveBeenLastCalledWith(SESSION_ID, 'second message');
   });
 
-  it("retains nothing for a non-typed turn even if a typed turn is queued behind it, and the queued turn still gets its own recall and retain", async () => {
+  it('retains nothing for a non-typed turn even if a typed turn is queued behind it, and the queued turn still gets its own recall and retain', async () => {
     const messageA = userMessage('a', 'fragment text');
     const messageB = userMessage('b', 'second message');
 
@@ -130,6 +130,8 @@ describe('two overlapping turns on the same session', () => {
 
     retainAfterSuccessfulTurn(SESSION_ID, messageB);
     discardPendingTurn(SESSION_ID, messageB);
-    await vi.waitFor(() => expect(retainUserTurn).toHaveBeenCalledWith(SESSION_ID, 'second message'));
+    await vi.waitFor(() =>
+      expect(retainUserTurn).toHaveBeenCalledWith(SESSION_ID, 'second message')
+    );
   });
 });

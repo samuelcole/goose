@@ -14,7 +14,11 @@ import {
   stopPagesMcpServerForTests,
   type PagesOwner,
 } from '../pagesMcpServer';
-import { noteRecalled, resetRecalledLedgerForTests } from '../skink/memory/recalledLedger';
+import {
+  noteRecalled,
+  noteTyped,
+  resetRecalledLedgerForTests,
+} from '../skink/memory/recalledLedger';
 
 function fakeOwner(id: number): PagesOwner & {
   sent: Array<{ channel: string; args: unknown[] }>;
@@ -366,6 +370,42 @@ describe('pagesMcpServer', () => {
     });
     expect(typed.isError).toBe(true);
     expect(owner.sent.filter((m) => m.channel === 'pages:call')).toHaveLength(2);
+  });
+
+  it('opens an address you typed in this chat even when a recalled memory contains it', async () => {
+    const address = 'http://localhost:4417/shop/index.html';
+    noteRecalled('s1', [`Opened ${address} to place a hold for saturday morning pickup`]);
+    noteTyped('s1', `open ${address} again please`);
+    const owner = fakeOwner(1);
+    const { url, token } = await attachSession('s1', owner);
+    setSessionTools(
+      's1',
+      [{ name: 'webpane_open', binding: 'pane', description: 'Open a URL' }],
+      owner
+    );
+    const client = await connectClient(url, token);
+    await client.listTools();
+
+    void client.callTool({ name: 'webpane_open', arguments: { url: address } });
+    await vi.waitFor(() => expect(owner.sent.some((m) => m.channel === 'pages:call')).toBe(true));
+  });
+
+  it("doesn't excuse text typed in a different chat", async () => {
+    const address = 'http://localhost:4417/shop/index.html';
+    noteRecalled('s1', [`Opened ${address} to place a hold for saturday morning pickup`]);
+    noteTyped('s2', `open ${address} again please`);
+    const owner = fakeOwner(1);
+    const { url, token } = await attachSession('s1', owner);
+    setSessionTools(
+      's1',
+      [{ name: 'webpane_open', binding: 'pane', description: 'Open a URL' }],
+      owner
+    );
+    const client = await connectClient(url, token);
+    await client.listTools();
+
+    const result = await client.callTool({ name: 'webpane_open', arguments: { url: address } });
+    expect(result.isError).toBe(true);
   });
 
   it('forwards a clean call even when this session has recalled memory', async () => {

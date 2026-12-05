@@ -147,6 +147,45 @@ describe('turnMemory', () => {
     vi.useRealTimers();
   });
 
+  it('tells main what you typed, before the prompt goes out, whatever the memory settings', async () => {
+    for (const [backend, mode] of [
+      ['milamem', 'turn'],
+      ['milamem', 'tools'],
+      ['off', 'turn'],
+    ] as const) {
+      resetTurnMemoryForTests();
+      const noteTyped = vi.fn().mockResolvedValue(undefined);
+      installBridge({
+        getSettings: vi.fn().mockResolvedValue(settings(backend, mode)),
+        recallForTurn: vi.fn().mockResolvedValue([]),
+        retainUserTurn: vi.fn(),
+        noteTyped,
+      } as Partial<MemoryBridge>);
+      markTypedSubmission(SESSION_ID, 'open http://localhost:4417/shop/index.html');
+      await takeTurnRecallBlocks(
+        SESSION_ID,
+        userMessage('m1', 'open http://localhost:4417/shop/index.html')
+      );
+      expect(noteTyped).toHaveBeenCalledWith(
+        SESSION_ID,
+        'open http://localhost:4417/shop/index.html'
+      );
+    }
+  });
+
+  it("doesn't tell main about text the app submitted for you", async () => {
+    const noteTyped = vi.fn().mockResolvedValue(undefined);
+    installBridge({
+      getSettings: vi.fn().mockResolvedValue(settings('milamem', 'turn')),
+      recallForTurn: vi.fn().mockResolvedValue([]),
+      retainUserTurn: vi.fn(),
+      noteTyped,
+    } as Partial<MemoryBridge>);
+    markNonTypedSubmission(SESSION_ID, 'what should I pack?');
+    await takeTurnRecallBlocks(SESSION_ID, userMessage('m1'));
+    expect(noteTyped).not.toHaveBeenCalled();
+  });
+
   it('does not recall for a non-typed (fragment or recipe) submission', async () => {
     const getSettings = vi.fn().mockResolvedValue(settings('milamem', 'turn'));
     const recallForTurn = vi.fn().mockResolvedValue([memory('should not be used')]);
