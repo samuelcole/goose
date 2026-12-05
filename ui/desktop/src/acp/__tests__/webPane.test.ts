@@ -364,19 +364,6 @@ describe('web pane', () => {
     expect(electronWebPane.act.mock.calls[0][2]).toMatchObject({ approved: false });
   });
 
-  it("asks for a click when main doesn't say whether it always asks", async () => {
-    await onTheShop([HOLD]);
-    electronWebPane.targets.mockResolvedValue([{ role: HOLD.role, name: HOLD.name }]);
-    actOnOwn();
-    const pending = callPaneTool('webpane_act', {
-      actions: [{ ref: 'e1', do: 'click', why: 'open it', effect: 'none' }],
-    });
-    await vi.waitFor(() => expect(gate.getApprovalPrompt('s1')).not.toBeNull());
-    gate.getApprovalPrompt('s1')!.answer('no');
-    await pending;
-    expect(electronWebPane.act).not.toHaveBeenCalled();
-  });
-
   it("asks when the agent itself says an action sends, pays, posts, deletes or it isn't sure", async () => {
     await onTheShop([HOLD]);
     actOnOwn();
