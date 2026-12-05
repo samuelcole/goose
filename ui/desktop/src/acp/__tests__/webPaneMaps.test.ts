@@ -154,7 +154,9 @@ describe('agent maps in the web pane', () => {
   it('saves a map only for the site open in the pane, and marks steps it saw run', async () => {
     expect((await callPaneTool('webpane_map_save', { sections: [] })).isError).toBe(true);
     await openShop('/staff-picks');
-    electronWebPane.targets.mockResolvedValue([{ role: 'link', name: 'Fiction' }]);
+    electronWebPane.targets.mockResolvedValue([
+      { role: 'link', name: 'Fiction', clickAlwaysAsks: false },
+    ]);
     electronWebPane.act.mockResolvedValue({ ok: true });
     levels.setOriginPrefs(SHOP, { ceiling: 4, askBeforeRaising: false });
     levels.changeLevel('s1', SHOP, 4, 'user');
