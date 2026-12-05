@@ -108,12 +108,15 @@ describe('agent maps in the web pane', () => {
     expect(result.text).toMatch(/live page wins/);
   });
 
-  it('asks the agent, once, to save a map of a site it has none for', async () => {
+  it('asks the agent to save a map of a site it has none for, until it does', async () => {
     const first = await openShop();
     expect(first.text).toMatch(/No map of https:\/\/shop\.example yet.*webpane_map_save/);
-    const again = await openShop('/books');
-    expect(again.text).not.toMatch(/No map/);
-  });
+    expect((await openShop('/books')).text).toMatch(/No map/);
+    await callPaneTool('webpane_map_save', {
+      sections: [{ id: 'books', title: 'Books', url: '/books' }],
+    });
+    expect((await openShop('/books')).text).not.toMatch(/No map/);
+  }, 15_000);
 
   it("fetches the site's own guide once when the pane first reaches the site, and shows it as the publisher's", async () => {
     fetchGuide.mockResolvedValue(

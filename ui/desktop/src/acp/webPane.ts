@@ -96,12 +96,13 @@ async function mapNote(sessionId: string, url: string): Promise<string | undefin
     new Promise((resolve) => setTimeout(resolve, GUIDE_WAIT_MS)),
   ]);
   const key = `${sessionId}\0${parsed.origin}`;
+  const full = renderMap(parsed.origin);
+  if (!full) {
+    return `No map of ${parsed.origin} yet. Before you give the user your answer, save what you worked out about this site with webpane_map_save: its sections, and the steps that got you there as a workflow. It takes one call and saves the next visit from starting over.`;
+  }
   if (!mapsShown.has(key)) {
     mapsShown.add(key);
-    return (
-      renderMap(parsed.origin) ??
-      `No map of ${parsed.origin} yet. Once you've worked out how this site is organised and finished the task, save what would help next time with webpane_map_save.`
-    );
+    return full;
   }
   const section = sectionAt(parsed.origin, parsed.pathname);
   return section
