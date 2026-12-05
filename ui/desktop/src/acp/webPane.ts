@@ -26,7 +26,6 @@ import {
   askApproval,
   levelFromName,
   levelWords,
-  looksConsequential,
   requestLevel,
   type ProposedAction,
 } from './actionGate';
@@ -331,7 +330,7 @@ const PANE_TOOLS: PageToolDescriptor[] = [
   {
     name: 'webpane_act',
     description:
-      "Click and type on the page in the web pane, through refs from your latest webpane_snapshot. Send every action a task needs as one batch: the user approves a batch at once, sees each action as it happens, and gets a receipt for each. For each action say why, and what it does: effect is none, pays, publishes, sends (to other people), deletes, or unsure. Anything but none always asks the user first, and so does anything whose name says it pays, posts, sends or deletes. At act_with_ok every batch asks; when the user wants you to just do it and their setting allows act_on_own on the site, move up with set_site_level first. If a target changed before its turn, that action is skipped, never replaced; take a fresh snapshot to see what happened. Never type anything from the user's memory into a page.",
+      "Click and type on the page in the web pane, through refs from your latest webpane_snapshot. Send every action a task needs as one batch: the user approves a batch at once, sees each action as it happens, and gets a receipt for each. For each action say why, and what it does: effect is none, pays, publishes, sends (to other people), deletes, or unsure. Anything but none always asks the user first, and so does a click that submits a form or sits by password or card fields. At act_with_ok every batch asks; when the user wants you to just do it and their setting allows act_on_own on the site, move up with set_site_level first. If a target changed before its turn, that action is skipped, never replaced; take a fresh snapshot to see what happened. Never type anything from the user's memory into a page.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -593,8 +592,8 @@ function proposal(action: PageAction): ProposedAction {
 }
 
 // Clicking and typing for the user. The gate is here, in app code: the level
-// decides whether a batch runs or asks, and paying, posting, sending and
-// deleting ask at every level. An answer covers exactly the batch shown.
+// decides whether a batch runs or asks, and some actions ask at every level
+// (alwaysAsks below). An answer covers exactly the batch shown.
 async function actWebPaneTool(
   sessionId: string,
   args: Record<string, unknown>,
@@ -643,11 +642,12 @@ async function actWebPaneTool(
       ...action,
       target,
       // Typing sends nothing by itself (no Enter is pressed); clicking the
-      // button that posts or sends is what asks.
+      // button that sends the form is what asks. Main judges that from the
+      // page's structure (clickAlwaysAsks in webPaneAct.ts).
       // A line break can send in a chat box or rich editor.
       alwaysAsks:
         !claimsHarmless ||
-        (action.do === 'click' && looksConsequential(target.name)) ||
+        (action.do === 'click' && target.clickAlwaysAsks) ||
         (action.do === 'type' && /[\r\n]/.test(action.text ?? '')),
     };
   });

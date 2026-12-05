@@ -74,84 +74,7 @@ export function levelWords(level: ActingLevel): string {
 const PLAIN_WORDS =
   'When you tell the user about this, use plain words like these, never level numbers.';
 
-// Paying, posting publicly, sending to people and deleting always ask
-// (distro/web-panes.md, "Acting levels"). This check is fixed in the app: a
-// site's annotations, the agent's judgment and site guides can only add to it.
-// "Publish" isn't here, because on some sites it only makes a private link.
-const CONSEQUENTIAL_NAME =
-  /\b(pay\w*|buy|purchase|checkout|check out|(?:place|confirm|complete|submit) (?:an |your |the |my )?order|order now|donate|subscribe|send|post|repost|tweet|retweet|reply|comment|share|transfer|book now|delete|remove|discard|trash|erase|destroy)\b/i;
-// A tool name starting with one of these does it.
-const CONSEQUENTIAL_VERBS = new Set([
-  'pay',
-  'buy',
-  'purchase',
-  'checkout',
-  'donate',
-  'subscribe',
-  'send',
-  'post',
-  'repost',
-  'tweet',
-  'retweet',
-  'reply',
-  'comment',
-  'share',
-  'transfer',
-  'delete',
-  'remove',
-  'discard',
-  'trash',
-  'erase',
-  'destroy',
-]);
-// A tool name starting with one of these makes or submits whatever follows.
-const MAKING_VERBS = new Set([
-  'create',
-  'add',
-  'make',
-  'submit',
-  'place',
-  'confirm',
-  'complete',
-  'bulk',
-]);
-const CONSEQUENTIAL_THINGS = new Set([
-  ...CONSEQUENTIAL_VERBS,
-  'payment',
-  'order',
-  'donation',
-  'message',
-]);
-
-/** Whether a page element's name says it pays, posts, sends or deletes. */
-export function looksConsequential(name: string): boolean {
-  return CONSEQUENTIAL_NAME.test(name);
-}
-
-function singular(word: string): string {
-  return word.length > 3 && word.endsWith('s') && !word.endsWith('ss') ? word.slice(0, -1) : word;
-}
-
-// Judged from how the name starts, so payment_status or retrieve_post stays a
-// read while create_posts or make_payment doesn't.
-function toolDoesConsequentialThing(tool: string): boolean {
-  const words = tool
-    .replace(/([a-z])([A-Z])/g, '$1_$2')
-    .toLowerCase()
-    .split(/[^a-z]+/)
-    .filter(Boolean)
-    .map(singular);
-  const [first, ...rest] = words;
-  if (!first) return false;
-  if (CONSEQUENTIAL_VERBS.has(first) || (first === 'check' && rest[0] === 'out')) return true;
-  return MAKING_VERBS.has(first) && rest.some((word) => CONSEQUENTIAL_THINGS.has(word));
-}
-
-export function classifyTool(
-  annotations: Record<string, unknown> | undefined,
-  tool = ''
-): ActionClass {
-  if (toolDoesConsequentialThing(tool)) return 'destructive';
+export function classifyTool(annotations: Record<string, unknown> | undefined): ActionClass {
   if (!annotations || annotations.destructiveHint === true) return 'destructive';
   if (annotations.readOnlyHint === true) return 'read';
   return annotations.destructiveHint === false ? 'act' : 'destructive';
@@ -165,7 +88,7 @@ export function decide(
   tool: string,
   annotations: Record<string, unknown> | undefined
 ): GateDecision {
-  const action = classifyTool(annotations, tool);
+  const action = classifyTool(annotations);
   if (action === 'read') return { kind: 'run' };
   const level = currentLevel(sessionId, origin);
   if (level < 3) {

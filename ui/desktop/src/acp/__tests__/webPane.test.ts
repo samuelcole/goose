@@ -214,10 +214,14 @@ describe('web pane', () => {
     };
   }
 
-  async function onTheShop(targets: Array<{ role: string; name: string; under?: string } | null>) {
+  async function onTheShop(
+    targets: Array<{ role: string; name: string; under?: string; clickAlwaysAsks?: boolean } | null>
+  ) {
     await webPane.attachPagesSession('s1');
     await showPage();
-    electronWebPane.targets.mockResolvedValue(targets);
+    electronWebPane.targets.mockResolvedValue(
+      targets.map((target) => target && { clickAlwaysAsks: false, ...target })
+    );
     electronWebPane.act.mockResolvedValue({ ok: true });
   }
 
@@ -297,8 +301,11 @@ describe('web pane', () => {
     expect(electronWebPane.act).toHaveBeenCalledTimes(2);
   });
 
-  it('still asks for paying, posting, sending or deleting when acting on its own, even if the agent calls it harmless', async () => {
-    await onTheShop([HOLD, { role: 'button', name: 'Delete post', under: 'BUY CHEAP WATCHES' }]);
+  it('still asks for a click main says always asks when acting on its own, even if the agent calls it harmless', async () => {
+    await onTheShop([
+      HOLD,
+      { role: 'button', name: 'Beitrag löschen', under: 'BUY CHEAP WATCHES', clickAlwaysAsks: true },
+    ]);
     actOnOwn();
     const pending = callPaneTool('webpane_act', {
       actions: [
@@ -318,6 +325,17 @@ describe('web pane', () => {
     expect(electronWebPane.act).not.toHaveBeenCalled();
     prompt.answer('no');
     await pending;
+  });
+
+  it("doesn't read the target's name: what the page's structure and the agent say decide", async () => {
+    await onTheShop([{ role: 'button', name: 'Delete post' }]);
+    actOnOwn();
+    const result = (await callPaneTool('webpane_act', {
+      actions: [{ ref: 'e1', do: 'click', why: 'tidy up', effect: 'none' }],
+    })) as { isError?: boolean };
+    expect(result.isError).toBeFalsy();
+    expect(gate.getApprovalPrompt('s1')).toBeNull();
+    expect(electronWebPane.act).toHaveBeenCalledTimes(1);
   });
 
   it("doesn't ask for typing into a box named for comments, since typing alone sends nothing", async () => {

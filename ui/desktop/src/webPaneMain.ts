@@ -26,9 +26,10 @@ import {
   type ActRequest,
   type ActResult,
   type ActTarget,
+  type DescribedTarget,
 } from './webPaneAct';
 
-export type { ActRequest, ActResult, ActTarget, PointResult, WebPaneSnapshot };
+export type { ActRequest, ActResult, ActTarget, DescribedTarget, PointResult, WebPaneSnapshot };
 
 // A web pane is a real top-level page shown beside a chat: one per chat, per
 // window. Pages get their own persistent profile, so a site keeps its storage,
@@ -284,7 +285,11 @@ export function registerWebPaneIpc(): void {
 
   ipcMain.handle(
     'web-pane:targets',
-    (event, sessionId: string, refs: unknown): Array<ActTarget | null> | null => {
+    async (
+      event,
+      sessionId: string,
+      refs: unknown
+    ): Promise<Array<DescribedTarget | null> | null> => {
       const pane = paneFor(event, sessionId);
       if (!pane || !Array.isArray(refs)) return null;
       return describeRefs(pane.view.webContents, pane.inspect, refs.map(String));
