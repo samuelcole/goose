@@ -12,7 +12,7 @@ export function fakeMapMemory(backend: MemoryBackend = 'milamem') {
     ),
     putMap: vi.fn(async (_sessionId: string, origin: string, body: unknown, _source: string) => {
       if (backend !== 'milamem') return false;
-      maps.set(origin, structuredClone(body));
+      maps.set(origin, JSON.parse(JSON.stringify(body)));
       return true;
     }),
     deleteMap: vi.fn(async (origin: string) => maps.delete(origin)),
