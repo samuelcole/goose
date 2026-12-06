@@ -40,6 +40,9 @@ def valid_origin(origin: str) -> bool:
 
 
 class AgentMapStore:
+    # The server runs each request as its own asyncio task. put() and delete()
+    # read, change and write a record with no await in between, so two calls
+    # for one site can't interleave; adding an await there would need a lock.
     def __init__(self, storage_dir: Path):
         self.dir = storage_dir / "agent-maps"
 
