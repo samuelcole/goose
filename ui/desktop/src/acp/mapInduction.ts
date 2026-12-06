@@ -80,7 +80,14 @@ function sameEntry(a: Entry, b: Entry): boolean {
 function hash(text: string): string {
   let h = 5381;
   for (let i = 0; i < text.length; i++) h = (h * 33) ^ text.charCodeAt(i);
-  return (h >>> 0).toString(36);
+  // Letters only: the leak check turns any word with four digits into {id}.
+  let n = h >>> 0;
+  let out = '';
+  do {
+    out += String.fromCharCode(97 + (n % 26));
+    n = Math.floor(n / 26);
+  } while (n > 0);
+  return out;
 }
 
 /**
