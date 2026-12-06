@@ -19,7 +19,7 @@ import type { PagesIpcResult, PagesIpcTool } from './acp/pagesIpc';
 import type { Settings, SettingKey } from './utils/settings';
 import { defaultSettings } from './utils/settings';
 import type { OpenExternalUrlResult } from './utils/urlSecurity';
-import type { MemoryBridge } from './skink/memory/types';
+import type { MapChangeSource, MemoryBridge } from './skink/memory/types';
 import type { DisclosureIpcBridge } from './skink/memory/disclosureGuard';
 import type { OtariIpcBridge } from './skink/otari/otariMain';
 
@@ -488,6 +488,10 @@ const electronAPI: ElectronAPI = {
       ipcRenderer.invoke('skink-memory:contains-recalled', sessionId, text),
     noteTyped: (sessionId: string, text: string) =>
       ipcRenderer.invoke('skink-memory:note-typed', sessionId, text),
+    listMaps: () => ipcRenderer.invoke('skink-memory:list-maps'),
+    putMap: (sessionId: string, origin: string, body: unknown, source: MapChangeSource) =>
+      ipcRenderer.invoke('skink-memory:put-map', sessionId, origin, body, source),
+    deleteMap: (origin: string) => ipcRenderer.invoke('skink-memory:delete-map', origin),
   },
   memoryAgent: {
     attach: (sessionId: string) => ipcRenderer.invoke('memory-agent:attach', sessionId),

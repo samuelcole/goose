@@ -37,6 +37,16 @@ export const TURN_RECALL_LIMITS = {
 export const RETAIN_MAX_CHARS = 4000;
 export const RECALL_QUERY_MAX_CHARS = 1000;
 
+// Who changed a site's agent map. The memory server refuses any other
+// source from the app; 'import' belongs to its own import command.
+export type MapChangeSource = 'app_learned' | 'agent_saved' | 'community';
+
+export const MAP_CHANGE_SOURCES: readonly MapChangeSource[] = [
+  'app_learned',
+  'agent_saved',
+  'community',
+];
+
 export interface MemorySettings {
   backend: MemoryBackend;
   mode: MemoryMode;
@@ -53,4 +63,15 @@ export interface MemoryBridge {
   retainUserTurn(sessionId: string, text: string): Promise<void>;
   // Records text you typed, so the disclosure guard doesn't mistake it for memory.
   noteTyped(sessionId: string, text: string): Promise<void>;
+  // Agent maps, kept in the memory server beside memories. listMaps gives
+  // null when there's no store to read (memory off, not ready yet, or a
+  // server without map tools), so a caller never mistakes that for "no maps".
+  listMaps(): Promise<Record<string, unknown> | null>;
+  putMap(
+    sessionId: string,
+    origin: string,
+    body: unknown,
+    source: MapChangeSource
+  ): Promise<boolean>;
+  deleteMap(origin: string): Promise<boolean>;
 }
