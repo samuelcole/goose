@@ -714,6 +714,24 @@ describe('web pane', () => {
     expect(webPane.getOpenWebPaneIds()).toEqual([]);
   });
 
+  it('stays closed when closed while its <webview> is still attaching', async () => {
+    hostAttaches = false;
+    await webPane.attachPagesSession('s1');
+    const opened = callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' });
+    await answerPrompt('session');
+    await vi.waitFor(() => expect(webPane.getOpenWebPaneIds()).toEqual(['s1']));
+
+    // Main hasn't adopted a page yet, so it has nothing to close.
+    electronWebPane.close.mockImplementationOnce(async () => {});
+    await webPane.closeWebPane({ sessionId: 's1' });
+    expect(webPane.getWebPane('s1')).toBeUndefined();
+    expect(webPane.getOpenWebPaneIds()).toEqual([]);
+    await expect(opened).resolves.toMatchObject({ isError: true });
+
+    webPane.noteWebPaneGuest('s1', 42);
+    expect(electronWebPane.open).not.toHaveBeenCalled();
+  });
+
   it('names the site server attached for a session, so its calls can be credited to that site', async () => {
     await webPane.attachPagesSession('s1');
     grants.requestGrant('s1', 'https://tale.fyi');

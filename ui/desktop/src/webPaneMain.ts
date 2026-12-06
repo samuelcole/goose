@@ -114,7 +114,13 @@ function configureSession(): void {
   webSession.setPermissionCheckHandler((_contents, permission) =>
     ALLOWED_PERMISSIONS.has(permission)
   );
+  // goose's own renderer holds the <webview>, and its API can load a URL
+  // without any navigation event main sees. Local files stay out of reach of
+  // the page's profile however the load starts.
+  webSession.protocol.handle('file', () => new Response(null, { status: 403 }));
 }
+
+const isPaneUrl = (url: string) => url === 'about:blank' || isWebUrl(url);
 
 function emit(pane: Pane, event: WebPaneEvent): void {
   if (!pane.owner.isDestroyed()) {
@@ -183,7 +189,6 @@ function adoptGuest(owner: WebContents, guestId: number): WebContents {
 }
 
 function createPane(owner: WebContents, sessionId: string, page: WebContents): Pane {
-  configureSession();
   const pane: Pane = {
     page,
     owner,
@@ -205,10 +210,18 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
   page.on('will-navigate', (event, url) => {
     if (!isWebUrl(url)) event.preventDefault();
   });
+  // will-navigate misses loads started through the <webview>'s own API.
   page.on('did-start-navigation', (details) => {
-    if (details.isMainFrame && !details.isSameDocument) forgetRefs(pane.inspect);
+    if (!details.isMainFrame || details.isSameDocument) return;
+    forgetRefs(pane.inspect);
+    // Stopping inside this event takes Electron down with it.
+    if (!isPaneUrl(details.url)) setTimeout(() => page.isDestroyed() || page.stop());
   });
-  page.on('did-navigate', (_event, _url, httpResponseCode) => {
+  page.on('did-navigate', (_event, url, httpResponseCode) => {
+    if (!isPaneUrl(url)) {
+      void page.loadURL('about:blank');
+      return;
+    }
     forgetRefs(pane.inspect);
     pane.httpStatus = httpResponseCode > 0 ? httpResponseCode : undefined;
     emitNavigated(pane);
@@ -237,6 +250,7 @@ export function registerWebPaneIpc(): void {
         attach.preventDefault();
         return;
       }
+      configureSession();
       pinGuest(webPreferences);
     });
     contents.on('did-attach-webview', (_attach, guest) => {
