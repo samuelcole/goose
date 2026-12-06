@@ -1,4 +1,4 @@
-"""SKK-52: lossless export and import of MilaMem in the Open Memory Protocol
+"""Lossless export and import of MilaMem in the Open Memory Protocol
 (OMP v0.6 editors' draft) format."""
 
 from __future__ import annotations
@@ -38,8 +38,8 @@ def _by_body(bundle: dict) -> dict[str, dict]:
 
 
 def _without_import_trace(obj: dict) -> dict:
-    """An exported object minus what one import adds: the origin pair (I-8)
-    and the importer's own `provenance` entry (I-22)."""
+    """An exported object minus what one import adds: the origin pair (OMP proposal I-8)
+    and the importer's own `provenance` entry (OMP proposal I-22)."""
     stripped = copy.deepcopy(obj)
     stripped.pop("origin", None)
     entries = [e for e in stripped.get("provenance", []) if e.get("contribution") != "imported"]
@@ -380,7 +380,7 @@ def test_cli_exports_and_imports_a_bundle(tmp_path):
     assert json.loads(bundle_path.read_text())["memories"][0]["body"] == "The user is learning Portuguese."
 
 
-# Verifier findings (D1-D6)
+# Hardening: bundles that are malformed or try to retire memories they don't own
 def test_tombstone_without_media_type_does_not_break_export(tmp_path):
     storage = tmp_path / "storage"
     import_bundle(_foreign_bundle([_foreign("m-8", "The user owns a canoe.")]), storage)
@@ -460,7 +460,7 @@ def test_malformed_bundles_are_refused_cleanly(tmp_path):
     from skink_memory.omp_exchange import BundleError
 
     storage = tmp_path / "storage"
-    for bad in ([], {"manifest": "x", "memories": []}, {"manifest": {}, "memories": 5}):
+    for bad in ([], {}, {"memories": []}, {"manifest": "x", "memories": []}, {"manifest": {}, "memories": 5}):
         try:
             import_bundle(bad, storage)
         except BundleError:
@@ -481,7 +481,7 @@ def test_malformed_bundles_are_refused_cleanly(tmp_path):
     assert export_bundle(storage)["memories"] == []
 
 
-# Second verification (N1, N2, N4)
+# Hardening: local state, and restoring into an emptied store
 async def test_local_state_cannot_aim_a_supersession_at_native_memories(tmp_path):
     storage = tmp_path / "storage"
     memory = _memory(storage)
@@ -522,3 +522,57 @@ def test_local_state_fields_are_validated(tmp_path):
         _foreign("l-2", "b", **{"skink.local": {"status": "forgotten"}}),
     ]
     assert _outcomes(import_bundle(_foreign_bundle(objects), storage)) == ["rejected", "rejected"]
+
+
+def test_imported_memories_are_queued_for_consolidation(tmp_path):
+    from heams_memory_milamem.design.storage_type.repository import load_canonical_store
+
+    storage = tmp_path / "storage"
+    receipt = import_bundle(_foreign_bundle([_foreign("c-1", "The user rows on Sundays.")]), storage)
+    pending = load_canonical_store(str(storage / "canonical.json"), schema_version=1).pending_consolidation_ids
+    assert pending == [receipt[0]["local_id"]]
+
+
+def test_native_memory_superseded_by_an_import_keeps_its_lineage(tmp_path):
+    storage = tmp_path / "storage"
+    _memory(storage).retain(content="The user works at Acme.", metadata=_provenance())
+    import_bundle(_foreign_bundle([_foreign("s-1", "The user works at Globex.")]), storage)
+    _point_supersession(storage, old="The user works at Acme.", new="The user works at Globex.")
+
+    bundle = export_bundle(storage)
+    old = _by_body(bundle)["The user works at Acme."]
+    successor = _by_body(bundle)["The user works at Globex."]
+    assert {"target": old["identifier"], "rel": "supersedes", "origin": bundle["manifest"]["origin"]} in successor["links"]
+
+
+def _point_supersession(storage: Path, *, old: str, new: str) -> None:
+    from heams_memory_milamem.design.storage_type.repository import load_canonical_store, save_canonical_store
+
+    path = str(storage / "canonical.json")
+    canonical = load_canonical_store(path, schema_version=1)
+    successor_id = next(r.id for r in canonical.records if r.content == new)
+    canonical.records = [
+        r.model_copy(update={"status": "superseded", "superseded_by": successor_id}) if r.content == old else r
+        for r in canonical.records
+    ]
+    save_canonical_store(path, canonical)
+
+
+def test_cli_refuses_bad_arguments_and_bundles(tmp_path):
+    bad_json = tmp_path / "bad.json"
+    bad_json.write_text("not json")
+    not_a_bundle = tmp_path / "list.json"
+    not_a_bundle.write_text("[]")
+    storage = str(tmp_path / "storage")
+    cases = [
+        (["import", str(not_a_bundle), "--format", "omp", "--to", "goose", "--goose-memory-dir", storage], "requires --to milamem"),
+        (["import", str(not_a_bundle), "--format", "omp", "--to", "milamem"], "requires --to milamem and --storage"),
+        (["import", str(bad_json), "--format", "omp", "--to", "milamem", "--storage", storage], "not an OMP bundle"),
+        (["import", str(not_a_bundle), "--format", "omp", "--to", "milamem", "--storage", storage], "not an OMP bundle"),
+        (["export"], "--storage"),
+    ]
+    for args, message in cases:
+        result = subprocess.run([SERVER_COMMAND, *args], capture_output=True, text=True)
+        assert result.returncode == 2, args
+        assert message in result.stderr, (args, result.stderr)
+    assert not (tmp_path / "storage").exists()

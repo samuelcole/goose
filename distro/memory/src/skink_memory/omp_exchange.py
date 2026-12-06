@@ -128,6 +128,8 @@ def _export_record(
             obj["origin"] = imported["origin"]
         if record.status != imported.get("imported_status", "active"):
             obj[LOCAL_STATE_KEY] = _local_state(record, identities)
+        if links:
+            obj["links"] = [*(obj.get("links") or []), *({**link, "origin": origin} for link in links)]
         return obj
 
     provenance = record.metadata.get(PROVENANCE_META_KEY) or {}
@@ -175,8 +177,10 @@ def import_bundle(
     changing nothing, if the bundle as a whole is malformed."""
     if not isinstance(bundle, dict):
         raise BundleError("a bundle is a JSON object with `manifest` and `memories`")
-    manifest = bundle.get("manifest", {})
-    memories = bundle.get("memories", [])
+    if "manifest" not in bundle or "memories" not in bundle:
+        raise BundleError("a bundle needs both `manifest` and `memories`")
+    manifest = bundle["manifest"]
+    memories = bundle["memories"]
     if not isinstance(manifest, dict):
         raise BundleError("`manifest` must be an object")
     if not isinstance(memories, list):
@@ -196,6 +200,7 @@ def import_bundle(
     receipt = [importer.import_object(obj, bundle_origin) for obj in memories]
     importer.apply_supersession()
     importer.record_imported_status()
+    importer.queue_for_consolidation()
     importer.import_raw_log(raw_log, bundle_origin)
 
     save_raw_store(str(storage_dir / "raw.json"), raw_store)
@@ -366,7 +371,7 @@ class _Importer:
             successor = local.get("superseded_by") if isinstance(local, dict) else None
             if isinstance(successor, dict):
                 successor_index = self.by_identity.get((successor.get("origin"), successor.get("identifier")))
-                if successor_index in created_indices and record.status == "superseded":
+                if successor_index is not None and record.status == "superseded":
                     self.canonical_store.records[index] = record.model_copy(
                         update={"superseded_by": self.canonical_store.records[successor_index].id}
                     )
@@ -391,6 +396,12 @@ class _Importer:
                 self.canonical_store.records[index] = record.model_copy(
                     update={"metadata": {**record.metadata, OMP_META_KEY: imported}}
                 )
+
+    def queue_for_consolidation(self) -> None:
+        pending = self.canonical_store.pending_consolidation_ids
+        for record in self.created:
+            if record.content and record.id not in pending:
+                pending.append(record.id)
 
     def import_raw_log(self, raw_log: list[Any], bundle_origin: str | None) -> None:
         """Delete requests from a Skink bundle's raw log, kept as inert
