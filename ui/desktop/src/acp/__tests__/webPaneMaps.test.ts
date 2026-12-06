@@ -124,7 +124,7 @@ describe('agent maps in the web pane', () => {
     });
     expect(maps.mapFor(SHOP)).toBeUndefined();
 
-    induction.learnMapsAfterTurn('s1');
+    await induction.learnMapsAfterTurn('s1');
     const map = maps.mapFor(SHOP)!;
     expect(map.sections.map((s) => s.url)).toEqual(['/staff-picks']);
     expect(map.workflows[0].steps.map((s) => s['x-skink']?.action)).toEqual([

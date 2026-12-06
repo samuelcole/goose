@@ -10,9 +10,40 @@ async function load() {
 
 const SHOP = 'https://shop.example';
 
+const containsRecalled = vi.fn(async (_sessionId: string, _text: string) => false);
+Object.defineProperty(window, 'electron', {
+  value: { memory: { containsRecalled } },
+  writable: true,
+});
+
 describe('learning a map from what ran in a turn', () => {
   beforeEach(() => {
     localStorage.clear();
+    containsRecalled.mockReset();
+    containsRecalled.mockResolvedValue(false);
+  });
+
+  it('refuses to learn a site when what it would save repeats a recalled memory', async () => {
+    const { maps, induction } = await load();
+    containsRecalled.mockImplementation(async (_s, text) => text.includes('12 Elm Street'));
+    induction.startMapTurn('s1', createUserMessage('where do I live'));
+    induction.traceOpen('s1', `${SHOP}/profile`, 'Ships to 12 Elm Street', 200);
+    induction.traceOpen('s2', `${SHOP}/events`, 'Events', 200);
+    expect(await induction.learnMapsAfterTurn('s1')).toEqual([]);
+    expect(maps.mapFor(SHOP)).toBeUndefined();
+    expect(containsRecalled).toHaveBeenCalledWith('s1', expect.stringContaining('Elm Street'));
+  });
+
+  it("forgets what older chats said, keeping only recent chats' words in memory", async () => {
+    const { maps } = await load();
+    maps.notePersonalText('old', 'piranesi', 'said');
+    for (let i = 0; i < 40; i++) maps.notePersonalText(`chat-${i}`, 'hello there', 'said');
+    maps.saveLearned(
+      SHOP,
+      { sections: [{ id: 'r', title: 'R', url: '/search/site/piranesi' }] },
+      'old'
+    );
+    expect(maps.mapFor(SHOP)!.sections[0].url).toBe('/search/site/piranesi');
   });
 
   it('saves the pages the agent opened as sections, and the steps as a workflow it saw work', async () => {
@@ -26,7 +57,7 @@ describe('learning a map from what ran in a turn', () => {
       name: 'Author talk',
       under: 'This week',
     });
-    expect(induction.learnMapsAfterTurn('s1')).toEqual([
+    expect(await induction.learnMapsAfterTurn('s1')).toEqual([
       { origin: SHOP, sections: 2, workflows: 1 },
     ]);
 
@@ -52,7 +83,7 @@ describe('learning a map from what ran in a turn', () => {
     induction.startMapTurn('s1', createUserMessage('hi'));
     induction.traceOpen('s1', `${SHOP}/events`, 'Events', 200);
     induction.discardMapTurn('s1');
-    expect(induction.learnMapsAfterTurn('s1')).toEqual([]);
+    expect(await induction.learnMapsAfterTurn('s1')).toEqual([]);
     expect(maps.mapFor(SHOP)).toBeUndefined();
   });
 
@@ -60,7 +91,7 @@ describe('learning a map from what ran in a turn', () => {
     const { maps, induction } = await load();
     induction.startMapTurn('s1', createUserMessage('hi'));
     induction.traceOpen('s1', `${SHOP}/old-events`, 'Not found', 404);
-    induction.learnMapsAfterTurn('s1');
+    await induction.learnMapsAfterTurn('s1');
     expect(maps.mapFor(SHOP)).toBeUndefined();
   });
 
@@ -69,7 +100,7 @@ describe('learning a map from what ran in a turn', () => {
     induction.startMapTurn('s1', createUserMessage('hi'));
     induction.traceOpen('s1', `${SHOP}/events`, 'Events', 200);
     induction.traceOpen('s1', `${SHOP}/events`, 'Events', 200);
-    induction.learnMapsAfterTurn('s1');
+    await induction.learnMapsAfterTurn('s1');
     expect(maps.mapFor(SHOP)!.sections).toHaveLength(1);
     expect(maps.mapFor(SHOP)!.workflows).toHaveLength(0);
   });
@@ -85,7 +116,7 @@ describe('learning a map from what ran in a turn', () => {
       text: 'susanna clarke',
     });
     induction.traceOpen('s1', `${SHOP}/account/orders/88123`, 'Order 88123', 200);
-    induction.learnMapsAfterTurn('s1');
+    await induction.learnMapsAfterTurn('s1');
     const text = JSON.stringify(maps.mapFor(SHOP)).toLowerCase();
     expect(text).not.toMatch(/piranesi|susanna|88123/);
     expect(text).toContain('/search/site/{value}');
@@ -99,7 +130,7 @@ describe('learning a map from what ran in a turn', () => {
       induction.traceOpen('s1', `${SHOP}/a`, 'A', 200);
       induction.traceOpen('s1', `${SHOP}/b`, 'B', 200);
       induction.traceOpen('s1', 'https://other.example/x', 'X', 200);
-      induction.learnMapsAfterTurn('s1');
+      await induction.learnMapsAfterTurn('s1');
     }
     expect(maps.mapFor(SHOP)!.workflows).toHaveLength(1);
     expect(maps.mapFor('https://other.example')!.sections.map((s) => s.url)).toEqual(['/x']);
