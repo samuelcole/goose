@@ -20,14 +20,8 @@ import {
   type ToolHandler,
 } from './pagesRegistry';
 import { recordReceipt } from './siteReceipts';
-import {
-  noteActionRan,
-  parseGuide,
-  renderMap,
-  saveLearned,
-  sectionAt,
-  setPublisherGuide,
-} from './agentMaps';
+import { traceAction, traceOpen } from './mapInduction';
+import { parseGuide, renderMap, saveLearned, sectionAt, setPublisherGuide } from './agentMaps';
 import {
   ANSWER_RESULTS,
   LEVEL_NAMES,
@@ -99,9 +93,7 @@ async function mapNote(sessionId: string, url: string): Promise<string | undefin
   ]);
   const key = `${sessionId}\0${parsed.origin}`;
   const full = renderMap(parsed.origin);
-  if (!full) {
-    return `No map of ${parsed.origin} yet. Before you give the user your answer, save what you worked out about this site with webpane_map_save: its sections, and the steps that got you there as a workflow. It takes one call and saves the next visit from starting over.`;
-  }
+  if (!full) return undefined;
   if (!mapsShown.has(key)) {
     // A guide still on its way when this was shown gets the full map shown
     // again on the next read, rather than never.
@@ -433,7 +425,7 @@ const PANE_TOOLS: PageToolDescriptor[] = [
   {
     name: 'webpane_map_save',
     description:
-      "Save what you learned about how the site open in the pane works, so a later visit, yours or another agent's, needn't rediscover it. Call it after a task on the site succeeds, or when the map you were given turned out wrong. Sections are the site's areas: a short id, a title, a url or urlPattern (paths like /books/* on this site) and a summary of what's there. Workflows are reusable steps for a kind of task: each step is an action (open a path, or click or type into an element named by its role and accessible name) and what the page shows after it, in expect. Write general values as {placeholders}, like {genre}. Never include anything about the user: no names, addresses, account pages, search terms or typed values. Saving a map changes nothing about what you may do on the site.",
+      "Save what you learned about how the site open in the pane works, so a later visit, yours or another agent's, needn't rediscover it. The pages you open and the steps that run are learned on their own when the turn ends, so you don't need to save those. Call this only to fix a map that turned out wrong, or to add what a page's title doesn't say, such as a summary of a section. Sections are the site's areas: a short id, a title, a url or urlPattern (paths like /books/* on this site) and a summary of what's there. Workflows are reusable steps for a kind of task: each step is an action (open a path, or click or type into an element named by its role and accessible name) and what the page shows after it, in expect. Write general values as {placeholders}, like {genre}. Never include anything about the user: no names, addresses, account pages, search terms or typed values. Saving a map changes nothing about what you may do on the site.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -829,10 +821,12 @@ async function actWebPaneTool(
           ? { clicked: describeTarget(action.target), ...headingOf(action) }
           : { typed: action.text, into: describeTarget(action.target), ...headingOf(action) },
     });
-    noteActionRan(sessionId, origin, {
+    traceAction(sessionId, origin, {
       do: action.do,
       role: action.target.role,
       name: action.target.name,
+      ...(action.target.under ? { under: action.target.under } : {}),
+      ...(action.do === 'type' ? { text: action.text } : {}),
     });
     report.push(`${n}. Done: ${what}.`);
   }
@@ -897,7 +891,6 @@ function recordVisits(
       received: { url },
     });
   visit(requested.origin, requested.url, `visit:${sessionId}:${callId}`);
-  noteActionRan(sessionId, requested.origin, { do: 'open', url: requested.url });
   const landed = parseWebUrl(finalUrl);
   if (landed && landed.origin !== requested.origin) {
     visit(landed.origin, finalUrl, `visit:${sessionId}:${callId}:landed`);
@@ -935,6 +928,7 @@ async function openWebPaneTool(
     return { text: String(error instanceof Error ? error.message : error), isError: true };
   }
   recordVisits(sessionId, callId, { origin: parsed.origin, url }, page.url);
+  traceOpen(sessionId, page.url, page.title, page.status);
   await pageSettled(sessionId);
   const result: Record<string, unknown> = { url: page.url, title: page.title };
   if (page.status !== undefined) {
