@@ -635,6 +635,67 @@ async function childEnvKeys(env: Record<string, string | undefined>): Promise<st
   return JSON.parse(fs.readFileSync(envFile, 'utf8'));
 }
 
+describe('agent maps in the memory server', () => {
+  const SHOP = 'https://shop.example';
+  const BODY = { version: 1, sections: [{ id: 'events', title: 'Events', url: '/events' }] };
+
+  it('stores a map with main-built provenance, lists it and deletes it', async () => {
+    const storageDir = makeTmpDir();
+    const logPath = path.join(storageDir, 'maps.log');
+    const { host } = makeHost({
+      storageDir,
+      env: { ...process.env, SKINK_MEMORY_COMMAND: fakeServerCommand(['--log', logPath]) },
+    });
+    await host.start();
+
+    expect(await host.putMap('session-9', SHOP, BODY, 'app_learned')).toBe(true);
+    const [entry] = readLogLines(logPath);
+    expect(entry.arguments).toEqual({ origin: SHOP, body: BODY });
+    expect(entry.provenance).toMatchObject({ source: 'app_learned', chat_id: 'session-9' });
+    expect(Date.parse((entry.provenance as { at: string }).at)).not.toBeNaN();
+
+    expect(await host.listMaps()).toEqual({ [SHOP]: BODY });
+    expect(await host.deleteMap(SHOP)).toBe(true);
+    expect(await host.listMaps()).toEqual({});
+  });
+
+  it('refuses a source the app may not claim, without reaching the server', async () => {
+    const storageDir = makeTmpDir();
+    const logPath = path.join(storageDir, 'maps.log');
+    const { host } = makeHost({
+      storageDir,
+      env: { ...process.env, SKINK_MEMORY_COMMAND: fakeServerCommand(['--log', logPath]) },
+    });
+    await host.start();
+    expect(await host.putMap('s', SHOP, BODY, 'import' as never)).toBe(false);
+    expect(readLogLines(logPath)).toEqual([]);
+  });
+
+  it('has no maps, and keeps none, while memory is off', async () => {
+    const { host } = makeHost({ settings: { backend: 'off' } });
+    expect(await host.listMaps()).toBeNull();
+    expect(await host.putMap('s', SHOP, BODY, 'app_learned')).toBe(false);
+    expect(await host.deleteMap(SHOP)).toBe(false);
+  });
+
+  it('has no maps when the memory server lacks the map tools, while memory still works', async () => {
+    const storageDir = makeTmpDir();
+    const logPath = path.join(storageDir, 'maps.log');
+    const { host } = makeHost({
+      storageDir,
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand(['--log', logPath, '--missing-tool', 'map_list']),
+      },
+    });
+    await host.start();
+    expect(await host.listMaps()).toBeNull();
+    expect(await host.putMap('s', SHOP, BODY, 'app_learned')).toBe(false);
+    await host.retainUserTurn('s', 'still remembered');
+    expect(readLogLines(logPath).map((e) => e.tool)).toEqual(['retain']);
+  });
+});
+
 describe('memory server environment', () => {
   it('passes the provider key when a provider and model are configured', async () => {
     const keys = await childEnvKeys({
