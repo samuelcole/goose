@@ -64,6 +64,7 @@ const levels = await import('../siteLevels');
 const gate = await import('../actionGate');
 const receipts = await import('../siteReceipts');
 const maps = await import('../agentMaps');
+const induction = await import('../mapInduction');
 const { pageBoundArguments } = await import('../../skink/memory/disclosureGuard');
 
 const SHOP = 'https://shop.example';
@@ -91,6 +92,7 @@ describe('agent maps in the web pane', () => {
     levels.resetSiteLevelsForTests();
     gate.resetActionGateForTests();
     maps.resetAgentMapsForTests();
+    induction.resetMapInductionForTests();
     webPane.resetWebPaneForTests();
     vi.clearAllMocks();
     fetchGuide.mockResolvedValue(null);
@@ -108,15 +110,28 @@ describe('agent maps in the web pane', () => {
     expect(result.text).toMatch(/live page wins/);
   });
 
-  it('asks the agent to save a map of a site it has none for, until it does', async () => {
-    const first = await openShop();
-    expect(first.text).toMatch(/No map of https:\/\/shop\.example yet.*webpane_map_save/);
-    expect((await openShop('/books')).text).toMatch(/No map/);
-    await callPaneTool('webpane_map_save', {
-      sections: [{ id: 'books', title: 'Books', url: '/books' }],
+  it('never asks the agent to save a map, and learns the site from what ran once the turn ends', async () => {
+    const opened = await openShop('/staff-picks');
+    expect(opened.text).not.toMatch(/No map|webpane_map_save/);
+    electronWebPane.targets.mockResolvedValue([
+      { role: 'link', name: 'Fiction', clickAlwaysAsks: false },
+    ]);
+    electronWebPane.act.mockResolvedValue({ ok: true });
+    levels.setOriginPrefs(SHOP, { ceiling: 4, askBeforeRaising: false });
+    levels.changeLevel('s1', SHOP, 4, 'user');
+    await callPaneTool('webpane_act', {
+      actions: [{ ref: 'e1', do: 'click', why: 'open fiction', effect: 'none' }],
     });
-    expect((await openShop('/books')).text).not.toMatch(/No map/);
-  }, 15_000);
+    expect(maps.mapFor(SHOP)).toBeUndefined();
+
+    induction.learnMapsAfterTurn('s1');
+    const map = maps.mapFor(SHOP)!;
+    expect(map.sections.map((s) => s.url)).toEqual(['/staff-picks']);
+    expect(map.workflows[0].steps.map((s) => s['x-skink']?.action)).toEqual([
+      { do: 'open', url: '/staff-picks' },
+      { do: 'click', role: 'link', name: 'Fiction' },
+    ]);
+  });
 
   it("fetches the site's own guide once when the pane first reaches the site, and shows it as the publisher's", async () => {
     fetchGuide.mockResolvedValue(
