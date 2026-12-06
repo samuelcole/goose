@@ -198,7 +198,7 @@ async function submitMessage(
     }
     if (acpChatSessionActions.finishPromptAttemptIfCurrent(sessionId, promptAttemptId)) {
       retainAfterSuccessfulTurn(sessionId, userMessage);
-      learnMapsAfterTurn(sessionId);
+      void learnMapsAfterTurn(sessionId);
       void options.onFinish({ status: 'completed' });
     }
   } catch (error) {

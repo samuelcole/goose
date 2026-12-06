@@ -6,6 +6,7 @@
 // and a failed or stopped turn teaches nothing. Typed text is kept only as a
 // {placeholder}, and everything passes the leak check in mapPrivacy.ts.
 import { getTextAndImageContent, type Message } from '../types/message';
+import { getDisclosureBridge } from '../skink/memory/disclosureGuard';
 import { noteActionRan, notePersonalText, saveLearned } from './agentMaps';
 
 type Entry =
@@ -82,10 +83,14 @@ function hash(text: string): string {
   return (h >>> 0).toString(36);
 }
 
-/** Saves what the finished turn did on each site. Returns what was saved. */
-export function learnMapsAfterTurn(
+/**
+ * Saves what the finished turn did on each site. Returns what was saved. A
+ * site whose map would repeat a recalled memory isn't learned, just as the
+ * agent's own save of it would be refused (pagesMcpServer.ts).
+ */
+export async function learnMapsAfterTurn(
   sessionId: string
-): Array<{ origin: string; sections: number; workflows: number }> {
+): Promise<Array<{ origin: string; sections: number; workflows: number }>> {
   const trace = traces.get(sessionId) ?? [];
   traces.delete(sessionId);
   const learned: Array<{ origin: string; sections: number; workflows: number }> = [];
@@ -123,7 +128,10 @@ export function learnMapsAfterTurn(
             },
           ]
         : [];
-    const { saved } = saveLearned(origin, { sections, workflows }, sessionId);
+    const input = { sections, workflows };
+    const recall = getDisclosureBridge();
+    if (recall && (await recall.containsRecalled(sessionId, JSON.stringify(input)))) continue;
+    const { saved } = saveLearned(origin, input, sessionId);
     if (saved.sections + saved.workflows > 0) learned.push({ origin, ...saved });
   }
   return learned;

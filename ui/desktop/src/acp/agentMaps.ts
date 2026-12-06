@@ -321,6 +321,8 @@ const ran = new Map<string, Set<string>>();
 const personal = new Map<string, { said: Set<string>; typed: string[] }>();
 const MAX_SAID_WORDS = 500;
 const MAX_TYPED = 50;
+// Only recent chats' words are kept; older chats are forgotten.
+const MAX_CHATS_REMEMBERED = 20;
 
 export function notePersonalText(sessionId: string, text: string, kind: 'said' | 'typed'): void {
   const terms = personal.get(sessionId) ?? { said: new Set<string>(), typed: [] };
@@ -335,7 +337,12 @@ export function notePersonalText(sessionId: string, text: string, kind: 'said' |
       terms.said.add(word);
     }
   }
+  personal.delete(sessionId);
   personal.set(sessionId, terms);
+  for (const oldest of personal.keys()) {
+    if (personal.size <= MAX_CHATS_REMEMBERED) break;
+    personal.delete(oldest);
+  }
 }
 
 function termsFor(sessionId: string | undefined): PersonalTerms {
@@ -362,7 +369,12 @@ export function noteActionRan(sessionId: string, origin: string, action: StepAct
   const key = `${sessionId}\0${origin}`;
   const set = ran.get(key) ?? new Set<string>();
   set.add(actionKey(checked));
+  ran.delete(key);
   ran.set(key, set);
+  for (const oldest of ran.keys()) {
+    if (ran.size <= MAX_CHATS_REMEMBERED * 10) break;
+    ran.delete(oldest);
+  }
 }
 
 function byId<T extends { id: string }>(
