@@ -1,8 +1,9 @@
 // What a map may keep about the user: nothing. Every map that reaches the
 // store passes through here, whoever wrote it. Paths lose account numbers,
-// emails and long ids; values the user typed are replaced wherever they
-// appear; and words the user said are replaced where they land below a
-// site's top level, as in /search/site/<term>. A top-level path such as
+// emails and long ids, and so does any word with four or more digits in a
+// name or title. Values the user typed are replaced wherever they appear,
+// and words the user said are replaced where they land below a site's top
+// level, as in /search/site/<term>. A top-level path such as
 // /events is how the site works even if the user said "events", so it stays.
 // Over-generalizing only makes a map vaguer, so the checks lean that way.
 import type { AgentMap } from './agentMaps';
@@ -100,6 +101,9 @@ export function generalizeMap(map: AgentMap, terms: PersonalTerms): number {
   const replacements: Array<[RegExp, string]> = [
     [/[^\s/@]+@[^\s/@]+\.[a-z]{2,}/gi, '{email}'],
     ...[...ids].map((id): [RegExp, string] => [new RegExp(escapeRegExp(id), 'gi'), '{id}']),
+    // Order, tracking and account numbers reach names and titles without
+    // passing through a path, as in a link called "Order 88123".
+    [/[\p{L}\p{N}]*\d{4,}[\p{L}\p{N}]*/gu, '{id}'],
     ...typed.map((t): [RegExp, string] => [new RegExp(escapeRegExp(t), 'gi'), '{value}']),
     ...[...words].map((w): [RegExp, string] => [
       new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(w)}(?![\\p{L}\\p{N}])`, 'giu'),
