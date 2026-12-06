@@ -18,7 +18,9 @@ A publisher's guide in the plain #340 shape works as it is.
 
 ## How it fits together
 
-- **The store** (`ui/desktop/src/acp/agentMaps.ts`) keeps learned and imported maps in the app's local storage, one per origin. It isn't in Skink's memory. Maps describe sites, not the user, and the memory guard would refuse any page-bound text that matches a recalled memory, a URL included (see [memory.md](memory.md#what-pages-can-reach)).
+- **The store** is Skink's memory server, beside memories but not among them ([CONTRACT.md](memory/CONTRACT.md#agent-maps)). There's one record per origin, and each change is a new revision; the last 20 are kept. Maps are never embedded or recalled, so they can't crowd recall, and the memory guard never sees map text as a recalled memory and blocks the pages it names. The app (`ui/desktop/src/acp/agentMaps.ts`) loads every map once through the main process, and writes each change back marked as learned by the app, saved by the agent, or community.
+- **Only while memory is on.** A chat whose memory isn't Skink's own (`skinkMemory.backend` is `off` or `goose`) learns nothing, can't save a map, and is shown no learned map. A site's own guide is still shown, because it isn't about the user. Until the memory server's maps have loaded, nothing is saved, so a slow start can't overwrite a site's map.
+- **Maps from before.** Maps kept in the app's local storage before they moved are copied into the memory server the first time it's running, then deleted locally. While memory is off they're left untouched and unused.
 - **The site's own guide.** When the pane first reaches a site, main fetches `/.well-known/agent-guide.json` from it (`ui/desktop/src/agentGuideMain.ts`). The request sends no cookies, follows no redirects, gives up after 4 seconds and reads at most 64 KB. The guide is kept for the app's run and never stored. `<link rel="agent-guide">` isn't read yet.
 - **Delivery.** `webpane_open` and `webpane_snapshot` carry the map (`acp/webPane.ts`):
   - It comes in full the first time a chat meets a site, then as one line naming the section the page is in.
