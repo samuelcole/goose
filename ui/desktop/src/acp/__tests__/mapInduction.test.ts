@@ -123,6 +123,20 @@ describe('learning a map from what ran in a turn', () => {
     expect(text).toContain('"text":"{text}"');
   });
 
+  it("gives each learned workflow an id the leak check can't mistake for an account number", async () => {
+    const { maps, induction } = await load();
+    const ids = new Set<string>();
+    for (let i = 0; i < 300; i++) {
+      induction.startMapTurn('s1', createUserMessage('go'));
+      induction.traceOpen('s1', `${SHOP}/a/p${i}`, 'A', 200);
+      induction.traceOpen('s1', `${SHOP}/b`, 'B', 200);
+      await induction.learnMapsAfterTurn('s1');
+      for (const workflow of maps.mapFor(SHOP)!.workflows) ids.add(workflow.id);
+    }
+    expect([...ids].every((id) => /^learned-[a-z]+$/.test(id))).toBe(true);
+    expect(ids.size).toBe(300);
+  });
+
   it('learns each site the turn used separately, and a repeat of the same steps replaces itself', async () => {
     const { maps, induction } = await load();
     for (let i = 0; i < 2; i++) {
