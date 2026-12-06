@@ -34,6 +34,27 @@ describe('what a learned map keeps about the user', () => {
     expect(result.generalized).toBeGreaterThanOrEqual(3);
   });
 
+  it('turns account numbers in names and titles into placeholders, even when no path held them', async () => {
+    const maps = await load();
+    maps.saveLearned(SHOP, {
+      workflows: [
+        {
+          id: 'order',
+          title: 'Track parcel 1Z999AA10123456784',
+          steps: [
+            { action: { do: 'open', url: '/account/orders' } },
+            { action: { do: 'click', role: 'link', name: 'Order #88123' } },
+          ],
+        },
+      ],
+    });
+    const text = JSON.stringify(maps.mapFor(SHOP));
+    expect(text).not.toMatch(/88123|1Z999/);
+    expect(maps.mapFor(SHOP)!.workflows[0].steps[1]['x-skink']?.action).toMatchObject({
+      name: 'Order #{id}',
+    });
+  });
+
   it('turns what the user said or typed into a placeholder wherever it lands', async () => {
     const maps = await load();
     maps.notePersonalText('s1', 'Is Piranesi in stock at the shop?', 'said');
