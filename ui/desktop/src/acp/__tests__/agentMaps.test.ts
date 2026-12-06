@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { installFakeMapMemory } from './fakeMapMemory';
+
+let server: Map<string, unknown>;
 
 async function load() {
   vi.resetModules();
-  return import('../agentMaps');
+  const maps = await import('../agentMaps');
+  await maps.loadMaps();
+  return maps;
 }
 
 const SHOP = 'https://shop.example';
@@ -10,6 +15,7 @@ const SHOP = 'https://shop.example';
 describe('agentMaps', () => {
   beforeEach(() => {
     localStorage.clear();
+    server = installFakeMapMemory().maps;
   });
 
   it('saves what the agent learned about a site and keeps it across restarts, per origin', async () => {
@@ -152,12 +158,12 @@ describe('agentMaps', () => {
       )
     );
     maps.saveLearned(SHOP, { sections: [{ id: 'l', title: 'Learned', url: '/l' }] });
-    const text = maps.renderMap(SHOP)!;
+    const text = maps.renderMap(SHOP, true)!;
     expect(text).toMatch(/never grants permission/i);
     expect(text).toMatch(/live page wins/i);
     expect(text).toMatch(/From the shop.*publisher/);
     expect(text).toMatch(/Learned.*saved on earlier visits, which can repeat what pages said/);
-    expect(maps.renderMap('https://other.example')).toBeUndefined();
+    expect(maps.renderMap('https://other.example', true)).toBeUndefined();
   });
 
   it('exports a learned map and imports it elsewhere as community-provided', async () => {
@@ -166,37 +172,32 @@ describe('agentMaps', () => {
     const exported = maps.exportMap(SHOP)!;
     expect(JSON.parse(exported)).toMatchObject({ version: 1 });
 
-    localStorage.clear();
+    server.clear();
     maps = await load();
     expect(maps.importMap(SHOP, exported)).toBe(true);
     expect(maps.mapFor(SHOP)?.sections[0]['x-skink']?.source).toBe('community');
   });
 
   it("keeps each stored entry's own author and seen mark when an earlier one is dropped on reload", async () => {
-    localStorage.setItem(
-      'goose.agentMaps',
-      JSON.stringify({
-        [SHOP]: {
-          version: 1,
-          sections: [
-            { id: 'bad', 'x-skink': { source: 'community', at: 111 } },
-            { id: 'good', title: 'Good', url: '/x', 'x-skink': { source: 'publisher', at: 222 } },
-          ],
-          workflows: [
-            { id: 'broken', steps: [] },
-            {
-              id: 'w',
-              title: 'W',
-              'x-skink': { source: 'learned', at: 333 },
-              steps: [
-                { hint: 'dropped?' },
-                { 'x-skink': { action: { do: 'open', url: '/a' }, seen: true } },
-              ],
-            },
+    server.set(SHOP, {
+      version: 1,
+      sections: [
+        { id: 'bad', 'x-skink': { source: 'community', at: 111 } },
+        { id: 'good', title: 'Good', url: '/x', 'x-skink': { source: 'publisher', at: 222 } },
+      ],
+      workflows: [
+        { id: 'broken', steps: [] },
+        {
+          id: 'w',
+          title: 'W',
+          'x-skink': { source: 'learned', at: 333 },
+          steps: [
+            { hint: 'dropped?' },
+            { 'x-skink': { action: { do: 'open', url: '/a' }, seen: true } },
           ],
         },
-      })
-    );
+      ],
+    });
     const maps = await load();
     const map = maps.mapFor(SHOP)!;
     expect(map.sections.map((s) => [s.id, s['x-skink']])).toEqual([
@@ -215,6 +216,6 @@ describe('agentMaps', () => {
     const map = maps.mapFor(SHOP)!;
     expect(map.sections.length).toBeLessThanOrEqual(maps.MAX_SECTIONS);
     expect(map.sections[0].title.length).toBeLessThanOrEqual(120);
-    expect(maps.renderMap(SHOP)!.length).toBeLessThanOrEqual(maps.MAX_RENDERED_CHARS + 200);
+    expect(maps.renderMap(SHOP, true)!.length).toBeLessThanOrEqual(maps.MAX_RENDERED_CHARS + 200);
   });
 });

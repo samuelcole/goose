@@ -122,7 +122,14 @@ const ALL_TOOLS = [
     description: 'Consolidate memories',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
+  ...['map_get', 'map_put', 'map_delete', 'map_list'].map((name) => ({
+    name,
+    description: name,
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  })),
 ];
+
+const maps = new Map();
 
 const server = new Server(
   { name: 'fake-skink-memory', version: '0.0.0' },
@@ -150,6 +157,23 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       await new Promise((resolve) => setTimeout(resolve, recallDelayMs));
     }
     return { content: [{ type: 'text', text: 'ok' }], structuredContent: recallResult };
+  }
+
+  if (name === 'map_put') {
+    const provenance = _meta?.['skink/provenance'];
+    appendLog({ tool: 'map_put', arguments: args, provenance });
+    maps.set(args.origin, { origin: args.origin, body: args.body, provenance });
+    return { content: [{ type: 'text', text: 'ok' }], structuredContent: { stored: true } };
+  }
+  if (name === 'map_list') {
+    return {
+      content: [{ type: 'text', text: 'ok' }],
+      structuredContent: { maps: [...maps.values()] },
+    };
+  }
+  if (name === 'map_delete') {
+    const deleted = maps.delete(args.origin);
+    return { content: [{ type: 'text', text: 'ok' }], structuredContent: { deleted } };
   }
 
   if (name === 'delete' || name === 'consolidate') {

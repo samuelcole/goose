@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WebPaneEvent } from '../../webPaneMain';
+import { installFakeMapMemory } from './fakeMapMemory';
 
 const setPaneTools = vi.fn();
 vi.mock('../pagesRegistry', () => ({
@@ -92,11 +93,29 @@ describe('agent maps in the web pane', () => {
     levels.resetSiteLevelsForTests();
     gate.resetActionGateForTests();
     maps.resetAgentMapsForTests();
+    installFakeMapMemory();
+    (await import('../../skink/memory/memoryBridge')).resetMemoryBridgeForTests();
+    await maps.loadMaps();
     induction.resetMapInductionForTests();
     webPane.resetWebPaneForTests();
     vi.clearAllMocks();
     fetchGuide.mockResolvedValue(null);
     await webPane.attachPagesSession('s1');
+  });
+
+  it("with Skink's memory off, shows no learned map and keeps nothing the agent saves", async () => {
+    maps.saveLearned(SHOP, {
+      sections: [{ id: 'picks', title: 'Staff picks', url: '/staff-picks' }],
+    });
+    const { memory } = installFakeMapMemory('off');
+    (await import('../../skink/memory/memoryBridge')).resetMemoryBridgeForTests();
+    const opened = await openShop();
+    expect(opened.text).not.toMatch(/Staff picks/);
+    const saved = await callPaneTool('webpane_map_save', {
+      sections: [{ id: 'x', title: 'X', url: '/x' }],
+    });
+    expect(saved.text).toMatch(/Nothing saved/);
+    expect(memory.putMap).not.toHaveBeenCalled();
   });
 
   it('hands the agent what it learned about a site when it opens a page there, as untrusted hints', async () => {

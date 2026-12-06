@@ -304,7 +304,12 @@ describe('web pane', () => {
   it('still asks for a click main says always asks when acting on its own, even if the agent calls it harmless', async () => {
     await onTheShop([
       HOLD,
-      { role: 'button', name: 'Beitrag löschen', under: 'BUY CHEAP WATCHES', clickAlwaysAsks: true },
+      {
+        role: 'button',
+        name: 'Beitrag löschen',
+        under: 'BUY CHEAP WATCHES',
+        clickAlwaysAsks: true,
+      },
     ]);
     actOnOwn();
     const pending = callPaneTool('webpane_act', {

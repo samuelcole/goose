@@ -17,6 +17,8 @@ import {
   RECALL_QUERY_MAX_CHARS,
   RETAIN_MAX_CHARS,
   TURN_RECALL_LIMITS,
+  MAP_CHANGE_SOURCES,
+  type MapChangeSource,
   type MemoryBackend,
   type MemoryMode,
   type MemoryProvenance,
@@ -25,6 +27,8 @@ import {
 } from './types';
 
 const REQUIRED_TOOLS = ['retain', 'recall', 'delete', 'consolidate'] as const;
+// Optional in the contract: without all four, the app keeps no agent maps.
+const MAP_TOOLS = ['map_get', 'map_put', 'map_delete', 'map_list'] as const;
 const EMBEDDING_MODEL = 'st:all-MiniLM-L6-v2';
 
 // uv run --frozen syncs torch/transformers etc. on a cold machine before the
@@ -71,6 +75,14 @@ export interface MemoryHost {
   /** For the agent's own `recall` tool in modes 'tools'/'both' (memoryAgentServer.ts). */
   recallForAgent: (sessionId: string, query: string, topK?: number) => Promise<RecalledMemory[]>;
   retainUserTurn: (sessionId: string, text: string) => Promise<void>;
+  listMaps: () => Promise<Record<string, unknown> | null>;
+  putMap: (
+    sessionId: string,
+    origin: string,
+    body: unknown,
+    source: MapChangeSource
+  ) => Promise<boolean>;
+  deleteMap: (origin: string) => Promise<boolean>;
   getSettings: () => Promise<MemorySettings>;
   /** Starts or stops the server to match the current memory setting. */
   applySettings: () => Promise<void>;
@@ -284,6 +296,7 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
   let connectPromise: Promise<void> | null = null;
   let closing: Promise<void> = Promise.resolve();
   let loggedUnavailable = false;
+  let hasMapTools = false;
 
   function logUnavailableOnce(message: string, error?: unknown): void {
     if (loggedUnavailable) return;
@@ -348,6 +361,7 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
         await closing;
         return;
       }
+      hasMapTools = MAP_TOOLS.every((name) => names.has(name));
       client = newClient;
       status = 'ready';
     } catch (error) {
@@ -496,6 +510,77 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     }
   }
 
+  function mapClient(): Client | null {
+    const settings = resolveMemorySettings(options.readMemorySettings());
+    maybeAutoStart(settings.backend);
+    if (settings.backend !== 'milamem' || !hasMapTools) return null;
+    return readyClient();
+  }
+
+  async function callMapTool(
+    activeClient: Client,
+    name: string,
+    args: Record<string, unknown>,
+    meta?: Record<string, unknown>
+  ): Promise<Record<string, unknown> | null> {
+    try {
+      const params = {
+        name,
+        arguments: args,
+        ...(meta ? { _meta: meta } : {}),
+      } as unknown as CallToolRequest['params'];
+      const result = await activeClient.callTool(params);
+      if (result.isError) {
+        logger.error(`Skink memory: ${name} was refused`, result);
+        return null;
+      }
+      const content = result.structuredContent;
+      return isPlainObject(content) ? content : null;
+    } catch (error) {
+      logger.error(`Skink memory: ${name} failed`, error);
+      return null;
+    }
+  }
+
+  async function listMaps(): Promise<Record<string, unknown> | null> {
+    const activeClient = mapClient();
+    if (!activeClient) return null;
+    const result = await callMapTool(activeClient, 'map_list', {});
+    if (!result || !Array.isArray(result.maps)) return null;
+    const byOrigin: Record<string, unknown> = {};
+    for (const entry of result.maps) {
+      if (isPlainObject(entry) && typeof entry.origin === 'string')
+        byOrigin[entry.origin] = entry.body;
+    }
+    return byOrigin;
+  }
+
+  async function putMap(
+    sessionId: string,
+    origin: string,
+    body: unknown,
+    source: MapChangeSource
+  ): Promise<boolean> {
+    if (!MAP_CHANGE_SOURCES.includes(source) || !isPlainObject(body)) return false;
+    const activeClient = mapClient();
+    if (!activeClient) return false;
+    const provenance = { source, chat_id: sessionId, at: new Date().toISOString() };
+    const result = await callMapTool(
+      activeClient,
+      'map_put',
+      { origin, body },
+      { 'skink/provenance': provenance }
+    );
+    return result !== null;
+  }
+
+  async function deleteMap(origin: string): Promise<boolean> {
+    const activeClient = mapClient();
+    if (!activeClient) return false;
+    const result = await callMapTool(activeClient, 'map_delete', { origin });
+    return result?.deleted === true;
+  }
+
   /** Call after the memory setting changes: starts the server for 'milamem' and stops it otherwise. */
   async function applySettings(): Promise<void> {
     const { backend } = resolveMemorySettings(options.readMemorySettings());
@@ -528,6 +613,9 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     recallForTurn,
     recallForAgent,
     retainUserTurn,
+    listMaps,
+    putMap,
+    deleteMap,
     getSettings,
     applySettings,
     stop,
@@ -550,5 +638,20 @@ export function registerMemoryIpc(ipcMain: IpcMainLike, host: MemoryHost): void 
   ipcMain.handle('skink-memory:retain-user-turn', (...args: unknown[]) => {
     const [, sessionId, text] = args as [unknown, string, string];
     return host.retainUserTurn(String(sessionId), String(text));
+  });
+  ipcMain.handle('skink-memory:list-maps', () => host.listMaps());
+  ipcMain.handle('skink-memory:put-map', (...args: unknown[]) => {
+    const [, sessionId, origin, body, source] = args as [
+      unknown,
+      string,
+      string,
+      unknown,
+      MapChangeSource,
+    ];
+    return host.putMap(String(sessionId), String(origin), body, source);
+  });
+  ipcMain.handle('skink-memory:delete-map', (...args: unknown[]) => {
+    const [, origin] = args as [unknown, string];
+    return host.deleteMap(String(origin));
   });
 }

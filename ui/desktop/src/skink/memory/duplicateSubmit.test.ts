@@ -41,6 +41,9 @@ describe('a duplicate submit of the same typed text', () => {
     const memory: MemoryBridge = {
       getSettings: vi.fn().mockResolvedValue({ backend: 'milamem', mode: 'turn' }),
       noteTyped: vi.fn().mockResolvedValue(undefined),
+      listMaps: vi.fn().mockResolvedValue(null),
+      putMap: vi.fn().mockResolvedValue(false),
+      deleteMap: vi.fn().mockResolvedValue(false),
       recallForTurn: vi.fn().mockResolvedValue([
         {
           content: 'I read best in the evening.',
