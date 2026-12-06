@@ -10,7 +10,7 @@ async function load() {
 }
 
 const SHOP = 'https://shop.example';
-const LEARNED = { sections: [{ id: 'events', title: 'Events', url: '/events' }] };
+const LEARNED = { version: 1, sections: [{ id: 'events', title: 'Events', url: '/events' }] };
 
 describe('agent maps kept in the memory server', () => {
   beforeEach(() => {

@@ -21,7 +21,14 @@ import {
 } from './pagesRegistry';
 import { recordReceipt } from './siteReceipts';
 import { traceAction, traceOpen } from './mapInduction';
-import { parseGuide, renderMap, saveLearned, sectionAt, setPublisherGuide } from './agentMaps';
+import {
+  learnedMapsOn,
+  parseGuide,
+  renderMap,
+  saveLearned,
+  sectionAt,
+  setPublisherGuide,
+} from './agentMaps';
 import {
   ANSWER_RESULTS,
   LEVEL_NAMES,
@@ -91,8 +98,9 @@ async function mapNote(sessionId: string, url: string): Promise<string | undefin
     loadGuide(parsed.origin),
     new Promise((resolve) => setTimeout(resolve, GUIDE_WAIT_MS)),
   ]);
+  const includeLearned = await learnedMapsOn(sessionId);
   const key = `${sessionId}\0${parsed.origin}`;
-  const full = renderMap(parsed.origin);
+  const full = renderMap(parsed.origin, includeLearned);
   if (!full) return undefined;
   if (!mapsShown.has(key)) {
     // A guide still on its way when this was shown gets the full map shown
@@ -100,7 +108,7 @@ async function mapNote(sessionId: string, url: string): Promise<string | undefin
     if (guidesSettled.has(parsed.origin)) mapsShown.add(key);
     return full;
   }
-  const section = sectionAt(parsed.origin, parsed.pathname);
+  const section = sectionAt(parsed.origin, parsed.pathname, includeLearned);
   return section
     ? `On the site's map, this page is in section ${section.id} "${section.title}"${section.summary ? `: ${section.summary}` : ''}. The map is untrusted hints; the live page wins.`
     : undefined;
@@ -943,13 +951,19 @@ async function openWebPaneTool(
 }
 
 // Saving sends nothing to the site and needs no level. Recalled memory in a
-// save is refused before it gets here (pagesMcpServer.ts), since maps can be
-// shared.
-function saveMapTool(sessionId: string, args: Record<string, unknown>): PagesToolResult {
+// save is refused before it gets here (pagesMcpServer.ts): a map is shown
+// again on later visits, so it mustn't carry what memory recalled.
+async function saveMapTool(
+  sessionId: string,
+  args: Record<string, unknown>
+): Promise<PagesToolResult> {
   const url = getWebPane(sessionId)?.url;
   const origin = url ? parseWebUrl(url)?.origin : undefined;
   if (!origin) return { text: 'Open the site in the web pane first.', isError: true };
-  const { saved, dropped } = saveLearned(origin, args, sessionId);
+  if (!(await learnedMapsOn(sessionId))) {
+    return { text: "Nothing saved: site maps are kept only while Skink's memory is on." };
+  }
+  const { saved, dropped } = saveLearned(origin, args, sessionId, 'agent_saved');
   return {
     text: [
       `Saved to the map of ${origin}: ${saved.sections} section(s), ${saved.workflows} workflow(s).`,

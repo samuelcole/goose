@@ -20,13 +20,10 @@ export function fakeMapMemory(backend: MemoryBackend = 'milamem') {
   return { maps, memory };
 }
 
-export function installFakeMapMemory(backend: MemoryBackend = 'milamem', extra: object = {}) {
+export function installFakeMapMemory(backend: MemoryBackend = 'milamem') {
   const fake = fakeMapMemory(backend);
-  const electron = (window as { electron?: Record<string, unknown> }).electron ?? {};
-  Object.defineProperty(window, 'electron', {
-    value: { ...electron, ...extra, memory: fake.memory },
-    writable: true,
-    configurable: true,
-  });
+  const holder = window as { electron?: Record<string, unknown> };
+  if (holder.electron) holder.electron.memory = fake.memory;
+  else holder.electron = { memory: fake.memory };
   return fake;
 }

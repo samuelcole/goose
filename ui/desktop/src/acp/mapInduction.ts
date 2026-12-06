@@ -7,7 +7,7 @@
 // {placeholder}, and everything passes the leak check in mapPrivacy.ts.
 import { getTextAndImageContent, type Message } from '../types/message';
 import { getDisclosureBridge } from '../skink/memory/disclosureGuard';
-import { noteActionRan, notePersonalText, saveLearned } from './agentMaps';
+import { learnedMapsOn, noteActionRan, notePersonalText, saveLearned } from './agentMaps';
 
 type Entry =
   | { origin: string; do: 'open'; path: string; title: string }
@@ -100,6 +100,7 @@ export async function learnMapsAfterTurn(
 ): Promise<Array<{ origin: string; sections: number; workflows: number }>> {
   const trace = traces.get(sessionId) ?? [];
   traces.delete(sessionId);
+  if (trace.length === 0 || !(await learnedMapsOn(sessionId))) return [];
   const learned: Array<{ origin: string; sections: number; workflows: number }> = [];
   for (const origin of new Set(trace.map((entry) => entry.origin))) {
     const entries = trace

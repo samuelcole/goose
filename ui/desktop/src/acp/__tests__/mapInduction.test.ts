@@ -1,24 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createUserMessage } from '../../types/message';
+import { installFakeMapMemory } from './fakeMapMemory';
 
 async function load() {
   vi.resetModules();
   const maps = await import('../agentMaps');
   const induction = await import('../mapInduction');
+  await maps.loadMaps();
   return { maps, induction };
 }
 
 const SHOP = 'https://shop.example';
 
 const containsRecalled = vi.fn(async (_sessionId: string, _text: string) => false);
-Object.defineProperty(window, 'electron', {
-  value: { memory: { containsRecalled } },
-  writable: true,
-});
 
 describe('learning a map from what ran in a turn', () => {
   beforeEach(() => {
     localStorage.clear();
+    installFakeMapMemory().memory.containsRecalled = containsRecalled;
     containsRecalled.mockReset();
     containsRecalled.mockResolvedValue(false);
   });

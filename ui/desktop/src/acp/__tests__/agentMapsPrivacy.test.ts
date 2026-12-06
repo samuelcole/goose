@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { installFakeMapMemory } from './fakeMapMemory';
 
 async function load() {
   vi.resetModules();
-  return import('../agentMaps');
+  const maps = await import('../agentMaps');
+  await maps.loadMaps();
+  return maps;
 }
 
 const SHOP = 'https://shop.example';
@@ -10,6 +13,7 @@ const SHOP = 'https://shop.example';
 describe('what a learned map keeps about the user', () => {
   beforeEach(() => {
     localStorage.clear();
+    installFakeMapMemory();
   });
 
   it('turns account numbers, emails and long ids in a path into placeholders', async () => {
@@ -128,7 +132,7 @@ describe('what a learned map keeps about the user', () => {
     maps.saveLearned(SHOP, {
       sections: [{ id: 'order', title: 'Order', url: '/account/orders/88123' }],
     });
-    expect(maps.sectionAt(SHOP, '/account/orders/99999')?.id).toBe('order');
-    expect(maps.sectionAt(SHOP, '/account/orders/99999/items')).toBeUndefined();
+    expect(maps.sectionAt(SHOP, '/account/orders/99999', true)?.id).toBe('order');
+    expect(maps.sectionAt(SHOP, '/account/orders/99999/items', true)).toBeUndefined();
   });
 });
