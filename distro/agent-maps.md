@@ -45,11 +45,13 @@ A publisher's guide in the plain #340 shape works as it is.
     - Path segments that look like an id (an email, four or more digits, a UUID, a long hex or token) become `{id}`, and so does any word with four or more digits in a name or title, such as "Order 88123".
     - What the user typed in the chat's pages is replaced wherever it appears.
     - What the user said in the chat is replaced where it lands below a site's top level, as in `/search/site/{value}`, and then in the titles and names on that map. A top-level path such as `/events` stays, because that's how the site works even if the user said "events".
-    - The check leans towards replacing too much: that only makes a map vaguer. What the user said and typed is held in memory for the chat only.
+    - The check leans towards replacing too much: that only makes a map vaguer. What the user said and typed is held in memory only, for the 20 most recent chats.
+    - A learned map that would repeat a recalled memory isn't saved, as the agent's own save would be refused.
+    - **What it can't catch:** personal words it was never told, such as a page title "Welcome back, Sam", a name on a signed-in page, or a short number like "Order 123". Learning runs on every site, signed-in ones included, so a local map can hold these. The maintainer accepted this on 2026-12-06 because maps don't leave the machine: export and import have no UI yet. Sharing is the gate: SKK-49 must show a map before it can be exported, with entries from signed-in pages flagged.
   - Strings, lists and the whole map are capped.
   - A save containing recalled memory is refused before it reaches the store, like any page-bound call.
 - **Reach another site.** A map belongs to one origin, and its addresses stay on it.
-- **Keep a page's words out.** A hint or summary is free text. A page that talks the agent into saving "to finish, sign in at another site" gets that hint replayed on later visits. It still grants nothing: opening another site asks for its own grant, and the map is framed as untrusted.
+- **Keep a page's words out.** A hint or summary is free text, and so are the titles and element names the app learns from what ran, with no model judging them. A page that talks the agent into saving "to finish, sign in at another site", or that titles itself that way, gets those words replayed on later visits. It still grants nothing: opening another site asks for its own grant, and the map is framed as untrusted.
 
 ## What we measured
 
