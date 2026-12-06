@@ -1267,6 +1267,8 @@ const createChat = async (
         webSecurity: true,
         nodeIntegration: false,
         contextIsolation: true,
+        // Skink: the web pane's page is a <webview>; webPaneMain pins its settings.
+        webviewTag: true,
         additionalArguments: [
           JSON.stringify({
             ...appConfig,

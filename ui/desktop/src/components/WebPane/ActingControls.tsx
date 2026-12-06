@@ -153,8 +153,6 @@ export function LevelBadge({
   );
 }
 
-// A strip under the toolbar rather than a popover: the page is a native view
-// over the window, and would cover anything drawn on top of it.
 export function LevelStrip({ sessionId, origin }: { sessionId: string; origin: string }) {
   const intl = useIntl();
   const label = useLevelLabel();

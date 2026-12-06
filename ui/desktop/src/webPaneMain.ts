@@ -1,13 +1,13 @@
 import path from 'node:path';
 import {
-  BrowserWindow,
+  app,
   ipcMain,
   session,
-  WebContentsView,
+  webContents,
   type IpcMainEvent,
   type IpcMainInvokeEvent,
-  type Rectangle,
   type WebContents,
+  type WebPreferences,
 } from 'electron';
 import {
   disposeInspect,
@@ -34,15 +34,13 @@ export type { ActRequest, ActResult, ActTarget, DescribedTarget, PointResult, We
 // A web pane is a real top-level page shown beside a chat: one per chat, per
 // window. Pages get their own persistent profile, so a site keeps its storage,
 // and nothing granted to goose's own UI applies to them.
-const PARTITION = 'persist:goose-web';
+//
+// The page is a <webview> in goose's own layout, so app UI stacks over it like
+// over anything else. The renderer only places it: main pins every guest's
+// settings when it attaches, and loads and drives the page itself.
+export const WEB_PANE_PARTITION = 'persist:goose-web';
+const PARTITION = WEB_PANE_PARTITION;
 const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write', 'fullscreen']);
-
-export interface WebPaneBounds {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
 
 export type WebPaneEvent =
   | { type: 'navigated'; sessionId: string; url: string; title: string; canGoBack: boolean }
@@ -65,7 +63,7 @@ export interface WebPaneToolResult {
 }
 
 interface Pane {
-  view: WebContentsView;
+  page: WebContents;
   owner: WebContents;
   sessionId: string;
   documentId: string | null;
@@ -91,6 +89,8 @@ const readPageScript = (limit: number) => `(() => {
 
 const panes = new Map<string, Pane>();
 const panesByPageId = new Map<number, Pane>();
+// Guests that attached with the settings main pinned, and aren't a pane yet.
+const pinnedGuests = new Set<number>();
 let sessionConfigured = false;
 
 const paneKey = (owner: WebContents, sessionId: string) => `${owner.id}:${sessionId}`;
@@ -123,7 +123,7 @@ function emit(pane: Pane, event: WebPaneEvent): void {
 }
 
 function emitNavigated(pane: Pane): void {
-  const page = pane.view.webContents;
+  const page = pane.page;
   emit(pane, {
     type: 'navigated',
     sessionId: pane.sessionId,
@@ -144,47 +144,54 @@ function destroyPane(pane: Pane): void {
   const key = paneKey(pane.owner, pane.sessionId);
   if (panes.get(key) !== pane) return;
   panes.delete(key);
-  panesByPageId.delete(pane.view.webContents.id);
+  panesByPageId.delete(pane.page.id);
   failPendingCalls(pane, 'The web pane was closed.');
   disposeInspect(pane.inspect);
-  if (!pane.owner.isDestroyed()) {
-    BrowserWindow.fromWebContents(pane.owner)?.contentView.removeChildView(pane.view);
-  }
-  pane.view.webContents.close();
+  // The renderer removes the <webview> on this event, which ends the page.
   emit(pane, { type: 'closed', sessionId: pane.sessionId });
 }
 
-function createPane(owner: WebContents, sessionId: string): Pane {
-  configureSession();
-  const window = BrowserWindow.fromWebContents(owner);
-  if (!window) {
-    throw new Error('No window for this chat');
+function pinGuest(webPreferences: WebPreferences): void {
+  for (const key of Object.keys(webPreferences)) {
+    delete webPreferences[key as keyof WebPreferences];
   }
-  const view = new WebContentsView({
-    webPreferences: {
-      partition: PARTITION,
-      preload: path.join(__dirname, 'webPanePreload.js'),
-      contextIsolation: true,
-      sandbox: true,
-      nodeIntegration: false,
-      autoplayPolicy: 'no-user-gesture-required',
-      // A pane can be something you listen to, like narration, while goose sits
-      // behind other windows, so the page keeps running as if it were visible.
-      backgroundThrottling: false,
-    },
-  });
-  view.setVisible(false);
-  window.contentView.addChildView(view);
+  Object.assign(webPreferences, {
+    partition: PARTITION,
+    preload: path.join(__dirname, 'webPanePreload.js'),
+    contextIsolation: true,
+    sandbox: true,
+    nodeIntegration: false,
+    nodeIntegrationInSubFrames: false,
+    webviewTag: false,
+    webSecurity: true,
+    autoplayPolicy: 'no-user-gesture-required',
+    // A pane can be something you listen to, like narration, while goose sits
+    // behind other windows, so the page keeps running as if it were visible.
+    backgroundThrottling: false,
+  } satisfies WebPreferences);
+}
 
+// The renderer names the guest it placed; main takes it only if it attached
+// with pinned settings, belongs to that renderer and isn't already a pane.
+function adoptGuest(owner: WebContents, guestId: number): WebContents {
+  const guest = Number.isInteger(guestId) ? webContents.fromId(guestId) : undefined;
+  if (!guest || !pinnedGuests.has(guestId) || guest.hostWebContents !== owner) {
+    throw new Error('The web pane is not ready');
+  }
+  pinnedGuests.delete(guestId);
+  return guest;
+}
+
+function createPane(owner: WebContents, sessionId: string, page: WebContents): Pane {
+  configureSession();
   const pane: Pane = {
-    view,
+    page,
     owner,
     sessionId,
     documentId: null,
     pendingCalls: new Map(),
     inspect: newInspectState(),
   };
-  const page = view.webContents;
   panes.set(paneKey(owner, sessionId), pane);
   panesByPageId.set(page.id, pane);
 
@@ -214,6 +221,7 @@ function createPane(owner: WebContents, sessionId: string): Pane {
     forgetRefs(pane.inspect);
     failPendingCalls(pane, 'The page crashed.');
   });
+  page.once('destroyed', () => destroyPane(pane));
   owner.once('destroyed', () => destroyPane(pane));
   return pane;
 }
@@ -222,34 +230,38 @@ function paneFor(event: IpcMainEvent | IpcMainInvokeEvent, sessionId: string) {
   return panes.get(paneKey(event.sender, sessionId));
 }
 
-// Renderer bounds are CSS pixels; the view is positioned in window coordinates,
-// which differ when goose's UI is zoomed.
-function toWindowBounds(owner: WebContents, bounds: WebPaneBounds): Rectangle {
-  const zoom = owner.getZoomFactor();
-  return {
-    x: Math.round(bounds.x * zoom),
-    y: Math.round(bounds.y * zoom),
-    width: Math.round(bounds.width * zoom),
-    height: Math.round(bounds.height * zoom),
-  };
-}
-
 export function registerWebPaneIpc(): void {
-  ipcMain.handle('web-pane:open', async (event, sessionId: string, url: string) => {
-    if (!isWebUrl(url)) {
-      throw new Error('Only http and https URLs can be opened in the web pane');
-    }
-    const pane = paneFor(event, sessionId) ?? createPane(event.sender, sessionId);
-    await pane.view.webContents.loadURL(url);
-    return {
-      url: pane.view.webContents.getURL(),
-      title: pane.view.webContents.getTitle(),
-      status: pane.httpStatus,
-    };
+  app.on('web-contents-created', (_event, contents) => {
+    contents.on('will-attach-webview', (attach, webPreferences, params) => {
+      if (params.src !== 'about:blank' || params.partition !== PARTITION) {
+        attach.preventDefault();
+        return;
+      }
+      pinGuest(webPreferences);
+    });
+    contents.on('did-attach-webview', (_attach, guest) => {
+      pinnedGuests.add(guest.id);
+      const id = guest.id;
+      guest.once('destroyed', () => pinnedGuests.delete(id));
+    });
   });
 
+  ipcMain.handle(
+    'web-pane:open',
+    async (event, sessionId: string, guestId: number, url: string) => {
+      if (!isWebUrl(url)) {
+        throw new Error('Only http and https URLs can be opened in the web pane');
+      }
+      const pane =
+        paneFor(event, sessionId) ??
+        createPane(event.sender, sessionId, adoptGuest(event.sender, guestId));
+      await pane.page.loadURL(url);
+      return { url: pane.page.getURL(), title: pane.page.getTitle(), status: pane.httpStatus };
+    }
+  );
+
   ipcMain.handle('web-pane:read', async (event, sessionId: string, limit: number) => {
-    const page = paneFor(event, sessionId)?.view.webContents;
+    const page = paneFor(event, sessionId)?.page;
     if (!page) return null;
     const result = await page.executeJavaScriptInIsolatedWorld(READ_WORLD_ID, [
       { code: readPageScript(Math.max(0, Math.floor(limit))) },
@@ -270,7 +282,7 @@ export function registerWebPaneIpc(): void {
       const pane = paneFor(event, sessionId);
       if (!pane) return null;
       const cap = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 0;
-      return snapshotPage(pane.view.webContents, pane.inspect, cap);
+      return snapshotPage(pane.page, pane.inspect, cap);
     }
   );
 
@@ -279,7 +291,7 @@ export function registerWebPaneIpc(): void {
     async (event, sessionId: string, ref: string, origin: string): Promise<PointResult | null> => {
       const pane = paneFor(event, sessionId);
       if (!pane) return null;
-      return pointAt(pane.view.webContents, pane.inspect, String(ref), String(origin));
+      return pointAt(pane.page, pane.inspect, String(ref), String(origin));
     }
   );
 
@@ -292,7 +304,7 @@ export function registerWebPaneIpc(): void {
     ): Promise<Array<DescribedTarget | null> | null> => {
       const pane = paneFor(event, sessionId);
       if (!pane || !Array.isArray(refs)) return null;
-      return describeRefs(pane.view.webContents, pane.inspect, refs.map(String));
+      return describeRefs(pane.page, pane.inspect, refs.map(String));
     }
   );
 
@@ -307,7 +319,7 @@ export function registerWebPaneIpc(): void {
       const pane = paneFor(event, sessionId);
       const parsed = asActRequest(request);
       if (!pane || !parsed) return null;
-      return actOn(pane.view.webContents, pane.inspect, parsed, String(origin));
+      return actOn(pane.page, pane.inspect, parsed, String(origin));
     }
   );
 
@@ -317,23 +329,9 @@ export function registerWebPaneIpc(): void {
   });
 
   ipcMain.handle(
-    'web-pane:set-bounds',
-    (event, sessionId: string, bounds: WebPaneBounds | null) => {
-      const pane = paneFor(event, sessionId);
-      if (!pane) return;
-      if (!bounds || bounds.width <= 0 || bounds.height <= 0) {
-        pane.view.setVisible(false);
-        return;
-      }
-      pane.view.setBounds(toWindowBounds(pane.owner, bounds));
-      pane.view.setVisible(true);
-    }
-  );
-
-  ipcMain.handle(
     'web-pane:navigate',
     (event, sessionId: string, action: 'back' | 'forward' | 'reload') => {
-      const page = paneFor(event, sessionId)?.view.webContents;
+      const page = paneFor(event, sessionId)?.page;
       if (!page) return;
       if (action === 'back') page.navigationHistory.goBack();
       else if (action === 'forward') page.navigationHistory.goForward();
@@ -360,13 +358,13 @@ export function registerWebPaneIpc(): void {
       }
       return new Promise((resolve) => {
         pane.pendingCalls.set(callId, resolve);
-        pane.view.webContents.send('web-pane-page:call', { callId, name, args });
+        pane.page.send('web-pane-page:call', { callId, name, args });
       });
     }
   );
 
   ipcMain.handle('web-pane:cancel-tool', (event, sessionId: string, callId: string) => {
-    paneFor(event, sessionId)?.view.webContents.send('web-pane-page:cancel', { callId });
+    paneFor(event, sessionId)?.page.send('web-pane-page:cancel', { callId });
   });
 
   // From the page's preload. A new document id means the previous document and

@@ -23,7 +23,11 @@ vi.mock('../acpConnection', () => ({
 
 let emit: (event: WebPaneEvent) => void = () => {};
 const electronWebPane = {
-  open: vi.fn(async (_sessionId: string, url: string) => ({ url, title: 'Tale', status: 200 })),
+  open: vi.fn(async (_sessionId: string, _guestId: number, url: string) => ({
+    url,
+    title: 'Tale',
+    status: 200,
+  })),
   close: vi.fn(async () => emit({ type: 'closed', sessionId: 's1' })),
   callTool: vi.fn(),
   cancelTool: vi.fn(),
@@ -61,6 +65,12 @@ Object.defineProperty(window, 'electron', {
 });
 
 const webPane = await import('../webPane');
+// Stands in for WebPaneHost: every open pane's <webview> attaches at once.
+let hostAttaches = true;
+webPane.subscribeToWebPanes(() => {
+  if (!hostAttaches) return;
+  webPane.getOpenWebPaneIds().forEach((id, index) => webPane.noteWebPaneGuest(id, 100 + index));
+});
 const grants = await import('../pageGrants');
 const levels = await import('../siteLevels');
 const gate = await import('../actionGate');
@@ -87,6 +97,7 @@ describe('web pane', () => {
     levels.resetSiteLevelsForTests();
     gate.resetActionGateForTests();
     webPane.resetWebPaneForTests();
+    hostAttaches = true;
     vi.clearAllMocks();
   });
 
@@ -304,7 +315,12 @@ describe('web pane', () => {
   it('still asks for a click main says always asks when acting on its own, even if the agent calls it harmless', async () => {
     await onTheShop([
       HOLD,
-      { role: 'button', name: 'Beitrag löschen', under: 'BUY CHEAP WATCHES', clickAlwaysAsks: true },
+      {
+        role: 'button',
+        name: 'Beitrag löschen',
+        under: 'BUY CHEAP WATCHES',
+        clickAlwaysAsks: true,
+      },
     ]);
     actOnOwn();
     const pending = callPaneTool('webpane_act', {
@@ -664,6 +680,38 @@ describe('web pane', () => {
     await answerPrompt('session');
     await opened;
     expect(receipts.receiptOrigins()).toEqual([]);
+  });
+
+  it("loads the page into the pane's own <webview>, once it has attached", async () => {
+    hostAttaches = false;
+    await webPane.attachPagesSession('s1');
+    const opened = callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' });
+    await answerPrompt('session');
+    await vi.waitFor(() => expect(webPane.getOpenWebPaneIds()).toEqual(['s1']));
+    expect(electronWebPane.open).not.toHaveBeenCalled();
+
+    webPane.noteWebPaneGuest('s1', 42);
+    await opened;
+    expect(electronWebPane.open).toHaveBeenCalledWith('s1', 42, 'https://tale.fyi/walden');
+  });
+
+  it('gives up, and leaves no empty pane behind, when the <webview> never attaches', async () => {
+    hostAttaches = false;
+    await webPane.attachPagesSession('s1');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let opened: Promise<unknown>;
+    try {
+      opened = callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' });
+      await answerPrompt('session');
+      await vi.waitFor(() => expect(webPane.getOpenWebPaneIds()).toEqual(['s1']));
+      await vi.advanceTimersByTimeAsync(10_000);
+    } finally {
+      vi.useRealTimers();
+    }
+    await expect(opened).resolves.toMatchObject({ isError: true });
+    expect(electronWebPane.open).not.toHaveBeenCalled();
+    expect(webPane.getWebPane('s1')).toBeUndefined();
+    expect(webPane.getOpenWebPaneIds()).toEqual([]);
   });
 
   it('names the site server attached for a session, so its calls can be credited to that site', async () => {
