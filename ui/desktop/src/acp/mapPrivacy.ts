@@ -1,0 +1,148 @@
+// What a map may keep about the user: nothing. Every map that reaches the
+// store passes through here, whoever wrote it. Paths lose account numbers,
+// emails and long ids; values the user typed are replaced wherever they
+// appear; and words the user said are replaced where they land below a
+// site's top level, as in /search/site/<term>. A top-level path such as
+// /events is how the site works even if the user said "events", so it stays.
+// Over-generalizing only makes a map vaguer, so the checks lean that way.
+import type { AgentMap } from './agentMaps';
+
+export interface PersonalTerms {
+  said: ReadonlySet<string>;
+  typed: readonly string[];
+}
+
+export const NO_TERMS: PersonalTerms = { said: new Set(), typed: [] };
+
+const STOPWORDS = new Set(
+  'the and for are was were what when where which who how why with from this that these those have has had you your yours our ours their them they she him her his its into onto about there here then than can could would should will shall may might not but any all some one two get got let just like want need find show tell please does did done'.split(
+    ' '
+  )
+);
+
+export function wordsOf(text: string): string[] {
+  return (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
+    (w) => w.length >= 3 && !STOPWORDS.has(w)
+  );
+}
+
+function slug(text: string): string {
+  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-');
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function looksLikeId(segment: string): boolean {
+  return (
+    segment.includes('@') ||
+    /\d{4,}/.test(segment) ||
+    /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(segment) ||
+    /^[0-9a-f]{12,}$/i.test(segment) ||
+    (segment.length >= 20 && /\d/.test(segment) && /[a-z]/i.test(segment) && !segment.includes('-'))
+  );
+}
+
+const PLACEHOLDER_SEGMENT = /^(\{[\w -]+\}|:[\w]+|\*.*)$/;
+
+/** Generalizes a map in place. Returns how many fields changed. */
+export function generalizeMap(map: AgentMap, terms: PersonalTerms): number {
+  const ids = new Set<string>();
+  const words = new Set<string>();
+  const typed = terms.typed.filter((t) => t.trim().length >= 3).map((t) => t.trim());
+  const typedSlugs = typed.map(slug);
+  let changed = 0;
+
+  const path = (value: string | undefined): string | undefined => {
+    if (!value) return value;
+    const segments = value.split('/');
+    const next = segments.map((segment, index) => {
+      if (!segment || PLACEHOLDER_SEGMENT.test(segment)) return segment;
+      if (looksLikeId(segment)) {
+        ids.add(segment);
+        return '{id}';
+      }
+      const s = slug(segment);
+      const typedHit = typedSlugs.findIndex((t) => s.includes(t));
+      if (typedHit >= 0) return '{value}';
+      if (index >= 2) {
+        const hits = wordsOf(segment).filter((w) => terms.said.has(w));
+        if (hits.length > 0) {
+          hits.forEach((w) => words.add(w));
+          return '{value}';
+        }
+      }
+      return segment;
+    });
+    const result = next.join('/');
+    if (result !== value) changed++;
+    return result;
+  };
+
+  for (const section of map.sections) {
+    if (section.url) {
+      const url = path(section.url);
+      if (url !== section.url) {
+        delete section.url;
+        section.urlPattern = url;
+      }
+    }
+    if (section.urlPattern) section.urlPattern = path(section.urlPattern);
+  }
+  for (const workflow of map.workflows) {
+    for (const step of workflow.steps) {
+      const action = step['x-skink']?.action;
+      if (action?.do === 'open') action.url = path(action.url)!;
+    }
+  }
+
+  const replacements: Array<[RegExp, string]> = [
+    [/[^\s/@]+@[^\s/@]+\.[a-z]{2,}/gi, '{email}'],
+    ...[...ids].map((id): [RegExp, string] => [new RegExp(escapeRegExp(id), 'gi'), '{id}']),
+    ...typed.map((t): [RegExp, string] => [new RegExp(escapeRegExp(t), 'gi'), '{value}']),
+    ...[...words].map((w): [RegExp, string] => [
+      new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(w)}(?![\\p{L}\\p{N}])`, 'giu'),
+      '{value}',
+    ]),
+  ];
+  const text = <T extends string | undefined>(value: T): T => {
+    if (!value) return value;
+    const result = replacements.reduce(
+      (s, [pattern, by]) => s.replace(pattern, by),
+      value as string
+    );
+    if (result !== value) changed++;
+    return result as T;
+  };
+  const idText = <T extends string | undefined>(value: T): T => {
+    const result = text(value);
+    return (result ? result.replace(/[{}]/g, '').toLowerCase() : result) as T;
+  };
+
+  if (map.site) {
+    map.site.name = text(map.site.name);
+    map.site.description = text(map.site.description);
+  }
+  for (const section of map.sections) {
+    section.id = idText(section.id);
+    section.title = text(section.title);
+    section.summary = text(section.summary);
+  }
+  for (const workflow of map.workflows) {
+    workflow.id = idText(workflow.id);
+    workflow.title = text(workflow.title);
+    for (const step of workflow.steps) {
+      step.section = idText(step.section);
+      step.hint = text(step.hint);
+      const ext = step['x-skink'];
+      if (!ext) continue;
+      ext.expect = text(ext.expect);
+      if (ext.action && ext.action.do !== 'open') {
+        ext.action.name = text(ext.action.name);
+        ext.action.under = text(ext.action.under);
+      }
+    }
+  }
+  return changed;
+}
