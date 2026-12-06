@@ -32,7 +32,8 @@ A publisher's guide in the plain #340 shape works as it is.
 - **The agent's own saves.** `webpane_map_save` saves sections and workflows for the site open in the pane, never another one. The agent uses it only to fix a map that turned out wrong or to add what titles don't say, such as a section's summary.
   - A step is marked `seen` only when the same open, click or type ran in that chat. A click is matched by role and name on the site, not by page, so two same-named buttons on different pages count as one.
   - A save replaces entries with the same id and can remove wrong ones.
-- **Sharing.** `exportMap` and `importMap` move a map as JSON. An imported map is marked `community`, and its `seen` marks are dropped. There's no UI for either yet.
+- **A learned map is personal.** What the app learns from your browsing is treated like a memory: it stays on your machine, it's yours to see and delete (SKK-49), and it's never shared as it is. The maintainer decided this on 2026-12-06.
+- **Community maps are made on purpose.** A shared map comes from a separate, deliberate process of writing and reviewing a map for a site, not from passively learned ones. That process isn't designed yet. `exportMap` and `importMap` move a map as JSON for it, and for experiments. An imported map is marked `community`, and its `seen` marks are dropped. There's no UI for either.
 
 ## What a map can't do
 
@@ -47,7 +48,7 @@ A publisher's guide in the plain #340 shape works as it is.
     - What the user said in the chat is replaced where it lands below a site's top level, as in `/search/site/{value}`, and then in the titles and names on that map. A top-level path such as `/events` stays, because that's how the site works even if the user said "events".
     - The check leans towards replacing too much: that only makes a map vaguer. What the user said and typed is held in memory only, for the 20 most recent chats.
     - A learned map that would repeat a recalled memory isn't saved, as the agent's own save would be refused.
-    - **What it can't catch:** personal words it was never told, such as a page title "Welcome back, Sam", a name on a signed-in page, or a short number like "Order 123". Learning runs on every site, signed-in ones included, so a local map can hold these. The maintainer accepted this on 2026-12-06 because maps don't leave the machine: export and import have no UI yet. Sharing is the gate: SKK-49 must show a map before it can be exported, with entries from signed-in pages flagged.
+    - **What it can't catch:** personal words it was never told, such as a page title "Welcome back, Sam", a name on a signed-in page, or a short number like "Order 123". Learning runs on every site, signed-in ones included, so a learned map can hold these.
   - Strings, lists and the whole map are capped.
   - A save containing recalled memory is refused before it reaches the store, like any page-bound call.
 - **Reach another site.** A map belongs to one origin, and its addresses stay on it.
@@ -70,7 +71,7 @@ These are runs of the desktop app with a real model, each in a fresh chat in a f
 The bookshop site is a small independent shop's public website with no WebMCP. The local test shop is a WebMCP demo shop run locally.
 
 - **Warm runs go straight to what they need.** Cold runs snapshot the home page and try clicking an event, which a cookie banner blocks and which needs an approval. Warm runs open the events page directly.
-- **The map travels.** A map exported and imported into a profile with no chats and no memory helped exactly as much, including on a task it wasn't learned from.
+- **The map travels.** A map exported and imported into a profile with no chats and no memory helped exactly as much, including on a task it wasn't learned from. That tests the format a community map would use; learned maps themselves aren't shared.
 - **One path for every author.** A publisher's guide reached the agent through the same path as a learned map, and the agent used the tools it named.
 - **Learning costs a call** when the agent writes the map. Cold runs that saved a map paid one extra tool call. The agent didn't save unprompted, nor after one reminder; it saved only when every read of a site without a map asked it to. The app now learns from what ran instead (below).
 - **Search needed no map.** On the bookshop site, the agent guessed `/search?q=` without one.
