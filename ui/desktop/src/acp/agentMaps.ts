@@ -11,7 +11,11 @@
 // wins over the map. Maps hold how a site works, never personal context:
 // addresses are kept as paths on the map's own site without queries, typed
 // values only as {placeholders}, and recalled memory is refused before a save
-// reaches here (pageBoundArguments in skink/memory/disclosureGuard.ts).
+// reaches here (pageBoundArguments in skink/memory/disclosureGuard.ts). What
+// the user said or typed, and anything that looks like an account id, is
+// generalized before a map is stored (mapPrivacy.ts).
+
+import { generalizeMap, NO_TERMS, wordsOf, type PersonalTerms } from './mapPrivacy';
 
 const MAPS_KEY = 'goose.agentMaps';
 export const MAX_SECTIONS = 40;
@@ -312,6 +316,38 @@ const publisherGuides = new Map<string, AgentMap>();
 // What actually ran, per session and origin, so a saved step can say whether
 // it was seen working rather than only claimed.
 const ran = new Map<string, Set<string>>();
+// What the user said and typed in each chat, so a save from that chat can
+// keep it out of the map. Held in memory only.
+const personal = new Map<string, { said: Set<string>; typed: string[] }>();
+const MAX_SAID_WORDS = 500;
+const MAX_TYPED = 50;
+// Only recent chats' words are kept; older chats are forgotten.
+const MAX_CHATS_REMEMBERED = 20;
+
+export function notePersonalText(sessionId: string, text: string, kind: 'said' | 'typed'): void {
+  const terms = personal.get(sessionId) ?? { said: new Set<string>(), typed: [] };
+  if (kind === 'typed') {
+    const value = text.trim();
+    if (value && !terms.typed.includes(value))
+      terms.typed = [...terms.typed, value].slice(-MAX_TYPED);
+    for (const word of wordsOf(value)) terms.said.add(word);
+  } else {
+    for (const word of wordsOf(text)) {
+      if (terms.said.size >= MAX_SAID_WORDS) break;
+      terms.said.add(word);
+    }
+  }
+  personal.delete(sessionId);
+  personal.set(sessionId, terms);
+  for (const oldest of personal.keys()) {
+    if (personal.size <= MAX_CHATS_REMEMBERED) break;
+    personal.delete(oldest);
+  }
+}
+
+function termsFor(sessionId: string | undefined): PersonalTerms {
+  return (sessionId && personal.get(sessionId)) || NO_TERMS;
+}
 
 function persist(): void {
   try {
@@ -333,7 +369,12 @@ export function noteActionRan(sessionId: string, origin: string, action: StepAct
   const key = `${sessionId}\0${origin}`;
   const set = ran.get(key) ?? new Set<string>();
   set.add(actionKey(checked));
+  ran.delete(key);
   ran.set(key, set);
+  for (const oldest of ran.keys()) {
+    if (ran.size <= MAX_CHATS_REMEMBERED * 10) break;
+    ran.delete(oldest);
+  }
 }
 
 function byId<T extends { id: string }>(
@@ -351,7 +392,11 @@ export function saveLearned(
   origin: string,
   input: LearnedInput,
   sessionId?: string
-): { saved: { sections: number; workflows: number }; dropped: string[] } {
+): {
+  saved: { sections: number; workflows: number };
+  dropped: string[];
+  generalized: number;
+} {
   const dropped: string[] = [];
   const incoming = parseMap(
     { sections: input.sections, workflows: input.workflows },
@@ -367,6 +412,7 @@ export function saveLearned(
       if (action) step['x-skink']!.seen = !!seen?.has(actionKey(action));
     }
   }
+  const generalized = generalizeMap(incoming, termsFor(sessionId));
   const remove = new Set(
     (list(input.remove) ?? []).map((r) => id(r)).filter((r): r is string => !!r)
   );
@@ -382,6 +428,7 @@ export function saveLearned(
   return {
     saved: { sections: incoming.sections.length, workflows: incoming.workflows.length },
     dropped,
+    generalized,
   };
 }
 
@@ -415,6 +462,7 @@ export function importMap(origin: string, json: string): boolean {
       if (step['x-skink']) delete step['x-skink'].seen;
     }
   }
+  generalizeMap(map, NO_TERMS);
   const current = stored.get(origin) ?? { version: 1 as const, sections: [], workflows: [] };
   stored.set(origin, {
     ...current,
@@ -505,6 +553,7 @@ export function sectionAt(origin: string, path: string): MapSection | undefined 
       `^${s.urlPattern
         .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
         .replace(/\*/g, '.*')
+        .replace(/\\\{[^/\\]+\\\}/g, '[^/]+')
         .replace(/:[a-z_]+/gi, '[^/]+')}$`
     );
     return pattern.test(path);
@@ -515,4 +564,5 @@ export function resetAgentMapsForTests(): void {
   stored = readStored();
   publisherGuides.clear();
   ran.clear();
+  personal.clear();
 }

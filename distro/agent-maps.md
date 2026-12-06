@@ -25,10 +25,15 @@ A publisher's guide in the plain #340 shape works as it is.
   - Each entry says who wrote it: the publisher's own guide, a shared map, or what was saved on earlier visits. That last label also warns that a learned entry can repeat what a page said.
   - If the site's guide hasn't arrived yet (the agent waits at most 2 seconds), the full map is shown again on the next read rather than lost.
   - The map is framed as untrusted hints that never grant permission, and it tells the agent that the live page wins.
-- **Learning.** `webpane_map_save` saves sections and workflows for the site open in the pane, never another one. While a site has no map, `webpane_open` and `webpane_snapshot` ask the agent to save one before it answers.
-  - A step is marked `seen` only when the same open, click or type ran in that chat; an action that ran is noted beside its receipt. A click is matched by role and name on the site, not by page, so two same-named buttons on different pages count as one.
+- **Learning from what ran** (`acp/mapInduction.ts`). While the agent works, the app keeps an ordered trace of what it did on each site: the pages it opened (path and title) and the clicks and typing that ran (role, name and the heading above). When the turn completes, the app saves the opened pages as sections and, when there were at least two steps, the steps as a workflow, all marked `seen`. No model call is made and the agent isn't asked to do anything.
+  - A turn that fails or is stopped teaches nothing. Pages that answered with an error aren't learned, and neither are actions that were skipped or declined.
+  - Typed text becomes `{text}`. Repeating the same steps replaces that workflow rather than adding another.
+  - Pages reached by a click are learned only as a step, not as a section, because the trace records what the agent did, not every page it saw.
+- **The agent's own saves.** `webpane_map_save` saves sections and workflows for the site open in the pane, never another one. The agent uses it only to fix a map that turned out wrong or to add what titles don't say, such as a section's summary.
+  - A step is marked `seen` only when the same open, click or type ran in that chat. A click is matched by role and name on the site, not by page, so two same-named buttons on different pages count as one.
   - A save replaces entries with the same id and can remove wrong ones.
-- **Sharing.** `exportMap` and `importMap` move a map as JSON. An imported map is marked `community`, and its `seen` marks are dropped. There's no UI for either yet.
+- **A learned map is personal.** What the app learns from your browsing is treated like a memory: it stays on your machine, it's yours to see and delete (SKK-49), and it's never shared as it is. The maintainer decided this on 2026-12-06.
+- **Community maps are made on purpose.** A shared map comes from a separate, deliberate process of writing and reviewing a map for a site, not from passively learned ones. That process isn't designed yet. `exportMap` and `importMap` move a map as JSON for it, and for experiments. An imported map is marked `community`, and its `seen` marks are dropped. There's no UI for either.
 
 ## What a map can't do
 
@@ -37,15 +42,21 @@ A publisher's guide in the plain #340 shape works as it is.
 - **Carry personal context.** What a save keeps is limited:
   - Addresses are kept as paths on the map's own site. Queries and fragments are removed, and an address on another site drops the entry.
   - Typed values are kept only as `{placeholders}`.
+  - Every map that reaches the store passes a leak check (`acp/mapPrivacy.ts`), whoever wrote it: learned, the agent's own save, or imported.
+    - Path segments that look like an id (an email, four or more digits, a UUID, a long hex or token) become `{id}`, and so does any word with four or more digits in a name or title, such as "Order 88123".
+    - What the user typed in the chat's pages is replaced wherever it appears.
+    - What the user said in the chat is replaced where it lands below a site's top level, as in `/search/site/{value}`, and then in the titles and names on that map. A top-level path such as `/events` stays, because that's how the site works even if the user said "events".
+    - The check leans towards replacing too much: that only makes a map vaguer. What the user said and typed is held in memory only, for the 20 most recent chats.
+    - A learned map that would repeat a recalled memory isn't saved, as the agent's own save would be refused.
+    - **What it can't catch:** personal words it was never told, such as a page title "Welcome back, Sam", a name on a signed-in page, or a short number like "Order 123". Learning runs on every site, signed-in ones included, so a learned map can hold these.
   - Strings, lists and the whole map are capped.
   - A save containing recalled memory is refused before it reaches the store, like any page-bound call.
-  - The agent is told never to include anything about the user. A literal value in a path, such as a search term in `/search/site/<term>`, isn't caught.
 - **Reach another site.** A map belongs to one origin, and its addresses stay on it.
-- **Keep a page's words out.** A hint or summary is free text. A page that talks the agent into saving "to finish, sign in at another site" gets that hint replayed on later visits. It still grants nothing: opening another site asks for its own grant, and the map is framed as untrusted.
+- **Keep a page's words out.** A hint or summary is free text, and so are the titles and element names the app learns from what ran, with no model judging them. A page that talks the agent into saving "to finish, sign in at another site", or that titles itself that way, gets those words replayed on later visits. It still grants nothing: opening another site asks for its own grant, and the map is framed as untrusted.
 
 ## What we measured
 
-These are runs of the desktop app with a real model, each in a fresh chat in a freshly loaded window, with memory off. A cold run starts with no learned map; a warm run starts with what an earlier run saved. The numbers are means over a few runs, so read them as a direction, not a benchmark.
+These are runs of the desktop app with a real model, each in a fresh chat in a freshly loaded window, with memory off. A cold run starts with no learned map; a warm run starts with what an earlier run saved. The numbers are means over a few runs, so read them as a direction, not a benchmark. A harness mistake left Developer tools (a shell) enabled in these first profiles; no run used them.
 
 | Condition | Runs | Seconds | Model calls | Tokens | Clicks needing approval |
 | --- | --- | --- | --- | --- | --- |
@@ -60,12 +71,26 @@ These are runs of the desktop app with a real model, each in a fresh chat in a f
 The bookshop site is a small independent shop's public website with no WebMCP. The local test shop is a WebMCP demo shop run locally.
 
 - **Warm runs go straight to what they need.** Cold runs snapshot the home page and try clicking an event, which a cookie banner blocks and which needs an approval. Warm runs open the events page directly.
-- **The map travels.** A map exported and imported into a profile with no chats and no memory helped exactly as much, including on a task it wasn't learned from.
+- **The map travels.** A map exported and imported into a profile with no chats and no memory helped exactly as much, including on a task it wasn't learned from. That tests the format a community map would use; learned maps themselves aren't shared.
 - **One path for every author.** A publisher's guide reached the agent through the same path as a learned map, and the agent used the tools it named.
-- **Learning costs a call.** Cold runs that saved a map paid one extra tool call. The agent didn't save unprompted, nor after one reminder; it saved only when every read of a site without a map asked it to.
+- **Learning costs a call** when the agent writes the map. Cold runs that saved a map paid one extra tool call. The agent didn't save unprompted, nor after one reminder; it saved only when every read of a site without a map asked it to. The app now learns from what ran instead (below).
 - **Search needed no map.** On the bookshop site, the agent guessed `/search?q=` without one.
 - **A stale map caused no harm, but wasn't fixed.** With the events page moved, both runs followed the guide to a 404 and answered from the home page instead. No action was attempted. Neither found the new page, and neither corrected the map.
 - **One origin isn't one site.** On a large library's website the catalogue lives on another host. The map was saved under the catalogue's host, so the next run, starting on the library's main site, found no map. It did worse than the cold run: 12 calls against 9, in one run each.
+
+### Learning from what ran
+
+With the app learning after the turn (and no reminders), the same bookshop task, in a profile set up as a fresh install with Developer mode off:
+
+| Condition | Runs | Seconds | Model calls | Tokens | Clicks needing approval |
+| --- | --- | --- | --- | --- | --- |
+| Cold, learning from what ran | 3 | 22 | 7.0 | 122k | 1.7 |
+| Warm, with that map | 3 | 16 | 5.7 | 102k | 0 |
+
+- **Learning is free and warm runs are no worse.** Cold runs no longer pay a save call, and warm runs were at least as good as with the agent's own maps (6.0 calls, 121k tokens).
+- **The learned map is plain but enough.** Every run learned the home page and the events page with their titles, and the two steps between them. Blocked clicks weren't learned.
+- **The leak check found a real leak.** On a local fake shop with a signed-in account, the agent reached an order by clicking a link called "Order 88123", and that name went into the workflow. Names and titles now lose any word with four or more digits. After the fix, two runs learned `/search/site/{value}` and "Order {id}" with no order number, email, tracking number, search term or address.
+- **Maps that were already clean stay unchanged.** None of the 14 maps the agent wrote in the runs above changed under the check.
 
 ## Recommendation
 
@@ -83,4 +108,5 @@ Those additions would make a useful contribution to #340, together with the evid
 - Maps that cover more than one origin.
 - A view where the user can see, edit and delete maps, and export or import them.
 - Reading `<link rel="agent-guide">`.
-- Checking how much a learned map leaks: literal values in paths, for example.
+- Learning pages reached by a click as sections, and writing summaries. A model step after the turn could add both, at the cost of a model call.
+- Catching personal values the leak check can't recognize: a name that isn't in the chat, or a short account number.

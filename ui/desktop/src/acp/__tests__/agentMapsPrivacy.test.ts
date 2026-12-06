@@ -1,0 +1,134 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+async function load() {
+  vi.resetModules();
+  return import('../agentMaps');
+}
+
+const SHOP = 'https://shop.example';
+
+describe('what a learned map keeps about the user', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('turns account numbers, emails and long ids in a path into placeholders', async () => {
+    const maps = await load();
+    const result = maps.saveLearned(SHOP, {
+      sections: [
+        { id: 'order', title: 'Order 88123', url: '/account/orders/88123' },
+        { id: 'profile', title: 'Profile', url: '/u/jane@example.com/profile' },
+        { id: 'cart', title: 'Cart', url: '/cart/3f2a9c1e-7b4d-4e2a-9c1e-7b4d4e2a9c1e' },
+      ],
+    });
+    const sections = maps.mapFor(SHOP)!.sections;
+    const byId = (id: string) => sections.find((s) => s.id === id)!;
+    expect(byId('order')).toMatchObject({
+      urlPattern: '/account/orders/{id}',
+      title: 'Order {id}',
+    });
+    expect(byId('order').url).toBeUndefined();
+    expect(byId('profile').urlPattern).toBe('/u/{id}/profile');
+    expect(byId('cart').urlPattern).toBe('/cart/{id}');
+    expect(JSON.stringify(maps.mapFor(SHOP))).not.toMatch(/88123|jane@example|3f2a9c1e/);
+    expect(result.generalized).toBeGreaterThanOrEqual(3);
+  });
+
+  it('turns account numbers in names and titles into placeholders, even when no path held them', async () => {
+    const maps = await load();
+    maps.saveLearned(SHOP, {
+      workflows: [
+        {
+          id: 'order',
+          title: 'Track parcel 1Z999AA10123456784',
+          steps: [
+            { action: { do: 'open', url: '/account/orders' } },
+            { action: { do: 'click', role: 'link', name: 'Order #88123' } },
+          ],
+        },
+      ],
+    });
+    const text = JSON.stringify(maps.mapFor(SHOP));
+    expect(text).not.toMatch(/88123|1Z999/);
+    expect(maps.mapFor(SHOP)!.workflows[0].steps[1]['x-skink']?.action).toMatchObject({
+      name: 'Order #{id}',
+    });
+  });
+
+  it('turns what the user said or typed into a placeholder wherever it lands', async () => {
+    const maps = await load();
+    maps.notePersonalText('s1', 'Is Piranesi in stock at the shop?', 'said');
+    maps.notePersonalText('s1', 'Susanna Clarke', 'typed');
+    maps.saveLearned(
+      SHOP,
+      {
+        sections: [
+          { id: 'results', title: 'Results for piranesi', url: '/search/site/piranesi' },
+          { id: 'shop', title: 'Shop', url: '/shop' },
+        ],
+        workflows: [
+          {
+            id: 'find',
+            title: 'Find a book',
+            steps: [
+              { action: { do: 'open', url: '/search/site/piranesi' } },
+              { action: { do: 'click', role: 'link', name: 'Piranesi by Susanna Clarke' } },
+            ],
+          },
+        ],
+      },
+      's1'
+    );
+    const map = maps.mapFor(SHOP)!;
+    expect(map.sections[0]).toMatchObject({
+      urlPattern: '/search/site/{value}',
+      title: 'Results for {value}',
+    });
+    expect(map.sections[1]).toMatchObject({ url: '/shop', title: 'Shop' });
+    const steps = map.workflows[0].steps.map((s) => s['x-skink']?.action);
+    expect(steps[0]).toMatchObject({ url: '/search/site/{value}' });
+    expect(steps[1]).toMatchObject({ name: '{value} by {value}' });
+    expect(JSON.stringify(map).toLowerCase()).not.toMatch(/piranesi|susanna/);
+  });
+
+  it("keeps a site's own top-level sections even when the user said the same word", async () => {
+    const maps = await load();
+    maps.notePersonalText('s1', 'What events are coming up?', 'said');
+    maps.saveLearned(SHOP, { sections: [{ id: 'events', title: 'Events', url: '/events' }] }, 's1');
+    expect(maps.mapFor(SHOP)!.sections[0]).toMatchObject({ url: '/events', title: 'Events' });
+  });
+
+  it("doesn't carry one chat's words into another chat's save", async () => {
+    const maps = await load();
+    maps.notePersonalText('s1', 'piranesi', 'said');
+    maps.saveLearned(
+      SHOP,
+      { sections: [{ id: 'r', title: 'R', url: '/search/site/piranesi' }] },
+      's2'
+    );
+    expect(maps.mapFor(SHOP)!.sections[0].url).toBe('/search/site/piranesi');
+  });
+
+  it('checks an imported map the same way', async () => {
+    const maps = await load();
+    expect(
+      maps.importMap(
+        SHOP,
+        JSON.stringify({
+          version: 1,
+          sections: [{ id: 'o', title: 'Order 55512', url: '/account/orders/55512' }],
+        })
+      )
+    ).toBe(true);
+    expect(maps.mapFor(SHOP)!.sections[0]).toMatchObject({ urlPattern: '/account/orders/{id}' });
+  });
+
+  it('places a page in a section whose path has a placeholder', async () => {
+    const maps = await load();
+    maps.saveLearned(SHOP, {
+      sections: [{ id: 'order', title: 'Order', url: '/account/orders/88123' }],
+    });
+    expect(maps.sectionAt(SHOP, '/account/orders/99999')?.id).toBe('order');
+    expect(maps.sectionAt(SHOP, '/account/orders/99999/items')).toBeUndefined();
+  });
+});
