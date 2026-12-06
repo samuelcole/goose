@@ -127,6 +127,8 @@ export function noteWebPaneGuest(sessionId: string, guestId: number | null): voi
     guests.delete(sessionId);
     return;
   }
+  // A page still reporting in after its pane closed isn't this pane's.
+  if (!panes.has(sessionId)) return;
   guests.set(sessionId, guestId);
   for (const resolve of guestWaiters.get(sessionId) ?? []) resolve(guestId);
   guestWaiters.delete(sessionId);

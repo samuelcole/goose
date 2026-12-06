@@ -730,6 +730,14 @@ describe('web pane', () => {
 
     webPane.noteWebPaneGuest('s1', 42);
     expect(electronWebPane.open).not.toHaveBeenCalled();
+
+    // Reopening waits for the new page, not the one that reported in late.
+    const reopened = callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' });
+    await vi.waitFor(() => expect(webPane.getOpenWebPaneIds()).toEqual(['s1']));
+    expect(electronWebPane.open).not.toHaveBeenCalled();
+    webPane.noteWebPaneGuest('s1', 43);
+    await reopened;
+    expect(electronWebPane.open).toHaveBeenCalledWith('s1', 43, 'https://tale.fyi/walden');
   });
 
   it('names the site server attached for a session, so its calls can be credited to that site', async () => {

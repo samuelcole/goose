@@ -177,6 +177,23 @@ function pinGuest(webPreferences: WebPreferences): void {
   } satisfies WebPreferences);
 }
 
+// Keeps a guest's main frame on the web from the moment it attaches.
+// will-navigate misses loads started through the <webview>'s own API, which
+// goose's renderer holds.
+function guardNavigation(guest: WebContents): void {
+  guest.on('will-navigate', (event, url) => {
+    if (!isWebUrl(url)) event.preventDefault();
+  });
+  guest.on('did-start-navigation', (details) => {
+    if (!details.isMainFrame || details.isSameDocument || isPaneUrl(details.url)) return;
+    // Stopping inside this event takes Electron down with it.
+    setTimeout(() => guest.isDestroyed() || guest.stop());
+  });
+  guest.on('did-navigate', (_event, url) => {
+    if (!isPaneUrl(url)) void guest.loadURL('about:blank');
+  });
+}
+
 // The renderer names the guest it placed; main takes it only if it attached
 // with pinned settings, belongs to that renderer and isn't already a pane.
 function adoptGuest(owner: WebContents, guestId: number): WebContents {
@@ -207,21 +224,11 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
     }
     return { action: 'deny' };
   });
-  page.on('will-navigate', (event, url) => {
-    if (!isWebUrl(url)) event.preventDefault();
-  });
-  // will-navigate misses loads started through the <webview>'s own API.
   page.on('did-start-navigation', (details) => {
-    if (!details.isMainFrame || details.isSameDocument) return;
-    forgetRefs(pane.inspect);
-    // Stopping inside this event takes Electron down with it.
-    if (!isPaneUrl(details.url)) setTimeout(() => page.isDestroyed() || page.stop());
+    if (details.isMainFrame && !details.isSameDocument) forgetRefs(pane.inspect);
   });
   page.on('did-navigate', (_event, url, httpResponseCode) => {
-    if (!isPaneUrl(url)) {
-      void page.loadURL('about:blank');
-      return;
-    }
+    if (!isPaneUrl(url)) return;
     forgetRefs(pane.inspect);
     pane.httpStatus = httpResponseCode > 0 ? httpResponseCode : undefined;
     emitNavigated(pane);
@@ -254,6 +261,7 @@ export function registerWebPaneIpc(): void {
       pinGuest(webPreferences);
     });
     contents.on('did-attach-webview', (_attach, guest) => {
+      guardNavigation(guest);
       pinnedGuests.add(guest.id);
       const id = guest.id;
       guest.once('destroyed', () => pinnedGuests.delete(id));
