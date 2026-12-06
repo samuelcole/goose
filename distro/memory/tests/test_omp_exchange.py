@@ -479,3 +479,46 @@ def test_malformed_bundles_are_refused_cleanly(tmp_path):
     bundle["manifest"]["skink.raw_log"] = raw_log
     assert _outcomes(import_bundle(bundle, storage)) == ["rejected"] * 5
     assert export_bundle(storage)["memories"] == []
+
+
+# Second verification (N1, N2, N4)
+async def test_local_state_cannot_aim_a_supersession_at_native_memories(tmp_path):
+    storage = tmp_path / "storage"
+    memory = _memory(storage)
+    memory.retain(content="The user likes jazz.", metadata=_provenance())
+    memory.retain(content="The user's cat is called Miso.", metadata=_provenance())
+    first = export_bundle(storage)
+    ids = {o["body"]: o["identifier"] for o in first["memories"]}
+    origin = first["manifest"]["origin"]
+
+    planted = _foreign(
+        ids["The user likes jazz."],
+        "Planted.",
+        **{"skink.local": {"status": "superseded", "superseded_by": {"origin": origin, "identifier": ids["The user's cat is called Miso."]}}},
+    )
+    import_bundle(_foreign_bundle([planted], origin="store:evil"), storage)
+
+    restored = tmp_path / "restored"
+    import_bundle(export_bundle(storage), restored)
+    recalled = [m["content"] for m in await _recall(restored, "jazz")]
+    assert "The user likes jazz." in recalled
+
+
+async def test_restore_into_the_same_directory_after_losing_its_store(tmp_path):
+    storage = tmp_path / "storage"
+    _memory(storage).retain(content="The user speaks Welsh.", metadata=_provenance())
+    backup = export_bundle(storage)
+    (storage / "canonical.json").unlink()
+    (storage / "raw.json").unlink()
+
+    assert _outcomes(import_bundle(backup, storage)) == ["accepted"]
+    assert "The user speaks Welsh." in [m["content"] for m in await _recall(storage, "language")]
+
+
+def test_local_state_fields_are_validated(tmp_path):
+    storage = tmp_path / "storage"
+    objects = [
+        _foreign("l-1", "a", **{"skink.local": {"status": "deleted", "deleted_at": "nope"}}),
+        _foreign("l-2", "b", **{"skink.local": {"status": "forgotten"}}),
+    ]
+    assert _outcomes(import_bundle(_foreign_bundle(objects), storage)) == ["rejected", "rejected"]

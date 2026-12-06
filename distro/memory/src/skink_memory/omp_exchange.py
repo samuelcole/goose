@@ -70,7 +70,7 @@ def export_bundle(storage_dir: Path, *, now: datetime | None = None) -> dict[str
 
     superseded_by_successor: dict[str, list[str]] = {}
     for record in canonical_store.records:
-        if record.superseded_by:
+        if record.superseded_by and OMP_META_KEY not in record.metadata:
             superseded_by_successor.setdefault(record.superseded_by, []).append(record.id)
 
     memories = []
@@ -219,6 +219,10 @@ class _Importer:
         self.by_identity: dict[tuple[str, str], int] = {
             _identity(record, local_origin): index for index, record in enumerate(canonical_store.records)
         }
+        self.restoring_into_empty_store = not canonical_store.records
+        self.sequence = max(
+            [r.sequence for r in raw_store.records] + [r.sequence for r in canonical_store.records], default=0
+        )
 
     def import_object(self, obj: Any, bundle_origin: str | None) -> dict[str, Any]:
         if not isinstance(obj, dict) or not isinstance(obj.get("identifier"), str):
@@ -233,7 +237,7 @@ class _Importer:
 
         key = (origin, obj["identifier"])
         existing_index = self.by_identity.get(key)
-        if origin == self.local_origin and existing_index is None:
+        if origin == self.local_origin and existing_index is None and not self.restoring_into_empty_store:
             return {**entry, "outcome": "rejected", "reason": "claims to come from this store, which never made it"}
         if obj.get("tombstone") is True:
             return {**entry, **self._import_tombstone(obj, key, existing_index)}
@@ -263,7 +267,8 @@ class _Importer:
         canonical = (obj.get("skink.milamem") or {}).get("canonical") if isinstance(obj.get("skink.milamem"), dict) else None
         if isinstance(canonical, dict) and canonical.get("status") in RETIRED_STATUSES:
             deleted_at = canonical.get("deleted_at")
-            return canonical["status"], deleted_at if isinstance(deleted_at, (int, float)) else None
+            valid = isinstance(deleted_at, (int, float)) and not isinstance(deleted_at, bool)
+            return canonical["status"], deleted_at if valid else None
         valid_until = _parse_timestamp(obj.get("valid_until"))
         if valid_until is not None and valid_until <= self.now.timestamp():
             return "deleted", valid_until
@@ -346,21 +351,22 @@ class _Importer:
         """Links among memories this import created. A `supersedes` link
         retires its target only when both come from the same origin, so a
         bundle can't retire memories already here or another origin's."""
+        created_ids = {record.id for record in self.created}
         created_indices = {
-            index for index, record in enumerate(self.canonical_store.records) if any(record is c for c in self.created)
+            index for index, record in enumerate(self.canonical_store.records) if record.id in created_ids
         }
         for index in sorted(created_indices):
             record = self.canonical_store.records[index]
             imported = record.metadata[OMP_META_KEY]
             origin, obj = imported["origin"], imported["object"]
             for link in obj.get("links") or []:
-                if link.get("rel") == "supersedes":
+                if link.get("rel") == "supersedes" and link.get("origin", origin) == origin:
                     self._retire(created_indices, (origin, link.get("target")), record.id)
             local = obj.get(LOCAL_STATE_KEY)
             successor = local.get("superseded_by") if isinstance(local, dict) else None
             if isinstance(successor, dict):
                 successor_index = self.by_identity.get((successor.get("origin"), successor.get("identifier")))
-                if successor_index is not None and record.status == "superseded":
+                if successor_index in created_indices and record.status == "superseded":
                     self.canonical_store.records[index] = record.model_copy(
                         update={"superseded_by": self.canonical_store.records[successor_index].id}
                     )
@@ -408,8 +414,8 @@ class _Importer:
             known.add(item["id"])
 
     def _next_sequence(self) -> int:
-        sequences = [r.sequence for r in self.raw_store.records] + [r.sequence for r in self.canonical_store.records]
-        return max(sequences, default=0) + 1
+        self.sequence += 1
+        return self.sequence
 
 
 def _malformed(obj: dict[str, Any]) -> str | None:
@@ -425,8 +431,11 @@ def _malformed(obj: dict[str, Any]) -> str | None:
         if field in obj and _parse_timestamp(obj[field]) is None:
             return f"`{field}` isn't an ISO 8601 time"
     local = obj.get(LOCAL_STATE_KEY)
-    if local is not None and not isinstance(local, dict):
-        return f"`{LOCAL_STATE_KEY}` must be an object"
+    if local is not None:
+        if not isinstance(local, dict) or local.get("status") not in ("active", *RETIRED_STATUSES):
+            return f"`{LOCAL_STATE_KEY}` must be an object with a status of active, deleted or superseded"
+        if "deleted_at" in local and _parse_timestamp(local["deleted_at"]) is None:
+            return f"`{LOCAL_STATE_KEY}.deleted_at` isn't an ISO 8601 time"
     if obj.get("tombstone") is True:
         return None
     if not isinstance(obj.get("media_type"), str):
