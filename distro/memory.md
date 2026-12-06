@@ -62,7 +62,7 @@ To compare the systems, import `demo/facts.md` (a fictional reader), set `backen
 
 To forget everything, quit the app and delete the `skink-memory` directory. A view of what Skink remembers comes later.
 
-To take your memories elsewhere, or back up and restore them, quit the app and export the store as an Open Memory Protocol bundle. Import it into another store the same way. Nothing is lost, including deleted memories, which stay deleted. See [the contract](memory/CONTRACT.md#exporting-and-importing-a-whole-store).
+To take your memories elsewhere, or back up and restore them, quit the app and export the store as an Open Memory Protocol bundle. Import it into another store the same way. No memory is lost, including deleted ones, which stay deleted. Learned site maps aren't in the bundle yet. See [the contract](memory/CONTRACT.md#exporting-and-importing-a-whole-store).
 
 ```sh
 uv run skink-memory export --storage "<app data>/skink-memory" --out memories.json
