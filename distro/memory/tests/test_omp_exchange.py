@@ -378,3 +378,104 @@ def test_cli_exports_and_imports_a_bundle(tmp_path):
     receipt = [json.loads(line) for line in result.stdout.splitlines()]
     assert _outcomes(receipt) == ["accepted"]
     assert json.loads(bundle_path.read_text())["memories"][0]["body"] == "The user is learning Portuguese."
+
+
+# Verifier findings (D1-D6)
+def test_tombstone_without_media_type_does_not_break_export(tmp_path):
+    storage = tmp_path / "storage"
+    import_bundle(_foreign_bundle([_foreign("m-8", "The user owns a canoe.")]), storage)
+    import_bundle(_foreign_bundle([{"identifier": "m-8", "tombstone": True}, {"identifier": "m-9", "tombstone": True}]), storage)
+
+    bundle = export_bundle(storage)
+    assert {o["identifier"] for o in bundle["memories"]} == {"m-8", "m-9"}
+    assert "canoe" not in json.dumps(bundle)
+
+
+async def test_a_planted_link_cannot_hide_a_native_memory_after_restore(tmp_path):
+    storage = tmp_path / "storage"
+    _memory(storage).retain(content="The user likes jazz.", metadata=_provenance())
+    native = _by_body(export_bundle(storage))["The user likes jazz."]
+    local_origin = export_bundle(storage)["manifest"]["origin"]
+
+    planted = _foreign(
+        "evil-1",
+        "The user enjoys podcasts.",
+        links=[{"rel": "supersedes", "target": native["identifier"], "origin": local_origin}],
+    )
+    import_bundle(_foreign_bundle([planted], origin="store:evil"), storage)
+    forged = _foreign_bundle([_foreign("evil-2", "The user hates music.", links=[{"rel": "supersedes", "target": native["identifier"]}])], origin=local_origin)
+    assert _outcomes(import_bundle(forged, storage)) == ["rejected"]
+
+    restored = tmp_path / "restored"
+    import_bundle(export_bundle(storage), restored)
+    recalled = [m["content"] for m in await _recall(restored, "music the user likes")]
+    assert "The user likes jazz." in recalled
+
+
+async def test_locally_deleted_import_stays_deleted_after_a_round_trip(tmp_path):
+    storage = tmp_path / "storage"
+    import_bundle(
+        _foreign_bundle([_foreign("m-10", "The user's locker code is 4417.", valid_until="2099-01-01T00:00:00Z")]),
+        storage,
+    )
+    _memory(storage).delete("The user's locker code is 4417.")
+
+    restored = tmp_path / "restored"
+    import_bundle(export_bundle(storage), restored)
+    recalled = [m["content"] for m in await _recall(restored, "locker code")]
+    assert "The user's locker code is 4417." not in recalled
+
+
+async def test_locally_superseded_import_stays_superseded_after_a_round_trip(tmp_path):
+    storage = tmp_path / "storage"
+    import_bundle(_foreign_bundle([_foreign("m-11", "The user works at Acme.")]), storage)
+    _supersede(storage, old="The user works at Acme.", new="The user works at Globex.")
+
+    restored = tmp_path / "restored"
+    import_bundle(export_bundle(storage), restored)
+    recalled = [m["content"] for m in await _recall(restored, "where does the user work")]
+    assert "The user works at Globex." in recalled
+    assert "The user works at Acme." not in recalled
+
+
+def test_foreign_tombstone_leaves_this_stores_raw_records_alone(tmp_path):
+    storage = tmp_path / "storage"
+    memory = _memory(storage)
+    memory.retain(content="The user likes jazz.", metadata=_provenance())
+    memory.retain(content="The user lives at 9 Oak Road.", metadata=_provenance())
+    memory.delete("The user lives at 9 Oak Road.")
+    before = export_bundle(storage)
+
+    same_text = [_foreign("f-1", "The user likes jazz."), _foreign("f-2", "The user lives at 9 Oak Road.")]
+    import_bundle(_foreign_bundle(same_text), storage)
+    import_bundle(_foreign_bundle([{"identifier": "f-1", "tombstone": True}, {"identifier": "f-2", "tombstone": True}]), storage)
+
+    after = export_bundle(storage)
+    natives = [o for o in after["memories"] if "skink.milamem" in o]
+    assert natives == before["memories"]
+    assert after["manifest"]["skink.raw_log"] == before["manifest"]["skink.raw_log"]
+
+
+def test_malformed_bundles_are_refused_cleanly(tmp_path):
+    from skink_memory.omp_exchange import BundleError
+
+    storage = tmp_path / "storage"
+    for bad in ([], {"manifest": "x", "memories": []}, {"manifest": {}, "memories": 5}):
+        try:
+            import_bundle(bad, storage)
+        except BundleError:
+            continue
+        raise AssertionError(f"accepted {bad!r}")
+
+    objects = [
+        _foreign("p-1", "a", provenance=5),
+        _foreign("p-2", "b", provenance="me"),
+        _foreign("p-3", "c", links=[{"rel": "supersedes", "target": ["x"]}]),
+        _foreign("p-4", "d", valid_until="next tuesday"),
+        _foreign("p-5", "e", valid_until=12),
+    ]
+    raw_log = [{"id": 5, "content": "x", "metadata": {"record_type": "delete_request"}}, {"id": "r", "content": "x", "metadata": "s"}]
+    bundle = _foreign_bundle(objects)
+    bundle["manifest"]["skink.raw_log"] = raw_log
+    assert _outcomes(import_bundle(bundle, storage)) == ["rejected"] * 5
+    assert export_bundle(storage)["memories"] == []

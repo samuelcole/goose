@@ -105,10 +105,13 @@ These are commands, never MCP tools, so neither the agent nor a page can reach t
 
 - **What goes out:** a manifest and one OMP object per stored record. That covers deleted and superseded records, and the delete requests in MilaMem's raw log (`skink.raw_log`). Anything OMP doesn't define travels under `skink.*` keys. A store's `origin` is generated once and kept in `<dir>/skink-origin`.
 - **Delete is not erasure.** A deleted memory is exported with its content and `valid_until` set to when it was deleted. A replaced one is named by its successor's `supersedes` link. Neither is ever recalled, before or after a round trip.
-- **Nothing imported is trusted.** Every imported memory is recalled with `"source": "import"`, whatever the bundle claims. The object as it arrived is kept, so it exports again unchanged, with its `origin` and one `imported` provenance entry added.
-- **Identity:** `origin` plus `identifier`. Apart from a tombstone (below), an import never changes a memory already here. The same content is reported `unchanged`, and different content is reported as a `conflict`. A `supersedes` link only retires memories from the same import.
-- **Forgetting:** Skink never forgets anything itself. It honours another system's tombstones: the forgotten content is erased from the stores and the embedding cache, and an older copy of it is `omitted` on later imports. A tombstone can't forget a memory this store made.
-- **What's refused:** bodies that aren't `text/plain` or `text/markdown`, and bodies over 4000 characters. They're refused with a reason, never converted or truncated.
+- **Nothing imported is trusted.** Every imported memory is recalled with `"source": "import"`, whatever the bundle claims. The object as it arrived is kept, so it exports again unchanged, with its `origin` and one `imported` provenance entry added. If an imported memory is later deleted or replaced here, its export says so under `skink.local`, so it stays retired after another round trip.
+- **Identity:** `origin` plus `identifier`. Apart from a tombstone (below), an import never changes a memory already here.
+  - The same content is reported `unchanged`, and different content is reported as a `conflict`.
+  - A memory that claims this store's `origin` but isn't here is `rejected`.
+  - A memory can retire itself, by `valid_until`, `skink.local` or its Skink status. A `supersedes` link retires another memory only when both are from the same import and the same origin.
+- **Forgetting:** Skink never forgets anything itself. It honours another system's tombstones: the forgotten content is erased from that origin's records and from the embedding cache, and an older copy of it is `omitted` on later imports. A tombstone can't forget a memory this store made.
+- **What's refused:** bodies that aren't `text/plain` or `text/markdown`, bodies over 4000 characters, and malformed fields (`provenance`, `links`, timestamps). Each is refused with a reason, never converted or truncated. A bundle that isn't an object with a `manifest` and a `memories` list is refused whole, and nothing changes.
 - **The receipt:** import prints one JSON line per memory, with `outcome` accepted, unchanged, conflict, rejected, omitted or forgotten.
 
 ## Choosing a backend

@@ -11,7 +11,7 @@ from pathlib import Path
 from skink_memory.agent_maps import AgentMapStore
 from skink_memory.backends import BACKENDS, DEFAULT_EMBEDDING, build_memory_system
 from skink_memory.importer import import_to_goose, import_to_milamem, read_facts
-from skink_memory.omp_exchange import export_bundle, import_bundle
+from skink_memory.omp_exchange import BundleError, export_bundle, import_bundle
 from skink_memory.server import serve_stdio
 
 
@@ -66,8 +66,12 @@ def run_import(argv: list[str]) -> None:
     if args.format == "omp":
         if args.to != "milamem" or args.storage is None:
             parser.error("--format omp requires --to milamem and --storage")
-        bundle = json.loads(args.facts_file.read_text(encoding="utf-8"))
-        for entry in import_bundle(bundle, args.storage, embedding=args.embedding):
+        try:
+            bundle = json.loads(args.facts_file.read_text(encoding="utf-8"))
+            receipt = import_bundle(bundle, args.storage, embedding=args.embedding)
+        except (json.JSONDecodeError, BundleError) as error:
+            parser.error(f"not an OMP bundle: {error}")
+        for entry in receipt:
             sys.stdout.write(json.dumps(entry, ensure_ascii=False) + "\n")
         return
     facts = read_facts(args.facts_file)
