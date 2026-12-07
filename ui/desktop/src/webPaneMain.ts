@@ -81,10 +81,16 @@ interface Pane {
   agentActingCount: number;
   agentActingGraceTimer: ReturnType<typeof setTimeout> | null;
   // So the same URL reported twice in a row (e.g. did-navigate-in-page right
-  // after did-navigate) doesn't produce two observed 'navigate' actions.
+  // after did-navigate) doesn't produce two observed 'navigate' actions; a
+  // real repeat visit later still counts (see NAVIGATE_DEDUPE_MS).
   lastObservedNavigateUrl: string | null;
+  lastObservedNavigateAt: number | null;
   observedWindowStart: number;
   observedWindowCount: number;
+  // Page tool calls whose agent-acting attribution hasn't ended yet, keyed by
+  // callId: on result, on cancel, or after PAGE_TOOL_ACTING_CAP_MS, whichever
+  // comes first (see endPageToolActing).
+  pageToolActingEnders: Map<string, () => void>;
 }
 
 // Reading runs in its own isolated world, so a page's scripts can't replace
@@ -187,6 +193,27 @@ async function withAgentActing<T>(pane: Pane, run: () => Promise<T>): Promise<T>
   }
 }
 
+// A page tool call that never resolves must not keep the agent-acting count
+// up forever: the attribution ends exactly once, on whichever comes first of
+// the page's result, a 'web-pane:cancel-tool' for this callId, or this cap.
+// The pendingCalls entry itself is untouched, so the page's eventual result
+// (if it ever comes) still resolves the caller's promise.
+const PAGE_TOOL_ACTING_CAP_MS = 120_000;
+
+function endPageToolActingOnce(pane: Pane, callId: string): () => void {
+  let ended = false;
+  const endActing = (): void => {
+    if (ended) return;
+    ended = true;
+    clearTimeout(capTimer);
+    pane.pageToolActingEnders.delete(callId);
+    endAgentActing(pane);
+  };
+  const capTimer = setTimeout(endActing, PAGE_TOOL_ACTING_CAP_MS);
+  pane.pageToolActingEnders.set(callId, endActing);
+  return endActing;
+}
+
 // At most 20 observed events per second per pane; the rest are dropped rather
 // than queued, since this is a live narration, not a log the user must see
 // every entry of.
@@ -208,16 +235,42 @@ function emitObserved(pane: Pane, action: ObservedAction): void {
   emit(pane, { type: 'observed', sessionId: pane.sessionId, action });
 }
 
+// A page's own URL never carries a secret into what's recorded: only its
+// origin and path are kept, so a GET form's field values (already captured,
+// unredacted, by the 'submit' action itself) never ride along in the next
+// page's address, and no userinfo (user:pass@host) survives either.
+function originAndPathOf(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return `${parsed.origin}${parsed.pathname}`;
+  } catch {
+    return url;
+  }
+}
+
+// did-navigate and did-navigate-in-page can both fire for one real
+// navigation a moment apart; a real repeat visit to the same URL, done
+// deliberately, is this far apart or more.
+const NAVIGATE_DEDUPE_MS = 1000;
+
 function emitObservedNavigate(pane: Pane): void {
   const page = pane.view.webContents;
   const url = page.getURL();
-  if (url === pane.lastObservedNavigateUrl) return;
+  const now = Date.now();
+  if (
+    url === pane.lastObservedNavigateUrl &&
+    pane.lastObservedNavigateAt !== null &&
+    now - pane.lastObservedNavigateAt < NAVIGATE_DEDUPE_MS
+  ) {
+    return;
+  }
   pane.lastObservedNavigateUrl = url;
+  pane.lastObservedNavigateAt = now;
   emitObserved(pane, {
     kind: 'navigate',
     by: observedBy(pane),
-    at: Date.now(),
-    url,
+    at: now,
+    url: originAndPathOf(url),
     title: page.getTitle(),
   });
 }
@@ -236,6 +289,8 @@ function destroyPane(pane: Pane): void {
   panesByPageId.delete(pane.view.webContents.id);
   failPendingCalls(pane, 'The web pane was closed.');
   if (pane.agentActingGraceTimer) clearTimeout(pane.agentActingGraceTimer);
+  for (const endActing of pane.pageToolActingEnders.values()) endActing();
+  pane.pageToolActingEnders.clear();
   disposeInspect(pane.inspect);
   if (!pane.owner.isDestroyed()) {
     BrowserWindow.fromWebContents(pane.owner)?.contentView.removeChildView(pane.view);
@@ -276,8 +331,10 @@ function createPane(owner: WebContents, sessionId: string): Pane {
     agentActingCount: 0,
     agentActingGraceTimer: null,
     lastObservedNavigateUrl: null,
+    lastObservedNavigateAt: null,
     observedWindowStart: 0,
     observedWindowCount: 0,
+    pageToolActingEnders: new Map(),
   };
   const page = view.webContents;
   panes.set(paneKey(owner, sessionId), pane);
@@ -460,9 +517,10 @@ export function registerWebPaneIpc(): void {
         });
       }
       beginAgentActing(pane);
+      const endActing = endPageToolActingOnce(pane, callId);
       return new Promise((resolve) => {
         pane.pendingCalls.set(callId, (result) => {
-          endAgentActing(pane);
+          endActing();
           resolve(result);
         });
         pane.view.webContents.send('web-pane-page:call', { callId, name, args });
@@ -471,7 +529,9 @@ export function registerWebPaneIpc(): void {
   );
 
   ipcMain.handle('web-pane:cancel-tool', (event, sessionId: string, callId: string) => {
-    paneFor(event, sessionId)?.view.webContents.send('web-pane-page:cancel', { callId });
+    const pane = paneFor(event, sessionId);
+    pane?.pageToolActingEnders.get(callId)?.();
+    pane?.view.webContents.send('web-pane-page:cancel', { callId });
   });
 
   // From the page's preload. A new document id means the previous document and
@@ -533,7 +593,7 @@ export function registerWebPaneIpc(): void {
       kind: payload.kind,
       by: observedBy(pane),
       at: Date.now(),
-      url: page.getURL(),
+      url: originAndPathOf(page.getURL()),
       title: page.getTitle(),
       label: payload.label,
       fields: payload.fields,
