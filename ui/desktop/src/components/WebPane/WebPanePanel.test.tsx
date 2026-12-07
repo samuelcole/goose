@@ -8,8 +8,13 @@ const paneStore = vi.hoisted(() => {
   const open = { url: 'https://tale.fyi/read/1', title: 'Chapter one', canGoBack: false };
   const panes = new Map<string, typeof open>([['s1', open]]);
   const listeners = new Set<() => void>();
+  let ids = [...panes.keys()];
   return {
     get: (sessionId: string) => panes.get(sessionId),
+    ids: () => {
+      if (ids.join() !== [...panes.keys()].join()) ids = [...panes.keys()];
+      return ids;
+    },
     set(next: 'open' | 'closed', sessionId = 's1') {
       if (next === 'open') panes.set(sessionId, open);
       else panes.delete(sessionId);
@@ -28,9 +33,22 @@ const paneStore = vi.hoisted(() => {
 
 vi.mock('../../acp/webPane', () => ({
   getWebPane: (sessionId: string) => paneStore.get(sessionId),
+  getOpenWebPaneIds: paneStore.ids,
+  noteWebPaneGuest: vi.fn(),
   subscribeToWebPanes: paneStore.subscribe,
   closeWebPane: vi.fn(),
 }));
+
+// jsdom has no layout: the panel's body reports a fixed box, and an element
+// inside a display:none chat reports none, as in Chromium.
+vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+  this: HTMLElement
+) {
+  const laidOut = this.dataset.testid === 'web-pane-body' && this.isConnected;
+  return laidOut
+    ? window.DOMRect.fromRect({ x: 300, y: 48, width: 640, height: 600 })
+    : window.DOMRect.fromRect({ x: 0, y: 0, width: 0, height: 0 });
+});
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -44,7 +62,7 @@ Object.defineProperty(window, 'electron', {
   value: {
     on: vi.fn(),
     off: vi.fn(),
-    webPane: { setBounds: vi.fn().mockResolvedValue(undefined), navigate: vi.fn() },
+    webPane: { navigate: vi.fn() },
     pages: { setTools: vi.fn().mockResolvedValue(undefined) },
   },
   writable: true,
@@ -52,6 +70,7 @@ Object.defineProperty(window, 'electron', {
 
 const registry = await import('../../acp/pagesRegistry');
 const { default: WebPanePanel, resetSidebarFoldForTests } = await import('./WebPanePanel');
+const { default: WebPaneHost } = await import('./WebPaneHost');
 const { NavigationProvider, useNavigationContext } = await import('../Layout/NavigationContext');
 
 function NavState() {
@@ -134,29 +153,54 @@ describe('WebPanePanel', () => {
     expect(screen.queryByTestId('web-pane-activity')).not.toBeInTheDocument();
   });
 
-  it('hides the page while any app dialog is open, so the dialog is not drawn under it', async () => {
-    const setBounds = vi.mocked(window.electron.webPane.setBounds);
-    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
-    expect(setBounds).toHaveBeenLastCalledWith('s1', expect.objectContaining({ x: 0 }));
+  it('places the page over its panel, in the document, so app dialogs draw over it and it stays live', async () => {
+    render(
+      <>
+        <WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />
+        <WebPaneHost />
+      </>,
+      { wrapper: IntlTestWrapper }
+    );
+    const page = screen.getByTestId('web-pane-page');
+    expect(page.tagName).toBe('WEBVIEW');
+    expect(page).toHaveAttribute('partition', 'persist:goose-web');
+    expect(page).toHaveStyle({ top: '48px', left: '300px', width: '640px', height: '600px' });
+    expect(page).toHaveStyle({ visibility: 'visible' });
 
     const dialog = document.createElement('div');
     dialog.setAttribute('role', 'dialog');
     await act(async () => {
       document.body.appendChild(dialog);
     });
-    expect(setBounds).toHaveBeenLastCalledWith('s1', null);
-
-    await act(async () => {
-      dialog.remove();
-    });
-    expect(setBounds).toHaveBeenLastCalledWith('s1', expect.objectContaining({ x: 0 }));
+    expect(screen.getByTestId('web-pane-page')).toBe(page);
+    expect(page).toHaveStyle({ visibility: 'visible' });
+    // A portal mounts after the app's content, so it paints over the page.
+    expect(page.compareDocumentPosition(dialog) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    dialog.remove();
   });
 
-  it('hides the page while the agent is asking to act, and shows the level beside it', async () => {
-    const setBounds = vi.mocked(window.electron.webPane.setBounds);
+  it('keeps the same page, hidden, while its panel is away (Settings and back), so it never reloads', async () => {
+    const app = (onChat: boolean) => (
+      <>
+        {onChat && <WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />}
+        <WebPaneHost />
+      </>
+    );
+    const { rerender } = render(app(true), { wrapper: IntlTestWrapper });
+    const page = screen.getByTestId('web-pane-page');
+
+    rerender(app(false));
+    expect(screen.getByTestId('web-pane-page')).toBe(page);
+    expect(page).toHaveStyle({ visibility: 'hidden', width: '640px' });
+
+    rerender(app(true));
+    expect(screen.getByTestId('web-pane-page')).toBe(page);
+    expect(page).toHaveStyle({ visibility: 'visible' });
+  });
+
+  it('shows the level beside the page while the agent is asking to act', async () => {
     render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
     expect(screen.getByTestId('acting-level')).toHaveTextContent('Act with my OK');
-
     let asked: ReturnType<typeof gate.askApproval> | undefined;
     await act(async () => {
       asked = gate.askApproval({
@@ -166,24 +210,8 @@ describe('WebPanePanel', () => {
         actions: [{ tool: 'publish', args: {}, destructive: true }],
       });
     });
-    expect(setBounds).toHaveBeenLastCalledWith('s1', null);
-
+    expect(screen.getByTestId('acting-level')).toHaveTextContent('Act with my OK');
     await act(async () => asked!.withdraw());
-    expect(setBounds).toHaveBeenLastCalledWith('s1', expect.objectContaining({ x: 0 }));
-  });
-
-  it("leaves this chat's page alone while another chat's question is open", async () => {
-    const setBounds = vi.mocked(window.electron.webPane.setBounds);
-    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
-    await act(async () => {
-      gate.askApproval({
-        kind: 'actions',
-        sessionId: 'other-chat',
-        origin: 'https://tale.fyi',
-        actions: [{ tool: 'publish', args: {}, destructive: true }],
-      });
-    });
-    expect(setBounds).toHaveBeenLastCalledWith('s1', expect.objectContaining({ x: 0 }));
   });
 
   it('gives the page the main surface: the pane grows to fill the row', () => {

@@ -5,7 +5,6 @@ import type { GooseApp } from './types/apps';
 import type { StartRecipePayload } from './types/recipeDeepLink';
 import type {
   WebPageReading,
-  WebPaneBounds,
   WebPaneEvent,
   WebPaneToolResult,
   PointResult,
@@ -181,6 +180,7 @@ type ElectronAPI = {
   webPane: {
     open: (
       sessionId: string,
+      guestId: number,
       url: string
     ) => Promise<{ url: string; title: string; status?: number }>;
     close: (sessionId: string) => Promise<void>;
@@ -189,7 +189,6 @@ type ElectronAPI = {
     point: (sessionId: string, ref: string, origin: string) => Promise<PointResult | null>;
     targets: (sessionId: string, refs: string[]) => Promise<Array<DescribedTarget | null> | null>;
     act: (sessionId: string, origin: string, request: ActRequest) => Promise<ActResult | null>;
-    setBounds: (sessionId: string, bounds: WebPaneBounds | null) => Promise<void>;
     navigate: (sessionId: string, action: 'back' | 'forward' | 'reload') => Promise<void>;
     callTool: (
       sessionId: string,
@@ -391,7 +390,7 @@ const electronAPI: ElectronAPI = {
     return ipcRenderer.invoke('open-external', url);
   },
   webPane: {
-    open: (sessionId, url) => ipcRenderer.invoke('web-pane:open', sessionId, url),
+    open: (sessionId, guestId, url) => ipcRenderer.invoke('web-pane:open', sessionId, guestId, url),
     close: (sessionId) => ipcRenderer.invoke('web-pane:close', sessionId),
     read: (sessionId, limit) => ipcRenderer.invoke('web-pane:read', sessionId, limit),
     snapshot: (sessionId, limit) => ipcRenderer.invoke('web-pane:snapshot', sessionId, limit),
@@ -399,7 +398,6 @@ const electronAPI: ElectronAPI = {
     targets: (sessionId, refs) => ipcRenderer.invoke('web-pane:targets', sessionId, refs),
     act: (sessionId, origin, request) =>
       ipcRenderer.invoke('web-pane:act', sessionId, origin, request),
-    setBounds: (sessionId, bounds) => ipcRenderer.invoke('web-pane:set-bounds', sessionId, bounds),
     navigate: (sessionId, action) => ipcRenderer.invoke('web-pane:navigate', sessionId, action),
     callTool: (sessionId, documentId, callId, name, args) =>
       ipcRenderer.invoke('web-pane:call-tool', sessionId, documentId, callId, name, args),

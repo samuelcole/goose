@@ -21,7 +21,11 @@ vi.mock('../acpConnection', () => ({
 
 let emit: (event: WebPaneEvent) => void = () => {};
 const electronWebPane = {
-  open: vi.fn(async (_sessionId: string, url: string) => ({ url, title: 'Shop', status: 200 })),
+  open: vi.fn(async (_sessionId: string, _guestId: number, url: string) => ({
+    url,
+    title: 'Shop',
+    status: 200,
+  })),
   close: vi.fn(),
   callTool: vi.fn(),
   cancelTool: vi.fn(),
@@ -60,6 +64,12 @@ Object.defineProperty(window, 'electron', {
 });
 
 const webPane = await import('../webPane');
+// Stands in for WebPaneHost: every open pane's <webview> attaches at once.
+let hostAttaches = true;
+webPane.subscribeToWebPanes(() => {
+  if (!hostAttaches) return;
+  webPane.getOpenWebPaneIds().forEach((id, index) => webPane.noteWebPaneGuest(id, 100 + index));
+});
 const grants = await import('../pageGrants');
 const levels = await import('../siteLevels');
 const gate = await import('../actionGate');
@@ -98,6 +108,7 @@ describe('agent maps in the web pane', () => {
     await maps.loadMaps();
     induction.resetMapInductionForTests();
     webPane.resetWebPaneForTests();
+    hostAttaches = true;
     vi.clearAllMocks();
     fetchGuide.mockResolvedValue(null);
     await webPane.attachPagesSession('s1');

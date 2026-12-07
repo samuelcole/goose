@@ -11,6 +11,7 @@ import {
   isRecipeParameterScopesUnsupported,
 } from './acp/errors';
 import { toast, ToastContainer } from 'react-toastify';
+import WebPaneHost from './components/WebPane/WebPaneHost';
 import OnboardingGuard from './components/onboarding/OnboardingGuard';
 import { createSession } from './sessions';
 import { acpListSessions, acpDeleteSession, acpGetSessionListItem } from './acp/sessions';
@@ -656,6 +657,7 @@ export function AppInner() {
   return (
     <>
       <PageViewTracker />
+      <WebPaneHost />
       <ToastContainer
         aria-label="Toast notifications"
         toastClassName={() =>
@@ -666,7 +668,7 @@ export function AppInner() {
         }
         style={{ width: '450px' }}
         className="mt-6"
-        position="top-left"
+        position="top-right"
         autoClose={3000}
         closeOnClick
         pauseOnHover
