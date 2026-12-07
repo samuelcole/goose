@@ -3,7 +3,10 @@
 // agent is instructed to open every hidden turn with. It's never meant for
 // the user, so it's stripped from assistant text everywhere that text
 // renders (types/message.ts's getTextAndImageContent), including a partial
-// open tag while it's still streaming in.
+// open tag while it's still streaming in. Only a block at the very start of
+// the message (after leading whitespace) is ever stripped: that's the only
+// place a hidden-turn reply puts it, so a tag written mid-message, in a code
+// block, or anywhere else in ordinary text stays visible.
 
 const OPEN_TAG = '<skink-learned>';
 const CLOSE_TAG = '</skink-learned>';
@@ -23,22 +26,31 @@ export function extractSkinkLearned(text: string): string | null {
 }
 
 /**
- * Removes every complete `<skink-learned>...</skink-learned>` block, any
- * open tag left dangling with no close yet, and a partial open tag at the
- * very end of the string (the tag arriving character by character while
- * streaming).
+ * Removes a `<skink-learned>...</skink-learned>` block, or an open tag left
+ * dangling with no close yet, only when it starts the message (after
+ * leading whitespace). While the tag is still streaming in character by
+ * character, the partial open tag is stripped the same way, but only when
+ * the whole text so far (again after leading whitespace) is itself a prefix
+ * of the open tag: that's streaming at the very start, not a fragment that
+ * happens to appear later in an otherwise ordinary message.
  */
 export function stripSkinkLearned(text: string): string {
-  let result = text.replace(/<skink-learned>[\s\S]*?<\/skink-learned>/g, '');
-  result = result.replace(/<skink-learned>[\s\S]*$/, '');
+  const leadingWhitespace = text.match(/^\s*/)?.[0] ?? '';
+  const rest = text.slice(leadingWhitespace.length);
+
+  if (rest.startsWith(OPEN_TAG)) {
+    const closeIndex = rest.indexOf(CLOSE_TAG, OPEN_TAG.length);
+    if (closeIndex === -1) return leadingWhitespace;
+    return leadingWhitespace + rest.slice(closeIndex + CLOSE_TAG.length);
+  }
+
   for (let length = OPEN_TAG.length - 1; length > 0; length -= 1) {
-    const prefix = OPEN_TAG.slice(0, length);
-    if (result.endsWith(prefix)) {
-      result = result.slice(0, -prefix.length);
-      break;
+    if (rest === OPEN_TAG.slice(0, length)) {
+      return leadingWhitespace;
     }
   }
-  return result;
+
+  return text;
 }
 
 /** True if stripping would change `text`: it carries this markup, complete

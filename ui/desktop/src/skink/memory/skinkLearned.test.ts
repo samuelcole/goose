@@ -38,26 +38,45 @@ describe('hasSkinkLearnedMarkup', () => {
 });
 
 describe('stripSkinkLearned', () => {
-  it('removes a complete block, leaving the rest', () => {
+  it('removes a complete block at the very start, leaving the rest', () => {
     expect(stripSkinkLearned('<skink-learned>guess</skink-learned>\n\nGot it!')).toBe(
       '\n\nGot it!'
     );
   });
 
-  it('removes an open tag with no close yet (streaming, not yet closed)', () => {
+  it('removes a complete block after leading whitespace', () => {
+    expect(stripSkinkLearned('  \n<skink-learned>guess</skink-learned>\n\nGot it!')).toBe(
+      '  \n\n\nGot it!'
+    );
+  });
+
+  it('removes an open tag with no close yet, at the start (streaming, not yet closed)', () => {
     expect(stripSkinkLearned('<skink-learned>still going')).toBe('');
   });
 
-  it('removes a dangling partial open tag at the end of the string', () => {
-    expect(stripSkinkLearned('Nice <skink-lea')).toBe('Nice ');
-    expect(stripSkinkLearned('Nice <')).toBe('Nice ');
+  it('removes a partial open tag at the start, char by char as it streams in', () => {
+    expect(stripSkinkLearned('<skink-lea')).toBe('');
+    expect(stripSkinkLearned('<')).toBe('');
+  });
+
+  it('leaves a dangling partial open tag alone when it is not at the very start: a normal message mentioning the tag is unchanged', () => {
+    expect(stripSkinkLearned('Nice <skink-lea')).toBe('Nice <skink-lea');
+    expect(stripSkinkLearned('Nice <')).toBe('Nice <');
+  });
+
+  it('leaves a complete <skink-learned> tag written mid-message, or in a code block, visible', () => {
+    const midMessage = 'By the way, the hidden turn opens with <skink-learned>...</skink-learned>.';
+    expect(stripSkinkLearned(midMessage)).toBe(midMessage);
+
+    const codeBlock = '```\n<skink-learned>example</skink-learned>\n```';
+    expect(stripSkinkLearned(codeBlock)).toBe(codeBlock);
   });
 
   it('leaves ordinary text untouched', () => {
     expect(stripSkinkLearned('hello there')).toBe('hello there');
   });
 
-  it('removes the block even mid-stream when a partial close tag follows an open one', () => {
+  it('removes the block even mid-stream when a partial close tag follows an open one, at the start', () => {
     expect(stripSkinkLearned('<skink-learned>guess</skink-lea')).toBe('');
   });
 });
