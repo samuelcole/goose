@@ -162,6 +162,16 @@ export function createMemoryRuntime(options: MemoryRuntimeOptions): MemoryRuntim
 
   async function install(): Promise<void> {
     const mine = ++generation;
+    try {
+      await runInstall(mine);
+    } catch (error) {
+      if (mine !== generation) return;
+      logger.error('installing memory failed', error);
+      setStatus({ state: 'failed' });
+    }
+  }
+
+  async function runInstall(mine: number): Promise<void> {
     const stillMine = () => mine === generation;
     setStatus({ state: 'installing', step: 'python' });
 

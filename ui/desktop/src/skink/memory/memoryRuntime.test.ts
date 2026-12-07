@@ -258,6 +258,18 @@ describe('memory runtime', () => {
     expect(runtime.status()).toEqual({ state: 'not-installed' });
   });
 
+  it('fails visibly when its folder cannot be written, instead of installing forever', async () => {
+    fs.writeFileSync(runtimeDir, 'not a folder');
+    const { spawn, spawned } = fakeSpawner();
+    const runtime = makeRuntime(spawn);
+
+    runtime.ensureInstalled();
+    await flush();
+
+    expect(spawned).toHaveLength(0);
+    expect(runtime.status()).toEqual({ state: 'failed' });
+  });
+
   it('fails without spawning when the app was packaged without the runtime', async () => {
     fs.rmSync(resourceDir, { recursive: true, force: true });
     const { spawn, spawned } = fakeSpawner();
