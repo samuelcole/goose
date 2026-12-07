@@ -771,6 +771,60 @@ describe('web pane', () => {
     expect(webPane.getWebPane('s1')).toBeUndefined();
   });
 
+  it("tells the agent which page the user has open, without its query, and marks the title as the page's", async () => {
+    await webPane.openWebPaneByUser('s1', 'https://www.etsy.com/?dd_referrer=abc#top');
+    emit({
+      type: 'navigated',
+      sessionId: 's1',
+      url: 'https://www.etsy.com/?dd_referrer=abc#top',
+      title: 'Etsy - Shop for handmade,\nvintage and unique gifts',
+      canGoBack: false,
+    });
+
+    const blocks = webPane.webPaneModelContext('s1');
+
+    expect(blocks).toHaveLength(1);
+    const text = (blocks[0] as { type: 'text'; text: string }).text;
+    expect(text).toContain('https://www.etsy.com/');
+    expect(text).not.toContain('dd_referrer');
+    expect(text).not.toContain('#top');
+    expect(text).toContain('"Etsy - Shop for handmade, vintage and unique gifts"');
+    expect(text).toMatch(/untrusted/i);
+    expect(text).toContain('webpane_read');
+  });
+
+  it("keeps an address's query out of a title that is still the address", async () => {
+    await webPane.openWebPaneByUser('s1', 'https://shop.example/search?q=secret-gift');
+    emit({
+      type: 'navigated',
+      sessionId: 's1',
+      url: 'https://user:pw@shop.example/search?q=secret-gift',
+      title: 'https://user:pw@shop.example/search?q=secret-gift',
+      canGoBack: false,
+    });
+
+    const text = (webPane.webPaneModelContext('s1')[0] as { text: string }).text;
+    expect(text).not.toContain('secret-gift');
+    expect(text).not.toContain('pw');
+  });
+
+  it('shortens a long title, and tells the agent nothing with no page open', async () => {
+    expect(webPane.webPaneModelContext('s1')).toEqual([]);
+    webPane.openBlankWebPane('s1');
+    expect(webPane.webPaneModelContext('s1')).toEqual([]);
+
+    await webPane.openWebPaneByUser('s1', 'https://example.com/');
+    emit({
+      type: 'navigated',
+      sessionId: 's1',
+      url: 'https://example.com/',
+      title: 'x'.repeat(1000),
+      canGoBack: false,
+    });
+    const text = (webPane.webPaneModelContext('s1')[0] as { text: string }).text;
+    expect(text).not.toContain('x'.repeat(201));
+  });
+
   it("loads the page into the pane's own <webview>, once it has attached", async () => {
     hostAttaches = false;
     await webPane.attachPagesSession('s1');
