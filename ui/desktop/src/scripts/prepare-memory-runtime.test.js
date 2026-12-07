@@ -7,6 +7,7 @@ import {
   parseUvSources,
   resolveUvTarget,
   sha256Hex,
+  prepareMemoryRuntime,
 } from '../../scripts/prepare-memory-runtime.mjs';
 
 describe('resolveUvTarget', () => {
@@ -194,11 +195,15 @@ version = "27.0"
 source = { registry = "https://pypi.org/simple" }
 `;
 
-    expect(diffLockVersions(BASE_LOCK, newLock)).toContain('packaging: base has 26.0, new lock has 27.0');
+    expect(diffLockVersions(BASE_LOCK, newLock)).toContain(
+      'packaging: base has 26.0, new lock has 27.0'
+    );
   });
 
   it('reports a non-dev package missing from the new lock', () => {
-    expect(diffLockVersions(BASE_LOCK, '')).toContain('heams: missing from the new lock (base has 1.0.0)');
+    expect(diffLockVersions(BASE_LOCK, '')).toContain(
+      'heams: missing from the new lock (base has 1.0.0)'
+    );
   });
 
   it('reports a package the new lock has but the base lock does not', () => {
@@ -208,7 +213,9 @@ version = "1.0.0"
 source = { registry = "https://pypi.org/simple" }
 `;
 
-    expect(diffLockVersions(BASE_LOCK, newLock)).toContain('mystery: in the new lock at 1.0.0 but not in the base lock');
+    expect(diffLockVersions(BASE_LOCK, newLock)).toContain(
+      'mystery: in the new lock at 1.0.0 but not in the base lock'
+    );
   });
 });
 
@@ -242,5 +249,11 @@ heams-memory-example = { path = "wheels/heams_memory_example-1.0.0-py3-none-any.
     expect(() => generateWrapperPyproject({ heams: 'heams-1.0.0-py3-none-any.whl' })).toThrow(
       /Missing wheel filename for skink-memory/
     );
+  });
+});
+
+describe('prepareMemoryRuntime', () => {
+  it('refuses to prepare a macOS runtime on another platform, before downloading anything', async () => {
+    await expect(prepareMemoryRuntime({ arch: 'x64', platform: 'linux' })).rejects.toThrow(/macOS/);
   });
 });

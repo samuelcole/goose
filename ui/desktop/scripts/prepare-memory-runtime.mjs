@@ -215,10 +215,14 @@ export function diffLockVersions(baseLockText, newLockText, wrapperName = WRAPPE
       }
     } else if (inBase && !inNew) {
       if (!devOnly.has(name)) {
-        differences.push(`${name}: missing from the new lock (base has ${baseVersionByName.get(name)})`);
+        differences.push(
+          `${name}: missing from the new lock (base has ${baseVersionByName.get(name)})`
+        );
       }
     } else if (!inBase && inNew) {
-      differences.push(`${name}: in the new lock at ${newVersionByName.get(name)} but not in the base lock`);
+      differences.push(
+        `${name}: in the new lock at ${newVersionByName.get(name)} but not in the base lock`
+      );
     }
   }
 
@@ -236,7 +240,9 @@ export function generateWrapperPyproject(wheelFilenames) {
   }
 
   const dependencies = names.map((name) => `"${name}"`).join(', ');
-  const sources = names.map((name) => `${name} = { path = "wheels/${wheelFilenames[name]}" }`).join('\n');
+  const sources = names
+    .map((name) => `${name} = { path = "wheels/${wheelFilenames[name]}" }`)
+    .join('\n');
 
   return `[project]
 name = "${WRAPPER_PACKAGE_NAME}"
@@ -278,7 +284,9 @@ async function downloadAndVerifyUv(arch, destDir) {
   const archiveBuffer = await downloadFile(url);
   const actualSha256 = sha256Hex(archiveBuffer);
   if (actualSha256 !== expectedSha256) {
-    throw new Error(`uv ${UV_VERSION} archive checksum mismatch: expected ${expectedSha256}, got ${actualSha256}`);
+    throw new Error(
+      `uv ${UV_VERSION} archive checksum mismatch: expected ${expectedSha256}, got ${actualSha256}`
+    );
   }
 
   const archivePath = path.join(destDir, 'uv.tar.gz');
@@ -317,9 +325,9 @@ function singleWheelIn(dir) {
   return wheel;
 }
 
-function buildWheel(sourceDir, outDir) {
+function buildWheel(uv, sourceDir, outDir) {
   fs.mkdirSync(outDir, { recursive: true });
-  execFileSync('uv', ['build', '--wheel', '--out-dir', outDir, sourceDir], { stdio: 'inherit' });
+  execFileSync(uv, ['build', '--wheel', '--out-dir', outDir, sourceDir], { stdio: 'inherit' });
   return singleWheelIn(outDir);
 }
 
@@ -343,7 +351,10 @@ function copySourceForBuild(sourceDir, destDir) {
   });
 }
 
-export async function prepareMemoryRuntime({ arch }) {
+export async function prepareMemoryRuntime({ arch, platform = process.platform }) {
+  if (platform !== 'darwin') {
+    throw new Error(`The memory runtime ships uv for macOS only; cannot prepare it on ${platform}`);
+  }
   const { distroMemoryDir, outputDir } = scriptPaths();
 
   fs.rmSync(outputDir, { recursive: true, force: true });
@@ -355,9 +366,12 @@ export async function prepareMemoryRuntime({ arch }) {
     const binDir = path.join(outputDir, 'bin');
     fs.mkdirSync(binDir, { recursive: true });
     fs.copyFileSync(uvBinary, path.join(binDir, 'uv'));
-    fs.chmodSync(path.join(binDir, 'uv'), 0o755);
+    const pinnedUv = path.join(binDir, 'uv');
+    fs.chmodSync(pinnedUv, 0o755);
 
-    const sources = parseUvSources(fs.readFileSync(path.join(distroMemoryDir, 'pyproject.toml'), 'utf8'));
+    const sources = parseUvSources(
+      fs.readFileSync(path.join(distroMemoryDir, 'pyproject.toml'), 'utf8')
+    );
     const heamsPackages = ['heams', 'heams-memory-milamem', 'heams-memory-example'];
     const { git, rev } = sources.heams;
     for (const name of heamsPackages) {
@@ -377,7 +391,11 @@ export async function prepareMemoryRuntime({ arch }) {
     const wheelFilenames = {};
     for (const name of heamsPackages) {
       const builtDir = path.join(tmpDir, `wheel-${name}`);
-      const wheelName = buildWheel(path.join(heamsCloneDir, sources[name].subdirectory), builtDir);
+      const wheelName = buildWheel(
+        pinnedUv,
+        path.join(heamsCloneDir, sources[name].subdirectory),
+        builtDir
+      );
       fs.copyFileSync(path.join(builtDir, wheelName), path.join(wheelsDir, wheelName));
       wheelFilenames[name] = wheelName;
     }
@@ -385,18 +403,27 @@ export async function prepareMemoryRuntime({ arch }) {
     const skinkMemorySrcCopy = path.join(tmpDir, 'skink-memory-src');
     copySourceForBuild(distroMemoryDir, skinkMemorySrcCopy);
     const skinkMemoryBuildDir = path.join(tmpDir, 'wheel-skink-memory');
-    const skinkMemoryWheel = buildWheel(skinkMemorySrcCopy, skinkMemoryBuildDir);
-    fs.copyFileSync(path.join(skinkMemoryBuildDir, skinkMemoryWheel), path.join(wheelsDir, skinkMemoryWheel));
+    const skinkMemoryWheel = buildWheel(pinnedUv, skinkMemorySrcCopy, skinkMemoryBuildDir);
+    fs.copyFileSync(
+      path.join(skinkMemoryBuildDir, skinkMemoryWheel),
+      path.join(wheelsDir, skinkMemoryWheel)
+    );
     wheelFilenames['skink-memory'] = skinkMemoryWheel;
 
-    fs.writeFileSync(path.join(outputDir, 'pyproject.toml'), generateWrapperPyproject(wheelFilenames));
+    fs.writeFileSync(
+      path.join(outputDir, 'pyproject.toml'),
+      generateWrapperPyproject(wheelFilenames)
+    );
 
     const baseLockPath = path.join(distroMemoryDir, 'uv.lock');
     const newLockPath = path.join(outputDir, 'uv.lock');
     fs.copyFileSync(baseLockPath, newLockPath);
-    execFileSync('uv', ['lock'], { cwd: outputDir, stdio: 'inherit' });
+    execFileSync(pinnedUv, ['lock'], { cwd: outputDir, stdio: 'inherit' });
 
-    const differences = diffLockVersions(fs.readFileSync(baseLockPath, 'utf8'), fs.readFileSync(newLockPath, 'utf8'));
+    const differences = diffLockVersions(
+      fs.readFileSync(baseLockPath, 'utf8'),
+      fs.readFileSync(newLockPath, 'utf8')
+    );
     if (differences.length > 0) {
       throw new Error(
         `skink-memory-runtime/uv.lock disagrees with distro/memory/uv.lock:\n${differences.join('\n')}`
