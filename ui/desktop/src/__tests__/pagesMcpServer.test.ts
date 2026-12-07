@@ -98,6 +98,7 @@ describe('pagesMcpServer', () => {
     expect(instructions).toMatch(/show, don't tell/i);
     expect(instructions).toContain('pages__webpane_open');
     expect(instructions).toMatch(/doesn't see how/i);
+    expect(instructions).toMatch(/even when you already know the answer/i);
     expect(instructions).not.toMatch(/web-search skill/i);
   });
 
