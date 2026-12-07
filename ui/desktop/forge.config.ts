@@ -1,12 +1,13 @@
 const { FusesPlugin } = require('@electron-forge/plugin-fuses');
 const { FuseV1Options, FuseVersion } = require('@electron/fuses');
 const { resolve } = require('path');
+const fs = require('fs');
 
 const isLinuxVulkanBuild = process.env.GOOSE_DESKTOP_LINUX_VARIANT === 'vulkan';
 
 let cfg = {
   asar: true,
-  extraResource: ['src/bin', 'src/images', 'src/app-update.yml'],
+  extraResource: ['src/bin', 'src/images', 'src/app-update.yml', 'src/skink-memory-runtime'],
   icon: 'src/images/icon',
   // Windows specific configuration
   win32: {
@@ -65,6 +66,21 @@ module.exports = {
       const forwardSigint = () => appProcess.kill('SIGINT');
       process.prependListener('SIGINT', forwardSigint);
       appProcess.once('exit', () => process.off('SIGINT', forwardSigint));
+    },
+    // Builds the skink-memory-runtime extraResource: the uv binary and wheels
+    // the packaged app needs to run skink-memory without Python, uv or git.
+    prePackage: async (_forgeConfig, platform, arch) => {
+      const runtimeDir = resolve(__dirname, 'src/skink-memory-runtime');
+      if (platform !== 'darwin') {
+        console.log(`Skipping skink-memory-runtime preparation on ${platform}`);
+        fs.mkdirSync(runtimeDir, { recursive: true });
+        return;
+      }
+      if (arch !== 'arm64' && arch !== 'x64') {
+        throw new Error(`skink-memory-runtime preparation does not support arch ${arch}`);
+      }
+      const { prepareMemoryRuntime } = await import('./scripts/prepare-memory-runtime.mjs');
+      await prepareMemoryRuntime({ arch });
     },
   },
   publishers: [
