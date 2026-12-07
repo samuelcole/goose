@@ -256,10 +256,20 @@ function forwardCall(
   });
 }
 
+// goose puts these in the system prompt. Without them the agent fetches and
+// searches out of sight, and the user would rather watch it work. Tools are
+// named as goose prefixes them: a model told the bare name calls it, and fails.
+const PAGES_INSTRUCTIONS = `The web pane beside the chat is how you use the web, and the user watches it. Open it first for any web task: looking something up, reading an article, comparing products, booking, checking an account.
+
+- To search, open a search engine's results page in the pane with pages__webpane_open, for example https://www.google.com/search?q=<query>. Do this instead of the web-search skill, and instead of searching with a shell command or any other tool.
+- To visit a site, open its address with pages__webpane_open, rather than fetching it with a shell command or another tool.
+- If a page is already open and the task is about it, start from it.
+- Then read the page with pages__webpane_read or pages__webpane_snapshot, and guide, point or act as far as the site allows.`;
+
 function buildMcpServer(binding: Binding): McpServer {
   const server = new McpServer(
     { name: 'pages', version: '0.0.1' },
-    { capabilities: { tools: { listChanged: true } } }
+    { capabilities: { tools: { listChanged: true } }, instructions: PAGES_INSTRUCTIONS }
   );
   // A page's annotations are its own claim, and goose's Smart approve runs a
   // tool marked readOnlyHint without asking, so they never reach goose.
