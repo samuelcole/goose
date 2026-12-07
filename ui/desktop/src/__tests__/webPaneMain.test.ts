@@ -344,6 +344,24 @@ describe('webPaneMain observed events', () => {
     expect(navigate?.action.url).toBe('https://shop.example/checkout');
   });
 
+  it('strips the query string from a title that is still the page address (no secrets in titles)', async () => {
+    const page = await openPane(owner, sessionId, 'http://127.0.0.1:4527/');
+    registerDocument(page, 'doc-1');
+    owner.send.mockClear();
+    const leaky = 'http://127.0.0.1:4527/results?from=NYP&pin=hunter2-4417#x';
+    (page as unknown as { url: string; title: string }).url = leaky;
+    (page as unknown as { url: string; title: string }).title = '127.0.0.1:4527/results?from=NYP&pin=hunter2-4417#x';
+    page.emit('did-navigate', {}, leaky, 200);
+    send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: 'Select' });
+    const titles = observedEvents(owner).map((event) => event.action.title);
+    expect(titles).toHaveLength(2);
+    for (const title of titles) {
+      expect(title).not.toContain('hunter2');
+      expect(title).not.toContain('?');
+    }
+    expect(titles[0]).toBe('127.0.0.1:4527/results');
+  });
+
   it('strips the query string from the URL stamped on an observed submit/choose/click', async () => {
     const page = await openPane(owner, sessionId, 'https://shop.example/login?password=sekrit');
     registerDocument(page, 'doc-1');
