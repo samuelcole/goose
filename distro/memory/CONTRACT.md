@@ -56,6 +56,7 @@ Every `retain` call must carry provenance in the request's `_meta`, set by the a
 | `consolidate` | none | `{ "result": string }` |
 | `map_get`, `map_put`, `map_delete`, `map_list` | see [Agent maps](#agent-maps) | |
 
+- `recall` puts the newest memory about something first. A user overrides or retracts a memory by saying something newer, so "never bring up Jan again" comes before "went on a date with Jan" whenever either is recalled. The reference server asks its backend for extra candidates, groups the ones about the same thing (embedding similarity of at least 0.4 to the group's most relevant memory), and orders each group by provenance `at`, newest first. A group stays where its most relevant memory ranked, so recency never puts a memory ahead of a more relevant one about something else. A newer memory can push an older one about the same thing past `top_k`.
 - Every input schema sets `additionalProperties: false`.
 - Content over a limit is refused, not truncated.
 - Errors are `isError` results with a short message and no stack traces.

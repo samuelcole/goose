@@ -7,6 +7,8 @@ from pathlib import Path
 
 from heams.memory_systems.api import BaseMemorySystem
 
+from skink_memory.recall_order import Embed
+
 DEFAULT_EMBEDDING = "st:all-MiniLM-L6-v2"
 NONE_LLM = "none"
 BACKENDS = ("milamem", "example")
@@ -40,6 +42,14 @@ def build_memory_system(
     config = override_milamem_models(MilaMemConfig(), llm=llm, embedding=embedding)
     _warm_embedder(config.recall_strategy.embed_model)
     return MilaMemMemorySystem(config=config, storage_dir=storage_dir)
+
+
+def build_embedder(embedding: str) -> Embed:
+    """The same model recall uses, for grouping memories about the same thing."""
+    from heams_memory_milamem.recall_strategies import embed_texts
+
+    _warm_embedder(embedding)
+    return lambda texts: embed_texts(embedding, list(texts))
 
 
 _SENTENCE_TRANSFORMERS_PREFIX = "st:"

@@ -16,6 +16,7 @@ from skink_memory.provenance import (
     validate_map_provenance,
     validate_mcp_provenance,
 )
+from skink_memory.recall_order import Embed, candidate_count, newest_first
 
 RECALL_TOP_K_DEFAULT = 5
 
@@ -121,7 +122,7 @@ def _parse_rendered_entry(rendered: str) -> dict[str, Any]:
     return {"content": parsed["content"], "provenance": metadata.get(PROVENANCE_META_KEY)}
 
 
-def build_server(memory: BaseMemorySystem, maps: AgentMapStore) -> "mcp.server.lowlevel.Server":
+def build_server(memory: BaseMemorySystem, maps: AgentMapStore, embed: Embed) -> "mcp.server.lowlevel.Server":
     server = mcp.server.lowlevel.Server("skink-memory")
 
     @server.list_tools()
@@ -133,7 +134,7 @@ def build_server(memory: BaseMemorySystem, maps: AgentMapStore) -> "mcp.server.l
         if name == "retain":
             return _handle_retain(server, memory, arguments)
         if name == "recall":
-            return _handle_recall(memory, arguments)
+            return _handle_recall(memory, embed, arguments)
         if name == "delete":
             return _handle_delete(memory, arguments)
         if name == "consolidate":
@@ -156,10 +157,11 @@ def _handle_retain(server: "mcp.server.lowlevel.Server", memory: BaseMemorySyste
     return {"stored": True}
 
 
-def _handle_recall(memory: BaseMemorySystem, arguments: dict[str, Any]):
+def _handle_recall(memory: BaseMemorySystem, embed: Embed, arguments: dict[str, Any]):
     top_k = arguments.get("top_k", RECALL_TOP_K_DEFAULT)
-    rendered = memory.recall(query=arguments["query"], top_k=top_k)
-    return {"memories": [_parse_rendered_entry(entry) for entry in rendered]}
+    rendered = memory.recall(query=arguments["query"], top_k=candidate_count(top_k))
+    candidates = [_parse_rendered_entry(entry) for entry in rendered]
+    return {"memories": newest_first(candidates, top_k, embed)}
 
 
 def _handle_delete(memory: BaseMemorySystem, arguments: dict[str, Any]):
@@ -194,7 +196,7 @@ def _handle_map(
     return _error(f"unknown tool {name!r}")
 
 
-async def serve_stdio(memory: BaseMemorySystem, maps: AgentMapStore) -> None:
-    server = build_server(memory, maps)
+async def serve_stdio(memory: BaseMemorySystem, maps: AgentMapStore, embed: Embed) -> None:
+    server = build_server(memory, maps, embed)
     async with mcp.server.stdio.stdio_server() as (read_stream, write_stream):
         await server.run(read_stream, write_stream, server.create_initialization_options())
