@@ -250,6 +250,24 @@ describe('memoryHost', () => {
     expect(await host.recallForAgent('session-1', 'dating', 5)).toEqual([never, hike, date]);
   });
 
+  it('orders imported memories by when they were imported, alongside typed ones', async () => {
+    const typed = {
+      content: 'I live in Toronto.',
+      provenance: provenanceAt('2026-11-01T00:00:00Z'),
+    };
+    const imported = {
+      content: 'I live in Montreal.',
+      provenance: {
+        ...provenanceAt('2026-12-07T17:03:12.345136+00:00'),
+        source: 'import',
+        chat_id: 'import',
+      },
+    };
+    const host = await hostRecallingFromFile([typed, imported]);
+
+    expect(await host.recallForTurn('session-1', 'where do I live?')).toEqual([imported, typed]);
+  });
+
   it("applies the caps in the server's relevance order before listing newest first, so the most relevant memory is never the one cut", async () => {
     const mostRelevant = {
       content: 'Jan '.repeat(195),
