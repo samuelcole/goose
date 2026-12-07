@@ -8,6 +8,7 @@ Skink opens real web pages beside the chat, and lets a page, and the MCP App fra
 - **The registry** (`ui/desktop/src/acp/pagesRegistry.ts`) in the renderer is the source of truth for each session's tools: the pane's own `webpane_open`, `webpane_read`, `webpane_snapshot`, `webpane_point`, `webpane_act`, `set_site_level`, `webpane_map_save` (see [agent-maps.md](agent-maps.md)) and `webpane_close`, the open page's tools, and any fragment's tools. It names them, binds each to the document that registered it, and pushes the list to main, which sends `tools/list_changed`.
 - **Attaching**: when a chat is shown, the desktop app adds the server to the session with `_goose/unstable/session/extensions/add` (`acp/webPane.ts`). It adds it again after an ACP reconnect, and a chat's first message waits briefly for it. Attaching again from the same window keeps the same binding. goose prefixes the tools, so the agent sees `pages__webpane_open` and `pages__tale_fyi_page__point_at`.
 - **The pane** itself is a `WebContentsView` (`webPaneMain.ts`, `webPanePreload.ts`). Pages register tools with WebMCP's `document.modelContext.registerTool` (`modelContextShim.ts`) and can name their site's MCP server with `<link rel="mcp">` or `rel="mcp-server"`.
+- **Noting what you do, not just the agent.** While a chat's memory is on, the pane also notes what you yourself do in it, the same way it notes the agent's actions ([memory.md](memory.md)).
 
 ## Layout and stop
 

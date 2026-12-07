@@ -13,11 +13,14 @@ export type MemoryMode = 'turn' | 'tools' | 'both';
 export const DEFAULT_MEMORY_MODE: MemoryMode = 'turn';
 
 // 'import' marks memories loaded with the `skink-memory import` command.
+// 'observed' and 'inferred' (SKK-57) are what the app learned from the
+// user's own actions in the web pane, and the agent's own best guess about
+// what that says about the user; both are app-set only, like 'user_turn'.
 export interface MemoryProvenance {
-  source: 'user_turn' | 'import';
+  source: 'user_turn' | 'import' | 'observed' | 'inferred';
   chat_id: string;
   at: string;
-  site: null;
+  site: string | null;
   fragment: null;
 }
 
@@ -63,6 +66,11 @@ export interface MemoryBridge {
   retainUserTurn(sessionId: string, text: string): Promise<void>;
   // Records text you typed, so the disclosure guard doesn't mistake it for memory.
   noteTyped(sessionId: string, text: string): Promise<void>;
+  // SKK-57: what Skink observed in the web pane, and its own inferred guess
+  // about what that says about the user. `site` is the episode's main
+  // origin. No-op unless the backend is 'milamem', like retainUserTurn.
+  retainObserved(sessionId: string, site: string, text: string): Promise<void>;
+  retainInferred(sessionId: string, site: string, text: string): Promise<void>;
   // Agent maps, kept in the memory server beside memories. listMaps gives
   // null when there's no store to read (memory off, not ready yet, or a
   // server without map tools), so a caller never mistakes that for "no maps".

@@ -484,6 +484,10 @@ const electronAPI: ElectronAPI = {
       ipcRenderer.invoke('skink-memory:recall-for-turn', sessionId, text),
     retainUserTurn: (sessionId: string, text: string) =>
       ipcRenderer.invoke('skink-memory:retain-user-turn', sessionId, text),
+    retainObserved: (sessionId: string, site: string, text: string) =>
+      ipcRenderer.invoke('skink-memory:retain-observed', sessionId, site, text),
+    retainInferred: (sessionId: string, site: string, text: string) =>
+      ipcRenderer.invoke('skink-memory:retain-inferred', sessionId, site, text),
     containsRecalled: (sessionId: string, text: string) =>
       ipcRenderer.invoke('skink-memory:contains-recalled', sessionId, text),
     noteTyped: (sessionId: string, text: string) =>

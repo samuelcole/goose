@@ -125,6 +125,60 @@ describe('memoryHost', () => {
     expect(host.retainUserTurn.length).toBe(2);
   });
 
+  it('sends main-built provenance with retainObserved, source "observed" and the given site', async () => {
+    const storageDir = makeTmpDir();
+    const logPath = path.join(storageDir, 'retain.log');
+    const { host } = makeHost({
+      storageDir,
+      env: { ...process.env, SKINK_MEMORY_COMMAND: fakeServerCommand(['--log', logPath]) },
+    });
+
+    await host.start();
+    await host.retainObserved('session-123', 'https://example.com', 'you looked at boots');
+
+    const entries = readLogLines(logPath);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].arguments).toEqual({ content: 'you looked at boots' });
+    const provenance = entries[0].provenance as {
+      source: string;
+      chat_id: string;
+      site: string | null;
+      fragment: null;
+    };
+    expect(provenance.source).toBe('observed');
+    expect(provenance.chat_id).toBe('session-123');
+    expect(provenance.site).toBe('https://example.com');
+    expect(provenance.fragment).toBeNull();
+  });
+
+  it('sends main-built provenance with retainInferred, source "inferred" and the given site', async () => {
+    const storageDir = makeTmpDir();
+    const logPath = path.join(storageDir, 'retain.log');
+    const { host } = makeHost({
+      storageDir,
+      env: { ...process.env, SKINK_MEMORY_COMMAND: fakeServerCommand(['--log', logPath]) },
+    });
+
+    await host.start();
+    await host.retainInferred('session-123', 'https://example.com', "Skink's guess: hiking trip");
+
+    const entries = readLogLines(logPath);
+    expect(entries).toHaveLength(1);
+    const provenance = entries[0].provenance as { source: string; site: string | null };
+    expect(provenance.source).toBe('inferred');
+    expect(provenance.site).toBe('https://example.com');
+  });
+
+  it('retainObserved and retainInferred are no-ops (never throw) unless the backend is milamem', async () => {
+    const { host } = makeHost({ settings: { backend: 'off' } });
+    await expect(
+      host.retainObserved('s', 'https://example.com', 'text')
+    ).resolves.toBeUndefined();
+    await expect(
+      host.retainInferred('s', 'https://example.com', 'text')
+    ).resolves.toBeUndefined();
+  });
+
   it('returns [] when recall times out', async () => {
     const { host } = makeHost({
       env: {
@@ -176,6 +230,39 @@ describe('memoryHost', () => {
       { content: 'first memory', provenance: goodProvenance },
       { content: 'second memory', provenance: goodProvenance },
     ]);
+  });
+
+  it('recalls observed/inferred memories, requiring a string site rather than null', async () => {
+    const storageDir = makeTmpDir();
+    const resultPath = path.join(storageDir, 'recall-result.json');
+    const observedProvenance = {
+      source: 'observed',
+      chat_id: 'session-1',
+      at: new Date().toISOString(),
+      site: 'https://example.com',
+      fragment: null,
+    };
+    fs.writeFileSync(
+      resultPath,
+      JSON.stringify({
+        memories: [
+          { content: 'you looked at boots', provenance: observedProvenance },
+          // observed/inferred with a null site is malformed and dropped.
+          { content: 'bad', provenance: { ...observedProvenance, site: null } },
+        ],
+      })
+    );
+    const { host } = makeHost({
+      storageDir,
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand(['--recall-result-file', resultPath]),
+      },
+    });
+    await host.start();
+
+    const memories = await host.recallForTurn('session-1', 'query text');
+    expect(memories).toEqual([{ content: 'you looked at boots', provenance: observedProvenance }]);
   });
 
   it('enforces the total character cap across recalled memories', async () => {
