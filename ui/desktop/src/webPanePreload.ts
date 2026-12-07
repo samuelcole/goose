@@ -1,6 +1,14 @@
 /* global HTMLLinkElement */
 import { contextBridge, ipcRenderer, webFrame } from 'electron';
 import { WEB_PANE_BRIDGE_GLOBAL, webPaneShimSource } from './modelContextShim';
+import {
+  clampLabel,
+  clickLabel,
+  clickTarget,
+  collectFormFields,
+  fieldFromElement,
+  toObservedField,
+} from './webPaneObserve';
 
 // Runs at the start of every document loaded in a web pane. Only top-level
 // documents count: frames inside the page get no bridge.
@@ -60,4 +68,58 @@ if (process.isMainFrame) {
       transport: link.dataset.transport ?? '',
     });
   });
+
+  // What the user or agent does on the page, reported to main for the chat's
+  // "what happened" narration. Labels are resolved and secret values are
+  // redacted here, in the preload, before anything goes over ipc: a secret
+  // value never reaches main, let alone the renderer or the model.
+  window.addEventListener(
+    'submit',
+    (event) => {
+      const form = event.target;
+      if (!(form instanceof Element) || form.tagName !== 'FORM') return;
+      const fields = collectFormFields(form);
+      const submitter = (event as { submitter?: Element | null }).submitter;
+      const label = clampLabel(form.getAttribute('name') || (submitter ? clickLabel(submitter) : ''));
+      ipcRenderer.send('web-pane-page:observed', documentId, {
+        kind: 'submit',
+        label: label || undefined,
+        fields,
+      });
+    },
+    true
+  );
+
+  window.addEventListener(
+    'change',
+    (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const info = fieldFromElement(target);
+      if (!info) return;
+      const field = toObservedField(info);
+      ipcRenderer.send('web-pane-page:observed', documentId, {
+        kind: 'choose',
+        label: field.label || undefined,
+        fields: [field],
+      });
+    },
+    true
+  );
+
+  window.addEventListener(
+    'click',
+    (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const el = clickTarget(target);
+      if (!el) return;
+      const label = clampLabel(clickLabel(el));
+      ipcRenderer.send('web-pane-page:observed', documentId, {
+        kind: 'click',
+        label: label || undefined,
+      });
+    },
+    true
+  );
 }

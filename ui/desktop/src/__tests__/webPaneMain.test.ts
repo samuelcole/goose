@@ -296,6 +296,9 @@ describe('webPaneMain observed events', () => {
   it('drops events over 20 observed events per second for one pane', async () => {
     const page = await openPane(owner, sessionId, 'https://shop.example/');
     registerDocument(page, 'doc-1');
+    // The open itself used one slot of the current second's budget; move to a
+    // fresh second so this test's 25 sends start with a clean budget.
+    vi.advanceTimersByTime(1001);
     owner.send.mockClear();
 
     for (let i = 0; i < 25; i++) {

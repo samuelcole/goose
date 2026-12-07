@@ -28,8 +28,10 @@ import {
   type ActTarget,
   type DescribedTarget,
 } from './webPaneAct';
+import { sanitizeIncomingPayload, type ObservedAction, type ObservedField } from './webPaneObserve';
 
 export type { ActRequest, ActResult, ActTarget, DescribedTarget, PointResult, WebPaneSnapshot };
+export type { ObservedAction, ObservedField };
 
 // A web pane is a real top-level page shown beside a chat: one per chat, per
 // window. Pages get their own persistent profile, so a site keeps its storage,
@@ -49,7 +51,8 @@ export type WebPaneEvent =
   | { type: 'document'; sessionId: string; documentId: string; host: string; origin: string }
   | { type: 'tools'; sessionId: string; documentId: string; tools: unknown }
   | { type: 'mcpServer'; sessionId: string; documentId: string; url: string; title: string }
-  | { type: 'closed'; sessionId: string };
+  | { type: 'closed'; sessionId: string }
+  | { type: 'observed'; sessionId: string; action: ObservedAction };
 
 export interface WebPageReading {
   url: string;
@@ -73,6 +76,15 @@ interface Pane {
   httpStatus?: number;
   pendingCalls: Map<string, (result: WebPaneToolResult) => void>;
   inspect: InspectState;
+  // How many agent-driven calls are in flight right now, plus a grace window
+  // after the last one ends: navigations it caused can settle late.
+  agentActingCount: number;
+  agentActingGraceTimer: ReturnType<typeof setTimeout> | null;
+  // So the same URL reported twice in a row (e.g. did-navigate-in-page right
+  // after did-navigate) doesn't produce two observed 'navigate' actions.
+  lastObservedNavigateUrl: string | null;
+  observedWindowStart: number;
+  observedWindowCount: number;
 }
 
 // Reading runs in its own isolated world, so a page's scripts can't replace
@@ -133,6 +145,83 @@ function emitNavigated(pane: Pane): void {
   });
 }
 
+// Anything that happens while an agent-driven call is in flight, or within
+// this long after the last one ends, is the agent's; everything else is the
+// user's. Agent input can be a trusted event too (acting goes through the
+// pane's real debugger), so isTrusted can't tell them apart; this window is
+// what does.
+const AGENT_GRACE_MS = 1500;
+
+function beginAgentActing(pane: Pane): void {
+  pane.agentActingCount++;
+  if (pane.agentActingGraceTimer) {
+    clearTimeout(pane.agentActingGraceTimer);
+    pane.agentActingGraceTimer = null;
+  }
+}
+
+function endAgentActing(pane: Pane): void {
+  pane.agentActingCount = Math.max(0, pane.agentActingCount - 1);
+  if (pane.agentActingCount === 0) {
+    if (pane.agentActingGraceTimer) clearTimeout(pane.agentActingGraceTimer);
+    pane.agentActingGraceTimer = setTimeout(() => {
+      pane.agentActingGraceTimer = null;
+    }, AGENT_GRACE_MS);
+  }
+}
+
+function isAgentActing(pane: Pane): boolean {
+  return pane.agentActingCount > 0 || pane.agentActingGraceTimer !== null;
+}
+
+function observedBy(pane: Pane): 'user' | 'agent' {
+  return isAgentActing(pane) ? 'agent' : 'user';
+}
+
+async function withAgentActing<T>(pane: Pane, run: () => Promise<T>): Promise<T> {
+  beginAgentActing(pane);
+  try {
+    return await run();
+  } finally {
+    endAgentActing(pane);
+  }
+}
+
+// At most 20 observed events per second per pane; the rest are dropped rather
+// than queued, since this is a live narration, not a log the user must see
+// every entry of.
+const OBSERVED_RATE_LIMIT_PER_SECOND = 20;
+
+function allowObserved(pane: Pane, now: number): boolean {
+  const windowStart = Math.floor(now / 1000) * 1000;
+  if (pane.observedWindowStart !== windowStart) {
+    pane.observedWindowStart = windowStart;
+    pane.observedWindowCount = 0;
+  }
+  if (pane.observedWindowCount >= OBSERVED_RATE_LIMIT_PER_SECOND) return false;
+  pane.observedWindowCount++;
+  return true;
+}
+
+function emitObserved(pane: Pane, action: ObservedAction): void {
+  if (!allowObserved(pane, action.at)) return;
+  emit(pane, { type: 'observed', sessionId: pane.sessionId, action });
+}
+
+function emitObservedNavigate(pane: Pane): void {
+  const page = pane.view.webContents;
+  const url = page.getURL();
+  if (url === pane.lastObservedNavigateUrl) return;
+  pane.lastObservedNavigateUrl = url;
+  emitObserved(pane, {
+    kind: 'navigate',
+    by: observedBy(pane),
+    at: Date.now(),
+    url,
+    title: page.getTitle(),
+  });
+}
+
 function failPendingCalls(pane: Pane, text: string): void {
   for (const resolve of pane.pendingCalls.values()) {
     resolve({ text, isError: true });
@@ -146,6 +235,7 @@ function destroyPane(pane: Pane): void {
   panes.delete(key);
   panesByPageId.delete(pane.view.webContents.id);
   failPendingCalls(pane, 'The web pane was closed.');
+  if (pane.agentActingGraceTimer) clearTimeout(pane.agentActingGraceTimer);
   disposeInspect(pane.inspect);
   if (!pane.owner.isDestroyed()) {
     BrowserWindow.fromWebContents(pane.owner)?.contentView.removeChildView(pane.view);
@@ -183,6 +273,11 @@ function createPane(owner: WebContents, sessionId: string): Pane {
     documentId: null,
     pendingCalls: new Map(),
     inspect: newInspectState(),
+    agentActingCount: 0,
+    agentActingGraceTimer: null,
+    lastObservedNavigateUrl: null,
+    observedWindowStart: 0,
+    observedWindowCount: 0,
   };
   const page = view.webContents;
   panes.set(paneKey(owner, sessionId), pane);
@@ -205,9 +300,13 @@ function createPane(owner: WebContents, sessionId: string): Pane {
     forgetRefs(pane.inspect);
     pane.httpStatus = httpResponseCode > 0 ? httpResponseCode : undefined;
     emitNavigated(pane);
+    emitObservedNavigate(pane);
   });
   page.on('did-navigate-in-page', (_event, _url, isMainFrame) => {
-    if (isMainFrame) emitNavigated(pane);
+    if (isMainFrame) {
+      emitNavigated(pane);
+      emitObservedNavigate(pane);
+    }
   });
   page.on('page-title-updated', () => emitNavigated(pane));
   page.on('render-process-gone', () => {
@@ -240,7 +339,7 @@ export function registerWebPaneIpc(): void {
       throw new Error('Only http and https URLs can be opened in the web pane');
     }
     const pane = paneFor(event, sessionId) ?? createPane(event.sender, sessionId);
-    await pane.view.webContents.loadURL(url);
+    await withAgentActing(pane, () => pane.view.webContents.loadURL(url));
     return {
       url: pane.view.webContents.getURL(),
       title: pane.view.webContents.getTitle(),
@@ -307,7 +406,9 @@ export function registerWebPaneIpc(): void {
       const pane = paneFor(event, sessionId);
       const parsed = asActRequest(request);
       if (!pane || !parsed) return null;
-      return actOn(pane.view.webContents, pane.inspect, parsed, String(origin));
+      return withAgentActing(pane, () =>
+        actOn(pane.view.webContents, pane.inspect, parsed, String(origin))
+      );
     }
   );
 
@@ -358,8 +459,12 @@ export function registerWebPaneIpc(): void {
           isError: true,
         });
       }
+      beginAgentActing(pane);
       return new Promise((resolve) => {
-        pane.pendingCalls.set(callId, resolve);
+        pane.pendingCalls.set(callId, (result) => {
+          endAgentActing(pane);
+          resolve(result);
+        });
         pane.view.webContents.send('web-pane-page:call', { callId, name, args });
       });
     }
@@ -412,6 +517,28 @@ export function registerWebPaneIpc(): void {
       });
     }
   );
+
+  // What the user or agent did on the page: a submit, a choice or a click the
+  // preload's capture-phase listeners saw. The preload already resolved
+  // labels and redacted secret values; this re-clamps everything and never
+  // trusts a kind it doesn't know, since a compromised page world could send
+  // anything here.
+  ipcMain.on('web-pane-page:observed', (event, documentId: string, raw: unknown) => {
+    const pane = panesByPageId.get(event.sender.id);
+    if (!pane || pane.documentId !== documentId) return;
+    const payload = sanitizeIncomingPayload(raw);
+    if (!payload) return;
+    const page = pane.view.webContents;
+    emitObserved(pane, {
+      kind: payload.kind,
+      by: observedBy(pane),
+      at: Date.now(),
+      url: page.getURL(),
+      title: page.getTitle(),
+      label: payload.label,
+      fields: payload.fields,
+    });
+  });
 
   ipcMain.on('web-pane-page:call-result', (event, callId: string, result: WebPaneToolResult) => {
     const pane = panesByPageId.get(event.sender.id);
