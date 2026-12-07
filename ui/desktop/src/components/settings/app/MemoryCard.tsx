@@ -1,6 +1,5 @@
-// Memory on/off and its install progress (SKK-73 U3). See
-// distro/memory/CONTRACT.md and ui/desktop/src/skink/memory/memoryRuntime.ts
-// for the install this card reports on.
+// Memory on/off and the install it starts in a packaged app
+// (ui/desktop/src/skink/memory/memoryRuntime.ts, distro/memory.md).
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { defineMessages, useIntl } from '../../../i18n';
