@@ -1935,8 +1935,7 @@ const memoryRuntime = app.isPackaged
     })
   : undefined;
 const memoryHost = createMemoryHost({
-  readMemorySettings: () =>
-    withPackagedDefault(readStoredSettings()?.skinkMemory, app.isPackaged),
+  readMemorySettings: () => withPackagedDefault(readStoredSettings()?.skinkMemory, app.isPackaged),
   storageDir: memoryStorageDir,
   isPackaged: app.isPackaged,
   runtime: memoryRuntime,

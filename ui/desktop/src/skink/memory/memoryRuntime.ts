@@ -86,7 +86,9 @@ export function createMemoryRuntime(options: MemoryRuntimeOptions): MemoryRuntim
   const lockFile = path.join(options.resourceDir, 'uv.lock');
   const listeners = new Set<(status: MemoryRuntimeStatus) => void>();
 
-  let current: MemoryRuntimeStatus = isInstalled() ? { state: 'installed' } : { state: 'not-installed' };
+  let current: MemoryRuntimeStatus = isInstalled()
+    ? { state: 'installed' }
+    : { state: 'not-installed' };
   let running: RuntimeProcess | null = null;
   let generation = 0;
 
