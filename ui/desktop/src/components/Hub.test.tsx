@@ -10,6 +10,8 @@ import { createSession } from '../sessions';
 import type { Message, UserInput } from '../types/message';
 import { acpGetLiveVoiceAvailability } from '../acp/liveVoice';
 import { subscribeToAcpRecovery } from '../acp/acpConnection';
+import { openBlankWebPane } from '../acp/webPane';
+import { fireEvent, screen } from '@testing-library/react';
 import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
 import { resetMemoryBridgeForTests } from '../skink/memory/memoryBridge';
 import {
@@ -77,6 +79,12 @@ vi.mock('../toasts', () => ({ toastError: vi.fn() }));
 vi.mock('../acp/liveVoice', () => ({ acpGetLiveVoiceAvailability: vi.fn() }));
 
 vi.mock('../acp/acpConnection', () => ({ subscribeToAcpRecovery: vi.fn() }));
+
+vi.mock('../acp/webPane', () => ({
+  openBlankWebPane: vi.fn(),
+  getWebPane: () => undefined,
+  subscribeToWebPanes: () => () => {},
+}));
 
 const DRAFT = 'a half-written thought';
 const TYPED_WHILE_STARTING = 'and one more thought';
@@ -320,5 +328,23 @@ describe('Hub', () => {
     await act(async () => session.failed?.());
 
     expect(draftRef.current).toBe('');
+  });
+
+  it('starts a chat with its web pane open and empty, so the user can browse without a prompt', async () => {
+    const setView = vi.fn();
+    vi.mocked(createSession).mockResolvedValue({ id: 'session-1' } as Session);
+    const added = vi.fn();
+    window.addEventListener('add-active-session', added);
+    renderHub({ current: '' }, setView);
+
+    await act(async () => fireEvent.click(screen.getByTestId('web-pane-open')));
+
+    expect(openBlankWebPane).toHaveBeenCalledWith('session-1');
+    expect(added).toHaveBeenCalled();
+    expect(setView).toHaveBeenCalledWith('pair', {
+      disableAnimation: true,
+      resumeSessionId: 'session-1',
+    });
+    window.removeEventListener('add-active-session', added);
   });
 });
