@@ -17,6 +17,10 @@ describe('gooseConfigDir', () => {
     expect(gooseConfigDir({ XDG_CONFIG_HOME: 'rel' }, 'linux', '/h')).toBe('/h/.config/goose');
   });
 
+  it('ignores a relative GOOSE_PATH_ROOT, as goose does', () => {
+    expect(gooseConfigDir({ GOOSE_PATH_ROOT: 'rel' }, 'darwin', '/h')).toBe('/h/.config/goose');
+  });
+
   it("doesn't guess on Windows, where goose's folder isn't verified", () => {
     expect(gooseConfigDir({}, 'win32', 'C:\\Users\\u')).toBeUndefined();
   });
@@ -61,5 +65,21 @@ describe('installWebSearchSkill', () => {
 
     await expect(installWebSearchSkill(configDir)).resolves.toBe('kept-user-skill');
     expect(await readFile(skillFile, 'utf8')).toBe(theirs);
+  });
+
+  it('counts the mark only in the frontmatter, so a skill that quotes it stays the user’s', async () => {
+    const theirs =
+      '---\nname: web-search\ndescription: mine\n---\nSkink marks its copy with\nmanaged-by: skink\n';
+    await mkdir(path.dirname(skillFile), { recursive: true });
+    await writeFile(skillFile, theirs);
+
+    await expect(installWebSearchSkill(configDir)).resolves.toBe('kept-user-skill');
+    expect(await readFile(skillFile, 'utf8')).toBe(theirs);
+  });
+
+  it("doesn't write when it can't read what's there", async () => {
+    await mkdir(skillFile, { recursive: true });
+
+    await expect(installWebSearchSkill(configDir)).rejects.toThrow();
   });
 });
