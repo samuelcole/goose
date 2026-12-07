@@ -8,7 +8,7 @@ import {
   acpChatSessionStore,
   type AcpChatSessionSnapshot,
 } from '../chatSessionStore';
-import { acpCancelPrompt, acpPromptSession } from '../prompt';
+import { acpCancelPrompt, acpPromptHiddenTurn, acpPromptSession } from '../prompt';
 import {
   acpLoadSession,
   acpTruncateSessionConversation,
@@ -55,6 +55,7 @@ vi.mock('../sessions', () => ({
 vi.mock('../prompt', () => ({
   acpCancelPrompt: vi.fn(),
   acpPromptSession: vi.fn(),
+  acpPromptHiddenTurn: vi.fn(),
 }));
 
 const SESSION_ID = 'session-1';
@@ -343,6 +344,124 @@ describe('acpChatSessionController.submitMessage', () => {
     });
 
     expect(onFinish).toHaveBeenCalledWith({ status: 'failed', message: 'Session not found' });
+  });
+});
+
+function assistantMessage(id: string, text: string): Message & { id: string } {
+  return {
+    id,
+    role: 'assistant',
+    created: 200,
+    content: [{ type: 'text', text }],
+    metadata: { userVisible: true, agentVisible: true },
+  };
+}
+
+describe('acpChatSessionController.submitHiddenTurn', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(acpChatSessionActions.clearPromptCancellation).mockReturnValue(undefined);
+    vi.mocked(acpChatSessionActions.finishPromptAttemptIfCurrent).mockReturnValue(true);
+  });
+
+  it('never calls setMessages: a hidden turn has no user-visible message', async () => {
+    vi.mocked(acpChatSessionStore.getSnapshot).mockReturnValue({
+      ...snapshotWithActivePrompt(null),
+      messages: [],
+    });
+    vi.mocked(acpPromptHiddenTurn).mockResolvedValue({ stopReason: 'end_turn' } as never);
+
+    await acpChatSessionController.submitHiddenTurn(SESSION_ID, [
+      { type: 'text', text: 'hidden instructions' },
+    ]);
+
+    expect(acpChatSessionActions.setMessages).not.toHaveBeenCalled();
+  });
+
+  it('sends exactly the given blocks, with nothing message-derived added', async () => {
+    vi.mocked(acpChatSessionStore.getSnapshot).mockReturnValue({
+      ...snapshotWithActivePrompt(null),
+      messages: [],
+    });
+    vi.mocked(acpPromptHiddenTurn).mockResolvedValue({ stopReason: 'end_turn' } as never);
+    const blocks = [{ type: 'text' as const, text: 'hidden instructions' }];
+
+    await acpChatSessionController.submitHiddenTurn(SESSION_ID, blocks);
+
+    expect(acpPromptHiddenTurn).toHaveBeenCalledWith(SESSION_ID, blocks);
+  });
+
+  it('runs the same prompt-attempt state machine as a normal turn (working indicator)', async () => {
+    vi.mocked(acpChatSessionStore.getSnapshot).mockReturnValue({
+      ...snapshotWithActivePrompt(null),
+      messages: [],
+    });
+    vi.mocked(acpPromptHiddenTurn).mockResolvedValue({ stopReason: 'end_turn' } as never);
+
+    await acpChatSessionController.submitHiddenTurn(SESSION_ID, []);
+
+    expect(acpChatSessionActions.startPromptAttempt).toHaveBeenCalledWith(
+      SESSION_ID,
+      expect.any(String)
+    );
+    expect(acpChatSessionActions.finishPromptAttemptIfCurrent).toHaveBeenCalledWith(
+      SESSION_ID,
+      expect.any(String)
+    );
+  });
+
+  it('returns the assistant text that arrived during this turn', async () => {
+    const before = { ...snapshotWithActivePrompt(null), messages: [assistantMessage('old', 'stale')] };
+    const after = {
+      ...before,
+      messages: [...before.messages, assistantMessage('new', '<skink-learned>a guess</skink-learned>')],
+    };
+    vi.mocked(acpChatSessionStore.getSnapshot).mockReturnValueOnce(before).mockReturnValue(after);
+    vi.mocked(acpPromptHiddenTurn).mockResolvedValue({ stopReason: 'end_turn' } as never);
+
+    const outcome = await acpChatSessionController.submitHiddenTurn(SESSION_ID, []);
+
+    expect(outcome).toEqual({
+      status: 'completed',
+      text: '<skink-learned>a guess</skink-learned>',
+    });
+  });
+
+  it('fails without sending anything when a prompt is already active', async () => {
+    vi.mocked(acpChatSessionStore.getSnapshot).mockReturnValue(snapshotWithActivePrompt('other-1'));
+
+    const outcome = await acpChatSessionController.submitHiddenTurn(SESSION_ID, []);
+
+    expect(outcome).toEqual({ status: 'failed' });
+    expect(acpPromptHiddenTurn).not.toHaveBeenCalled();
+    expect(acpChatSessionActions.startPromptAttempt).not.toHaveBeenCalled();
+  });
+
+  it('does not retain turn memory or learn maps: it skips the normal turn bookkeeping entirely', async () => {
+    vi.mocked(acpChatSessionStore.getSnapshot).mockReturnValue({
+      ...snapshotWithActivePrompt(null),
+      messages: [],
+    });
+    vi.mocked(acpPromptHiddenTurn).mockResolvedValue({ stopReason: 'end_turn' } as never);
+
+    await acpChatSessionController.submitHiddenTurn(SESSION_ID, []);
+
+    // submitMessage is the only path that calls these; submitHiddenTurn must
+    // never reach them, since the agent's own retain/map tools stay app-only.
+    expect(acpChatSessionActions.setMessages).not.toHaveBeenCalled();
+  });
+
+  it('fails on a prompt error, still clearing the prompt attempt', async () => {
+    vi.mocked(acpChatSessionStore.getSnapshot).mockReturnValue({
+      ...snapshotWithActivePrompt(null),
+      messages: [],
+    });
+    vi.mocked(acpPromptHiddenTurn).mockRejectedValue(new Error('boom'));
+
+    const outcome = await acpChatSessionController.submitHiddenTurn(SESSION_ID, []);
+
+    expect(outcome).toEqual({ status: 'failed' });
+    expect(acpChatSessionActions.finishPromptAttemptIfCurrent).toHaveBeenCalled();
   });
 });
 

@@ -1,4 +1,5 @@
 import type { TokenState } from './chat';
+import { hasSkinkLearnedMarkup, stripSkinkLearned } from '../skink/memory/skinkLearned';
 
 type JsonObject = Record<string, unknown>;
 export type Role = 'user' | 'assistant';
@@ -344,9 +345,29 @@ export function getTextAndImageContent(message: Message): {
   // Strip assistant-only markup that shouldn't appear in rendered text
   if (message.role === 'assistant') {
     textContent = stripToolCallMarkers(textContent);
+    textContent = stripSkinkLearned(textContent);
   }
 
   return { textContent, imagePaths };
+}
+
+/**
+ * True for an assistant message that opened with a hidden-turn
+ * <skink-learned> block (SKK-57) and, once that's stripped, has nothing
+ * else to show: no text, image or tool call. Such a message isn't shown at
+ * all, rather than rendering an empty bubble.
+ */
+export function isEmptyAfterSkinkLearnedStrip(message: Message): boolean {
+  if (message.role !== 'assistant') return false;
+  const rawText = message.content
+    .filter((content): content is { type: 'text'; text: string } => content.type === 'text')
+    .map((content) => content.text)
+    .join('');
+  if (!hasSkinkLearnedMarkup(rawText)) return false;
+
+  const { textContent, imagePaths } = getTextAndImageContent(message);
+  if (textContent.trim() || imagePaths.length > 0) return false;
+  return getToolRequests(message).length === 0;
 }
 
 function stripToolCallMarkers(text: string): string {

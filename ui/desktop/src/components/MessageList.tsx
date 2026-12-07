@@ -11,11 +11,12 @@ import {
   CreditsExhaustedNotification,
   getCreditsExhaustedNotification,
 } from './context_management/CreditsExhaustedNotification';
-import type {
-  ImageData,
-  Message,
-  NotificationEvent,
-  SystemNotificationContent,
+import {
+  isEmptyAfterSkinkLearnedStrip,
+  type ImageData,
+  type Message,
+  type NotificationEvent,
+  type SystemNotificationContent,
 } from '../types/message';
 import { getModelDisplayName } from './settings/models/predefinedModelsUtils';
 import {
@@ -191,7 +192,9 @@ export default function MessageList({
   const visibleMessages = useMemo(
     () =>
       messages.flatMap((message, index) =>
-        message.metadata.userVisible ? [{ message, index }] : []
+        message.metadata.userVisible && !isEmptyAfterSkinkLearnedStrip(message)
+          ? [{ message, index }]
+          : []
       ),
     [messages]
   );

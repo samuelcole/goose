@@ -27,6 +27,23 @@ export async function acpPromptSession(
   });
 }
 
+/**
+ * Sends a prompt with exactly the given blocks, with no message-derived
+ * content added. Used for a hidden turn (SKK-57, see chatSessionController's
+ * submitHiddenTurn): unlike acpPromptSession, this never recalls or adds app
+ * context, because the caller builds the whole prompt itself.
+ */
+export async function acpPromptHiddenTurn(
+  sessionId: string,
+  blocks: ContentBlock[]
+): Promise<PromptResponse> {
+  const client = await getAcpClient();
+  return client.connection.agent.request(methods.agent.session.prompt, {
+    sessionId,
+    prompt: blocks,
+  });
+}
+
 export async function acpCancelPrompt(sessionId: string): Promise<void> {
   const client = await getAcpClient();
   await client.connection.agent.notify(methods.agent.session.cancel, { sessionId });
