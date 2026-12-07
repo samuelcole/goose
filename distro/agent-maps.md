@@ -35,7 +35,7 @@ A publisher's guide in the plain #340 shape works as it is.
   - A step is marked `seen` only when the same open, click or type ran in that chat. A click is matched by role and name on the site, not by page, so two same-named buttons on different pages count as one.
   - A save replaces entries with the same id and can remove wrong ones.
 - **A learned map is personal.** What the app learns from your browsing is treated like a memory: it stays on your machine, it's yours to see and delete (SKK-49), and it's never shared as it is. The maintainer decided this on 2026-12-06.
-- **Community maps are made on purpose.** A shared map comes from a separate, deliberate process of writing and reviewing a map for a site, not from passively learned ones. That process isn't designed yet. `exportMap` and `importMap` move a map as JSON for it, and for experiments. An imported map is marked `community`, and its `seen` marks are dropped. There's no UI for either.
+- **Community maps are made on purpose.** A shared map comes from a separate, deliberate process of writing and reviewing a map for a site, not from passively learned ones. That process isn't designed yet. `exportMap` and `importMap` move a map as JSON for it, and for experiments. An imported map is marked `community`, and its `seen` marks are dropped. There's no UI for either. Learned maps also travel, as yours, in a whole-store memory export ([CONTRACT.md](memory/CONTRACT.md#exporting-and-importing-a-whole-store)).
 
 ## What a map can't do
 
