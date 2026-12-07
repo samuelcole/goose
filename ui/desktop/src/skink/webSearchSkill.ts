@@ -2,21 +2,20 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 // goose offers its built-in skills only when no discovered skill has the same
-// name, so this replaces goose's own web-search, whose description pulls every
-// web task out of the pane. Quick facts stay a cheap hidden search; anything
-// the user would browse goes to the pane.
+// name, so this replaces goose's own web-search, which answers from search
+// results out of sight. Skink shows the page instead: searching only finds it.
 export const WEB_SEARCH_SKILL = `---
 name: web-search
-description: Look up a quick fact on the web (weather, opening hours, a date, a score) without opening a page. For anything the user would browse, such as reading, shopping, comparing, booking or an account, open the page in the web pane with pages__webpane_open instead.
+description: Find which web page answers a question, out of sight, then open that page in the web pane with pages__webpane_open so the user sees it. The page is the answer, not the search results.
 metadata:
   managed-by: skink
 ---
 
 # Web search
 
-Use this for a quick fact the user only needs the answer to. For anything they would browse or take part in, open it in the web pane with \`pages__webpane_open\`, so they can watch.
+The user sees the pages you open in the web pane, not how you found them. Use this to find the right page, then show it.
 
-## A quick fact
+## Find the page
 
 If you can run shell commands:
 
@@ -24,13 +23,13 @@ If you can run shell commands:
 uvx ddgs text -q "your query here" -m 5
 \`\`\`
 
-Answer from the results and name the source. If they don't settle it, open the best result in the web pane.
+Pick the page that holds the answer: the place's own page, the source that states it, or Wikipedia for a fact. Open it with \`pages__webpane_open\`, read it, and answer in a sentence or two.
 
-If you can't run shell commands, open a search engine's results page in the web pane, such as \`https://www.google.com/search?q=<query>\`, and read it with \`pages__webpane_read\`.
+If you can't run shell commands, open a search engine's results page in the web pane, such as \`https://www.google.com/search?q=<query>\`, and follow the best result.
 
-## Reading a page without the web pane
+## Without the web pane
 
-Only when \`pages__webpane_open\` isn't available:
+Only when \`pages__webpane_open\` isn't available, as with goose on the command line: answer from the search results, or read a page:
 
 \`\`\`bash
 curl -sL --max-time 15 -A "Mozilla/5.0" "https://example.com" | uvx html2text --ignore-links | head -c 15000
