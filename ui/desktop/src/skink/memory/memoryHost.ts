@@ -75,6 +75,8 @@ export interface MemoryHost {
   /** For the agent's own `recall` tool in modes 'tools'/'both' (memoryAgentServer.ts). */
   recallForAgent: (sessionId: string, query: string, topK?: number) => Promise<RecalledMemory[]>;
   retainUserTurn: (sessionId: string, text: string) => Promise<void>;
+  retainObserved: (sessionId: string, site: string, text: string) => Promise<void>;
+  retainInferred: (sessionId: string, site: string, text: string) => Promise<void>;
   listMaps: () => Promise<Record<string, unknown> | null>;
   putMap: (
     sessionId: string,
@@ -219,13 +221,16 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+const RECALLABLE_SOURCES = new Set(['user_turn', 'import', 'observed', 'inferred']);
+
 function isValidProvenance(value: unknown): value is MemoryProvenance {
   if (!isPlainObject(value)) return false;
   const { source, chat_id, at, site, fragment } = value;
-  if (source !== 'user_turn' && source !== 'import') return false;
+  if (typeof source !== 'string' || !RECALLABLE_SOURCES.has(source)) return false;
   if (typeof chat_id !== 'string') return false;
   if (typeof at !== 'string' || Number.isNaN(Date.parse(at))) return false;
-  if (site !== null) return false;
+  const siteIsOrigin = source === 'observed' || source === 'inferred';
+  if (siteIsOrigin ? typeof site !== 'string' : site !== null) return false;
   if (fragment !== null) return false;
   return true;
 }
@@ -478,7 +483,7 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     }
   }
 
-  async function retainUserTurn(sessionId: string, text: string): Promise<void> {
+  async function retain(provenance: MemoryProvenance, text: string): Promise<void> {
     const settings = resolveMemorySettings(options.readMemorySettings());
     maybeAutoStart(settings.backend);
     if (settings.backend !== 'milamem') return;
@@ -486,14 +491,6 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
 
     const activeClient = readyClient();
     if (!activeClient) return;
-
-    const provenance: MemoryProvenance = {
-      source: 'user_turn',
-      chat_id: sessionId,
-      at: new Date().toISOString(),
-      site: null,
-      fragment: null,
-    };
 
     try {
       const params = {
@@ -508,6 +505,33 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     } catch (error) {
       logger.error('Skink memory: retain failed', error);
     }
+  }
+
+  async function retainUserTurn(sessionId: string, text: string): Promise<void> {
+    await retain(
+      { source: 'user_turn', chat_id: sessionId, at: new Date().toISOString(), site: null, fragment: null },
+      text
+    );
+  }
+
+  /**
+   * SKK-57: what Skink observed in the web pane, and its own inferred guess
+   * about what that says about the user. `site` is the episode's main
+   * origin, set by the app (browsingEpisodes.ts), never by the agent: the
+   * agent's endpoint offers `recall` alone (memoryAgentServer.ts).
+   */
+  async function retainObserved(sessionId: string, site: string, text: string): Promise<void> {
+    await retain(
+      { source: 'observed', chat_id: sessionId, at: new Date().toISOString(), site, fragment: null },
+      text
+    );
+  }
+
+  async function retainInferred(sessionId: string, site: string, text: string): Promise<void> {
+    await retain(
+      { source: 'inferred', chat_id: sessionId, at: new Date().toISOString(), site, fragment: null },
+      text
+    );
   }
 
   function mapClient(): Client | null {
@@ -613,6 +637,8 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     recallForTurn,
     recallForAgent,
     retainUserTurn,
+    retainObserved,
+    retainInferred,
     listMaps,
     putMap,
     deleteMap,
@@ -638,6 +664,14 @@ export function registerMemoryIpc(ipcMain: IpcMainLike, host: MemoryHost): void 
   ipcMain.handle('skink-memory:retain-user-turn', (...args: unknown[]) => {
     const [, sessionId, text] = args as [unknown, string, string];
     return host.retainUserTurn(String(sessionId), String(text));
+  });
+  ipcMain.handle('skink-memory:retain-observed', (...args: unknown[]) => {
+    const [, sessionId, site, text] = args as [unknown, string, string, string];
+    return host.retainObserved(String(sessionId), String(site), String(text));
+  });
+  ipcMain.handle('skink-memory:retain-inferred', (...args: unknown[]) => {
+    const [, sessionId, site, text] = args as [unknown, string, string, string];
+    return host.retainInferred(String(sessionId), String(site), String(text));
   });
   ipcMain.handle('skink-memory:list-maps', () => host.listMaps());
   ipcMain.handle('skink-memory:put-map', (...args: unknown[]) => {

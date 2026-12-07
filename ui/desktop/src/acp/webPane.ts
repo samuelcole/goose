@@ -41,6 +41,7 @@ import {
 import { asksBeforeRaising, ceilingFor, currentLevel } from './siteLevels';
 import { wireSiteServerGate } from './siteServerGate';
 import { extensionKeyFor } from './extensionKey';
+import { recordObservedAction } from '../skink/memory/learnFromBrowsing';
 
 export interface WebPaneState {
   url: string;
@@ -332,6 +333,9 @@ function reconcileDocument(sessionId: string): void {
 function handleEvent(event: WebPaneEvent): void {
   const { sessionId } = event;
   switch (event.type) {
+    case 'observed':
+      recordObservedAction(sessionId, event.action);
+      return;
     case 'navigated': {
       if (panes.has(sessionId)) {
         panes.set(sessionId, { url: event.url, title: event.title, canGoBack: event.canGoBack });
