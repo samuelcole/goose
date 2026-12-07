@@ -2498,6 +2498,18 @@
   "onboarding.ceiling.question": {
     "defaultMessage": "웹사이트에서 에이전트가 안내만 하도록 할지, 대상을 가리키도록 할지, 승인 후 클릭하도록 할지, 바로 실행하도록 할지 선택하세요."
   },
+  "onboarding.memory.notNow": {
+    "defaultMessage": "지금은 안 함"
+  },
+  "onboarding.memory.note": {
+    "defaultMessage": "기억은 이 Mac에 저장됩니다. 설정에서 나중에 변경할 수 있습니다."
+  },
+  "onboarding.memory.question": {
+    "defaultMessage": "Skink가 채팅 간에 내용을 기억해야 할까요?"
+  },
+  "onboarding.memory.yes": {
+    "defaultMessage": "예, 기억하기 (약 1.3GB 다운로드)"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "서버가 시작 중이거나 일시적으로 사용할 수 없습니다."
   },
@@ -4186,6 +4198,45 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "중국어(번체)"
+  },
+  "settings.memory.description": {
+    "defaultMessage": "Skink는 당신이 말한 내용을 기억하고 웹에서의 행동으로부터 학습하므로, 같은 말을 반복할 필요가 없습니다. 기억은 이 Mac에 저장됩니다."
+  },
+  "settings.memory.failed": {
+    "defaultMessage": "메모리를 다운로드할 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요."
+  },
+  "settings.memory.installing": {
+    "defaultMessage": "메모리를 다운로드하는 중입니다 (약 1.3GB). 완료되는 동안에도 Skink를 계속 사용할 수 있으며, 완료되면 메모리가 자동으로 켜집니다."
+  },
+  "settings.memory.ready": {
+    "defaultMessage": "메모리가 켜져 있습니다."
+  },
+  "settings.memory.retry": {
+    "defaultMessage": "다시 시도"
+  },
+  "settings.memory.starting": {
+    "defaultMessage": "메모리를 시작하는 중…"
+  },
+  "settings.memory.step": {
+    "defaultMessage": "3단계 중 {number}단계: {step}"
+  },
+  "settings.memory.stepModel": {
+    "defaultMessage": "언어 모델 다운로드 중"
+  },
+  "settings.memory.stepPackages": {
+    "defaultMessage": "패키지 다운로드 중"
+  },
+  "settings.memory.stepPython": {
+    "defaultMessage": "Python 가져오는 중"
+  },
+  "settings.memory.switchLabel": {
+    "defaultMessage": "채팅 간에 내용 기억하기"
+  },
+  "settings.memory.title": {
+    "defaultMessage": "메모리"
+  },
+  "settings.memory.unavailable": {
+    "defaultMessage": "메모리를 시작할 수 없습니다. 다시 시도하려면 Skink를 재시작하세요."
   },
   "settings.menuBarIcon.description": {
     "defaultMessage": "메뉴 막대에 goose를 표시합니다."

@@ -107,7 +107,9 @@ describe('MemoryCard', () => {
 
     const retry = await screen.findByRole('button', { name: 'Retry' });
     expect(
-      screen.getByText("Memory couldn't be downloaded. Check your internet connection and try again.")
+      screen.getByText(
+        "Memory couldn't be downloaded. Check your internet connection and try again."
+      )
     ).toBeVisible();
 
     await userEvent.setup().click(retry);
@@ -132,7 +134,9 @@ describe('MemoryCard', () => {
     installBridge({ enabled: true, server: 'unavailable', install: null });
     renderCard();
 
-    expect(await screen.findByText("Memory couldn't start. Restart Skink to try again.")).toBeVisible();
+    expect(
+      await screen.findByText("Memory couldn't start. Restart Skink to try again.")
+    ).toBeVisible();
   });
 
   it('stops polling once unmounted', async () => {
@@ -151,6 +155,8 @@ describe('MemoryCard', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5000);
     });
-    expect((bridge.getState as ReturnType<typeof vi.fn>).mock.calls.length).toBe(callsBeforeUnmount);
+    expect((bridge.getState as ReturnType<typeof vi.fn>).mock.calls.length).toBe(
+      callsBeforeUnmount
+    );
   });
 });

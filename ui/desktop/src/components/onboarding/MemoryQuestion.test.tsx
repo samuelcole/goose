@@ -33,9 +33,7 @@ describe('MemoryQuestion', () => {
     installBridge({ enabled: true, server: 'ready', install: null });
     renderQuestion();
 
-    await waitFor(() =>
-      expect(screen.queryByTestId('onboarding-memory')).not.toBeInTheDocument()
-    );
+    await waitFor(() => expect(screen.queryByTestId('onboarding-memory')).not.toBeInTheDocument());
   });
 
   it('renders nothing before the first state arrives', () => {

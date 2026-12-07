@@ -2498,6 +2498,18 @@
   "onboarding.ceiling.question": {
     "defaultMessage": "En los sitios web, ¿tu agente debería solo guiarte, señalar cosas, hacer clic con tu aprobación o simplemente hacerlo?"
   },
+  "onboarding.memory.notNow": {
+    "defaultMessage": "Ahora no"
+  },
+  "onboarding.memory.note": {
+    "defaultMessage": "Los recuerdos se guardan en este Mac. Puedes cambiar esto en Configuración."
+  },
+  "onboarding.memory.question": {
+    "defaultMessage": "¿Debería Skink recordar cosas entre chats?"
+  },
+  "onboarding.memory.yes": {
+    "defaultMessage": "Sí, recordar (descarga unos 1,3 GB)"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "Puede que el servidor se esté iniciando o no esté disponible temporalmente."
   },
@@ -4186,6 +4198,45 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "Chino (tradicional)"
+  },
+  "settings.memory.description": {
+    "defaultMessage": "Skink recuerda lo que le dices y aprende de lo que haces en la web, para que no tengas que repetirte. Los recuerdos se guardan en este Mac."
+  },
+  "settings.memory.failed": {
+    "defaultMessage": "No se pudo descargar la memoria. Comprueba tu conexión a internet e inténtalo de nuevo."
+  },
+  "settings.memory.installing": {
+    "defaultMessage": "Descargando memoria (aproximadamente 1,3 GB). Puedes seguir usando Skink; la memoria se activará cuando esto termine."
+  },
+  "settings.memory.ready": {
+    "defaultMessage": "La memoria está activada."
+  },
+  "settings.memory.retry": {
+    "defaultMessage": "Reintentar"
+  },
+  "settings.memory.starting": {
+    "defaultMessage": "Iniciando la memoria…"
+  },
+  "settings.memory.step": {
+    "defaultMessage": "Paso {number} de 3: {step}"
+  },
+  "settings.memory.stepModel": {
+    "defaultMessage": "Descargando el modelo de lenguaje"
+  },
+  "settings.memory.stepPackages": {
+    "defaultMessage": "Descargando paquetes"
+  },
+  "settings.memory.stepPython": {
+    "defaultMessage": "Obteniendo Python"
+  },
+  "settings.memory.switchLabel": {
+    "defaultMessage": "Recordar cosas entre chats"
+  },
+  "settings.memory.title": {
+    "defaultMessage": "Memoria"
+  },
+  "settings.memory.unavailable": {
+    "defaultMessage": "La memoria no pudo iniciarse. Reinicia Skink para intentarlo de nuevo."
   },
   "settings.menuBarIcon.description": {
     "defaultMessage": "Muestra goose en la barra de menús"

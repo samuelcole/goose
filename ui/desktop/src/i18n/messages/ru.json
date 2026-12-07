@@ -2498,6 +2498,18 @@
   "onboarding.ceiling.question": {
     "defaultMessage": "На веб-сайтах агент должен только направлять вас, указывать на элементы, нажимать с вашего согласия или просто делать это?"
   },
+  "onboarding.memory.notNow": {
+    "defaultMessage": "Не сейчас"
+  },
+  "onboarding.memory.note": {
+    "defaultMessage": "Воспоминания хранятся на этом Mac. Вы можете изменить это в настройках."
+  },
+  "onboarding.memory.question": {
+    "defaultMessage": "Должен ли Skink запоминать информацию между чатами?"
+  },
+  "onboarding.memory.yes": {
+    "defaultMessage": "Да, запоминать (загрузка около 1,3 ГБ)"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "Сервер может запускаться или быть временно недоступен."
   },
@@ -4186,6 +4198,45 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "Китайский (традиционный)"
+  },
+  "settings.memory.description": {
+    "defaultMessage": "Skink запоминает то, что вы ему говорите, и учится на основе ваших действий в интернете, чтобы вам не приходилось повторяться. Воспоминания хранятся на этом Mac."
+  },
+  "settings.memory.failed": {
+    "defaultMessage": "Не удалось загрузить память. Проверьте подключение к интернету и попробуйте снова."
+  },
+  "settings.memory.installing": {
+    "defaultMessage": "Загрузка памяти (около 1,3 ГБ). Вы можете продолжать пользоваться Skink; память включится сама, когда загрузка завершится."
+  },
+  "settings.memory.ready": {
+    "defaultMessage": "Память включена."
+  },
+  "settings.memory.retry": {
+    "defaultMessage": "Повторить"
+  },
+  "settings.memory.starting": {
+    "defaultMessage": "Запуск памяти…"
+  },
+  "settings.memory.step": {
+    "defaultMessage": "Шаг {number} из 3: {step}"
+  },
+  "settings.memory.stepModel": {
+    "defaultMessage": "Загрузка языковой модели"
+  },
+  "settings.memory.stepPackages": {
+    "defaultMessage": "Загрузка пакетов"
+  },
+  "settings.memory.stepPython": {
+    "defaultMessage": "Получение Python"
+  },
+  "settings.memory.switchLabel": {
+    "defaultMessage": "Запоминать информацию между чатами"
+  },
+  "settings.memory.title": {
+    "defaultMessage": "Память"
+  },
+  "settings.memory.unavailable": {
+    "defaultMessage": "Не удалось запустить память. Перезапустите Skink, чтобы попробовать снова."
   },
   "settings.menuBarIcon.description": {
     "defaultMessage": "Показывать goose в строке меню"
