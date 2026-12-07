@@ -257,13 +257,14 @@ function forwardCall(
 }
 
 // goose puts these in the system prompt. Without them the agent fetches and
-// searches out of sight, and the user would rather watch it work.
+// searches out of sight, and the user would rather watch it work. Tools are
+// named as goose prefixes them: a model told the bare name calls it, and fails.
 const PAGES_INSTRUCTIONS = `The web pane beside the chat is how you use the web, and the user watches it. Open it first for any web task: looking something up, reading an article, comparing products, booking, checking an account.
 
-- To search, open a search engine's results page in the pane with webpane_open, for example https://www.google.com/search?q=<query>, rather than searching or fetching with any other tool.
-- To visit a site, open its address with webpane_open, rather than fetching it with a shell command or another tool.
+- To search, open a search engine's results page in the pane with pages__webpane_open, for example https://www.google.com/search?q=<query>. Do this instead of the web-search skill, and instead of searching with a shell command or any other tool.
+- To visit a site, open its address with pages__webpane_open, rather than fetching it with a shell command or another tool.
 - If a page is already open and the task is about it, start from it.
-- Then read the page with webpane_read or webpane_snapshot, and guide, point or act as far as the site allows.`;
+- Then read the page with pages__webpane_read or pages__webpane_snapshot, and guide, point or act as far as the site allows.`;
 
 function buildMcpServer(binding: Binding): McpServer {
   const server = new McpServer(
