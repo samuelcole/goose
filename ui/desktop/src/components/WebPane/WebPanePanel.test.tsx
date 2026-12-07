@@ -166,6 +166,9 @@ describe('WebPanePanel', () => {
     expect(page).toHaveAttribute('partition', 'persist:goose-web');
     expect(page).toHaveStyle({ top: '48px', left: '300px', width: '640px', height: '600px' });
     expect(page).toHaveStyle({ visibility: 'visible' });
+    // The host renders before the routes, so without its own layer the panel
+    // paints over the page; 1 sits under every dialog, menu and toast (z-50+).
+    expect(page).toHaveStyle({ position: 'fixed', zIndex: '1' });
 
     const dialog = document.createElement('div');
     dialog.setAttribute('role', 'dialog');

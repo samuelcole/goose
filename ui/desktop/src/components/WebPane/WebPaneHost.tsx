@@ -93,8 +93,12 @@ function PanePage({ sessionId }: { sessionId: string }) {
   }, [sessionId]);
 
   // Hidden pages stay attached, so they keep their state and keep running.
+  // The host comes before the routes, so without a z-index the panel (later in
+  // the document, with its own background) paints over the page. 1 lifts it
+  // over the layout and keeps it under every dialog, menu, popover and toast.
   const style: CSSProperties = {
     position: 'fixed',
+    zIndex: 1,
     ...(placement ?? { top: 0, left: 0, width: 0, height: 0 }),
     visibility: visible ? 'visible' : 'hidden',
   };
