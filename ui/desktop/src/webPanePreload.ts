@@ -73,14 +73,19 @@ if (process.isMainFrame) {
   // "what happened" narration. Labels are resolved and secret values are
   // redacted here, in the preload, before anything goes over ipc: a secret
   // value never reaches main, let alone the renderer or the model.
+  // Only trusted events count: a page's own scripts can dispatch synthetic
+  // clicks and submits, which would otherwise be remembered as the user's.
   window.addEventListener(
     'submit',
     (event) => {
+      if (!event.isTrusted) return;
       const form = event.target;
       if (!(form instanceof Element) || form.tagName !== 'FORM') return;
       const fields = collectFormFields(form);
       const submitter = (event as { submitter?: Element | null }).submitter;
-      const label = clampLabel(form.getAttribute('name') || (submitter ? clickLabel(submitter) : ''));
+      const label = clampLabel(
+        form.getAttribute('name') || (submitter ? clickLabel(submitter) : '')
+      );
       ipcRenderer.send('web-pane-page:observed', documentId, {
         kind: 'submit',
         label: label || undefined,
@@ -93,6 +98,7 @@ if (process.isMainFrame) {
   window.addEventListener(
     'change',
     (event) => {
+      if (!event.isTrusted) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
       const info = fieldFromElement(target);
@@ -110,6 +116,7 @@ if (process.isMainFrame) {
   window.addEventListener(
     'click',
     (event) => {
+      if (!event.isTrusted) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
       const el = clickTarget(target);
