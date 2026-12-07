@@ -62,6 +62,13 @@ To compare the systems, import `demo/facts.md` (a fictional reader), set `backen
 
 To forget everything, quit the app and delete the `skink-memory` directory. A view of what Skink remembers comes later.
 
+To take your memories elsewhere, or back up and restore them, quit the app and export the store as an Open Memory Protocol bundle. Import it into another store the same way. No memory is lost, including deleted ones, which stay deleted. Learned site maps aren't in the bundle yet. See [the contract](memory/CONTRACT.md#exporting-and-importing-a-whole-store).
+
+```sh
+uv run skink-memory export --storage "<app data>/skink-memory" --out memories.json
+uv run skink-memory import memories.json --format omp --to milamem --storage "<another store>"
+```
+
 ## Swapping in another memory system
 
 Set `SKINK_MEMORY_COMMAND` to a JSON array with the command that starts your server, for example `["node", "/path/to/server.mjs"]`. The app checks that it offers all four tools and treats it as unavailable otherwise. To wrap another HEAMS memory system instead, add it to `distro/memory/src/skink_memory/backends.py`.
