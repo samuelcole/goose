@@ -70,7 +70,12 @@ import { registerAgentGuideIpc } from './agentGuideMain';
 import { registerPagesMcpServer } from './pagesMcpServer';
 import { registerSiteRelay } from './siteRelay';
 import { getWindowIconFilename } from './utils/windowIcon';
-import { createMemoryHost, registerMemoryIpc } from './skink/memory/memoryHost';
+import {
+  createMemoryHost,
+  registerMemoryIpc,
+  withPackagedDefault,
+} from './skink/memory/memoryHost';
+import { createMemoryRuntime } from './skink/memory/memoryRuntime';
 import { registerMemoryAgentServer } from './skink/memory/memoryAgentServer';
 import { registerDisclosureIpc } from './skink/memory/disclosureGuard';
 import { recalledTexts } from './skink/memory/recalledLedger';
@@ -215,6 +220,14 @@ const validLanguageSettings = new Set<Settings['language']>([
 
 function isValidLanguageSetting(value: unknown): value is Settings['language'] {
   return typeof value === 'string' && validLanguageSettings.has(value as Settings['language']);
+}
+
+function readStoredSettings(): Partial<Settings> | null {
+  try {
+    return JSON.parse(fsSync.readFileSync(SETTINGS_FILE, 'utf8')) as Partial<Settings>;
+  } catch {
+    return null;
+  }
 }
 
 function getSettings(): Settings {
@@ -1910,12 +1923,25 @@ registerSiteRelay(ipcMain);
 // Skink's memory server (distro/memory/CONTRACT.md): one stdio MCP client
 // for the app's lifetime, started non-blocking at app ready since the first
 // run can take minutes to install its embedding model.
+const memoryStorageDir = path.join(app.getPath('userData'), 'skink-memory');
+// A packaged app installs the memory server when memory is first turned on
+// (src/skink/memory/memoryRuntime.ts); run from the repo, uv runs distro/memory.
+const memoryRuntime = app.isPackaged
+  ? createMemoryRuntime({
+      resourceDir: path.join(process.resourcesPath, 'skink-memory-runtime'),
+      runtimeDir: path.join(app.getPath('userData'), 'skink-memory-runtime'),
+      storageDir: memoryStorageDir,
+      env: process.env,
+    })
+  : undefined;
 const memoryHost = createMemoryHost({
-  readMemorySettings: () => getSettings().skinkMemory,
-  storageDir: path.join(app.getPath('userData'), 'skink-memory'),
+  readMemorySettings: () =>
+    withPackagedDefault(readStoredSettings()?.skinkMemory, app.isPackaged),
+  storageDir: memoryStorageDir,
   isPackaged: app.isPackaged,
+  runtime: memoryRuntime,
 });
-registerMemoryIpc(ipcMain, memoryHost);
+registerMemoryIpc(ipcMain, memoryHost, memoryRuntime);
 // The agent's own recall-only endpoint (distro/memory/CONTRACT.md's "tools"
 // and "both" modes); one server, per-session bindings (memoryAgentServer.ts).
 registerMemoryAgentServer(ipcMain, memoryHost);
@@ -3142,6 +3168,7 @@ async function getAllowList(): Promise<string[] | null> {
 }
 
 app.on('will-quit', async () => {
+  await memoryRuntime?.cancel();
   await memoryHost.stop();
 
   const gooseServeLeaseCount = gooseServeLeases.activeLeaseCount();

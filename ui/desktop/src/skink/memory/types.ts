@@ -77,8 +77,28 @@ export interface MemorySettings {
 // retain does nothing. Both are no-ops unless the backend is 'milamem'. The
 // main process sets provenance from the session it is told about and its own
 // clock.
+export type MemoryServerStatus = 'idle' | 'disabled' | 'connecting' | 'ready' | 'unavailable';
+
+// A packaged app installs its memory server when memory is first turned on
+// (memoryRuntime.ts). Run from the repo, there's nothing to install.
+export type MemoryInstallStep = 'python' | 'packages' | 'model';
+
+export type MemoryInstallStatus =
+  | { state: 'not-installed' }
+  | { state: 'installing'; step: MemoryInstallStep }
+  | { state: 'installed' }
+  | { state: 'failed' };
+
+export interface MemoryState {
+  enabled: boolean;
+  server: MemoryServerStatus;
+  install: MemoryInstallStatus | null;
+}
+
 export interface MemoryBridge {
   getSettings(): Promise<MemorySettings>;
+  getState(): Promise<MemoryState>;
+  retryInstall(): Promise<void>;
   recallForTurn(sessionId: string, text: string): Promise<RecalledMemory[]>;
   retainUserTurn(sessionId: string, text: string): Promise<void>;
   // Records text you typed, so the disclosure guard doesn't mistake it for memory.

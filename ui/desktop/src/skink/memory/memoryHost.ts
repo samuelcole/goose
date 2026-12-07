@@ -25,7 +25,9 @@ import {
   type MemoryBackend,
   type MemoryMode,
   type MemoryProvenance,
+  type MemoryServerStatus,
   type MemorySettings,
+  type MemoryState,
   type RecalledMemory,
 } from './types';
 
@@ -91,10 +93,20 @@ export interface MemoryHost {
   ) => Promise<boolean>;
   deleteMap: (origin: string) => Promise<boolean>;
   getSettings: () => Promise<MemorySettings>;
-  getStatus: () => Promise<MemoryHostStatus>;
+  getStatus: () => Promise<MemoryServerStatus>;
   /** Starts or stops the server to match the current memory setting. */
   applySettings: () => Promise<void>;
   stop: () => Promise<void>;
+}
+
+/**
+ * A packaged app installs memory only when the person turns it on, so it
+ * starts off until they choose (onboarding asks). Run from the repo, the
+ * server is already there and the usual default applies.
+ */
+export function withPackagedDefault(stored: unknown, isPackaged: boolean): unknown {
+  if (stored !== undefined || !isPackaged) return stored;
+  return { backend: 'off', mode: DEFAULT_MEMORY_MODE };
 }
 
 export function resolveMemorySettings(raw: unknown): MemorySettings {
@@ -301,13 +313,12 @@ function forwardStderr(transport: StdioClientTransport, logger: MemoryHostLogger
   });
 }
 
-export type MemoryHostStatus = 'idle' | 'disabled' | 'connecting' | 'ready' | 'unavailable';
 
 export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
   const logger = options.logger ?? defaultLogger;
   const env = options.env ?? process.env;
 
-  let status: MemoryHostStatus = 'idle';
+  let status: MemoryServerStatus = 'idle';
   let client: Client | null = null;
   let connectPromise: Promise<void> | null = null;
   let closing: Promise<void> = Promise.resolve();
@@ -687,8 +698,21 @@ export interface IpcMainLike {
   handle(channel: string, listener: (...args: unknown[]) => unknown): void;
 }
 
-export function registerMemoryIpc(ipcMain: IpcMainLike, host: MemoryHost): void {
+export function registerMemoryIpc(
+  ipcMain: IpcMainLike,
+  host: MemoryHost,
+  runtime?: MemoryRuntime
+): void {
   ipcMain.handle('skink-memory:get-settings', () => host.getSettings());
+  ipcMain.handle(
+    'skink-memory:get-state',
+    async (): Promise<MemoryState> => ({
+      enabled: (await host.getSettings()).backend === 'milamem',
+      server: await host.getStatus(),
+      install: runtime ? runtime.status() : null,
+    })
+  );
+  ipcMain.handle('skink-memory:retry-install', () => runtime?.retry());
   ipcMain.handle('skink-memory:recall-for-turn', (...args: unknown[]) => {
     const [, sessionId, text] = args as [unknown, string, string];
     return host.recallForTurn(String(sessionId), String(text));

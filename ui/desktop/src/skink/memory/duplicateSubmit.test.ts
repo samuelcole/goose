@@ -40,6 +40,8 @@ describe('a duplicate submit of the same typed text', () => {
     request.mockClear();
     const memory: MemoryBridge = {
       getSettings: vi.fn().mockResolvedValue({ backend: 'milamem', mode: 'turn' }),
+      getState: vi.fn(),
+      retryInstall: vi.fn(),
       noteTyped: vi.fn().mockResolvedValue(undefined),
       listMaps: vi.fn().mockResolvedValue(null),
       putMap: vi.fn().mockResolvedValue(false),

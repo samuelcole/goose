@@ -47,7 +47,7 @@ function fakeSpawner() {
   return { spawn, spawned };
 }
 
-const flush = () => new Promise((resolve) => setImmediate(resolve));
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 let root: string;
 let resourceDir: string;

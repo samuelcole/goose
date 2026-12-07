@@ -8,14 +8,9 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Readable } from 'node:stream';
+import type { MemoryInstallStatus } from './types';
 
-export type MemoryRuntimeStep = 'python' | 'packages' | 'model';
-
-export type MemoryRuntimeStatus =
-  | { state: 'not-installed' }
-  | { state: 'installing'; step: MemoryRuntimeStep }
-  | { state: 'installed' }
-  | { state: 'failed' };
+export type MemoryRuntimeStatus = MemoryInstallStatus;
 
 export interface RuntimeProcess {
   stderr: Readable | null;
