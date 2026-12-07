@@ -99,6 +99,8 @@ describe('pagesMcpServer', () => {
     expect(instructions).toContain('pages__webpane_open');
     expect(instructions).toMatch(/doesn't see how/i);
     expect(instructions).toMatch(/even when you already know the answer/i);
+    // A location from memory is refused at the pane, so say what to do instead.
+    expect(instructions).toMatch(/address built from what you remember about them is refused/i);
     expect(instructions).not.toMatch(/web-search skill/i);
   });
 
