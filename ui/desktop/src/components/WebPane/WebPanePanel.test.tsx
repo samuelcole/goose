@@ -37,6 +37,7 @@ vi.mock('../../acp/webPane', () => ({
   noteWebPaneGuest: vi.fn(),
   subscribeToWebPanes: paneStore.subscribe,
   closeWebPane: vi.fn(),
+  openWebPaneByUser: vi.fn(async () => true),
 }));
 
 // jsdom has no layout: the panel's body reports a fixed box, and an element
@@ -69,6 +70,7 @@ Object.defineProperty(window, 'electron', {
 });
 
 const registry = await import('../../acp/pagesRegistry');
+const { openWebPaneByUser } = await import('../../acp/webPane');
 const { default: WebPanePanel, resetSidebarFoldForTests } = await import('./WebPanePanel');
 const { default: WebPaneHost } = await import('./WebPaneHost');
 const { NavigationProvider, useNavigationContext } = await import('../Layout/NavigationContext');
@@ -114,6 +116,7 @@ describe('WebPanePanel', () => {
     paneStore.reset();
     resetSidebarFoldForTests();
     localStorage.clear();
+    vi.mocked(openWebPaneByUser).mockClear();
     act(() => paneStore.set('open'));
   });
 
@@ -380,5 +383,44 @@ describe('WebPanePanel', () => {
     expect(screen.getByTestId('nav-state')).toHaveTextContent('collapsed');
     await act(async () => paneStore.set('closed'));
     expect(screen.getByTestId('nav-state')).toHaveTextContent('expanded');
+  });
+
+  it('shows the address and goes where the user types, as the user', () => {
+    render(<WebPanePanel sessionId="s1" isActive onStop={() => {}} />, {
+      wrapper: IntlTestWrapper,
+    });
+    const address = screen.getByTestId('web-pane-address') as HTMLInputElement;
+    expect(address.value).toBe('https://tale.fyi/read/1');
+
+    fireEvent.change(address, { target: { value: 'amtrak.com' } });
+    fireEvent.keyDown(address, { key: 'Enter' });
+
+    expect(openWebPaneByUser).toHaveBeenCalledWith('s1', 'https://amtrak.com/');
+  });
+
+  it("goes nowhere, and says so, for an address that isn't a web page", () => {
+    render(<WebPanePanel sessionId="s1" isActive onStop={() => {}} />, {
+      wrapper: IntlTestWrapper,
+    });
+    const address = screen.getByTestId('web-pane-address');
+
+    fireEvent.change(address, { target: { value: 'javascript:alert(1)' } });
+    fireEvent.keyDown(address, { key: 'Enter' });
+
+    expect(openWebPaneByUser).not.toHaveBeenCalled();
+    expect(address.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('puts the address back when the user presses Escape', () => {
+    render(<WebPanePanel sessionId="s1" isActive onStop={() => {}} />, {
+      wrapper: IntlTestWrapper,
+    });
+    const address = screen.getByTestId('web-pane-address') as HTMLInputElement;
+
+    fireEvent.change(address, { target: { value: 'amtrak' } });
+    fireEvent.keyDown(address, { key: 'Escape' });
+
+    expect(address.value).toBe('https://tale.fyi/read/1');
+    expect(address.getAttribute('aria-invalid')).not.toBe('true');
   });
 });

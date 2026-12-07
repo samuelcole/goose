@@ -28,6 +28,11 @@ const electronWebPane = {
     title: 'Tale',
     status: 200,
   })),
+  go: vi.fn(async (_sessionId: string, _guestId: number, url: string) => ({
+    url,
+    title: 'Amtrak',
+    status: 200,
+  })),
   close: vi.fn(async () => emit({ type: 'closed', sessionId: 's1' })),
   callTool: vi.fn(),
   cancelTool: vi.fn(),
@@ -680,6 +685,62 @@ describe('web pane', () => {
     await answerPrompt('session');
     await opened;
     expect(receipts.receiptOrigins()).toEqual([]);
+  });
+
+  it('opens a page the user asks for without asking them, recording no agent visit', async () => {
+    await webPane.attachPagesSession('s1');
+
+    await expect(webPane.openWebPaneByUser('s1', 'https://www.amtrak.com/')).resolves.toBe(true);
+
+    expect(electronWebPane.go).toHaveBeenCalledWith('s1', 100, 'https://www.amtrak.com/');
+    expect(electronWebPane.open).not.toHaveBeenCalled();
+    expect(webPane.getWebPaneOriginPrompt()).toBeNull();
+    expect(receipts.receiptOrigins()).toEqual([]);
+    expect(webPane.getWebPane('s1')).toMatchObject({ url: 'https://www.amtrak.com/' });
+  });
+
+  it('goes to a new address in a pane that is already open', async () => {
+    await webPane.openWebPaneByUser('s1', 'https://www.amtrak.com/');
+    await webPane.openWebPaneByUser('s1', 'https://example.com/');
+
+    expect(electronWebPane.go).toHaveBeenLastCalledWith('s1', 100, 'https://example.com/');
+    expect(webPane.getOpenWebPaneIds()).toEqual(['s1']);
+  });
+
+  it.each(['javascript:alert(1)', 'file:///etc/passwd', 'mailto:a@example.com', ''])(
+    "won't open anything but a web page for the user: %s",
+    async (url) => {
+      await expect(webPane.openWebPaneByUser('s1', url)).resolves.toBe(false);
+      expect(electronWebPane.go).not.toHaveBeenCalled();
+      expect(webPane.getWebPane('s1')).toBeUndefined();
+    }
+  );
+
+  it('opens an empty pane for the user to type an address into, and closes it again', async () => {
+    webPane.openBlankWebPane('s1');
+
+    expect(webPane.getWebPane('s1')).toEqual({ url: '', title: '', canGoBack: false });
+    expect(electronWebPane.go).not.toHaveBeenCalled();
+
+    // Main never adopted a page for it, so it has nothing to close.
+    electronWebPane.close.mockImplementationOnce(async () => {});
+    await webPane.closeWebPane({ sessionId: 's1' });
+    expect(webPane.getWebPane('s1')).toBeUndefined();
+    expect(webPane.getOpenWebPaneIds()).toEqual([]);
+  });
+
+  it('leaves a pane that is already open as it is when asked for an empty one', async () => {
+    await webPane.openWebPaneByUser('s1', 'https://www.amtrak.com/');
+    webPane.openBlankWebPane('s1');
+    expect(webPane.getWebPane('s1')).toMatchObject({ url: 'https://www.amtrak.com/' });
+  });
+
+  it('closes an empty pane even after its <webview> attached', async () => {
+    webPane.openBlankWebPane('s1');
+    await vi.waitFor(() => expect(webPane.getOpenWebPaneIds()).toEqual(['s1']));
+    electronWebPane.close.mockImplementationOnce(async () => {});
+    await webPane.closeWebPane({ sessionId: 's1' });
+    expect(webPane.getWebPane('s1')).toBeUndefined();
   });
 
   it("loads the page into the pane's own <webview>, once it has attached", async () => {
