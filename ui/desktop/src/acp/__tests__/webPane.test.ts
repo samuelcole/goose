@@ -699,6 +699,50 @@ describe('web pane', () => {
     expect(webPane.getWebPane('s1')).toMatchObject({ url: 'https://www.amtrak.com/' });
   });
 
+  it('shows where the user is going, and that it is loading, the moment they ask', async () => {
+    await webPane.openWebPaneByUser('s1', 'https://www.amtrak.com/');
+    emit({ type: 'loading', sessionId: 's1', loading: false });
+    let finish!: () => void;
+    electronWebPane.go.mockImplementationOnce(
+      (_sessionId: string, _guestId: number, url: string) =>
+        new Promise((resolve) => {
+          finish = () => resolve({ url, title: 'Example', status: 200 });
+        })
+    );
+
+    const going = webPane.openWebPaneByUser('s1', 'https://example.com/');
+    await vi.waitFor(() => expect(electronWebPane.go).toHaveBeenCalledTimes(2));
+
+    expect(webPane.getWebPane('s1')).toMatchObject({ url: 'https://example.com/', loading: true });
+    emit({ type: 'loading', sessionId: 's1', loading: false });
+    expect(webPane.getWebPane('s1')).toMatchObject({ loading: false });
+    finish();
+    await going;
+  });
+
+  it("stops showing a load main couldn't start", async () => {
+    await webPane.openWebPaneByUser('s1', 'https://www.amtrak.com/');
+    electronWebPane.go.mockRejectedValueOnce(new Error('boom'));
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+
+    await webPane.openWebPaneByUser('s1', 'https://example.com/');
+
+    expect(webPane.getWebPane('s1')).toMatchObject({ loading: false });
+  });
+
+  it('keeps showing a load across the navigation that it brings', async () => {
+    await webPane.openWebPaneByUser('s1', 'https://www.amtrak.com/');
+    emit({ type: 'loading', sessionId: 's1', loading: true });
+    emit({
+      type: 'navigated',
+      sessionId: 's1',
+      url: 'https://www.amtrak.com/',
+      title: 'Amtrak',
+      canGoBack: false,
+    });
+    expect(webPane.getWebPane('s1')).toMatchObject({ title: 'Amtrak', loading: true });
+  });
+
   it('goes to a new address in a pane that is already open', async () => {
     await webPane.openWebPaneByUser('s1', 'https://www.amtrak.com/');
     await webPane.openWebPaneByUser('s1', 'https://example.com/');
@@ -747,7 +791,7 @@ describe('web pane', () => {
   it('opens an empty pane for the user to type an address into, and closes it again', async () => {
     webPane.openBlankWebPane('s1');
 
-    expect(webPane.getWebPane('s1')).toEqual({ url: '', title: '', canGoBack: false });
+    expect(webPane.getWebPane('s1')).toMatchObject({ url: '', title: '', canGoBack: false });
     expect(electronWebPane.go).not.toHaveBeenCalled();
 
     // Main never adopted a page for it, so it has nothing to close.

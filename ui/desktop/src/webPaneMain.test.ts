@@ -37,9 +37,11 @@ class FakeContents extends EventEmitter {
   stop() {}
   reload() {}
   async loadURL(url: string) {
+    this.emit('did-start-loading');
     this.url = url;
     this.title = new URL(url).hostname;
     this.emit('did-navigate', {}, url, 200);
+    this.emit('did-stop-loading');
   }
 }
 
@@ -147,5 +149,17 @@ describe('web pane main', () => {
       )
     ).rejects.toThrow(/not ready/);
     expect(guest.url).toBe('about:blank');
+  });
+
+  it('tells the window while the page is loading, whoever started the load', async () => {
+    const { owner, guest } = await setUp();
+
+    await handlers.get('web-pane:go')!({ sender: owner }, 's1', guest.id, 'https://example.com/');
+
+    const loading = owner.sent
+      .map(({ payload }) => payload as WebPaneEvent)
+      .filter((event) => event.type === 'loading')
+      .map((event) => (event.type === 'loading' ? event.loading : null));
+    expect(loading).toEqual([true, false]);
   });
 });

@@ -5,7 +5,11 @@ import { IntlTestWrapper } from '../../i18n/test-utils';
 import * as gate from '../../acp/actionGate';
 
 const paneStore = vi.hoisted(() => {
-  const open = { url: 'https://tale.fyi/read/1', title: 'Chapter one', canGoBack: false };
+  const open: { url: string; title: string; canGoBack: boolean; loading?: boolean } = {
+    url: 'https://tale.fyi/read/1',
+    title: 'Chapter one',
+    canGoBack: false,
+  };
   const panes = new Map<string, typeof open>([['s1', open]]);
   const listeners = new Set<() => void>();
   let ids = [...panes.keys()];
@@ -15,8 +19,9 @@ const paneStore = vi.hoisted(() => {
       if (ids.join() !== [...panes.keys()].join()) ids = [...panes.keys()];
       return ids;
     },
-    set(next: 'open' | 'blank' | 'closed', sessionId = 's1') {
+    set(next: 'open' | 'blank' | 'loading' | 'closed', sessionId = 's1') {
       if (next === 'open') panes.set(sessionId, open);
+      else if (next === 'loading') panes.set(sessionId, { ...open, loading: true });
       else if (next === 'blank') panes.set(sessionId, { url: '', title: '', canGoBack: false });
       else panes.delete(sessionId);
       listeners.forEach((listener) => listener());
@@ -436,5 +441,18 @@ describe('WebPanePanel', () => {
     expect(document.activeElement).toBe(address);
     expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Reload' })).toBeDisabled();
+  });
+
+  it('shows that the page is loading, and stops when it has', () => {
+    render(<WebPanePanel sessionId="s1" isActive onStop={() => {}} />, {
+      wrapper: IntlTestWrapper,
+    });
+    expect(screen.queryByTestId('web-pane-loading')).toBeNull();
+
+    act(() => paneStore.set('loading'));
+    expect(screen.getByTestId('web-pane-loading')).toBeTruthy();
+
+    act(() => paneStore.set('open'));
+    expect(screen.queryByTestId('web-pane-loading')).toBeNull();
   });
 });
