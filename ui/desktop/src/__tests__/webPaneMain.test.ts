@@ -1,0 +1,322 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// webPaneMain.ts talks to Electron's main-process APIs directly, so this test
+// replaces the whole module with small fakes that behave like the real thing
+// just enough to drive the handlers under test (see utils/openExternalUrl.test.ts
+// for the same local vi.mock('electron', ...) pattern). webPaneInspect.ts and
+// webPaneAct.ts are deliberately Electron-free (see their own file comments),
+// so they run unmocked; only actOn is stubbed, to control its timing without a
+// real inspected page.
+
+// vi.mock's factory is hoisted above the rest of the file, so anything it
+// needs (the fake classes) has to be built inside vi.hoisted, self-contained:
+// an ordinary import (even of Node's EventEmitter) isn't initialized yet at
+// the point the hoisted block runs.
+const { FakeWebContents, FakeWebContentsView } = vi.hoisted(() => {
+  class MiniEmitter {
+    private listeners = new Map<string, Array<(...args: unknown[]) => void>>();
+
+    on(event: string, fn: (...args: unknown[]) => void): this {
+      const fns = this.listeners.get(event) ?? [];
+      fns.push(fn);
+      this.listeners.set(event, fns);
+      return this;
+    }
+
+    once(event: string, fn: (...args: unknown[]) => void): this {
+      const wrapper = (...args: unknown[]) => {
+        const fns = this.listeners.get(event);
+        if (fns) this.listeners.set(event, fns.filter((f) => f !== wrapper));
+        fn(...args);
+      };
+      return this.on(event, wrapper);
+    }
+
+    emit(event: string, ...args: unknown[]): boolean {
+      for (const fn of [...(this.listeners.get(event) ?? [])]) fn(...args);
+      return true;
+    }
+  }
+
+  class FakeWebContents extends MiniEmitter {
+    static nextId = 1;
+    id = FakeWebContents.nextId++;
+    url = 'about:blank';
+    title = '';
+    destroyed = false;
+    navigationHistory = {
+      canGoBack: () => false,
+      canGoForward: () => false,
+      goBack: vi.fn(),
+      goForward: vi.fn(),
+    };
+    send = vi.fn();
+    setWindowOpenHandler = vi.fn();
+    close = vi.fn();
+    reload = vi.fn();
+    getZoomFactor = () => 1;
+
+    setUrl(url: string, title = this.title) {
+      this.url = url;
+      this.title = title;
+    }
+
+    getURL() {
+      return this.url;
+    }
+
+    getTitle() {
+      return this.title;
+    }
+
+    isDestroyed() {
+      return this.destroyed;
+    }
+
+    // Mirrors loadURL firing did-navigate before the promise settles, the way
+    // Electron does: listeners attached synchronously inside an awaited call
+    // still see the acting window that wraps that call.
+    loadURL = vi.fn(async (url: string) => {
+      this.setUrl(url);
+      this.emit('did-navigate', {}, url, 200);
+    });
+
+    executeJavaScriptInIsolatedWorld = vi.fn(async () => ({}));
+  }
+
+  class FakeWebContentsView {
+    static instances: InstanceType<typeof FakeWebContentsView>[] = [];
+    webContents = new FakeWebContents();
+    setVisible = vi.fn();
+    setBounds = vi.fn();
+    constructor() {
+      FakeWebContentsView.instances.push(this);
+    }
+  }
+
+  return { FakeWebContents, FakeWebContentsView };
+});
+
+type FakeWebContentsInstance = InstanceType<typeof FakeWebContents>;
+
+vi.mock('electron', () => ({
+  WebContentsView: FakeWebContentsView,
+  ipcMain: {
+    handlers: new Map<string, (...args: unknown[]) => unknown>(),
+    listeners: new Map<string, (...args: unknown[]) => void>(),
+    handle(channel: string, listener: (...args: unknown[]) => unknown) {
+      this.handlers.set(channel, listener);
+    },
+    on(channel: string, listener: (...args: unknown[]) => void) {
+      this.listeners.set(channel, listener);
+    },
+  },
+  BrowserWindow: {
+    fromWebContents: () => ({
+      contentView: { addChildView: vi.fn(), removeChildView: vi.fn() },
+    }),
+  },
+  session: {
+    fromPartition: () => ({
+      setPermissionRequestHandler: vi.fn(),
+      setPermissionCheckHandler: vi.fn(),
+    }),
+  },
+}));
+
+vi.mock('../webPaneAct', () => ({
+  actOn: vi.fn(async () => ({ results: [] })),
+  asActRequest: (request: unknown) => request,
+  describeRefs: vi.fn(async () => []),
+}));
+
+import { ipcMain } from 'electron';
+import { actOn, type ActResult } from '../webPaneAct';
+import { registerWebPaneIpc, type WebPaneEvent } from '../webPaneMain';
+
+interface FakeIpcMain {
+  handlers: Map<string, (...args: unknown[]) => unknown>;
+  listeners: Map<string, (...args: unknown[]) => void>;
+}
+
+function fakeIpcMain(): FakeIpcMain {
+  return ipcMain as unknown as FakeIpcMain;
+}
+
+function invoke(channel: string, event: unknown, ...args: unknown[]): unknown {
+  const handler = fakeIpcMain().handlers.get(channel);
+  if (!handler) throw new Error(`no handler registered for ${channel}`);
+  return handler(event, ...args);
+}
+
+function send(channel: string, event: unknown, ...args: unknown[]): void {
+  const listener = fakeIpcMain().listeners.get(channel);
+  if (!listener) throw new Error(`no listener registered for ${channel}`);
+  listener(event, ...args);
+}
+
+function observedEvents(owner: FakeWebContentsInstance): Array<WebPaneEvent & { type: 'observed' }> {
+  return owner.send.mock.calls
+    .filter((call) => call[0] === 'web-pane:event' && (call[1] as WebPaneEvent).type === 'observed')
+    .map((call) => call[1] as WebPaneEvent & { type: 'observed' });
+}
+
+async function openPane(owner: FakeWebContentsInstance, sessionId: string, url: string): Promise<FakeWebContentsInstance> {
+  await invoke('web-pane:open', { sender: owner }, sessionId, url);
+  const page = FakeWebContentsView.instances[FakeWebContentsView.instances.length - 1].webContents;
+  return page;
+}
+
+function registerDocument(page: FakeWebContentsInstance, documentId: string): void {
+  send('web-pane-page:document', { sender: page }, documentId, new URL(page.getURL()).host);
+}
+
+describe('webPaneMain observed events', () => {
+  let owner: FakeWebContentsInstance;
+  const sessionId = 's1';
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    owner = new FakeWebContents();
+    FakeWebContentsView.instances.length = 0;
+    registerWebPaneIpc();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('ignores an observed event from a sender that is not a known pane page', () => {
+    const stranger = new FakeWebContents();
+    send('web-pane-page:observed', { sender: stranger }, 'doc-1', { kind: 'click', label: 'Buy' });
+    expect(observedEvents(owner)).toHaveLength(0);
+  });
+
+  it('ignores an observed event whose document no longer matches the pane', async () => {
+    const page = await openPane(owner, sessionId, 'https://shop.example/');
+    registerDocument(page, 'doc-1');
+    owner.send.mockClear();
+
+    send('web-pane-page:observed', { sender: page }, 'doc-2-stale', {
+      kind: 'click',
+      label: 'Buy now',
+    });
+    expect(observedEvents(owner)).toHaveLength(0);
+
+    send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: 'Buy now' });
+    expect(observedEvents(owner)).toHaveLength(1);
+    expect(observedEvents(owner)[0].action).toMatchObject({ kind: 'click', label: 'Buy now' });
+  });
+
+  it('tags did-navigate fired while web-pane:open is in flight as the agent', async () => {
+    const page = await openPane(owner, sessionId, 'https://shop.example/');
+    void page;
+    const navigate = observedEvents(owner).find((event) => event.action.kind === 'navigate');
+    expect(navigate?.action.by).toBe('agent');
+  });
+
+  it('tags an action within 1.5s of the agent count returning to zero as the agent, and after that as the user', async () => {
+    const page = await openPane(owner, sessionId, 'https://shop.example/');
+    registerDocument(page, 'doc-1');
+    owner.send.mockClear();
+
+    send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: 'Still agent' });
+    expect(observedEvents(owner)[0].action.by).toBe('agent');
+
+    owner.send.mockClear();
+    vi.advanceTimersByTime(1501);
+    send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: 'Now user' });
+    expect(observedEvents(owner)[0].action.by).toBe('user');
+  });
+
+  it('does not treat the toolbar reload (web-pane:navigate) as the agent acting', async () => {
+    const page = await openPane(owner, sessionId, 'https://shop.example/');
+    vi.advanceTimersByTime(1501); // past the open's own grace window
+    owner.send.mockClear();
+
+    invoke('web-pane:navigate', { sender: owner }, sessionId, 'reload');
+    page.setUrl('https://shop.example/reloaded');
+    page.emit('did-navigate', {}, page.getURL(), 200);
+
+    const navigate = observedEvents(owner).find((event) => event.action.kind === 'navigate');
+    expect(navigate?.action.by).toBe('user');
+  });
+
+  it('keeps web-pane:call-tool tagged as the agent until the page answers', async () => {
+    const page = await openPane(owner, sessionId, 'https://shop.example/');
+    registerDocument(page, 'doc-1');
+    vi.advanceTimersByTime(1501);
+    owner.send.mockClear();
+
+    const resultPromise = invoke(
+      'web-pane:call-tool',
+      { sender: owner },
+      sessionId,
+      'doc-1',
+      'call-1',
+      'do_thing',
+      {}
+    );
+
+    send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: 'Mid call' });
+    expect(observedEvents(owner).at(-1)?.action.by).toBe('agent');
+
+    send('web-pane-page:call-result', { sender: page }, 'call-1', { text: 'ok', isError: false });
+    await resultPromise;
+
+    vi.advanceTimersByTime(1501);
+    owner.send.mockClear();
+    send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: 'After call' });
+    expect(observedEvents(owner).at(-1)?.action.by).toBe('user');
+  });
+
+  it('keeps web-pane:act tagged as the agent for the whole actOn call', async () => {
+    const page = await openPane(owner, sessionId, 'https://shop.example/');
+    registerDocument(page, 'doc-1');
+    vi.advanceTimersByTime(1501);
+    owner.send.mockClear();
+
+    let resolveAct: ((value: ActResult) => void) | undefined;
+    vi.mocked(actOn).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveAct = resolve;
+        })
+    );
+
+    const actPromise = invoke('web-pane:act', { sender: owner }, sessionId, 'https://shop.example', {});
+
+    send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: 'Mid act' });
+    expect(observedEvents(owner).at(-1)?.action.by).toBe('agent');
+
+    resolveAct?.({ results: [] } as unknown as ActResult);
+    await actPromise;
+  });
+
+  it('drops events over 20 observed events per second for one pane', async () => {
+    const page = await openPane(owner, sessionId, 'https://shop.example/');
+    registerDocument(page, 'doc-1');
+    owner.send.mockClear();
+
+    for (let i = 0; i < 25; i++) {
+      send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: `c${i}` });
+    }
+    expect(observedEvents(owner)).toHaveLength(20);
+  });
+
+  it('does not emit a duplicate navigate for the same URL back to back, and a title update alone does not count', async () => {
+    const page = await openPane(owner, sessionId, 'https://shop.example/');
+    owner.send.mockClear();
+
+    page.emit('did-navigate', {}, page.getURL(), 200);
+    expect(observedEvents(owner).filter((event) => event.action.kind === 'navigate')).toHaveLength(
+      0
+    );
+
+    page.setUrl(page.getURL(), 'A new title');
+    page.emit('page-title-updated', {}, 'A new title');
+    expect(observedEvents(owner).filter((event) => event.action.kind === 'navigate')).toHaveLength(
+      0
+    );
+  });
+});
