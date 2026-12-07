@@ -19,6 +19,8 @@ import { View, ViewOptions } from '../utils/navigationUtils';
 import { useConfig } from './ConfigContext';
 import { getEffectiveWorkingDir, getInitialWorkingDir } from '../utils/workingDir';
 import { createSession } from '../sessions';
+import { openBlankWebPane } from '../acp/webPane';
+import { WebPaneOpenButton } from './WebPane/OpenWebPaneButton';
 import LoadingGoose from './LoadingGoose';
 import { UserInput } from '../types/message';
 import {
@@ -229,8 +231,28 @@ export default function Hub({
     });
   };
 
+  // A new chat with its web pane open and empty: the user goes somewhere
+  // themselves, without a prompt.
+  const handleOpenWebPane = async () => {
+    const session = await createHubSession();
+    if (!session) return;
+    openBlankWebPane(session.id);
+
+    window.dispatchEvent(new CustomEvent(AppEvents.SESSION_CREATED));
+    window.dispatchEvent(
+      new CustomEvent(AppEvents.ADD_ACTIVE_SESSION, {
+        detail: { sessionId: session.id },
+      })
+    );
+
+    setView('pair', { disableAnimation: true, resumeSessionId: session.id });
+  };
+
   return (
     <div className="flex flex-col h-full min-h-0 items-center justify-center px-6 relative">
+      <div className="absolute top-[14px] right-4 z-[60]">
+        <WebPaneOpenButton onClick={() => void handleOpenWebPane()} />
+      </div>
       <div className="w-full max-w-3xl">
         <div className="flex items-baseline gap-2 mb-1">
           <span className="text-6xl font-light text-text-primary tracking-tight tabular-nums">
