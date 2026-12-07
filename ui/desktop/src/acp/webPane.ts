@@ -1006,8 +1006,8 @@ async function openWebPaneTool(
     page = await window.electron.webPane.open(sessionId, guestId, url);
     adopted.add(sessionId);
   } catch (error) {
-    if (opening && !guests.has(sessionId)) {
-      panes.delete(sessionId);
+    if (opening && !adopted.has(sessionId) && panes.delete(sessionId)) {
+      guests.delete(sessionId);
       notify();
     }
     return { text: String(error instanceof Error ? error.message : error), isError: true };
@@ -1047,8 +1047,9 @@ export async function openWebPaneByUser(sessionId: string, url: string): Promise
     adopted.add(sessionId);
     return true;
   } catch (error) {
-    if (opening && !guests.has(sessionId)) {
-      panes.delete(sessionId);
+    // A pane main never adopted has no page to show.
+    if (opening && !adopted.has(sessionId) && panes.delete(sessionId)) {
+      guests.delete(sessionId);
       notify();
     }
     console.error('Failed to open the web pane:', error);

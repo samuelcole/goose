@@ -716,6 +716,34 @@ describe('web pane', () => {
     }
   );
 
+  it("leaves no pane behind when main won't load the user's page", async () => {
+    electronWebPane.go.mockRejectedValueOnce(new Error('The web pane is not ready'));
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    hostAttaches = false;
+    const opened = webPane.openWebPaneByUser('s1', 'https://www.amtrak.com/');
+    await vi.waitFor(() => expect(webPane.getOpenWebPaneIds()).toEqual(['s1']));
+    // Main refuses before it ever adopts the page, so the pane is the renderer's to drop.
+    webPane.noteWebPaneGuest('s1', 42);
+    hostAttaches = true;
+
+    await expect(opened).resolves.toBe(false);
+    expect(webPane.getWebPane('s1')).toBeUndefined();
+    expect(webPane.getOpenWebPaneIds()).toEqual([]);
+  });
+
+  it('gives up quietly when the user closes the pane before its <webview> attaches', async () => {
+    hostAttaches = false;
+    const opened = webPane.openWebPaneByUser('s1', 'https://www.amtrak.com/');
+    await vi.waitFor(() => expect(webPane.getOpenWebPaneIds()).toEqual(['s1']));
+    electronWebPane.close.mockImplementationOnce(async () => {});
+
+    await webPane.closeWebPane({ sessionId: 's1' });
+
+    await expect(opened).resolves.toBe(false);
+    expect(electronWebPane.go).not.toHaveBeenCalled();
+    expect(webPane.getWebPane('s1')).toBeUndefined();
+  });
+
   it('opens an empty pane for the user to type an address into, and closes it again', async () => {
     webPane.openBlankWebPane('s1');
 
@@ -754,6 +782,17 @@ describe('web pane', () => {
     webPane.noteWebPaneGuest('s1', 42);
     await opened;
     expect(electronWebPane.open).toHaveBeenCalledWith('s1', 42, 'https://tale.fyi/walden');
+  });
+
+  it('leaves no empty pane behind when main refuses the page after the <webview> attached', async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.open.mockRejectedValueOnce(new Error('The web pane is not ready'));
+    const opened = callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' });
+    await answerPrompt('session');
+
+    await expect(opened).resolves.toMatchObject({ isError: true });
+    expect(webPane.getWebPane('s1')).toBeUndefined();
+    expect(webPane.getOpenWebPaneIds()).toEqual([]);
   });
 
   it('gives up, and leaves no empty pane behind, when the <webview> never attaches', async () => {
