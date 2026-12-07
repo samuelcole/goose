@@ -191,7 +191,10 @@ export default function BaseChat({
 
   const sessionLoaded = session !== undefined;
   const isSubagentSession = session?.session_type === 'sub_agent';
-  const pageFirst = useWebPane(sessionId) !== undefined && !isSubagentSession;
+  const webPane = useWebPane(sessionId);
+  const pageFirst = webPane !== undefined && !isSubagentSession;
+  // An empty pane is waiting for the user to type an address into it.
+  const paneWantsAddress = pageFirst && webPane.url === '';
   const chatStopRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -405,7 +408,8 @@ export default function BaseChat({
       isActiveSession &&
       sessionId &&
       chatInputRef.current &&
-      chatState !== ChatState.LoadingConversation
+      chatState !== ChatState.LoadingConversation &&
+      !paneWantsAddress
     ) {
       const timeoutId = setTimeout(() => {
         chatInputRef.current?.focus();
@@ -413,7 +417,7 @@ export default function BaseChat({
       return () => clearTimeout(timeoutId);
     }
     return undefined;
-  }, [isActiveSession, sessionId, chatState]);
+  }, [isActiveSession, sessionId, chatState, paneWantsAddress]);
 
   useEffect(() => {
     const handleSessionForked = (event: Event) => {

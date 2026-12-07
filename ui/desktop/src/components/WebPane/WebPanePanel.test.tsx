@@ -15,8 +15,9 @@ const paneStore = vi.hoisted(() => {
       if (ids.join() !== [...panes.keys()].join()) ids = [...panes.keys()];
       return ids;
     },
-    set(next: 'open' | 'closed', sessionId = 's1') {
+    set(next: 'open' | 'blank' | 'closed', sessionId = 's1') {
       if (next === 'open') panes.set(sessionId, open);
+      else if (next === 'blank') panes.set(sessionId, { url: '', title: '', canGoBack: false });
       else panes.delete(sessionId);
       listeners.forEach((listener) => listener());
     },
@@ -422,5 +423,18 @@ describe('WebPanePanel', () => {
 
     expect(address.value).toBe('https://tale.fyi/read/1');
     expect(address.getAttribute('aria-invalid')).not.toBe('true');
+  });
+
+  it('opens empty with the address field focused, and nothing to go back to or reload', () => {
+    act(() => paneStore.set('blank'));
+    render(<WebPanePanel sessionId="s1" isActive onStop={() => {}} />, {
+      wrapper: IntlTestWrapper,
+    });
+
+    const address = screen.getByTestId('web-pane-address') as HTMLInputElement;
+    expect(address.value).toBe('');
+    expect(document.activeElement).toBe(address);
+    expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeDisabled();
   });
 });

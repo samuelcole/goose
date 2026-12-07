@@ -329,7 +329,7 @@ export default function WebPanePanel({
       <div className="relative z-[60] flex h-12 shrink-0 items-center gap-1 border-b border-border-primary px-2">
         <button
           className={button}
-          disabled={!pane.canGoBack}
+          disabled={!pane.canGoBack || pane.url === ''}
           onClick={() => void window.electron.webPane.navigate(sessionId, 'back')}
           title={intl.formatMessage(i18n.back)}
           aria-label={intl.formatMessage(i18n.back)}
@@ -338,6 +338,7 @@ export default function WebPanePanel({
         </button>
         <button
           className={button}
+          disabled={pane.url === ''}
           onClick={() => void window.electron.webPane.navigate(sessionId, 'reload')}
           title={intl.formatMessage(i18n.reload)}
           aria-label={intl.formatMessage(i18n.reload)}
