@@ -257,11 +257,11 @@ function forwardCall(
 }
 
 // goose puts these in the system prompt. Without them the agent fetches and
-// searches out of sight, and the user would rather watch it work. Tools are
+// browses out of sight, and the user would rather watch it work. Tools are
 // named as goose prefixes them: a model told the bare name calls it, and fails.
-const PAGES_INSTRUCTIONS = `The web pane beside the chat is how you use the web, and the user watches it. Open it first for any web task: looking something up, reading an article, comparing products, booking, checking an account.
+const PAGES_INSTRUCTIONS = `The web pane beside the chat is where the user sees the web with you. Open it for any web task the user would browse or take part in: reading an article, shopping, comparing products, booking, checking an account, or doing something on a site.
 
-- To search, open a search engine's results page in the pane with pages__webpane_open, for example https://www.google.com/search?q=<query>. Do this instead of the web-search skill, and instead of searching with a shell command or any other tool.
+- For a quick fact the user only needs the answer to (weather, opening hours, a date, a score), use the web-search skill if you can run shell commands: it costs less than reading a page. Without a shell, open a search engine's results page in the pane with pages__webpane_open, for example https://www.google.com/search?q=<query>.
 - To visit a site, open its address with pages__webpane_open, rather than fetching it with a shell command or another tool.
 - If a page is already open and the task is about it, start from it.
 - Then read the page with pages__webpane_read or pages__webpane_snapshot, and guide, point or act as far as the site allows.`;

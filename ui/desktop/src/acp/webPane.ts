@@ -415,7 +415,7 @@ const PANE_TOOLS: PageToolDescriptor[] = [
   {
     name: 'webpane_open',
     description:
-      "Use this first for any web task, including searching: the user watches the pane. Load an http(s) URL into the web pane beside the chat, opening the pane if it is closed. To search, open a search engine's results page, such as https://www.google.com/search?q=<query>. The first time the agent opens a given site, the user is asked to allow it. Returns the page's final URL, title and HTTP status. This and the page's own tools are the only ways to change what the user sees. A site's server tools (site_*) never change what the user sees, even ones named or described as opening something: their frames aren't shown here. To show the user a page, call this tool with its URL, then say you've opened it.",
+      "Use this for any web task the user would browse or take part in: they watch the pane. Load an http(s) URL into the web pane beside the chat, opening the pane if it is closed. To search in the pane, open a search engine's results page, such as https://www.google.com/search?q=<query>. The first time the agent opens a given site, the user is asked to allow it. Returns the page's final URL, title and HTTP status. This and the page's own tools are the only ways to change what the user sees. A site's server tools (site_*) never change what the user sees, even ones named or described as opening something: their frames aren't shown here. To show the user a page, call this tool with its URL, then say you've opened it.",
     inputSchema: {
       type: 'object',
       properties: { url: { type: 'string', description: 'http or https URL' } },

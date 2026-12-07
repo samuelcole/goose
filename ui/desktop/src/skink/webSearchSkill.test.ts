@@ -54,7 +54,7 @@ describe('installWebSearchSkill', () => {
     expect(await readFile(skillFile, 'utf8')).toBe(WEB_SEARCH_SKILL);
   });
 
-  it("never overwrites a web-search skill the user wrote", async () => {
+  it('never overwrites a web-search skill the user wrote', async () => {
     const theirs = '---\nname: web-search\ndescription: mine\n---\nmy own search\n';
     await mkdir(path.dirname(skillFile), { recursive: true });
     await writeFile(skillFile, theirs);

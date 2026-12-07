@@ -75,6 +75,7 @@ import { registerMemoryAgentServer } from './skink/memory/memoryAgentServer';
 import { registerDisclosureIpc } from './skink/memory/disclosureGuard';
 import { recalledTexts } from './skink/memory/recalledLedger';
 import { registerOtariIpc } from './skink/otari/otariMain';
+import { gooseConfigDir, installWebSearchSkill } from './skink/webSearchSkill';
 
 const windowIconPath = path.join(__dirname, '../images', getWindowIconFilename(process.platform));
 
@@ -1161,6 +1162,17 @@ const createChat = async (
     const localCertificateTrust = trustBackendCertificate('127.0.0.1', null);
 
     const loginShellPath = await getLoginShellPath(log);
+
+    const skillConfigDir = gooseConfigDir(
+      { ...process.env, GOOSE_PATH_ROOT: appConfig.GOOSE_PATH_ROOT as string | undefined },
+      process.platform,
+      os.homedir()
+    );
+    if (skillConfigDir) {
+      await installWebSearchSkill(skillConfigDir).catch((error) =>
+        log.error('Could not install the web-search skill:', error)
+      );
+    }
 
     let gooseServeResult: Awaited<ReturnType<typeof startGooseServe>>;
     try {
