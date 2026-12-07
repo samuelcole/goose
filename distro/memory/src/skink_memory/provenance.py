@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
+from skink_memory.agent_maps import valid_origin
+
 PROVENANCE_META_KEY = "skink/provenance"
 REQUIRED_KEYS = ("source", "chat_id", "at", "site", "fragment")
 
@@ -22,8 +24,16 @@ def validate_mcp_provenance(value: Any) -> str | None:
     reason = _validate_shape(value)
     if reason is not None:
         return reason
-    if value["source"] not in MCP_RETAIN_SOURCES:
+    source = value["source"]
+    if source not in MCP_RETAIN_SOURCES:
         return f"retain over MCP requires provenance source one of {MCP_RETAIN_SOURCES}"
+    if source in ("observed", "inferred"):
+        site = value.get("site")
+        if not isinstance(site, str) or not valid_origin(site):
+            return (
+                "observed/inferred provenance requires site to be a bare http(s) "
+                "origin, such as https://example.com"
+            )
     return None
 
 

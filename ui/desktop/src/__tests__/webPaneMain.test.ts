@@ -322,4 +322,67 @@ describe('webPaneMain observed events', () => {
       0
     );
   });
+
+  it('emits a fresh navigate for a real repeat visit to the same URL more than 1s later', async () => {
+    const page = await openPane(owner, sessionId, 'https://shop.example/');
+    owner.send.mockClear();
+
+    vi.advanceTimersByTime(1001);
+    page.emit('did-navigate', {}, page.getURL(), 200);
+    expect(
+      observedEvents(owner).filter((event) => event.action.kind === 'navigate')
+    ).toHaveLength(1);
+  });
+
+  it('strips the query string, fragment and userinfo from a navigate URL (no secrets in addresses)', async () => {
+    const page = await openPane(
+      owner,
+      sessionId,
+      'https://user:pass@shop.example/checkout?password=sekrit#frag'
+    );
+    const navigate = observedEvents(owner).find((event) => event.action.kind === 'navigate');
+    expect(navigate?.action.url).toBe('https://shop.example/checkout');
+  });
+
+  it('strips the query string from the URL stamped on an observed submit/choose/click', async () => {
+    const page = await openPane(owner, sessionId, 'https://shop.example/login?password=sekrit');
+    registerDocument(page, 'doc-1');
+    owner.send.mockClear();
+
+    send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: 'Buy' });
+    expect(observedEvents(owner)[0].action.url).toBe('https://shop.example/login');
+  });
+
+  it('ends the agent-acting attribution for a call-tool call when it is cancelled, even if the page never answers', async () => {
+    const page = await openPane(owner, sessionId, 'https://shop.example/');
+    registerDocument(page, 'doc-1');
+    vi.advanceTimersByTime(1501);
+    owner.send.mockClear();
+
+    void invoke('web-pane:call-tool', { sender: owner }, sessionId, 'doc-1', 'call-1', 'do_thing', {});
+    send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: 'Mid call' });
+    expect(observedEvents(owner).at(-1)?.action.by).toBe('agent');
+
+    // The page never calls back with a result; cancelling must still end the
+    // acting attribution so it doesn't stay tagged "agent" forever.
+    invoke('web-pane:cancel-tool', { sender: owner }, sessionId, 'call-1');
+    vi.advanceTimersByTime(1501);
+    owner.send.mockClear();
+    send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: 'After cancel' });
+    expect(observedEvents(owner).at(-1)?.action.by).toBe('user');
+  });
+
+  it('ends the agent-acting attribution for a call-tool call after a 120s cap, even if never cancelled or answered', async () => {
+    const page = await openPane(owner, sessionId, 'https://shop.example/');
+    registerDocument(page, 'doc-1');
+    vi.advanceTimersByTime(1501);
+    owner.send.mockClear();
+
+    void invoke('web-pane:call-tool', { sender: owner }, sessionId, 'doc-1', 'call-1', 'do_thing', {});
+    vi.advanceTimersByTime(120_001); // the cap ends the attribution...
+    vi.advanceTimersByTime(1501); // ...and this clears the grace window it then starts
+    owner.send.mockClear();
+    send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: 'After cap' });
+    expect(observedEvents(owner).at(-1)?.action.by).toBe('user');
+  });
 });
