@@ -26,7 +26,11 @@ const { FakeWebContents, FakeWebContentsView } = vi.hoisted(() => {
     once(event: string, fn: (...args: unknown[]) => void): this {
       const wrapper = (...args: unknown[]) => {
         const fns = this.listeners.get(event);
-        if (fns) this.listeners.set(event, fns.filter((f) => f !== wrapper));
+        if (fns)
+          this.listeners.set(
+            event,
+            fns.filter((f) => f !== wrapper)
+          );
         fn(...args);
       };
       return this.on(event, wrapper);
@@ -155,13 +159,19 @@ function send(channel: string, event: unknown, ...args: unknown[]): void {
   listener(event, ...args);
 }
 
-function observedEvents(owner: FakeWebContentsInstance): Array<WebPaneEvent & { type: 'observed' }> {
+function observedEvents(
+  owner: FakeWebContentsInstance
+): Array<WebPaneEvent & { type: 'observed' }> {
   return owner.send.mock.calls
     .filter((call) => call[0] === 'web-pane:event' && (call[1] as WebPaneEvent).type === 'observed')
     .map((call) => call[1] as WebPaneEvent & { type: 'observed' });
 }
 
-async function openPane(owner: FakeWebContentsInstance, sessionId: string, url: string): Promise<FakeWebContentsInstance> {
+async function openPane(
+  owner: FakeWebContentsInstance,
+  sessionId: string,
+  url: string
+): Promise<FakeWebContentsInstance> {
   await invoke('web-pane:open', { sender: owner }, sessionId, url);
   const page = FakeWebContentsView.instances[FakeWebContentsView.instances.length - 1].webContents;
   return page;
@@ -220,7 +230,10 @@ describe('webPaneMain observed events', () => {
     registerDocument(page, 'doc-1');
     owner.send.mockClear();
 
-    send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: 'Still agent' });
+    send('web-pane-page:observed', { sender: page }, 'doc-1', {
+      kind: 'click',
+      label: 'Still agent',
+    });
     expect(observedEvents(owner)[0].action.by).toBe('agent');
 
     owner.send.mockClear();
@@ -266,7 +279,10 @@ describe('webPaneMain observed events', () => {
 
     vi.advanceTimersByTime(1501);
     owner.send.mockClear();
-    send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: 'After call' });
+    send('web-pane-page:observed', { sender: page }, 'doc-1', {
+      kind: 'click',
+      label: 'After call',
+    });
     expect(observedEvents(owner).at(-1)?.action.by).toBe('user');
   });
 
@@ -284,7 +300,13 @@ describe('webPaneMain observed events', () => {
         })
     );
 
-    const actPromise = invoke('web-pane:act', { sender: owner }, sessionId, 'https://shop.example', {});
+    const actPromise = invoke(
+      'web-pane:act',
+      { sender: owner },
+      sessionId,
+      'https://shop.example',
+      {}
+    );
 
     send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: 'Mid act' });
     expect(observedEvents(owner).at(-1)?.action.by).toBe('agent');
@@ -329,9 +351,9 @@ describe('webPaneMain observed events', () => {
 
     vi.advanceTimersByTime(1001);
     page.emit('did-navigate', {}, page.getURL(), 200);
-    expect(
-      observedEvents(owner).filter((event) => event.action.kind === 'navigate')
-    ).toHaveLength(1);
+    expect(observedEvents(owner).filter((event) => event.action.kind === 'navigate')).toHaveLength(
+      1
+    );
   });
 
   it('strips the query string, fragment and userinfo from a navigate URL (no secrets in addresses)', async () => {
@@ -350,7 +372,8 @@ describe('webPaneMain observed events', () => {
     owner.send.mockClear();
     const leaky = 'http://127.0.0.1:4527/results?from=NYP&pin=hunter2-4417#x';
     (page as unknown as { url: string; title: string }).url = leaky;
-    (page as unknown as { url: string; title: string }).title = '127.0.0.1:4527/results?from=NYP&pin=hunter2-4417#x';
+    (page as unknown as { url: string; title: string }).title =
+      '127.0.0.1:4527/results?from=NYP&pin=hunter2-4417#x';
     page.emit('did-navigate', {}, leaky, 200);
     send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: 'Select' });
     const titles = observedEvents(owner).map((event) => event.action.title);
@@ -377,7 +400,15 @@ describe('webPaneMain observed events', () => {
     vi.advanceTimersByTime(1501);
     owner.send.mockClear();
 
-    void invoke('web-pane:call-tool', { sender: owner }, sessionId, 'doc-1', 'call-1', 'do_thing', {});
+    void invoke(
+      'web-pane:call-tool',
+      { sender: owner },
+      sessionId,
+      'doc-1',
+      'call-1',
+      'do_thing',
+      {}
+    );
     send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: 'Mid call' });
     expect(observedEvents(owner).at(-1)?.action.by).toBe('agent');
 
@@ -386,7 +417,10 @@ describe('webPaneMain observed events', () => {
     invoke('web-pane:cancel-tool', { sender: owner }, sessionId, 'call-1');
     vi.advanceTimersByTime(1501);
     owner.send.mockClear();
-    send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: 'After cancel' });
+    send('web-pane-page:observed', { sender: page }, 'doc-1', {
+      kind: 'click',
+      label: 'After cancel',
+    });
     expect(observedEvents(owner).at(-1)?.action.by).toBe('user');
   });
 
@@ -396,11 +430,22 @@ describe('webPaneMain observed events', () => {
     vi.advanceTimersByTime(1501);
     owner.send.mockClear();
 
-    void invoke('web-pane:call-tool', { sender: owner }, sessionId, 'doc-1', 'call-1', 'do_thing', {});
+    void invoke(
+      'web-pane:call-tool',
+      { sender: owner },
+      sessionId,
+      'doc-1',
+      'call-1',
+      'do_thing',
+      {}
+    );
     vi.advanceTimersByTime(120_001); // the cap ends the attribution...
     vi.advanceTimersByTime(1501); // ...and this clears the grace window it then starts
     owner.send.mockClear();
-    send('web-pane-page:observed', { sender: page }, 'doc-1', { kind: 'click', label: 'After cap' });
+    send('web-pane-page:observed', { sender: page }, 'doc-1', {
+      kind: 'click',
+      label: 'After cap',
+    });
     expect(observedEvents(owner).at(-1)?.action.by).toBe('user');
   });
 });

@@ -248,6 +248,27 @@ function originAndPathOf(url: string): string {
   }
 }
 
+// Until a page's <title> loads, Chromium reports its address as the title,
+// query string and all, so a secret a GET form put in the URL would reach the
+// record through the title. Remove the address's query, fragment and userinfo
+// wherever they appear in the title.
+function titleWithoutAddressSecrets(title: string, url: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return title;
+  }
+  let safe = title;
+  const userinfo = parsed.username
+    ? `${parsed.username}${parsed.password ? `:${parsed.password}` : ''}@`
+    : '';
+  for (const part of [parsed.search, parsed.hash, userinfo]) {
+    if (part.length > 1) safe = safe.split(part).join('');
+  }
+  return safe;
+}
+
 // did-navigate and did-navigate-in-page can both fire for one real
 // navigation a moment apart; a real repeat visit to the same URL, done
 // deliberately, is this far apart or more.
@@ -271,7 +292,7 @@ function emitObservedNavigate(pane: Pane): void {
     by: observedBy(pane),
     at: now,
     url: originAndPathOf(url),
-    title: page.getTitle(),
+    title: titleWithoutAddressSecrets(page.getTitle(), url),
   });
 }
 
@@ -594,7 +615,7 @@ export function registerWebPaneIpc(): void {
       by: observedBy(pane),
       at: Date.now(),
       url: originAndPathOf(page.getURL()),
-      title: page.getTitle(),
+      title: titleWithoutAddressSecrets(page.getTitle(), page.getURL()),
       label: payload.label,
       fields: payload.fields,
     });
