@@ -422,6 +422,7 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
     emit(pane, { type: 'loading', sessionId: pane.sessionId, loading: false })
   );
   page.on('render-process-gone', () => {
+    emit(pane, { type: 'loading', sessionId: pane.sessionId, loading: false });
     forgetRefs(pane.inspect);
     failPendingCalls(pane, 'The page crashed.');
   });
