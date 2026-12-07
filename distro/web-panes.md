@@ -28,9 +28,15 @@ The user doesn't need the agent to browse:
 - **The address field** in the pane's toolbar shows the page's address and takes a new one. An address without a scheme is taken as https (`amtrak.com`, `localhost:3000`); anything else that isn't http or https, and words that aren't an address, go nowhere and the field says so (`components/WebPane/address.ts`). There is no search. Escape puts the page's address back.
 - **Links in chat messages** open in that chat's pane (`components/WebPane/webPaneLinks.tsx`, read by `MarkdownContent.tsx`). Cmd, Ctrl or Shift-click, and any link that isn't http or https, still go to the system as before. Markdown outside a chat (announcements, recipe dialogs) and subagent chats keep goose's behaviour.
 
-These go through their own channel, `web-pane:go`, which the renderer calls only from the user's input, never from an agent tool. Main loads the page without counting it as the agent acting, so what's learned from it is tagged `by: user` ([memory.md](memory.md)). The agent's `webpane_open` stays on `web-pane:open`. Both refuse anything but http and https. A user-opened site asks nothing and records no agent visit: the user chose it. Nothing about it reaches the agent unless the agent reads the pane, and a page's tools are still offered only with the site's grant.
+These go through their own channel, `web-pane:go`, which the renderer calls only from the user's input, never from an agent tool. Main loads the page without counting it as the agent acting, so what's learned from it is tagged `by: user` ([memory.md](memory.md)). The agent's `webpane_open` stays on `web-pane:open`. Both refuse anything but http and https. A user-opened site asks nothing and records no agent visit: the user chose it. A page's tools are still offered only with the site's grant.
 
 A navigation the user starts while the agent is acting in the same pane, or within its 1.5-second grace window, is tagged as the agent's: main can't tell the two apart in that window.
+
+The address changes the moment the user asks for a page, and a bar under the toolbar shows while it loads. Main reports every load it sees start and stop (`loading` events), so links inside the page, back and reload show it too.
+
+## What the agent is told about the open page
+
+Whoever opened the page, the user may have moved on in it without the agent. So each prompt sent while a chat's pane shows a page starts with a short note (`webPaneModelContext` in `acp/webPane.ts`, added in `acp/prompt.ts` beside MCP App context): the page's origin and path, and its title, marked as the page's own untrusted text, with a pointer to `webpane_read` and `webpane_snapshot`. The query, fragment and any userinfo are left out of both, since a title can still be the full address until the page sets its own, and the title is cut to 200 characters on one line. Nothing else the page shows reaches the model unless the agent reads the pane. The note goes only to the chat's own provider, with the prompt; hidden turns (learning from browsing) don't carry it. Maintainer's decision, 2026-12-07.
 
 ## Reading the page
 
