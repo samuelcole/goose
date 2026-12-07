@@ -44,6 +44,7 @@ const i18n = defineMessages({
   activityMore: { id: 'webPane.activityMore', defaultMessage: 'Agent: {tool} and {count} more' },
   stop: { id: 'webPane.stop', defaultMessage: 'Stop the agent' },
   address: { id: 'webPane.address', defaultMessage: 'Address' },
+  loading: { id: 'webPane.loading', defaultMessage: 'Loading the page' },
   addressPlaceholder: { id: 'webPane.addressPlaceholder', defaultMessage: 'Enter a web address' },
   addressInvalid: {
     id: 'webPane.addressInvalid',
@@ -376,6 +377,14 @@ export default function WebPanePanel({
           <X size={16} />
         </button>
       </div>
+      {pane.loading && (
+        <div
+          role="progressbar"
+          aria-label={intl.formatMessage(i18n.loading)}
+          className="h-0.5 shrink-0 animate-pulse bg-blue-500"
+          data-testid="web-pane-loading"
+        />
+      )}
       {origin && levelsOpen && <LevelStrip sessionId={sessionId} origin={origin} />}
       <OriginOfferBanner sessionId={sessionId} />
       <div ref={bodyRef} className="min-h-0 flex-1" data-testid="web-pane-body" />

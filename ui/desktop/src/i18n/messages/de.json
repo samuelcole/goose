@@ -4934,6 +4934,9 @@
   "webPane.close": {
     "defaultMessage": "Webbereich schließen"
   },
+  "webPane.loading": {
+    "defaultMessage": "Seite wird geladen"
+  },
   "webPane.open": {
     "defaultMessage": "Webseite öffnen"
   },

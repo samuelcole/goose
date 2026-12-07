@@ -5159,6 +5159,9 @@
   "webPane.close": {
     "defaultMessage": "Close web pane"
   },
+  "webPane.loading": {
+    "defaultMessage": "Loading the page"
+  },
   "webPane.open": {
     "defaultMessage": "Open a web page"
   },

@@ -48,6 +48,7 @@ export interface WebPaneState {
   url: string;
   title: string;
   canGoBack: boolean;
+  loading: boolean;
 }
 
 export type { GrantPrompt as WebPaneOriginPrompt };
@@ -342,8 +343,14 @@ function handleEvent(event: WebPaneEvent): void {
       recordObservedAction(sessionId, event.action);
       return;
     case 'navigated': {
-      if (panes.has(sessionId)) {
-        panes.set(sessionId, { url: event.url, title: event.title, canGoBack: event.canGoBack });
+      const pane = panes.get(sessionId);
+      if (pane) {
+        panes.set(sessionId, {
+          ...pane,
+          url: event.url,
+          title: event.title,
+          canGoBack: event.canGoBack,
+        });
         notify();
       }
       const origin = parseWebUrl(event.url)?.origin;
@@ -381,6 +388,14 @@ function handleEvent(event: WebPaneEvent): void {
       doc.siteServer = { url: event.url, title: event.title };
       doc.settled = true;
       reconcileDocument(sessionId);
+      break;
+    }
+    case 'loading': {
+      const pane = panes.get(sessionId);
+      if (pane && pane.loading !== event.loading) {
+        panes.set(sessionId, { ...pane, loading: event.loading });
+        notify();
+      }
       break;
     }
     case 'closed': {
@@ -995,7 +1010,7 @@ async function openWebPaneTool(
   }
   const opening = !panes.has(sessionId);
   if (opening) {
-    panes.set(sessionId, { url, title: '', canGoBack: false });
+    panes.set(sessionId, { url, title: '', canGoBack: false, loading: true });
     notify();
   }
   let page: { url: string; title: string; status?: number };
@@ -1070,11 +1085,16 @@ export function webPaneModelContext(sessionId: string): ContentBlock[] {
 export async function openWebPaneByUser(sessionId: string, url: string): Promise<boolean> {
   if (!parseWebUrl(url)) return false;
   wire();
-  const opening = !panes.has(sessionId);
-  if (opening) {
-    panes.set(sessionId, { url, title: '', canGoBack: false });
-    notify();
-  }
+  const previous = panes.get(sessionId);
+  const opening = !previous;
+  // Shown at once: the page itself can take a beat to start arriving.
+  panes.set(sessionId, {
+    url,
+    title: '',
+    canGoBack: previous?.canGoBack ?? false,
+    loading: true,
+  });
+  notify();
   try {
     const guestId = await guestFor(sessionId);
     if (guestId === null) return false;
@@ -1085,8 +1105,10 @@ export async function openWebPaneByUser(sessionId: string, url: string): Promise
     // A pane main never adopted has no page to show.
     if (opening && !adopted.has(sessionId) && panes.delete(sessionId)) {
       guests.delete(sessionId);
-      notify();
+    } else if (previous && panes.has(sessionId)) {
+      panes.set(sessionId, { ...previous, loading: false });
     }
+    notify();
     console.error('Failed to open the web pane:', error);
     return false;
   }
@@ -1096,7 +1118,7 @@ export async function openWebPaneByUser(sessionId: string, url: string): Promise
 export function openBlankWebPane(sessionId: string): void {
   if (panes.has(sessionId)) return;
   wire();
-  panes.set(sessionId, { url: '', title: '', canGoBack: false });
+  panes.set(sessionId, { url: '', title: '', canGoBack: false, loading: false });
   notify();
 }
 

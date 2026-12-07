@@ -4934,6 +4934,9 @@
   "webPane.close": {
     "defaultMessage": "關閉網頁面板"
   },
+  "webPane.loading": {
+    "defaultMessage": "正在載入頁面"
+  },
   "webPane.open": {
     "defaultMessage": "開啟網頁"
   },

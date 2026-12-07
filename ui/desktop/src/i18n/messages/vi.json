@@ -4934,6 +4934,9 @@
   "webPane.close": {
     "defaultMessage": "Đóng khung web"
   },
+  "webPane.loading": {
+    "defaultMessage": "Đang tải trang"
+  },
   "webPane.open": {
     "defaultMessage": "Mở một trang web"
   },

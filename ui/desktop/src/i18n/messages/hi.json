@@ -4934,6 +4934,9 @@
   "webPane.close": {
     "defaultMessage": "वेब पैनल बंद करें"
   },
+  "webPane.loading": {
+    "defaultMessage": "पेज लोड हो रहा है"
+  },
   "webPane.open": {
     "defaultMessage": "वेब पेज खोलें"
   },

@@ -49,6 +49,7 @@ export type WebPaneEvent =
   | { type: 'document'; sessionId: string; documentId: string; host: string; origin: string }
   | { type: 'tools'; sessionId: string; documentId: string; tools: unknown }
   | { type: 'mcpServer'; sessionId: string; documentId: string; url: string; title: string }
+  | { type: 'loading'; sessionId: string; loading: boolean }
   | { type: 'closed'; sessionId: string }
   | { type: 'observed'; sessionId: string; action: ObservedAction };
 
@@ -414,6 +415,12 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
     }
   });
   page.on('page-title-updated', () => emitNavigated(pane));
+  page.on('did-start-loading', () =>
+    emit(pane, { type: 'loading', sessionId: pane.sessionId, loading: true })
+  );
+  page.on('did-stop-loading', () =>
+    emit(pane, { type: 'loading', sessionId: pane.sessionId, loading: false })
+  );
   page.on('render-process-gone', () => {
     forgetRefs(pane.inspect);
     failPendingCalls(pane, 'The page crashed.');

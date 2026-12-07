@@ -4934,6 +4934,9 @@
   "webPane.close": {
     "defaultMessage": "웹 패널 닫기"
   },
+  "webPane.loading": {
+    "defaultMessage": "페이지 불러오는 중"
+  },
   "webPane.open": {
     "defaultMessage": "웹 페이지 열기"
   },

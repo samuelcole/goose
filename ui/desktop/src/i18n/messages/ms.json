@@ -4934,6 +4934,9 @@
   "webPane.close": {
     "defaultMessage": "Tutup panel web"
   },
+  "webPane.loading": {
+    "defaultMessage": "Memuatkan halaman"
+  },
   "webPane.open": {
     "defaultMessage": "Buka halaman web"
   },
