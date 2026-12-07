@@ -50,7 +50,7 @@ export type SkillInstallResult = 'installed' | 'updated' | 'unchanged' | 'kept-u
 /** goose's config directory, resolved the way goose's `Paths` does. */
 export function gooseConfigDir(
   env: { GOOSE_PATH_ROOT?: string; XDG_CONFIG_HOME?: string },
-  platform: NodeJS.Platform,
+  platform: string,
   homedir: string
 ): string | undefined {
   if (env.GOOSE_PATH_ROOT) return path.join(env.GOOSE_PATH_ROOT, 'config');
