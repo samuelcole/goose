@@ -3,7 +3,10 @@
 // results reach the agent only; a page receiving them would be a disclosure
 // the user never agreed to.
 
-const MAX_TEXTS_PER_SESSION = 200;
+// Enough for 40 of the agent's largest recalls (AGENT_RECALL_LIMITS), so text
+// the agent was given stays refused to pages for a long chat.
+const MAX_RECALLED_PER_SESSION = 400;
+const MAX_TYPED_PER_SESSION = 200;
 
 const recalledBySession = new Map<string, string[]>();
 
@@ -13,8 +16,8 @@ export function noteRecalled(sessionId: string, contents: readonly string[]): vo
   for (const content of contents) {
     if (!texts.includes(content)) texts.push(content);
   }
-  if (texts.length > MAX_TEXTS_PER_SESSION) {
-    texts.splice(0, texts.length - MAX_TEXTS_PER_SESSION);
+  if (texts.length > MAX_RECALLED_PER_SESSION) {
+    texts.splice(0, texts.length - MAX_RECALLED_PER_SESSION);
   }
   recalledBySession.set(sessionId, texts);
 }
@@ -32,8 +35,8 @@ export function noteTyped(sessionId: string, text: string): void {
   if (!text.trim()) return;
   const texts = typedBySession.get(sessionId) ?? [];
   if (!texts.includes(text)) texts.push(text);
-  if (texts.length > MAX_TEXTS_PER_SESSION) {
-    texts.splice(0, texts.length - MAX_TEXTS_PER_SESSION);
+  if (texts.length > MAX_TYPED_PER_SESSION) {
+    texts.splice(0, texts.length - MAX_TYPED_PER_SESSION);
   }
   typedBySession.set(sessionId, texts);
 }

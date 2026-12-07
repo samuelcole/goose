@@ -1,5 +1,6 @@
 import { v7 as uuidv7 } from 'uuid';
 import type { GooseExtension } from '@aaif/goose-acp-client';
+import type { ContentBlock } from '@agentclientprotocol/sdk/unstable';
 import { AppEvents } from '../constants/events';
 import { ChatState } from '../types/chatState';
 import type { Session } from '../types/session';
@@ -23,7 +24,7 @@ import {
   type AcpCreditsExhaustedError,
 } from './errors';
 import { cancelAcpPermissionRequestsForSession } from './permissionRequests';
-import { acpCancelPrompt, acpPromptSession } from './prompt';
+import { acpCancelPrompt, acpPromptHiddenTurn, acpPromptSession } from './prompt';
 import { discardPendingTurn, retainAfterSuccessfulTurn } from '../skink/memory/turnMemory';
 import { discardMapTurn, learnMapsAfterTurn, startMapTurn } from './mapInduction';
 import {
@@ -63,6 +64,7 @@ export interface AcpChatSessionController {
     userMessage: Message,
     options: AcpSubmitMessageOptions
   ): Promise<void>;
+  submitHiddenTurn(sessionId: string, blocks: ContentBlock[]): Promise<HiddenTurnOutcome>;
   stop(sessionId: string): void;
   updateMessage(
     sessionId: string,
@@ -235,6 +237,56 @@ async function submitMessage(
   }
 }
 
+export type HiddenTurnOutcome = { status: 'completed'; text: string } | { status: 'failed' };
+
+function rawAssistantText(messages: Message[]): string {
+  return messages
+    .filter((message) => message.role === 'assistant')
+    .flatMap((message) => message.content)
+    .filter((content): content is { type: 'text'; text: string } => content.type === 'text')
+    .map((content) => content.text)
+    .join('');
+}
+
+/**
+ * Sends a prompt that never reaches the UI as a user message (SKK-57): no
+ * createUserMessage, no acpChatSessionActions.setMessages. It still runs the
+ * same prompt-attempt state machine as submitMessage, so the working
+ * indicator shows and the agent's reply streams in exactly like a normal
+ * turn, but it skips turn-memory's retain and map induction, which only ever
+ * run from submitMessage's own typed-turn bookkeeping.
+ */
+async function submitHiddenTurn(
+  sessionId: string,
+  blocks: ContentBlock[]
+): Promise<HiddenTurnOutcome> {
+  const snapshot = acpChatSessionStore.getSnapshot(sessionId);
+  if (snapshot?.activePromptAttemptId || snapshot?.pendingCancelPromptAttemptId) {
+    return { status: 'failed' };
+  }
+
+  const promptAttemptId = uuidv7();
+  const messagesBefore = snapshot?.messages.length ?? 0;
+  acpChatSessionActions.startPromptAttempt(sessionId, promptAttemptId);
+
+  try {
+    await acpPromptHiddenTurn(sessionId, blocks);
+    if (acpChatSessionActions.clearPromptCancellation(sessionId, promptAttemptId)) {
+      return { status: 'failed' };
+    }
+    if (!acpChatSessionActions.finishPromptAttemptIfCurrent(sessionId, promptAttemptId)) {
+      return { status: 'failed' };
+    }
+    const messagesAfter = acpChatSessionStore.getSnapshot(sessionId)?.messages ?? [];
+    return { status: 'completed', text: rawAssistantText(messagesAfter.slice(messagesBefore)) };
+  } catch {
+    if (!acpChatSessionActions.clearPromptCancellation(sessionId, promptAttemptId)) {
+      acpChatSessionActions.finishPromptAttemptIfCurrent(sessionId, promptAttemptId);
+    }
+    return { status: 'failed' };
+  }
+}
+
 function stop(sessionId: string): void {
   const snapshot = acpChatSessionStore.getSnapshot(sessionId);
   const storedPromptAttemptId = snapshot?.activePromptAttemptId;
@@ -349,6 +401,7 @@ export const acpChatSessionController: AcpChatSessionController = {
   loadSession,
   restoreSession,
   submitMessage,
+  submitHiddenTurn,
   stop,
   updateMessage,
 };

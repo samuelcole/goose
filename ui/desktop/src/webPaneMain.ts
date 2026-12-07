@@ -28,8 +28,10 @@ import {
   type ActTarget,
   type DescribedTarget,
 } from './webPaneAct';
+import { sanitizeIncomingPayload, type ObservedAction, type ObservedField } from './webPaneObserve';
 
 export type { ActRequest, ActResult, ActTarget, DescribedTarget, PointResult, WebPaneSnapshot };
+export type { ObservedAction, ObservedField };
 
 // A web pane is a real top-level page shown beside a chat: one per chat, per
 // window. Pages get their own persistent profile, so a site keeps its storage,
@@ -47,7 +49,8 @@ export type WebPaneEvent =
   | { type: 'document'; sessionId: string; documentId: string; host: string; origin: string }
   | { type: 'tools'; sessionId: string; documentId: string; tools: unknown }
   | { type: 'mcpServer'; sessionId: string; documentId: string; url: string; title: string }
-  | { type: 'closed'; sessionId: string };
+  | { type: 'closed'; sessionId: string }
+  | { type: 'observed'; sessionId: string; action: ObservedAction };
 
 export interface WebPageReading {
   url: string;
@@ -71,6 +74,21 @@ interface Pane {
   httpStatus?: number;
   pendingCalls: Map<string, (result: WebPaneToolResult) => void>;
   inspect: InspectState;
+  // How many agent-driven calls are in flight right now, plus a grace window
+  // after the last one ends: navigations it caused can settle late.
+  agentActingCount: number;
+  agentActingGraceTimer: ReturnType<typeof setTimeout> | null;
+  // So the same URL reported twice in a row (e.g. did-navigate-in-page right
+  // after did-navigate) doesn't produce two observed 'navigate' actions; a
+  // real repeat visit later still counts (see NAVIGATE_DEDUPE_MS).
+  lastObservedNavigateUrl: string | null;
+  lastObservedNavigateAt: number | null;
+  observedWindowStart: number;
+  observedWindowCount: number;
+  // Page tool calls whose agent-acting attribution hasn't ended yet, keyed by
+  // callId: on result, on cancel, or after PAGE_TOOL_ACTING_CAP_MS, whichever
+  // comes first (see endPageToolActing).
+  pageToolActingEnders: Map<string, () => void>;
 }
 
 // Reading runs in its own isolated world, so a page's scripts can't replace
@@ -139,6 +157,151 @@ function emitNavigated(pane: Pane): void {
   });
 }
 
+// Anything that happens while an agent-driven call is in flight, or within
+// this long after the last one ends, is the agent's; everything else is the
+// user's. Agent input can be a trusted event too (acting goes through the
+// pane's real debugger), so isTrusted can't tell them apart; this window is
+// what does.
+const AGENT_GRACE_MS = 1500;
+
+function beginAgentActing(pane: Pane): void {
+  pane.agentActingCount++;
+  if (pane.agentActingGraceTimer) {
+    clearTimeout(pane.agentActingGraceTimer);
+    pane.agentActingGraceTimer = null;
+  }
+}
+
+function endAgentActing(pane: Pane): void {
+  pane.agentActingCount = Math.max(0, pane.agentActingCount - 1);
+  if (pane.agentActingCount === 0) {
+    if (pane.agentActingGraceTimer) clearTimeout(pane.agentActingGraceTimer);
+    pane.agentActingGraceTimer = setTimeout(() => {
+      pane.agentActingGraceTimer = null;
+    }, AGENT_GRACE_MS);
+  }
+}
+
+function isAgentActing(pane: Pane): boolean {
+  return pane.agentActingCount > 0 || pane.agentActingGraceTimer !== null;
+}
+
+function observedBy(pane: Pane): 'user' | 'agent' {
+  return isAgentActing(pane) ? 'agent' : 'user';
+}
+
+async function withAgentActing<T>(pane: Pane, run: () => Promise<T>): Promise<T> {
+  beginAgentActing(pane);
+  try {
+    return await run();
+  } finally {
+    endAgentActing(pane);
+  }
+}
+
+// A page tool call that never resolves must not keep the agent-acting count
+// up forever: the attribution ends exactly once, on whichever comes first of
+// the page's result, a 'web-pane:cancel-tool' for this callId, or this cap.
+// The pendingCalls entry itself is untouched, so the page's eventual result
+// (if it ever comes) still resolves the caller's promise.
+const PAGE_TOOL_ACTING_CAP_MS = 120_000;
+
+function endPageToolActingOnce(pane: Pane, callId: string): () => void {
+  let ended = false;
+  const endActing = (): void => {
+    if (ended) return;
+    ended = true;
+    clearTimeout(capTimer);
+    pane.pageToolActingEnders.delete(callId);
+    endAgentActing(pane);
+  };
+  const capTimer = setTimeout(endActing, PAGE_TOOL_ACTING_CAP_MS);
+  pane.pageToolActingEnders.set(callId, endActing);
+  return endActing;
+}
+
+// At most 20 observed events per second per pane; the rest are dropped rather
+// than queued, since this is a live narration, not a log the user must see
+// every entry of.
+const OBSERVED_RATE_LIMIT_PER_SECOND = 20;
+
+function allowObserved(pane: Pane, now: number): boolean {
+  const windowStart = Math.floor(now / 1000) * 1000;
+  if (pane.observedWindowStart !== windowStart) {
+    pane.observedWindowStart = windowStart;
+    pane.observedWindowCount = 0;
+  }
+  if (pane.observedWindowCount >= OBSERVED_RATE_LIMIT_PER_SECOND) return false;
+  pane.observedWindowCount++;
+  return true;
+}
+
+function emitObserved(pane: Pane, action: ObservedAction): void {
+  if (!allowObserved(pane, action.at)) return;
+  emit(pane, { type: 'observed', sessionId: pane.sessionId, action });
+}
+
+// A page's own URL never carries a secret into what's recorded: only its
+// origin and path are kept, so a GET form's field values (already captured,
+// unredacted, by the 'submit' action itself) never ride along in the next
+// page's address, and no userinfo (user:pass@host) survives either.
+function originAndPathOf(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return `${parsed.origin}${parsed.pathname}`;
+  } catch {
+    return url;
+  }
+}
+
+// Until a page's <title> loads, Chromium reports its address as the title,
+// query string and all, so a secret a GET form put in the URL would reach the
+// record through the title. Remove the address's query, fragment and userinfo
+// wherever they appear in the title.
+function titleWithoutAddressSecrets(title: string, url: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return title;
+  }
+  let safe = title;
+  const userinfo = parsed.username
+    ? `${parsed.username}${parsed.password ? `:${parsed.password}` : ''}@`
+    : '';
+  for (const part of [parsed.search, parsed.hash, userinfo]) {
+    if (part.length > 1) safe = safe.split(part).join('');
+  }
+  return safe;
+}
+
+// did-navigate and did-navigate-in-page can both fire for one real
+// navigation a moment apart; a real repeat visit to the same URL, done
+// deliberately, is this far apart or more.
+const NAVIGATE_DEDUPE_MS = 1000;
+
+function emitObservedNavigate(pane: Pane): void {
+  const page = pane.page;
+  const url = page.getURL();
+  const now = Date.now();
+  if (
+    url === pane.lastObservedNavigateUrl &&
+    pane.lastObservedNavigateAt !== null &&
+    now - pane.lastObservedNavigateAt < NAVIGATE_DEDUPE_MS
+  ) {
+    return;
+  }
+  pane.lastObservedNavigateUrl = url;
+  pane.lastObservedNavigateAt = now;
+  emitObserved(pane, {
+    kind: 'navigate',
+    by: observedBy(pane),
+    at: now,
+    url: originAndPathOf(url),
+    title: titleWithoutAddressSecrets(page.getTitle(), url),
+  });
+}
+
 function failPendingCalls(pane: Pane, text: string): void {
   for (const resolve of pane.pendingCalls.values()) {
     resolve({ text, isError: true });
@@ -152,6 +315,9 @@ function destroyPane(pane: Pane): void {
   panes.delete(key);
   panesByPageId.delete(pane.page.id);
   failPendingCalls(pane, 'The web pane was closed.');
+  if (pane.agentActingGraceTimer) clearTimeout(pane.agentActingGraceTimer);
+  for (const endActing of pane.pageToolActingEnders.values()) endActing();
+  pane.pageToolActingEnders.clear();
   disposeInspect(pane.inspect);
   // The renderer removes the <webview> on this event, which ends the page.
   emit(pane, { type: 'closed', sessionId: pane.sessionId });
@@ -213,6 +379,13 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
     documentId: null,
     pendingCalls: new Map(),
     inspect: newInspectState(),
+    agentActingCount: 0,
+    agentActingGraceTimer: null,
+    lastObservedNavigateUrl: null,
+    lastObservedNavigateAt: null,
+    observedWindowStart: 0,
+    observedWindowCount: 0,
+    pageToolActingEnders: new Map(),
   };
   panes.set(paneKey(owner, sessionId), pane);
   panesByPageId.set(page.id, pane);
@@ -232,9 +405,13 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
     forgetRefs(pane.inspect);
     pane.httpStatus = httpResponseCode > 0 ? httpResponseCode : undefined;
     emitNavigated(pane);
+    emitObservedNavigate(pane);
   });
   page.on('did-navigate-in-page', (_event, _url, isMainFrame) => {
-    if (isMainFrame) emitNavigated(pane);
+    if (isMainFrame) {
+      emitNavigated(pane);
+      emitObservedNavigate(pane);
+    }
   });
   page.on('page-title-updated', () => emitNavigated(pane));
   page.on('render-process-gone', () => {
@@ -277,7 +454,7 @@ export function registerWebPaneIpc(): void {
       const pane =
         paneFor(event, sessionId) ??
         createPane(event.sender, sessionId, adoptGuest(event.sender, guestId));
-      await pane.page.loadURL(url);
+      await withAgentActing(pane, () => pane.page.loadURL(url));
       return { url: pane.page.getURL(), title: pane.page.getTitle(), status: pane.httpStatus };
     }
   );
@@ -341,7 +518,7 @@ export function registerWebPaneIpc(): void {
       const pane = paneFor(event, sessionId);
       const parsed = asActRequest(request);
       if (!pane || !parsed) return null;
-      return actOn(pane.page, pane.inspect, parsed, String(origin));
+      return withAgentActing(pane, () => actOn(pane.page, pane.inspect, parsed, String(origin)));
     }
   );
 
@@ -378,15 +555,22 @@ export function registerWebPaneIpc(): void {
           isError: true,
         });
       }
+      beginAgentActing(pane);
+      const endActing = endPageToolActingOnce(pane, callId);
       return new Promise((resolve) => {
-        pane.pendingCalls.set(callId, resolve);
+        pane.pendingCalls.set(callId, (result) => {
+          endActing();
+          resolve(result);
+        });
         pane.page.send('web-pane-page:call', { callId, name, args });
       });
     }
   );
 
   ipcMain.handle('web-pane:cancel-tool', (event, sessionId: string, callId: string) => {
-    paneFor(event, sessionId)?.page.send('web-pane-page:cancel', { callId });
+    const pane = paneFor(event, sessionId);
+    pane?.pageToolActingEnders.get(callId)?.();
+    pane?.page.send('web-pane-page:cancel', { callId });
   });
 
   // From the page's preload. A new document id means the previous document and
@@ -432,6 +616,28 @@ export function registerWebPaneIpc(): void {
       });
     }
   );
+
+  // What the user or agent did on the page: a submit, a choice or a click the
+  // preload's capture-phase listeners saw. The preload already resolved
+  // labels and redacted secret values; this re-clamps everything and never
+  // trusts a kind it doesn't know, since a compromised page world could send
+  // anything here.
+  ipcMain.on('web-pane-page:observed', (event, documentId: string, raw: unknown) => {
+    const pane = panesByPageId.get(event.sender.id);
+    if (!pane || pane.documentId !== documentId) return;
+    const payload = sanitizeIncomingPayload(raw);
+    if (!payload) return;
+    const page = pane.page;
+    emitObserved(pane, {
+      kind: payload.kind,
+      by: observedBy(pane),
+      at: Date.now(),
+      url: originAndPathOf(page.getURL()),
+      title: titleWithoutAddressSecrets(page.getTitle(), page.getURL()),
+      label: payload.label,
+      fields: payload.fields,
+    });
+  });
 
   ipcMain.on('web-pane-page:call-result', (event, callId: string, result: WebPaneToolResult) => {
     const pane = panesByPageId.get(event.sender.id);

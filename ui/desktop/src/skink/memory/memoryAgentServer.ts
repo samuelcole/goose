@@ -14,7 +14,7 @@ import { Server as McpServer } from '@modelcontextprotocol/sdk/server/index.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
-import { RECALL_QUERY_MAX_CHARS, type RecalledMemory } from './types';
+import { AGENT_RECALL_LIMITS, RECALL_QUERY_MAX_CHARS, type RecalledMemory } from './types';
 
 export const RECALL_TOOL_NAME = 'recall';
 
@@ -35,8 +35,8 @@ const RECALL_INPUT_SCHEMA = {
     top_k: {
       type: 'integer',
       minimum: 1,
-      maximum: 10,
-      description: 'Maximum number of memories to return (default 5).',
+      maximum: AGENT_RECALL_LIMITS.maxMemories,
+      description: `Maximum number of memories to return (default ${AGENT_RECALL_LIMITS.defaultMemories}).`,
     },
   },
   required: ['query'],
@@ -46,7 +46,7 @@ const RECALL_INPUT_SCHEMA = {
 const recallArgsSchema = z
   .object({
     query: z.string().min(1).max(RECALL_QUERY_MAX_CHARS),
-    top_k: z.number().int().min(1).max(10).optional(),
+    top_k: z.number().int().min(1).max(AGENT_RECALL_LIMITS.maxMemories).optional(),
   })
   .strict();
 

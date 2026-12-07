@@ -15,7 +15,7 @@ import {
   type MemoryAgentOwner,
 } from './memoryAgentServer';
 import { noteRecalled, recalledTexts, resetRecalledLedgerForTests } from './recalledLedger';
-import type { MemoryProvenance, RecalledMemory } from './types';
+import { AGENT_RECALL_LIMITS, type MemoryProvenance, type RecalledMemory } from './types';
 
 function fakeOwner(id: number): MemoryAgentOwner & {
   destroyedListeners: Array<() => void>;
@@ -170,6 +170,30 @@ describe('memoryAgentServer', () => {
     expect(
       await rawPost(url, { ...base, host: `evil.example:${new URL(url).port}` }, LIST_TOOLS)
     ).toBe(403);
+  });
+
+  it('advertises the same top_k maximum the host honours, and refuses more', async () => {
+    const host = fakeHost();
+    const { url, token } = await attachSession('s1', fakeOwner(1), host);
+    const client = await connectClient(url, token);
+
+    const { tools } = await client.listTools();
+    const topK = (tools[0].inputSchema.properties as Record<string, { maximum?: number }>).top_k;
+    expect(topK.maximum).toBe(AGENT_RECALL_LIMITS.maxMemories);
+
+    const atMax = await client.callTool({
+      name: RECALL_TOOL_NAME,
+      arguments: { query: 'hi', top_k: AGENT_RECALL_LIMITS.maxMemories },
+    });
+    expect(atMax.isError).toBe(false);
+    const overMax = await client.callTool({
+      name: RECALL_TOOL_NAME,
+      arguments: { query: 'hi', top_k: AGENT_RECALL_LIMITS.maxMemories + 1 },
+    });
+    expect(overMax.isError).toBe(true);
+    expect(host.calls).toEqual([
+      { sessionId: 's1', query: 'hi', topK: AGENT_RECALL_LIMITS.maxMemories },
+    ]);
   });
 
   it('rejects arguments outside the schema (extra properties, provenance, site)', async () => {

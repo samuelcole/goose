@@ -125,6 +125,60 @@ describe('memoryHost', () => {
     expect(host.retainUserTurn.length).toBe(2);
   });
 
+  it('sends main-built provenance with retainObserved, source "observed" and the given site', async () => {
+    const storageDir = makeTmpDir();
+    const logPath = path.join(storageDir, 'retain.log');
+    const { host } = makeHost({
+      storageDir,
+      env: { ...process.env, SKINK_MEMORY_COMMAND: fakeServerCommand(['--log', logPath]) },
+    });
+
+    await host.start();
+    await host.retainObserved('session-123', 'https://example.com', 'you looked at boots');
+
+    const entries = readLogLines(logPath);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].arguments).toEqual({ content: 'you looked at boots' });
+    const provenance = entries[0].provenance as {
+      source: string;
+      chat_id: string;
+      site: string | null;
+      fragment: null;
+    };
+    expect(provenance.source).toBe('observed');
+    expect(provenance.chat_id).toBe('session-123');
+    expect(provenance.site).toBe('https://example.com');
+    expect(provenance.fragment).toBeNull();
+  });
+
+  it('sends main-built provenance with retainInferred, source "inferred" and the given site', async () => {
+    const storageDir = makeTmpDir();
+    const logPath = path.join(storageDir, 'retain.log');
+    const { host } = makeHost({
+      storageDir,
+      env: { ...process.env, SKINK_MEMORY_COMMAND: fakeServerCommand(['--log', logPath]) },
+    });
+
+    await host.start();
+    await host.retainInferred('session-123', 'https://example.com', "Skink's guess: hiking trip");
+
+    const entries = readLogLines(logPath);
+    expect(entries).toHaveLength(1);
+    const provenance = entries[0].provenance as { source: string; site: string | null };
+    expect(provenance.source).toBe('inferred');
+    expect(provenance.site).toBe('https://example.com');
+  });
+
+  it('retainObserved and retainInferred are no-ops (never throw) unless the backend is milamem', async () => {
+    const { host } = makeHost({ settings: { backend: 'off' } });
+    await expect(
+      host.retainObserved('s', 'https://example.com', 'text')
+    ).resolves.toBeUndefined();
+    await expect(
+      host.retainInferred('s', 'https://example.com', 'text')
+    ).resolves.toBeUndefined();
+  });
+
   it('returns [] when recall times out', async () => {
     const { host } = makeHost({
       env: {
@@ -176,6 +230,39 @@ describe('memoryHost', () => {
       { content: 'first memory', provenance: goodProvenance },
       { content: 'second memory', provenance: goodProvenance },
     ]);
+  });
+
+  it('recalls observed/inferred memories, requiring a string site rather than null', async () => {
+    const storageDir = makeTmpDir();
+    const resultPath = path.join(storageDir, 'recall-result.json');
+    const observedProvenance = {
+      source: 'observed',
+      chat_id: 'session-1',
+      at: new Date().toISOString(),
+      site: 'https://example.com',
+      fragment: null,
+    };
+    fs.writeFileSync(
+      resultPath,
+      JSON.stringify({
+        memories: [
+          { content: 'you looked at boots', provenance: observedProvenance },
+          // observed/inferred with a null site is malformed and dropped.
+          { content: 'bad', provenance: { ...observedProvenance, site: null } },
+        ],
+      })
+    );
+    const { host } = makeHost({
+      storageDir,
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand(['--recall-result-file', resultPath]),
+      },
+    });
+    await host.start();
+
+    const memories = await host.recallForTurn('session-1', 'query text');
+    expect(memories).toEqual([{ content: 'you looked at boots', provenance: observedProvenance }]);
   });
 
   it('enforces the total character cap across recalled memories', async () => {
@@ -315,7 +402,7 @@ describe('memoryHost', () => {
     expect(recalledTexts('session-1')).toEqual(['agent recalled this']);
   });
 
-  it('recallForAgent applies the same sanitization caps as recallForTurn', async () => {
+  async function hostRecalling(count: number, content: (i: number) => string) {
     const storageDir = makeTmpDir();
     const resultPath = path.join(storageDir, 'recall-result.json');
     const provenance = {
@@ -325,10 +412,7 @@ describe('memoryHost', () => {
       site: null,
       fragment: null,
     };
-    const memories = Array.from({ length: 8 }, (_, i) => ({
-      content: `memory ${i}`,
-      provenance,
-    }));
+    const memories = Array.from({ length: count }, (_, i) => ({ content: content(i), provenance }));
     fs.writeFileSync(resultPath, JSON.stringify({ memories }));
     const { host } = makeHost({
       storageDir,
@@ -338,10 +422,42 @@ describe('memoryHost', () => {
       },
     });
     await host.start();
+    return host;
+  }
 
-    // Asking for more than the turn cap (5) still gets capped the same way.
-    const result = await host.recallForAgent('session-1', 'query', 8);
-    expect(result).toHaveLength(5);
+  it('recallForAgent returns as many memories as the agent asks for, up to 10', async () => {
+    const host = await hostRecalling(12, (i) => `memory ${i}`);
+
+    expect(await host.recallForAgent('session-1', 'query', 10)).toHaveLength(10);
+    expect(await host.recallForAgent('session-1', 'query', 8)).toHaveLength(8);
+    expect(await host.recallForAgent('session-1', 'query', 3)).toHaveLength(3);
+    expect(await host.recallForAgent('session-1', 'query')).toHaveLength(5);
+  });
+
+  it('recallForAgent keeps a nonsensical top_k within its limits', async () => {
+    const host = await hostRecalling(12, (i) => `memory ${i}`);
+
+    expect(await host.recallForAgent('session-1', 'query', 0)).toHaveLength(1);
+    expect(await host.recallForAgent('session-1', 'query', -5)).toHaveLength(1);
+    expect(await host.recallForAgent('session-1', 'query', 2.7)).toHaveLength(2);
+    expect(await host.recallForAgent('session-1', 'query', 11)).toHaveLength(10);
+    expect(await host.recallForAgent('session-1', 'query', NaN)).toHaveLength(5);
+    expect(await host.recallForAgent('session-1', 'query', Infinity)).toHaveLength(5);
+  });
+
+  it('recallForAgent at the maximum returns ten memories of 1000 characters each', async () => {
+    const host = await hostRecalling(10, (i) => `${i}`.padEnd(1000, 'x'));
+
+    const result = await host.recallForAgent('session-1', 'query', 10);
+    expect(result.map((memory) => memory.content[0])).toEqual(
+      Array.from({ length: 10 }, (_, i) => `${i}`)
+    );
+  });
+
+  it('recallForTurn keeps its own limit of 5 when the server returns more', async () => {
+    const host = await hostRecalling(10, (i) => `memory ${i}`);
+
+    expect(await host.recallForTurn('session-1', 'query')).toHaveLength(5);
   });
 
   it('recallForAgent returns [] (never throws) when the backend is off or unavailable', async () => {
