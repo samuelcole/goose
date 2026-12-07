@@ -297,6 +297,83 @@ describe('memoryHost', () => {
     expect(result).toHaveLength(4);
   });
 
+  function provenanceAt(at: string) {
+    return { source: 'user_turn', chat_id: 'session-1', at, site: null, fragment: null };
+  }
+
+  async function hostRecallingFromFile(memories: unknown[]) {
+    const storageDir = makeTmpDir();
+    const resultPath = path.join(storageDir, 'recall-result.json');
+    fs.writeFileSync(resultPath, JSON.stringify({ memories }));
+    const { host } = makeHost({
+      storageDir,
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand(['--recall-result-file', resultPath]),
+      },
+    });
+    await host.start();
+    return host;
+  }
+
+  it('lists recalled memories newest first, so a later memory overrides an earlier one', async () => {
+    const date = {
+      content: 'Went on a date with Jan, it went great.',
+      provenance: provenanceAt('2026-08-01T20:00:00Z'),
+    };
+    const hike = {
+      content: 'I love hiking in the Alps.',
+      provenance: provenanceAt('2026-09-01T20:00:00Z'),
+    };
+    const never = {
+      content: "Never bring up Jan again, I don't want anything to do with her.",
+      provenance: provenanceAt('2026-11-12T20:00:00Z'),
+    };
+    const host = await hostRecallingFromFile([date, never, hike]);
+
+    expect(
+      await host.recallForTurn('session-1', 'what should I do this weekend with Jan?')
+    ).toEqual([never, hike, date]);
+    expect(await host.recallForAgent('session-1', 'dating', 5)).toEqual([never, hike, date]);
+  });
+
+  it('orders imported memories by when they were imported, alongside typed ones', async () => {
+    const typed = {
+      content: 'I live in Toronto.',
+      provenance: provenanceAt('2026-11-01T00:00:00Z'),
+    };
+    const imported = {
+      content: 'I live in Montreal.',
+      provenance: {
+        ...provenanceAt('2026-12-07T17:03:12.345136+00:00'),
+        source: 'import',
+        chat_id: 'import',
+      },
+    };
+    const host = await hostRecallingFromFile([typed, imported]);
+
+    expect(await host.recallForTurn('session-1', 'where do I live?')).toEqual([imported, typed]);
+  });
+
+  it("applies the caps in the server's relevance order before listing newest first, so the most relevant memory is never the one cut", async () => {
+    const mostRelevant = {
+      content: 'Jan '.repeat(195),
+      provenance: provenanceAt('2026-02-01T00:00:00Z'),
+    };
+    const newerNotes = [3, 4, 5, 6].map((month) => ({
+      content: `note ${month} `.padEnd(850, '.'),
+      provenance: provenanceAt(`2026-0${month}-01T00:00:00Z`),
+    }));
+    const host = await hostRecallingFromFile([mostRelevant, ...newerNotes]);
+
+    const result = await host.recallForTurn('session-1', 'Jan');
+    expect(result.map((memory) => memory.content)).toContain(mostRelevant.content);
+    expect(result.at(-1)).toEqual(mostRelevant);
+    expect(result.reduce((sum, memory) => sum + memory.content.length, 0)).toBeLessThanOrEqual(
+      4000
+    );
+  });
+
   it("recallForAgent records what it returns in that session's recalled ledger", async () => {
     const storageDir = makeTmpDir();
     const resultPath = path.join(storageDir, 'recall-result.json');
