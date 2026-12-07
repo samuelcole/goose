@@ -463,10 +463,11 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     const trimmedQuery = query.slice(0, RECALL_QUERY_MAX_CHARS);
     if (!trimmedQuery.trim()) return [];
 
-    const clampedTopK = Math.min(
-      AGENT_RECALL_LIMITS.maxMemories,
-      Math.max(1, Math.trunc(topK ?? TURN_RECALL_LIMITS.maxMemories))
-    );
+    const requested =
+      topK !== undefined && Number.isFinite(topK)
+        ? Math.trunc(topK)
+        : AGENT_RECALL_LIMITS.defaultMemories;
+    const clampedTopK = Math.min(AGENT_RECALL_LIMITS.maxMemories, Math.max(1, requested));
 
     try {
       const params: CallToolRequest['params'] = {

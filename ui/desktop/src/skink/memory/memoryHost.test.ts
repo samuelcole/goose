@@ -357,6 +357,17 @@ describe('memoryHost', () => {
     expect(await host.recallForAgent('session-1', 'query')).toHaveLength(5);
   });
 
+  it('recallForAgent keeps a nonsensical top_k within its limits', async () => {
+    const host = await hostRecalling(12, (i) => `memory ${i}`);
+
+    expect(await host.recallForAgent('session-1', 'query', 0)).toHaveLength(1);
+    expect(await host.recallForAgent('session-1', 'query', -5)).toHaveLength(1);
+    expect(await host.recallForAgent('session-1', 'query', 2.7)).toHaveLength(2);
+    expect(await host.recallForAgent('session-1', 'query', 11)).toHaveLength(10);
+    expect(await host.recallForAgent('session-1', 'query', NaN)).toHaveLength(5);
+    expect(await host.recallForAgent('session-1', 'query', Infinity)).toHaveLength(5);
+  });
+
   it('recallForAgent at the maximum returns ten memories of 1000 characters each', async () => {
     const host = await hostRecalling(10, (i) => `${i}`.padEnd(1000, 'x'));
 
