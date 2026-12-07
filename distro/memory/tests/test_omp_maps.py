@@ -257,3 +257,16 @@ def test_cli_moves_maps_with_memories(tmp_path):
     outcomes = [json.loads(line)["outcome"] for line in result.stdout.splitlines()]
     assert outcomes == ["accepted", "accepted"]
     assert AgentMapStore(target).get(SHOP) == AgentMapStore(source).get(SHOP)
+
+
+def test_a_restore_refuses_maps_whose_provenance_the_app_never_sets(tmp_path):
+    source = tmp_path / "a"
+    _learn_twice(source)
+    for provenance in ({"source": "import", "chat_id": "x", "at": "2026-12-06T10:00:00+00:00"}, "learned", None):
+        bundle = export_bundle(source)
+        for obj in _map_objects(bundle):
+            obj["skink.provenance"] = provenance
+        target = tmp_path / f"t-{len(list(tmp_path.iterdir()))}"
+        receipt = import_bundle(bundle, target, embedding=EMBEDDING)
+        assert {e["outcome"] for e in receipt} == {"rejected"}, provenance
+        assert AgentMapStore(target).get(SHOP) is None
