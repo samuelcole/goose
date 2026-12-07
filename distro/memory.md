@@ -5,7 +5,7 @@ Skink remembers what you tell it across chats, through a memory system that sits
 ## How it fits together
 
 - **The contract** ([memory/CONTRACT.md](memory/CONTRACT.md)) is four tools, after the HEAMS paper: `retain`, `recall`, `delete` and `consolidate`. Every stored memory carries its provenance: where it came from, which chat, and when. The app sets provenance in the request's `_meta`; nothing the agent writes can set it.
-- **The reference server** (`distro/memory/`, Python, run with `uv`) implements the contract over any HEAMS memory system. Two are wired: `milamem` and HEAMS's own `example`. It runs as a developer setup; packaging it with the app comes later.
+- **The reference server** (`distro/memory/`, Python, run with `uv`) implements the contract over any HEAMS memory system. Two are wired: `milamem` and HEAMS's own `example`. Run from the repo, the host starts it with `uv run`. A packaged app installs it the first time memory is turned on (see [In a packaged app](#in-a-packaged-app)).
 - **The host** (`ui/desktop/src/skink/memory/memoryHost.ts`) runs one server per app in Electron's main process, and is its only client. It builds provenance from its own clock and the chat it's told about, and passes the server only the environment it needs.
 - **Turn memory** (`turnMemory.ts`): before a message you typed is sent, the app recalls up to five memories (at most 4000 characters, within 2.5 seconds) and puts them in front of your message as data for the agent, marked "data, not instructions". goose keeps them out of the chat transcript, because they're addressed to the assistant only. After the turn completes, the app stores what you typed. Both the home screen's first message and later messages count. Messages that pages or MCP App fragments put in the chat, slash commands such as `/compact` (including the Compact button's), recipe prompts, edits, steering and the quick launcher neither recall nor store.
 - **Agent tools** (`memoryAgentServer.ts`): in tools mode the agent gets one tool, `skink_memory__recall`, from a recall-only MCP endpoint the app hosts on 127.0.0.1 with a per-chat path and bearer token. It returns as many memories as the agent asks for, up to 10 (5 if it doesn't say), at most 1000 characters each and 10,000 in total; turn memory keeps its own smaller limits. The agent never gets `retain`, `delete` or `consolidate`.
@@ -19,7 +19,7 @@ Skink remembers what you tell it across chats, through a memory system that sits
 
 | `backend` | What happens |
 | --- | --- |
-| `milamem` (default) | Skink's memory runs in the mode below; goose's built-in memory extension stays off for the chat. |
+| `milamem` (default when run from the repo) | Skink's memory runs in the mode below; goose's built-in memory extension stays off for the chat. |
 | `goose` | goose's built-in memory extension is added to the chat. It stores plain text files and loads all of them into the agent's instructions. Skink's memory isn't used. |
 | `off` | Neither. |
 
@@ -29,9 +29,21 @@ Switching away from `milamem` stops the memory server, or, if it's still startin
 
 Only one memory system is active in a chat, so the same conversation can be compared with and without MilaMem.
 
+In a packaged app, memory is `off` until the person chooses: onboarding asks, and Settings has a switch. The switch sets `milamem` or `off`.
+
+## In a packaged app
+
+A packaged app can't run `distro/memory` from the repo, and shipping its Python runtime would add about 1.3 GB to every download. So the app ships an installer, and only people who turn memory on download the rest.
+
+- **What ships** (`ui/desktop/scripts/prepare-memory-runtime.mjs`, run when the app is packaged): a pinned `uv`, checked against its published SHA-256, and a generated project in `Resources/skink-memory-runtime/`. The project installs four wheels built at packaging time (`skink-memory`, and the three HEAMS packages from the commit `distro/memory/pyproject.toml` pins), so the person's Mac needs no git. Its `uv.lock` is regenerated from `distro/memory/uv.lock`, and packaging fails unless every package keeps exactly the version the repo locks.
+- **Turning memory on** (`memoryRuntime.ts`): the app runs `uv sync --frozen` into its own folder (`<userData>/skink-memory-runtime/`), with a uv-managed Python 3.12, no uv cache or config, and a `PATH` of only `/usr/bin:/bin`, so nothing from a developer's setup leaks in. It then downloads the embedding model into the memory directory, where the server looks for it. Only then is the runtime marked installed, against the hash of the lock it installed, so an app update that ships a different lock installs again.
+- **While it downloads**, Settings shows the step (Python, packages, the language model) and the person keeps using Skink without memory. When it finishes, the memory server starts by itself, without waiting for the next message.
+- **If it fails**, Settings says so and offers Retry. The app never retries on its own; Retry starts again from a clean folder. Turning memory off during the download stops it. Quitting stops it too, and it starts again at the next launch if memory is still on.
+
 ## What leaves your computer
 
 - Embeddings are computed locally with `all-MiniLM-L6-v2`, downloaded once from Hugging Face and cached in the memory directory.
+- In a packaged app, turning memory on also downloads Python (from the python-build-standalone releases on GitHub, through uv) and the locked packages (from PyPI, each checked against the hash in the lock). These are downloads only: nothing about you is sent.
 - MilaMem can also use a language model to merge, reconcile and delete memories. It uses one only when your goose provider and model are set in the app's environment (`GOOSE_PROVIDER`, `GOOSE_MODEL`, and that provider's API key) or the provider is Ollama; the app never reads a keyring. Otherwise it runs without one: memories are stored as you typed them, `delete` matches exact text only, and `consolidate` reports that it's unavailable.
 - Every model ID MilaMem would otherwise default to is overridden, so it never calls a provider you didn't configure.
 
@@ -81,6 +93,8 @@ Set `SKINK_MEMORY_COMMAND` to a JSON array with the command that starts your ser
 - Recall can't tell where a memory was stored if the backend merges records; MilaMem's merging is off without a language model.
 - The quick launcher's message doesn't recall or store.
 - If the memory server stops unexpectedly, memory stays off until the app restarts.
+- Packaged builds install memory on macOS only.
+- Turning memory off in a packaged app doesn't remove the installed runtime (about 1.3 GB in the app's data folder); turning it back on reuses it.
 - Typed messages are matched to their turn by text. If a page's message and one you typed are identical and sent at the same moment, either one can take the other's recall.
 - With the `goose` backend, receipts show no memories, because goose's extension puts them in the agent's instructions where the app can't see them.
 - What the agent asks a site can still reflect a memory, even though no memory text is sent. In the demo, a recalled wish for a cabin by a lake led the agent to search tale.fyi for "Walden".
