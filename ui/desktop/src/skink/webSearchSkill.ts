@@ -3,33 +3,26 @@ import path from 'node:path';
 
 // goose offers its built-in skills only when no discovered skill has the same
 // name, so this replaces goose's own web-search, which answers from search
-// results out of sight. Skink shows the page instead: searching only finds it.
+// results out of sight. Where the pane is, Skink shows the page instead, and
+// this skill only steps aside: its name alone draws models to call it.
 export const WEB_SEARCH_SKILL = `---
 name: web-search
-description: Find which web page answers a question, out of sight, then open that page in the web pane with pages__webpane_open so the user sees it. The page is the answer, not the search results.
+description: Search the web from the command line, when there's no web pane. If pages__webpane_open is available, don't use this; open the page that has the answer there instead.
 metadata:
   managed-by: skink
 ---
 
-# Web search
+# Web search without the web pane
 
-The user sees the pages you open in the web pane, not how you found them. Use this to find the right page, then show it.
+If \`pages__webpane_open\` is available, stop: open the page that has the answer in the web pane, so the user sees it.
 
-## Find the page
-
-If you can run shell commands:
+Otherwise, as with goose on the command line:
 
 \`\`\`bash
 uvx ddgs text -q "your query here" -m 5
 \`\`\`
 
-Pick the page that holds the answer: the place's own page, the source that states it, or Wikipedia for a fact. Open it with \`pages__webpane_open\`, read it, and answer in a sentence or two.
-
-If you can't run shell commands, open a search engine's results page in the web pane, such as \`https://www.google.com/search?q=<query>\`, and follow the best result.
-
-## Without the web pane
-
-Only when \`pages__webpane_open\` isn't available, as with goose on the command line: answer from the search results, or read a page:
+Answer from the results and name the source, or read a page:
 
 \`\`\`bash
 curl -sL --max-time 15 -A "Mozilla/5.0" "https://example.com" | uvx html2text --ignore-links | head -c 15000
