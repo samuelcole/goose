@@ -11,6 +11,8 @@ import {
   chooseLlmId,
   createMemoryHost,
   DEFAULT_CONNECT_TIMEOUT_MS,
+  registerMemoryIpc,
+  withPackagedDefault,
   type MemoryHost,
   type MemoryHostOptions,
 } from './memoryHost';
@@ -947,10 +949,8 @@ describe('memory in a packaged app', () => {
 
     runtime.become({ state: 'installed' });
 
-    await waitUntil(async () => {
-      await host.retainUserTurn('session-1', 'remember this');
-      return readLogLines(logPath).length > 0;
-    });
+    await waitUntil(async () => (await host.getStatus()) === 'ready');
+    await host.retainUserTurn('session-1', 'remember this');
     expect(readLogLines(logPath).map((entry) => entry.arguments)).toEqual([
       { content: 'remember this' },
     ]);
@@ -990,5 +990,43 @@ describe('memory in a packaged app', () => {
 
     expect(runtime.retry).not.toHaveBeenCalled();
     expect(runtime.status().state).toBe('failed');
+  });
+});
+
+describe('memory state for Settings and onboarding', () => {
+  it('starts off in a packaged app until the person chooses, and keeps the repo default otherwise', () => {
+    expect(withPackagedDefault(undefined, true)).toEqual({ backend: 'off', mode: 'turn' });
+    expect(withPackagedDefault(undefined, false)).toBeUndefined();
+    const chosen = { backend: 'milamem', mode: 'both' };
+    expect(withPackagedDefault(chosen, true)).toBe(chosen);
+  });
+
+  it('reports whether memory is on, the server, and the install', async () => {
+    const handlers = new Map<string, (...args: unknown[]) => unknown>();
+    const runtime = fakeRuntime('installing', '/nonexistent');
+    const { host } = makeHost({ isPackaged: true, runtime, settings: { backend: 'milamem' } });
+    registerMemoryIpc({ handle: (channel, handler) => handlers.set(channel, handler) }, host, runtime);
+
+    expect(await handlers.get('skink-memory:get-state')?.({})).toEqual({
+      enabled: true,
+      server: 'idle',
+      install: { state: 'installing', step: 'packages' },
+    });
+
+    runtime.become({ state: 'failed' });
+    await handlers.get('skink-memory:retry-install')?.({});
+    expect(runtime.retry).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no install to report when run from the repo', async () => {
+    const handlers = new Map<string, (...args: unknown[]) => unknown>();
+    const { host } = makeHost({ settings: { backend: 'off' } });
+    registerMemoryIpc({ handle: (channel, handler) => handlers.set(channel, handler) }, host);
+
+    expect(await handlers.get('skink-memory:get-state')?.({})).toEqual({
+      enabled: false,
+      server: 'idle',
+      install: null,
+    });
   });
 });
