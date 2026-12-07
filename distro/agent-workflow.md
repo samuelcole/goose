@@ -120,7 +120,7 @@ cd ui/desktop && pnpm run lint:check && pnpm run test:run
 ```
 
 - `lint:check` includes the typecheck. `skink` currently typechecks clean, so the gate is **zero errors**. If that stops being true, compare base and head and record both counts.
-- Run `pnpm run test-e2e` when a change touches what the running app shows.
+- Run `pnpm run test-e2e` when a change touches what the running app shows, with `GOOSE_PATH_ROOT` and `XDG_CONFIG_HOME` set to temp directories. The shared fixture (`tests/e2e/fixtures.ts`) starts the app without `--user-data-dir`, so it opens Electron's real user data directory; if that matters for the change, run the rendered check instead and record the e2e run as not done, and why.
 - A skip or a timeout is not a pass.
 - CI on the fork isn't the gate. Local evidence is.
 
