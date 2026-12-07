@@ -79,6 +79,29 @@ async def test_retain_accepts_observed_and_inferred_sources(tmp_path, backend, s
 
 
 @pytest.mark.parametrize("backend", BACKENDS)
+@pytest.mark.parametrize("source", ["observed", "inferred"])
+@pytest.mark.parametrize(
+    "bad_site",
+    [None, "example.com", "https://example.com/path", "https://example.com?x=1", "https://"],
+)
+async def test_retain_refuses_observed_or_inferred_without_a_bare_origin_site(
+    tmp_path, backend, source, bad_site
+):
+    """SKK-57 fix: site must be a bare http(s) origin for observed/inferred,
+    so the server never stores a path, query or missing site for either."""
+    async with mcp_client(backend=backend, storage=tmp_path) as session:
+        result = await session.call_tool(
+            "retain",
+            {"content": f"a {source} fact"},
+            meta={"skink/provenance": _provenance(source=source, site=bad_site)},
+        )
+        assert result.isError
+
+        recalled = await session.call_tool("recall", {"query": f"{source} fact"})
+        assert recalled.structuredContent["memories"] == []
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
 async def test_retain_then_recall_roundtrips_content_and_provenance(tmp_path, backend):
     provenance = _provenance(chat_id="chat-roundtrip")
     async with mcp_client(backend=backend, storage=tmp_path) as session:
