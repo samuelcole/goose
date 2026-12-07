@@ -38,6 +38,8 @@ import type { LiveVoiceAvailabilityResponse_unstable } from '@aaif/goose-acp-cli
 import { acpGetLiveVoiceAvailability } from '../acp/liveVoice';
 import { attachPagesSession, whenPagesAttached } from '../acp/webPane';
 import WebPanePanel, { useWebPane, WebPaneOriginPrompt } from './WebPane/WebPanePanel';
+import OpenWebPaneButton from './WebPane/OpenWebPaneButton';
+import { WebPaneLinks } from './WebPane/webPaneLinks';
 import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
 import { syncGooseMemoryExtension } from '../skink/memory/gooseMemoryExtension';
 import { syncMemoryAgentExtension } from '../skink/memory/memoryAgentAttach';
@@ -189,7 +191,10 @@ export default function BaseChat({
 
   const sessionLoaded = session !== undefined;
   const isSubagentSession = session?.session_type === 'sub_agent';
-  const pageFirst = useWebPane(sessionId) !== undefined && !isSubagentSession;
+  const webPane = useWebPane(sessionId);
+  const pageFirst = webPane !== undefined && !isSubagentSession;
+  // An empty pane is waiting for the user to type an address into it.
+  const paneWantsAddress = pageFirst && webPane.url === '';
   const chatStopRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -403,7 +408,8 @@ export default function BaseChat({
       isActiveSession &&
       sessionId &&
       chatInputRef.current &&
-      chatState !== ChatState.LoadingConversation
+      chatState !== ChatState.LoadingConversation &&
+      !paneWantsAddress
     ) {
       const timeoutId = setTimeout(() => {
         chatInputRef.current?.focus();
@@ -411,7 +417,7 @@ export default function BaseChat({
       return () => clearTimeout(timeoutId);
     }
     return undefined;
-  }, [isActiveSession, sessionId, chatState]);
+  }, [isActiveSession, sessionId, chatState, paneWantsAddress]);
 
   useEffect(() => {
     const handleSessionForked = (event: Event) => {
@@ -497,7 +503,7 @@ export default function BaseChat({
     );
   }
 
-  return (
+  const chat = (
     <div className="h-full flex flex-row min-h-0">
       <div
         className={cn(
@@ -510,6 +516,7 @@ export default function BaseChat({
           <div className="flex flex-col flex-1 min-h-0 relative">
             {/* Goose watermark - top right */}
             <div className="absolute top-[14px] right-4 z-[60] flex flex-row items-center gap-1">
+              {!isSubagentSession && <OpenWebPaneButton sessionId={sessionId} />}
               <GooseWatermark />
               <EnvironmentBadge className="translate-y-px" />
             </div>
@@ -683,4 +690,6 @@ export default function BaseChat({
       {!isSubagentSession && <WebPaneOriginPrompt sessionId={sessionId} />}
     </div>
   );
+
+  return <WebPaneLinks sessionId={isSubagentSession ? null : sessionId}>{chat}</WebPaneLinks>;
 }

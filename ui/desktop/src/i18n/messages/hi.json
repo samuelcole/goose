@@ -4910,6 +4910,15 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "संदेश से छवि हटाएँ"
   },
+  "webPane.address": {
+    "defaultMessage": "पता"
+  },
+  "webPane.addressInvalid": {
+    "defaultMessage": "यहाँ केवल वेब पते (http और https) खुलते हैं"
+  },
+  "webPane.addressPlaceholder": {
+    "defaultMessage": "वेब पता दर्ज करें"
+  },
   "webPane.back": {
     "defaultMessage": "वापस"
   },
@@ -4924,6 +4933,12 @@
   },
   "webPane.close": {
     "defaultMessage": "वेब पैनल बंद करें"
+  },
+  "webPane.loading": {
+    "defaultMessage": "पेज लोड हो रहा है"
+  },
+  "webPane.open": {
+    "defaultMessage": "वेब पेज खोलें"
   },
   "webPane.promptAlways": {
     "defaultMessage": "Always"

@@ -4910,6 +4910,15 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Remover imagem da mensagem"
   },
+  "webPane.address": {
+    "defaultMessage": "Endereço"
+  },
+  "webPane.addressInvalid": {
+    "defaultMessage": "Só endereços web (http e https) abrem aqui"
+  },
+  "webPane.addressPlaceholder": {
+    "defaultMessage": "Digite um endereço web"
+  },
   "webPane.back": {
     "defaultMessage": "Voltar"
   },
@@ -4924,6 +4933,12 @@
   },
   "webPane.close": {
     "defaultMessage": "Fechar painel web"
+  },
+  "webPane.loading": {
+    "defaultMessage": "Carregando a página"
+  },
+  "webPane.open": {
+    "defaultMessage": "Abrir uma página web"
   },
   "webPane.promptAlways": {
     "defaultMessage": "Always"

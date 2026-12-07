@@ -4910,6 +4910,15 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Bild aus Nachricht entfernen"
   },
+  "webPane.address": {
+    "defaultMessage": "Adresse"
+  },
+  "webPane.addressInvalid": {
+    "defaultMessage": "Nur Webadressen (http und https) werden hier geöffnet"
+  },
+  "webPane.addressPlaceholder": {
+    "defaultMessage": "Webadresse eingeben"
+  },
   "webPane.back": {
     "defaultMessage": "Zurück"
   },
@@ -4924,6 +4933,12 @@
   },
   "webPane.close": {
     "defaultMessage": "Webbereich schließen"
+  },
+  "webPane.loading": {
+    "defaultMessage": "Seite wird geladen"
+  },
+  "webPane.open": {
+    "defaultMessage": "Webseite öffnen"
   },
   "webPane.promptAlways": {
     "defaultMessage": "Always"

@@ -4910,6 +4910,15 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "从消息中移除图片"
   },
+  "webPane.address": {
+    "defaultMessage": "地址"
+  },
+  "webPane.addressInvalid": {
+    "defaultMessage": "这里只能打开网址（http 和 https）"
+  },
+  "webPane.addressPlaceholder": {
+    "defaultMessage": "输入网址"
+  },
   "webPane.back": {
     "defaultMessage": "返回"
   },
@@ -4924,6 +4933,12 @@
   },
   "webPane.close": {
     "defaultMessage": "关闭网页面板"
+  },
+  "webPane.loading": {
+    "defaultMessage": "正在加载页面"
+  },
+  "webPane.open": {
+    "defaultMessage": "打开网页"
   },
   "webPane.promptAlways": {
     "defaultMessage": "Always"

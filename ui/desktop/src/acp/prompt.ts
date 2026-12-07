@@ -7,9 +7,14 @@ import type { Message } from '../types/message';
 import { getAcpClient } from './acpConnection';
 import { takePendingMcpAppModelContext } from './mcpAppModelContext';
 import { takeTurnRecallBlocks } from '../skink/memory/turnMemory';
+import { webPaneModelContext } from './webPane';
 
 function promptWithAppContext(sessionId: string, message: Message): ContentBlock[] {
-  return [...takePendingMcpAppModelContext(sessionId), ...messageToAcpPromptContent(message)];
+  return [
+    ...webPaneModelContext(sessionId),
+    ...takePendingMcpAppModelContext(sessionId),
+    ...messageToAcpPromptContent(message),
+  ];
 }
 
 export async function acpPromptSession(

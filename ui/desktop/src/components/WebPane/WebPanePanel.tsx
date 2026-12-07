@@ -1,6 +1,11 @@
 import { ArrowLeft, RotateCw, ShieldOff, Square, X } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { getWebPane, subscribeToWebPanes, closeWebPane } from '../../acp/webPane';
+import {
+  getWebPane,
+  subscribeToWebPanes,
+  closeWebPane,
+  openWebPaneByUser,
+} from '../../acp/webPane';
 import { getPageActivity, stopPageCalls, subscribeToPageActivity } from '../../acp/pagesRegistry';
 import {
   answerBanner,
@@ -14,6 +19,7 @@ import { defineMessages, useIntl } from '../../i18n';
 import { Button } from '../ui/button';
 import { useNavigationContextSafe } from '../Layout/NavigationContext';
 import { setWebPaneSlot } from './WebPaneHost';
+import { addressToUrl } from './address';
 import { ApprovalPromptDialog, LevelBadge, LevelStrip } from './ActingControls';
 
 const i18n = defineMessages({
@@ -37,6 +43,13 @@ const i18n = defineMessages({
   activity: { id: 'webPane.activity', defaultMessage: 'Agent: {tool}' },
   activityMore: { id: 'webPane.activityMore', defaultMessage: 'Agent: {tool} and {count} more' },
   stop: { id: 'webPane.stop', defaultMessage: 'Stop the agent' },
+  address: { id: 'webPane.address', defaultMessage: 'Address' },
+  loading: { id: 'webPane.loading', defaultMessage: 'Loading the page' },
+  addressPlaceholder: { id: 'webPane.addressPlaceholder', defaultMessage: 'Enter a web address' },
+  addressInvalid: {
+    id: 'webPane.addressInvalid',
+    defaultMessage: 'Only web addresses (http and https) open here',
+  },
 });
 
 export function useWebPane(sessionId: string) {
@@ -222,6 +235,64 @@ function AgentActivity({ sessionId, onStop }: { sessionId: string; onStop: () =>
   );
 }
 
+// What the user types is theirs until they go or press Escape; otherwise the
+// field follows the page.
+function AddressField({
+  sessionId,
+  url,
+  title,
+}: {
+  sessionId: string;
+  url: string;
+  title: string;
+}) {
+  const intl = useIntl();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [invalid, setInvalid] = useState(false);
+  const reset = (input: HTMLInputElement) => {
+    setDraft(null);
+    setInvalid(false);
+    input.blur();
+  };
+  return (
+    <input
+      type="text"
+      className={`no-drag h-8 min-w-0 flex-1 rounded-md border bg-background-secondary px-2 text-sm text-text-primary outline-none focus:border-border-primary ${
+        invalid ? 'border-red-500 focus:border-red-500' : 'border-transparent'
+      }`}
+      value={draft ?? url}
+      title={invalid ? intl.formatMessage(i18n.addressInvalid) : title || url}
+      placeholder={intl.formatMessage(i18n.addressPlaceholder)}
+      aria-label={intl.formatMessage(i18n.address)}
+      aria-invalid={invalid}
+      spellCheck={false}
+      autoCapitalize="off"
+      autoCorrect="off"
+      autoFocus={url === ''}
+      data-testid="web-pane-address"
+      onFocus={(event) => event.currentTarget.select()}
+      onChange={(event) => {
+        setDraft(event.target.value);
+        setInvalid(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          reset(event.currentTarget);
+          return;
+        }
+        if (event.key !== 'Enter') return;
+        const next = addressToUrl(event.currentTarget.value);
+        if (!next) {
+          setInvalid(true);
+          return;
+        }
+        reset(event.currentTarget);
+        void openWebPaneByUser(sessionId, next);
+      }}
+    />
+  );
+}
+
 export default function WebPanePanel({
   sessionId,
   isActive,
@@ -259,7 +330,7 @@ export default function WebPanePanel({
       <div className="relative z-[60] flex h-12 shrink-0 items-center gap-1 border-b border-border-primary px-2">
         <button
           className={button}
-          disabled={!pane.canGoBack}
+          disabled={!pane.canGoBack || pane.url === ''}
           onClick={() => void window.electron.webPane.navigate(sessionId, 'back')}
           title={intl.formatMessage(i18n.back)}
           aria-label={intl.formatMessage(i18n.back)}
@@ -268,16 +339,14 @@ export default function WebPanePanel({
         </button>
         <button
           className={button}
+          disabled={pane.url === ''}
           onClick={() => void window.electron.webPane.navigate(sessionId, 'reload')}
           title={intl.formatMessage(i18n.reload)}
           aria-label={intl.formatMessage(i18n.reload)}
         >
           <RotateCw size={16} />
         </button>
-        <div className="min-w-0 flex-1 px-2">
-          <div className="truncate text-sm text-text-primary">{pane.title || pane.url}</div>
-          <div className="truncate text-xs text-text-secondary">{pane.url}</div>
-        </div>
+        <AddressField sessionId={sessionId} url={pane.url} title={pane.title} />
         <AgentActivity sessionId={sessionId} onStop={onStop} />
         {origin && (
           <LevelBadge
@@ -308,6 +377,14 @@ export default function WebPanePanel({
           <X size={16} />
         </button>
       </div>
+      {pane.loading && (
+        <div
+          role="progressbar"
+          aria-label={intl.formatMessage(i18n.loading)}
+          className="h-0.5 shrink-0 animate-pulse bg-blue-500"
+          data-testid="web-pane-loading"
+        />
+      )}
       {origin && levelsOpen && <LevelStrip sessionId={sessionId} origin={origin} />}
       <OriginOfferBanner sessionId={sessionId} />
       <div ref={bodyRef} className="min-h-0 flex-1" data-testid="web-pane-body" />

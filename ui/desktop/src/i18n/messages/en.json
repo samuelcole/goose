@@ -5135,6 +5135,15 @@
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"
   },
+  "webPane.address": {
+    "defaultMessage": "Address"
+  },
+  "webPane.addressInvalid": {
+    "defaultMessage": "Only web addresses (http and https) open here"
+  },
+  "webPane.addressPlaceholder": {
+    "defaultMessage": "Enter a web address"
+  },
   "webPane.back": {
     "defaultMessage": "Back"
   },
@@ -5149,6 +5158,12 @@
   },
   "webPane.close": {
     "defaultMessage": "Close web pane"
+  },
+  "webPane.loading": {
+    "defaultMessage": "Loading the page"
+  },
+  "webPane.open": {
+    "defaultMessage": "Open a web page"
   },
   "webPane.promptAlways": {
     "defaultMessage": "Always"

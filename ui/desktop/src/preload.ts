@@ -183,6 +183,11 @@ type ElectronAPI = {
       guestId: number,
       url: string
     ) => Promise<{ url: string; title: string; status?: number }>;
+    go: (
+      sessionId: string,
+      guestId: number,
+      url: string
+    ) => Promise<{ url: string; title: string; status?: number }>;
     close: (sessionId: string) => Promise<void>;
     read: (sessionId: string, limit: number) => Promise<WebPageReading | null>;
     snapshot: (sessionId: string, limit: number) => Promise<WebPaneSnapshot | null>;
@@ -391,6 +396,7 @@ const electronAPI: ElectronAPI = {
   },
   webPane: {
     open: (sessionId, guestId, url) => ipcRenderer.invoke('web-pane:open', sessionId, guestId, url),
+    go: (sessionId, guestId, url) => ipcRenderer.invoke('web-pane:go', sessionId, guestId, url),
     close: (sessionId) => ipcRenderer.invoke('web-pane:close', sessionId),
     read: (sessionId, limit) => ipcRenderer.invoke('web-pane:read', sessionId, limit),
     snapshot: (sessionId, limit) => ipcRenderer.invoke('web-pane:snapshot', sessionId, limit),

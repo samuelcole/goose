@@ -4910,6 +4910,15 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "메시지에서 이미지 제거"
   },
+  "webPane.address": {
+    "defaultMessage": "주소"
+  },
+  "webPane.addressInvalid": {
+    "defaultMessage": "여기서는 웹 주소(http 및 https)만 열립니다"
+  },
+  "webPane.addressPlaceholder": {
+    "defaultMessage": "웹 주소 입력"
+  },
   "webPane.back": {
     "defaultMessage": "뒤로"
   },
@@ -4924,6 +4933,12 @@
   },
   "webPane.close": {
     "defaultMessage": "웹 패널 닫기"
+  },
+  "webPane.loading": {
+    "defaultMessage": "페이지 불러오는 중"
+  },
+  "webPane.open": {
+    "defaultMessage": "웹 페이지 열기"
   },
   "webPane.promptAlways": {
     "defaultMessage": "Always"

@@ -49,6 +49,7 @@ export type WebPaneEvent =
   | { type: 'document'; sessionId: string; documentId: string; host: string; origin: string }
   | { type: 'tools'; sessionId: string; documentId: string; tools: unknown }
   | { type: 'mcpServer'; sessionId: string; documentId: string; url: string; title: string }
+  | { type: 'loading'; sessionId: string; loading: boolean }
   | { type: 'closed'; sessionId: string }
   | { type: 'observed'; sessionId: string; action: ObservedAction };
 
@@ -414,7 +415,14 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
     }
   });
   page.on('page-title-updated', () => emitNavigated(pane));
+  page.on('did-start-loading', () =>
+    emit(pane, { type: 'loading', sessionId: pane.sessionId, loading: true })
+  );
+  page.on('did-stop-loading', () =>
+    emit(pane, { type: 'loading', sessionId: pane.sessionId, loading: false })
+  );
   page.on('render-process-gone', () => {
+    emit(pane, { type: 'loading', sessionId: pane.sessionId, loading: false });
     forgetRefs(pane.inspect);
     failPendingCalls(pane, 'The page crashed.');
   });
@@ -445,19 +453,43 @@ export function registerWebPaneIpc(): void {
     });
   });
 
+  const paneToLoad = (
+    event: IpcMainInvokeEvent,
+    sessionId: string,
+    guestId: number,
+    url: string
+  ): Pane => {
+    if (!isWebUrl(url)) {
+      throw new Error('Only http and https URLs can be opened in the web pane');
+    }
+    return (
+      paneFor(event, sessionId) ??
+      createPane(event.sender, sessionId, adoptGuest(event.sender, guestId))
+    );
+  };
+  const loaded = (pane: Pane) => ({
+    url: pane.page.getURL(),
+    title: pane.page.getTitle(),
+    status: pane.httpStatus,
+  });
+
   ipcMain.handle(
     'web-pane:open',
     async (event, sessionId: string, guestId: number, url: string) => {
-      if (!isWebUrl(url)) {
-        throw new Error('Only http and https URLs can be opened in the web pane');
-      }
-      const pane =
-        paneFor(event, sessionId) ??
-        createPane(event.sender, sessionId, adoptGuest(event.sender, guestId));
+      const pane = paneToLoad(event, sessionId, guestId, url);
       await withAgentActing(pane, () => pane.page.loadURL(url));
-      return { url: pane.page.getURL(), title: pane.page.getTitle(), status: pane.httpStatus };
+      return loaded(pane);
     }
   );
+
+  // The user's own navigation: the address field, a link in the chat. goose's
+  // renderer calls this only from the user's input, never from an agent tool,
+  // so what it loads is recorded as the user's.
+  ipcMain.handle('web-pane:go', async (event, sessionId: string, guestId: number, url: string) => {
+    const pane = paneToLoad(event, sessionId, guestId, url);
+    await pane.page.loadURL(url);
+    return loaded(pane);
+  });
 
   ipcMain.handle('web-pane:read', async (event, sessionId: string, limit: number) => {
     const page = paneFor(event, sessionId)?.page;
