@@ -89,15 +89,16 @@ describe('pagesMcpServer', () => {
   });
 
   // goose puts a server's instructions in the system prompt, and that's what
-  // makes the agent reach for the pane at all rather than browse out of sight.
-  it('tells goose to browse in the pane, and to look up quick facts the cheap way', async () => {
+  // makes the agent show the user the web rather than tell them about it.
+  it('tells goose to show the page that has the answer, however it found it', async () => {
     const { url, token } = await attachSession('s1', fakeOwner(1));
     const client = await connectClient(url, token);
 
     const instructions = client.getInstructions() ?? '';
+    expect(instructions).toMatch(/show, don't tell/i);
     expect(instructions).toContain('pages__webpane_open');
-    expect(instructions).toMatch(/browse/i);
-    expect(instructions).toMatch(/quick fact[\s\S]*web-search skill/i);
+    expect(instructions).toMatch(/doesn't see how/i);
+    expect(instructions).not.toMatch(/web-search skill/i);
   });
 
   it('rejects a request with no token and with the wrong token', async () => {

@@ -45,7 +45,9 @@ describe('installWebSearchSkill', () => {
     const written = await readFile(skillFile, 'utf8');
     expect(written).toBe(WEB_SEARCH_SKILL);
     expect(written).toMatch(/^---\nname: web-search\n/);
+    expect(written).toMatch(/^description: Find which web page answers a question.*open that page in the web pane/m);
     expect(written).toContain('pages__webpane_open');
+    expect(written).toContain('ddgs');
     expect(written).toContain('managed-by: skink');
   });
 
