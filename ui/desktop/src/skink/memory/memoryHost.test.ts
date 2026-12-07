@@ -232,6 +232,39 @@ describe('memoryHost', () => {
     ]);
   });
 
+  it('recalls observed/inferred memories, requiring a string site rather than null', async () => {
+    const storageDir = makeTmpDir();
+    const resultPath = path.join(storageDir, 'recall-result.json');
+    const observedProvenance = {
+      source: 'observed',
+      chat_id: 'session-1',
+      at: new Date().toISOString(),
+      site: 'https://example.com',
+      fragment: null,
+    };
+    fs.writeFileSync(
+      resultPath,
+      JSON.stringify({
+        memories: [
+          { content: 'you looked at boots', provenance: observedProvenance },
+          // observed/inferred with a null site is malformed and dropped.
+          { content: 'bad', provenance: { ...observedProvenance, site: null } },
+        ],
+      })
+    );
+    const { host } = makeHost({
+      storageDir,
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand(['--recall-result-file', resultPath]),
+      },
+    });
+    await host.start();
+
+    const memories = await host.recallForTurn('session-1', 'query text');
+    expect(memories).toEqual([{ content: 'you looked at boots', provenance: observedProvenance }]);
+  });
+
   it('enforces the total character cap across recalled memories', async () => {
     const storageDir = makeTmpDir();
     const resultPath = path.join(storageDir, 'recall-result.json');
