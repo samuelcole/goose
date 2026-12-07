@@ -30,12 +30,29 @@ export interface RecalledMemory {
   score?: number;
 }
 
+export interface RecallLimits {
+  timeoutMs: number;
+  maxMemories: number;
+  maxCharsPerMemory: number;
+  maxTotalChars: number;
+}
+
+// Turn memory goes in front of every message you type, so it stays small.
 export const TURN_RECALL_LIMITS = {
   timeoutMs: 2500,
   maxMemories: 5,
   maxCharsPerMemory: 1000,
   maxTotalChars: 4000,
-} as const;
+} as const satisfies RecallLimits;
+
+// The agent's recall tool runs only when the agent asks, so it can return more.
+export const AGENT_RECALL_LIMITS = {
+  timeoutMs: 2500,
+  defaultMemories: 5,
+  maxMemories: 10,
+  maxCharsPerMemory: 1000,
+  maxTotalChars: 10000,
+} as const satisfies RecallLimits & { defaultMemories: number };
 
 export const RETAIN_MAX_CHARS = 4000;
 export const RECALL_QUERY_MAX_CHARS = 1000;

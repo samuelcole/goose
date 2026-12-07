@@ -16,7 +16,9 @@ import {
   DEFAULT_MEMORY_MODE,
   RECALL_QUERY_MAX_CHARS,
   RETAIN_MAX_CHARS,
+  AGENT_RECALL_LIMITS,
   TURN_RECALL_LIMITS,
+  type RecallLimits,
   MAP_CHANGE_SOURCES,
   type MapChangeSource,
   type MemoryBackend,
@@ -243,15 +245,19 @@ function isValidRecalledMemory(value: unknown): value is RecalledMemory {
   return true;
 }
 
-function sanitizeRecalledMemories(raw: unknown): RecalledMemory[] {
+function sanitizeRecalledMemories(
+  raw: unknown,
+  limits: RecallLimits,
+  maxMemories = limits.maxMemories
+): RecalledMemory[] {
   if (!isPlainObject(raw) || !Array.isArray(raw.memories)) return [];
   const result: RecalledMemory[] = [];
   let totalChars = 0;
   for (const entry of raw.memories) {
-    if (result.length >= TURN_RECALL_LIMITS.maxMemories) break;
+    if (result.length >= maxMemories) break;
     if (!isValidRecalledMemory(entry)) continue;
-    if (entry.content.length > TURN_RECALL_LIMITS.maxCharsPerMemory) continue;
-    if (totalChars + entry.content.length > TURN_RECALL_LIMITS.maxTotalChars) break;
+    if (entry.content.length > limits.maxCharsPerMemory) continue;
+    if (totalChars + entry.content.length > limits.maxTotalChars) break;
     totalChars += entry.content.length;
     result.push(entry);
   }
@@ -425,7 +431,7 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
         timeout: TURN_RECALL_LIMITS.timeoutMs,
       });
       if (result.isError) return [];
-      const memories = sanitizeRecalledMemories(result.structuredContent);
+      const memories = sanitizeRecalledMemories(result.structuredContent, TURN_RECALL_LIMITS);
       noteRecalled(
         sessionId,
         memories.map((memory) => memory.content)
@@ -437,11 +443,10 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
   }
 
   /**
-   * Same client, caps and not-ready behavior as recallForTurn (empty list,
-   * never an error the agent could read internals from): this just serves
-   * the agent's own `recall` tool instead of a typed turn, so it takes the
-   * query and top_k the tool call carried instead of the turn's own text and
-   * a fixed count.
+   * Same client and not-ready behavior as recallForTurn (empty list, never an
+   * error the agent could read internals from), but serves the agent's own
+   * `recall` tool: it takes the query and top_k the tool call carried, and
+   * applies the agent's larger limits instead of turn memory's.
    */
   async function recallForAgent(
     sessionId: string,
@@ -458,10 +463,11 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     const trimmedQuery = query.slice(0, RECALL_QUERY_MAX_CHARS);
     if (!trimmedQuery.trim()) return [];
 
-    const clampedTopK = Math.min(
-      10,
-      Math.max(1, Math.trunc(topK ?? TURN_RECALL_LIMITS.maxMemories))
-    );
+    const requested =
+      topK !== undefined && Number.isFinite(topK)
+        ? Math.trunc(topK)
+        : AGENT_RECALL_LIMITS.defaultMemories;
+    const clampedTopK = Math.min(AGENT_RECALL_LIMITS.maxMemories, Math.max(1, requested));
 
     try {
       const params: CallToolRequest['params'] = {
@@ -469,10 +475,14 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
         arguments: { query: trimmedQuery, top_k: clampedTopK },
       };
       const result = await activeClient.callTool(params, undefined, {
-        timeout: TURN_RECALL_LIMITS.timeoutMs,
+        timeout: AGENT_RECALL_LIMITS.timeoutMs,
       });
       if (result.isError) return [];
-      const memories = sanitizeRecalledMemories(result.structuredContent);
+      const memories = sanitizeRecalledMemories(
+        result.structuredContent,
+        AGENT_RECALL_LIMITS,
+        clampedTopK
+      );
       noteRecalled(
         sessionId,
         memories.map((memory) => memory.content)
