@@ -105,8 +105,10 @@ export interface MemoryHost {
  * server is already there and the usual default applies.
  */
 export function withPackagedDefault(stored: unknown, isPackaged: boolean): unknown {
-  if (stored !== undefined || !isPackaged) return stored;
-  return { backend: 'off', mode: DEFAULT_MEMORY_MODE };
+  if (!isPackaged) return stored;
+  const value = isPlainObject(stored) ? stored : {};
+  if (VALID_BACKENDS.has(value.backend as MemoryBackend)) return stored;
+  return { ...resolveMemorySettings(value), backend: 'off' };
 }
 
 export function resolveMemorySettings(raw: unknown): MemorySettings {
@@ -712,7 +714,9 @@ export function registerMemoryIpc(
       install: runtime ? runtime.status() : null,
     })
   );
-  ipcMain.handle('skink-memory:retry-install', () => runtime?.retry());
+  ipcMain.handle('skink-memory:retry-install', async () => {
+    if ((await host.getSettings()).backend === 'milamem') runtime?.retry();
+  });
   ipcMain.handle('skink-memory:recall-for-turn', (...args: unknown[]) => {
     const [, sessionId, text] = args as [unknown, string, string];
     return host.recallForTurn(String(sessionId), String(text));
