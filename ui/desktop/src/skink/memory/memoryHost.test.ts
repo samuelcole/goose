@@ -325,7 +325,7 @@ describe('memoryHost', () => {
     expect(recalledTexts('session-1')).toEqual(['agent recalled this']);
   });
 
-  it('recallForAgent applies the same sanitization caps as recallForTurn', async () => {
+  async function hostRecalling(count: number, content: (i: number) => string) {
     const storageDir = makeTmpDir();
     const resultPath = path.join(storageDir, 'recall-result.json');
     const provenance = {
@@ -335,10 +335,7 @@ describe('memoryHost', () => {
       site: null,
       fragment: null,
     };
-    const memories = Array.from({ length: 8 }, (_, i) => ({
-      content: `memory ${i}`,
-      provenance,
-    }));
+    const memories = Array.from({ length: count }, (_, i) => ({ content: content(i), provenance }));
     fs.writeFileSync(resultPath, JSON.stringify({ memories }));
     const { host } = makeHost({
       storageDir,
@@ -348,10 +345,31 @@ describe('memoryHost', () => {
       },
     });
     await host.start();
+    return host;
+  }
 
-    // Asking for more than the turn cap (5) still gets capped the same way.
-    const result = await host.recallForAgent('session-1', 'query', 8);
-    expect(result).toHaveLength(5);
+  it('recallForAgent returns as many memories as the agent asks for, up to 10', async () => {
+    const host = await hostRecalling(12, (i) => `memory ${i}`);
+
+    expect(await host.recallForAgent('session-1', 'query', 10)).toHaveLength(10);
+    expect(await host.recallForAgent('session-1', 'query', 8)).toHaveLength(8);
+    expect(await host.recallForAgent('session-1', 'query', 3)).toHaveLength(3);
+    expect(await host.recallForAgent('session-1', 'query')).toHaveLength(5);
+  });
+
+  it('recallForAgent at the maximum returns ten memories of 1000 characters each', async () => {
+    const host = await hostRecalling(10, (i) => `${i}`.padEnd(1000, 'x'));
+
+    const result = await host.recallForAgent('session-1', 'query', 10);
+    expect(result.map((memory) => memory.content[0])).toEqual(
+      Array.from({ length: 10 }, (_, i) => `${i}`)
+    );
+  });
+
+  it('recallForTurn keeps its own limit of 5 when the server returns more', async () => {
+    const host = await hostRecalling(10, (i) => `memory ${i}`);
+
+    expect(await host.recallForTurn('session-1', 'query')).toHaveLength(5);
   });
 
   it('recallForAgent returns [] (never throws) when the backend is off or unavailable', async () => {
