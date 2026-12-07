@@ -44,7 +44,9 @@ class FakeContents extends EventEmitter {
 }
 
 vi.mock('electron', () => ({
-  app: { on: (name: string, listener: (...args: unknown[]) => void) => appListeners.set(name, listener) },
+  app: {
+    on: (name: string, listener: (...args: unknown[]) => void) => appListeners.set(name, listener),
+  },
   ipcMain: {
     handle: (channel: string, handler: Handler) => handlers.set(channel, handler),
     on: (channel: string, handler: Handler) => handlers.set(channel, handler),

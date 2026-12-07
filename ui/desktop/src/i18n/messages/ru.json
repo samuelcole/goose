@@ -4910,6 +4910,15 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Удалить изображение из сообщения"
   },
+  "webPane.address": {
+    "defaultMessage": "Адрес"
+  },
+  "webPane.addressInvalid": {
+    "defaultMessage": "Здесь открываются только веб-адреса (http и https)"
+  },
+  "webPane.addressPlaceholder": {
+    "defaultMessage": "Введите веб-адрес"
+  },
   "webPane.back": {
     "defaultMessage": "Назад"
   },
@@ -4924,6 +4933,9 @@
   },
   "webPane.close": {
     "defaultMessage": "Закрыть веб-панель"
+  },
+  "webPane.open": {
+    "defaultMessage": "Открыть веб-страницу"
   },
   "webPane.promptAlways": {
     "defaultMessage": "Always"

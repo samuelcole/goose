@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import { useOpenLinkInWebPane } from './WebPane/webPaneLinks';
 import 'katex/dist/katex.min.css';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
@@ -272,6 +273,7 @@ const MarkdownContent = memo(function MarkdownContent({
   className = '',
 }: MarkdownContentProps) {
   const intl = useIntl();
+  const openLinkInWebPane = useOpenLinkInWebPane();
   const processedContent = useMemo(() => {
     try {
       return wrapHTMLInCodeBlock(content);
@@ -342,6 +344,7 @@ const MarkdownContent = memo(function MarkdownContent({
                   e.preventDefault();
                   e.stopPropagation();
                   if (!props.href) return;
+                  if (openLinkInWebPane(props.href, e)) return;
 
                   void handleOpenExternal(props.href);
                 }}

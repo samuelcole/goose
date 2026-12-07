@@ -20,6 +20,18 @@ Stop runs the chat input's own stop: it cancels the turn and pauses any queued m
 
 The pane's toolbar sits above the window's titlebar drag strip (`.titlebar-drag-region`, the top 32px), which otherwise takes the clicks meant for its buttons. The site prompt sits above the toolbar.
 
+## Opening a page yourself
+
+The user doesn't need the agent to browse:
+
+- **The globe button** at the top right of a chat opens its pane empty, with the address field focused (`components/WebPane/OpenWebPaneButton.tsx`). Main adopts the page only once the user goes somewhere, so closing an empty pane is the renderer's alone.
+- **The address field** in the pane's toolbar shows the page's address and takes a new one. An address without a scheme is taken as https (`amtrak.com`, `localhost:3000`); anything else that isn't http or https, and words that aren't an address, go nowhere and the field says so (`components/WebPane/address.ts`). There is no search. Escape puts the page's address back.
+- **Links in chat messages** open in that chat's pane (`components/WebPane/webPaneLinks.tsx`, read by `MarkdownContent.tsx`). Cmd, Ctrl or Shift-click, and any link that isn't http or https, still go to the system as before. Markdown outside a chat (announcements, recipe dialogs) and subagent chats keep goose's behaviour.
+
+These go through their own channel, `web-pane:go`, which the renderer calls only from the user's input, never from an agent tool. Main loads the page without counting it as the agent acting, so what's learned from it is tagged `by: user` ([memory.md](memory.md)). The agent's `webpane_open` stays on `web-pane:open`. Both refuse anything but http and https. A user-opened site asks nothing and records no agent visit: the user chose it. Nothing about it reaches the agent unless the agent reads the pane, and a page's tools are still offered only with the site's grant.
+
+A navigation the user starts while the agent is acting in the same pane, or within its 1.5-second grace window, is tagged as the agent's: main can't tell the two apart in that window.
+
 ## Reading the page
 
 `webpane_read` gives the agent the page open in the pane, whether or not the site offers tools: its URL, title, visible text (`innerText`) and whatever the user has selected. That's how the agent stays useful on the ordinary web, where most sites offer nothing.

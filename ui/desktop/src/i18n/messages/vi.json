@@ -4910,6 +4910,15 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Xóa hình ảnh khỏi tin nhắn"
   },
+  "webPane.address": {
+    "defaultMessage": "Địa chỉ"
+  },
+  "webPane.addressInvalid": {
+    "defaultMessage": "Chỉ địa chỉ web (http và https) mở ở đây"
+  },
+  "webPane.addressPlaceholder": {
+    "defaultMessage": "Nhập địa chỉ web"
+  },
   "webPane.back": {
     "defaultMessage": "Quay lại"
   },
@@ -4924,6 +4933,9 @@
   },
   "webPane.close": {
     "defaultMessage": "Đóng khung web"
+  },
+  "webPane.open": {
+    "defaultMessage": "Mở một trang web"
   },
   "webPane.promptAlways": {
     "defaultMessage": "Always"

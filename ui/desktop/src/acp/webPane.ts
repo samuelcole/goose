@@ -58,6 +58,8 @@ const guests = new Map<string, number>();
 const guestWaiters = new Map<string, Set<(guestId: number | null) => void>>();
 const GUEST_WAIT_MS = 10_000;
 const attachedSessions = new Set<string>();
+// Panes whose page main has adopted, and so can close.
+const adopted = new Set<string>();
 const listeners = new Set<() => void>();
 let wired = false;
 
@@ -162,14 +164,16 @@ function guestFor(sessionId: string): Promise<number | null> {
   });
 }
 
-// Main only knows a pane once its page is adopted. A pane closed while its
-// open still waits for the <webview> exists only here, so closing it is ours.
+// Main only knows a pane once its page is adopted. A pane closed before that,
+// still waiting for its <webview> or empty for the user to type into, exists
+// only here, so closing it is ours.
 async function closePane(sessionId: string): Promise<void> {
   const waiting = guestWaiters.get(sessionId);
   if (waiting) {
     guestWaiters.delete(sessionId);
     for (const settle of waiting) settle(null);
-    panes.delete(sessionId);
+  }
+  if (!adopted.has(sessionId) && panes.delete(sessionId)) {
     guests.delete(sessionId);
     notify();
   }
@@ -386,6 +390,7 @@ function handleEvent(event: WebPaneEvent): void {
       clearBanner(sessionId);
       panes.delete(sessionId);
       guests.delete(sessionId);
+      adopted.delete(sessionId);
       notify();
       break;
     }
@@ -999,6 +1004,7 @@ async function openWebPaneTool(
       return { text: 'The web pane was closed before the page opened.', isError: true };
     }
     page = await window.electron.webPane.open(sessionId, guestId, url);
+    adopted.add(sessionId);
   } catch (error) {
     if (opening && !guests.has(sessionId)) {
       panes.delete(sessionId);
@@ -1019,6 +1025,43 @@ async function openWebPaneTool(
   const map = await mapNote(sessionId, page.url);
   if (map) result.map = map;
   return { text: JSON.stringify(result) };
+}
+
+/**
+ * Opens a page the user asked for, from the address field or a link in the
+ * chat. The user chose the site, so nothing is asked, and it isn't the
+ * agent's visit: main records the navigation as the user's.
+ */
+export async function openWebPaneByUser(sessionId: string, url: string): Promise<boolean> {
+  if (!parseWebUrl(url)) return false;
+  wire();
+  const opening = !panes.has(sessionId);
+  if (opening) {
+    panes.set(sessionId, { url, title: '', canGoBack: false });
+    notify();
+  }
+  try {
+    const guestId = await guestFor(sessionId);
+    if (guestId === null) return false;
+    await window.electron.webPane.go(sessionId, guestId, url);
+    adopted.add(sessionId);
+    return true;
+  } catch (error) {
+    if (opening && !guests.has(sessionId)) {
+      panes.delete(sessionId);
+      notify();
+    }
+    console.error('Failed to open the web pane:', error);
+    return false;
+  }
+}
+
+/** Opens an empty pane, for the user to type an address into. */
+export function openBlankWebPane(sessionId: string): void {
+  if (panes.has(sessionId)) return;
+  wire();
+  panes.set(sessionId, { url: '', title: '', canGoBack: false });
+  notify();
 }
 
 // Saving sends nothing to the site and needs no level. Recalled memory in a
@@ -1164,6 +1207,7 @@ export function resetWebPaneForTests(): void {
   panes.clear();
   openSessionIds = [];
   guests.clear();
+  adopted.clear();
   guestWaiters.clear();
   documents.clear();
   siteServers.clear();

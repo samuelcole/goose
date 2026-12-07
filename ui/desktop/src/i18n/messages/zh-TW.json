@@ -4910,6 +4910,15 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "從訊息中移除圖片"
   },
+  "webPane.address": {
+    "defaultMessage": "位址"
+  },
+  "webPane.addressInvalid": {
+    "defaultMessage": "這裡只能開啟網址（http 和 https）"
+  },
+  "webPane.addressPlaceholder": {
+    "defaultMessage": "輸入網址"
+  },
   "webPane.back": {
     "defaultMessage": "返回"
   },
@@ -4924,6 +4933,9 @@
   },
   "webPane.close": {
     "defaultMessage": "關閉網頁面板"
+  },
+  "webPane.open": {
+    "defaultMessage": "開啟網頁"
   },
   "webPane.promptAlways": {
     "defaultMessage": "Always"

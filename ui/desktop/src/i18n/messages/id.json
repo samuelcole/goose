@@ -4910,6 +4910,15 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Hapus gambar dari pesan"
   },
+  "webPane.address": {
+    "defaultMessage": "Alamat"
+  },
+  "webPane.addressInvalid": {
+    "defaultMessage": "Hanya alamat web (http dan https) yang terbuka di sini"
+  },
+  "webPane.addressPlaceholder": {
+    "defaultMessage": "Masukkan alamat web"
+  },
   "webPane.back": {
     "defaultMessage": "Kembali"
   },
@@ -4924,6 +4933,9 @@
   },
   "webPane.close": {
     "defaultMessage": "Tutup panel web"
+  },
+  "webPane.open": {
+    "defaultMessage": "Buka halaman web"
   },
   "webPane.promptAlways": {
     "defaultMessage": "Always"

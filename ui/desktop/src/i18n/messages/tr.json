@@ -4910,6 +4910,15 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Görseli mesajdan kaldır"
   },
+  "webPane.address": {
+    "defaultMessage": "Adres"
+  },
+  "webPane.addressInvalid": {
+    "defaultMessage": "Burada yalnızca web adresleri (http ve https) açılır"
+  },
+  "webPane.addressPlaceholder": {
+    "defaultMessage": "Bir web adresi girin"
+  },
   "webPane.back": {
     "defaultMessage": "Geri"
   },
@@ -4924,6 +4933,9 @@
   },
   "webPane.close": {
     "defaultMessage": "Web panelini kapat"
+  },
+  "webPane.open": {
+    "defaultMessage": "Bir web sayfası aç"
   },
   "webPane.promptAlways": {
     "defaultMessage": "Always"
