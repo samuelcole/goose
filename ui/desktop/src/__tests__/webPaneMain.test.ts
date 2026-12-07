@@ -335,7 +335,7 @@ describe('webPaneMain observed events', () => {
   });
 
   it('strips the query string, fragment and userinfo from a navigate URL (no secrets in addresses)', async () => {
-    const page = await openPane(
+    await openPane(
       owner,
       sessionId,
       'https://user:pass@shop.example/checkout?password=sekrit#frag'
