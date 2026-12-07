@@ -42,7 +42,6 @@ import { asksBeforeRaising, ceilingFor, currentLevel } from './siteLevels';
 import { wireSiteServerGate } from './siteServerGate';
 import { extensionKeyFor } from './extensionKey';
 import { recordObservedAction } from '../skink/memory/learnFromBrowsing';
-import type { ObservedAction } from '../skink/memory/browsingEpisodes';
 
 export interface WebPaneState {
   url: string;
@@ -274,19 +273,7 @@ function reconcileDocument(sessionId: string): void {
   }
 }
 
-// SKK-57: mirrors the 'observed' variant another unit is adding to
-// WebPaneEvent in webPaneMain.ts (not yet landed in this worktree). Widening
-// handleEvent's parameter to include it here keeps a single onEvent
-// registration (the renderer-side pane event dispatch this file already
-// owns) instead of a second listener, and needs no change to webPaneMain.ts
-// or webPanePreload.ts.
-interface ObservedPaneEvent {
-  type: 'observed';
-  sessionId: string;
-  action: ObservedAction;
-}
-
-function handleEvent(event: WebPaneEvent | ObservedPaneEvent): void {
+function handleEvent(event: WebPaneEvent): void {
   const { sessionId } = event;
   switch (event.type) {
     case 'observed':

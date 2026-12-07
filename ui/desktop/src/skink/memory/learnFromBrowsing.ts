@@ -11,7 +11,7 @@ import {
   type ObservedAction,
 } from './browsingEpisodes';
 import { extractSkinkLearned } from './skinkLearned';
-import { getMemoryBridge } from './memoryBridge';
+import { getMemoryBridge, getSessionMemorySettings } from './memoryBridge';
 
 const HIDDEN_TURN_RESOURCE_URI = 'skink-memory://browsing-episode';
 
@@ -40,6 +40,12 @@ export async function learnFromBrowsingEpisode(
   sessionId: string,
   actions: ObservedAction[]
 ): Promise<void> {
+  // The episode closed 5+ minutes (or a deferred prompt's whole run) after it
+  // was recorded: memory may have been turned off, or the chat closed, since.
+  const settings = await getSessionMemorySettings(sessionId);
+  if (settings.backend !== 'milamem') return;
+  if (!acpChatSessionStore.getSnapshot(sessionId)) return;
+
   const record = buildEpisodeRecord(actions);
   const site = episodeMainSite(actions);
   if (!record || !site) return;

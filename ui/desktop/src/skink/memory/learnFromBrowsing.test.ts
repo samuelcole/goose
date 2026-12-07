@@ -1,19 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MemoryBridge } from './types';
+import type { MemoryBridge, MemorySettings } from './types';
 import type { ObservedAction } from './browsingEpisodes';
+import { resetMemoryBridgeForTests } from './memoryBridge';
 
 const submitHiddenTurn = vi.fn();
 vi.mock('../../acp/chatSessionController', () => ({
   acpChatSessionController: { submitHiddenTurn },
 }));
+const getSnapshot = vi.fn();
 vi.mock('../../acp/chatSessionStore', () => ({
-  acpChatSessionStore: { getSnapshot: vi.fn() },
+  acpChatSessionStore: { getSnapshot },
 }));
 
-function installBridge(bridge: Partial<MemoryBridge>): void {
+function installBridge(bridge: Partial<MemoryBridge>, settings?: MemorySettings): void {
   Object.defineProperty(window, 'electron', {
     writable: true,
-    value: { ...window.electron, memory: bridge },
+    value: {
+      ...window.electron,
+      memory: {
+        getSettings: vi.fn().mockResolvedValue(settings ?? { backend: 'milamem', mode: 'turn' }),
+        ...bridge,
+      },
+    },
   });
 }
 
@@ -46,6 +54,11 @@ describe('hiddenTurnBlocksForEpisode', () => {
 describe('learnFromBrowsingEpisode', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetMemoryBridgeForTests();
+    // Matches the shape AcpChatSessionSnapshot values have; the close-time
+    // check only cares that the chat is still known, so an empty object is
+    // enough for tests that aren't about this check itself.
+    getSnapshot.mockReturnValue({});
   });
 
   it('stores an observed memory, sends the hidden turn, then stores the inferred guess', async () => {
@@ -104,6 +117,29 @@ describe('learnFromBrowsingEpisode', () => {
 
     const { learnFromBrowsingEpisode } = await import('./learnFromBrowsing');
     await learnFromBrowsingEpisode('session-1', []);
+
+    expect(retainObserved).not.toHaveBeenCalled();
+    expect(submitHiddenTurn).not.toHaveBeenCalled();
+  });
+
+  it('does nothing if memory is no longer milamem by the time the episode closes', async () => {
+    const retainObserved = vi.fn().mockResolvedValue(undefined);
+    installBridge({ retainObserved }, { backend: 'off', mode: 'turn' });
+
+    const { learnFromBrowsingEpisode } = await import('./learnFromBrowsing');
+    await learnFromBrowsingEpisode('session-1', [action()]);
+
+    expect(retainObserved).not.toHaveBeenCalled();
+    expect(submitHiddenTurn).not.toHaveBeenCalled();
+  });
+
+  it('does nothing if the chat no longer exists in the session store by the time the episode closes', async () => {
+    const retainObserved = vi.fn().mockResolvedValue(undefined);
+    installBridge({ retainObserved });
+    getSnapshot.mockReturnValue(undefined);
+
+    const { learnFromBrowsingEpisode } = await import('./learnFromBrowsing');
+    await learnFromBrowsingEpisode('session-1', [action()]);
 
     expect(retainObserved).not.toHaveBeenCalled();
     expect(submitHiddenTurn).not.toHaveBeenCalled();
