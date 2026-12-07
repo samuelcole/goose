@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 // goose offers its built-in skills only when no discovered skill has the same
@@ -43,7 +43,20 @@ curl -sL --max-time 15 -A "Mozilla/5.0" "https://example.com" | uvx html2text --
 - If a page shows a login wall or CAPTCHA, tell the user and stop.
 `;
 
-const MANAGED_MARKER = 'managed-by: skink';
+// Ours only when the frontmatter says so: a user's skill may quote the mark.
+function isManagedBySkink(skill: string): boolean {
+  const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(skill)?.[1] ?? '';
+  return /^\s+managed-by: skink\s*$/m.test(frontmatter);
+}
+
+async function readIfPresent(file: string): Promise<string | undefined> {
+  try {
+    return await readFile(file, 'utf8');
+  } catch (error) {
+    if ((error as { code?: string }).code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
 
 export type SkillInstallResult = 'installed' | 'updated' | 'unchanged' | 'kept-user-skill';
 
@@ -53,7 +66,8 @@ export function gooseConfigDir(
   platform: string,
   homedir: string
 ): string | undefined {
-  if (env.GOOSE_PATH_ROOT) return path.join(env.GOOSE_PATH_ROOT, 'config');
+  const root = env.GOOSE_PATH_ROOT;
+  if (root && path.isAbsolute(root)) return path.join(root, 'config');
   if (platform === 'win32') return undefined;
   const xdg = env.XDG_CONFIG_HOME;
   const base = xdg && path.isAbsolute(xdg) ? xdg : path.join(homedir, '.config');
@@ -62,13 +76,18 @@ export function gooseConfigDir(
 
 export async function installWebSearchSkill(configDir: string): Promise<SkillInstallResult> {
   const file = path.join(configDir, 'skills', 'web-search', 'SKILL.md');
-  const existing = await readFile(file, 'utf8').catch(() => undefined);
+  const existing = await readIfPresent(file);
   if (existing === WEB_SEARCH_SKILL) return 'unchanged';
-  if (existing !== undefined && !existing.includes(MANAGED_MARKER)) return 'kept-user-skill';
+  if (existing !== undefined && !isManagedBySkink(existing)) return 'kept-user-skill';
 
   await mkdir(path.dirname(file), { recursive: true });
   const temp = `${file}.${process.pid}.tmp`;
-  await writeFile(temp, WEB_SEARCH_SKILL);
-  await rename(temp, file);
+  try {
+    await writeFile(temp, WEB_SEARCH_SKILL);
+    await rename(temp, file);
+  } catch (error) {
+    await rm(temp, { force: true });
+    throw error;
+  }
   return existing === undefined ? 'installed' : 'updated';
 }
