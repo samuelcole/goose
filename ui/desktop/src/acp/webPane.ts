@@ -52,6 +52,11 @@ export interface WebPaneState {
 export type { GrantPrompt as WebPaneOriginPrompt };
 
 const panes = new Map<string, WebPaneState>();
+let openSessionIds: string[] = [];
+// The page of each pane's <webview>, once it has attached.
+const guests = new Map<string, number>();
+const guestWaiters = new Map<string, Set<(guestId: number | null) => void>>();
+const GUEST_WAIT_MS = 10_000;
 const attachedSessions = new Set<string>();
 const listeners = new Set<() => void>();
 let wired = false;
@@ -116,7 +121,59 @@ async function mapNote(sessionId: string, url: string): Promise<string | undefin
 }
 
 function notify(): void {
+  if (openSessionIds.length !== panes.size || openSessionIds.some((id) => !panes.has(id))) {
+    openSessionIds = [...panes.keys()];
+  }
   for (const listener of listeners) listener();
+}
+
+export function getOpenWebPaneIds(): string[] {
+  return openSessionIds;
+}
+
+export function noteWebPaneGuest(sessionId: string, guestId: number | null): void {
+  if (guestId === null) {
+    guests.delete(sessionId);
+    return;
+  }
+  // A page still reporting in after its pane closed isn't this pane's.
+  if (!panes.has(sessionId)) return;
+  guests.set(sessionId, guestId);
+  for (const resolve of guestWaiters.get(sessionId) ?? []) resolve(guestId);
+  guestWaiters.delete(sessionId);
+}
+
+// Resolves with null when the pane is closed before its <webview> attaches.
+function guestFor(sessionId: string): Promise<number | null> {
+  const known = guests.get(sessionId);
+  if (known !== undefined) return Promise.resolve(known);
+  return new Promise((resolve, reject) => {
+    const waiters = guestWaiters.get(sessionId) ?? new Set();
+    guestWaiters.set(sessionId, waiters);
+    const settle = (guestId: number | null) => {
+      clearTimeout(timer);
+      resolve(guestId);
+    };
+    const timer = setTimeout(() => {
+      waiters.delete(settle);
+      reject(new Error('The web pane did not start.'));
+    }, GUEST_WAIT_MS);
+    waiters.add(settle);
+  });
+}
+
+// Main only knows a pane once its page is adopted. A pane closed while its
+// open still waits for the <webview> exists only here, so closing it is ours.
+async function closePane(sessionId: string): Promise<void> {
+  const waiting = guestWaiters.get(sessionId);
+  if (waiting) {
+    guestWaiters.delete(sessionId);
+    for (const settle of waiting) settle(null);
+    panes.delete(sessionId);
+    guests.delete(sessionId);
+    notify();
+  }
+  await window.electron.webPane.close(sessionId);
 }
 
 export function subscribeToWebPanes(listener: () => void): () => void {
@@ -328,6 +385,7 @@ function handleEvent(event: WebPaneEvent): void {
       detachSiteServerInBackground(sessionId);
       clearBanner(sessionId);
       panes.delete(sessionId);
+      guests.delete(sessionId);
       notify();
       break;
     }
@@ -929,14 +987,23 @@ async function openWebPaneTool(
   if (choice === 'no') {
     return { text: `The user declined to let the agent open ${parsed.origin}.`, isError: true };
   }
-  if (!panes.has(sessionId)) {
+  const opening = !panes.has(sessionId);
+  if (opening) {
     panes.set(sessionId, { url, title: '', canGoBack: false });
     notify();
   }
   let page: { url: string; title: string; status?: number };
   try {
-    page = await window.electron.webPane.open(sessionId, url);
+    const guestId = await guestFor(sessionId);
+    if (guestId === null) {
+      return { text: 'The web pane was closed before the page opened.', isError: true };
+    }
+    page = await window.electron.webPane.open(sessionId, guestId, url);
   } catch (error) {
+    if (opening && !guests.has(sessionId)) {
+      panes.delete(sessionId);
+      notify();
+    }
     return { text: String(error instanceof Error ? error.message : error), isError: true };
   }
   recordVisits(sessionId, callId, { origin: parsed.origin, url }, page.url);
@@ -977,7 +1044,7 @@ async function saveMapTool(
 }
 
 async function closeWebPaneTool(sessionId: string): Promise<PagesToolResult> {
-  await window.electron.webPane.close(sessionId);
+  await closePane(sessionId);
   return { text: 'Web pane closed.' };
 }
 
@@ -1089,12 +1156,15 @@ export async function whenPagesAttached(
 }
 
 export async function closeWebPane(request: { sessionId: string }): Promise<Record<string, never>> {
-  await window.electron.webPane.close(request.sessionId);
+  await closePane(request.sessionId);
   return {};
 }
 
 export function resetWebPaneForTests(): void {
   panes.clear();
+  openSessionIds = [];
+  guests.clear();
+  guestWaiters.clear();
   documents.clear();
   siteServers.clear();
   siteServerQueues.clear();

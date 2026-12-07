@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // needs (the fake classes) has to be built inside vi.hoisted, self-contained:
 // an ordinary import (even of Node's EventEmitter) isn't initialized yet at
 // the point the hoisted block runs.
-const { FakeWebContents, FakeWebContentsView } = vi.hoisted(() => {
+const { FakeWebContents, guests, appHooks } = vi.hoisted(() => {
   class MiniEmitter {
     private listeners = new Map<string, Array<(...args: unknown[]) => void>>();
 
@@ -86,25 +86,27 @@ const { FakeWebContents, FakeWebContentsView } = vi.hoisted(() => {
     });
 
     executeJavaScriptInIsolatedWorld = vi.fn(async () => ({}));
+    stop = vi.fn();
+    hostWebContents: FakeWebContents | null = null;
   }
 
-  class FakeWebContentsView {
-    static instances: InstanceType<typeof FakeWebContentsView>[] = [];
-    webContents = new FakeWebContents();
-    setVisible = vi.fn();
-    setBounds = vi.fn();
-    constructor() {
-      FakeWebContentsView.instances.push(this);
-    }
-  }
+  // The <webview> guests main has seen attach, and the app-level hook that
+  // pins them (registerWebPaneIpc installs it on web-contents-created).
+  const guests = new Map<number, FakeWebContents>();
+  const appHooks: { webContentsCreated?: (event: unknown, contents: unknown) => void } = {};
 
-  return { FakeWebContents, FakeWebContentsView };
+  return { FakeWebContents, guests, appHooks };
 });
 
 type FakeWebContentsInstance = InstanceType<typeof FakeWebContents>;
 
 vi.mock('electron', () => ({
-  WebContentsView: FakeWebContentsView,
+  app: {
+    on(event: string, fn: (event: unknown, contents: unknown) => void) {
+      if (event === 'web-contents-created') appHooks.webContentsCreated = fn;
+    },
+  },
+  webContents: { fromId: (id: number) => guests.get(id) },
   ipcMain: {
     handlers: new Map<string, (...args: unknown[]) => unknown>(),
     listeners: new Map<string, (...args: unknown[]) => void>(),
@@ -124,6 +126,7 @@ vi.mock('electron', () => ({
     fromPartition: () => ({
       setPermissionRequestHandler: vi.fn(),
       setPermissionCheckHandler: vi.fn(),
+      protocol: { handle: vi.fn() },
     }),
   },
 }));
@@ -172,8 +175,19 @@ async function openPane(
   sessionId: string,
   url: string
 ): Promise<FakeWebContentsInstance> {
-  await invoke('web-pane:open', { sender: owner }, sessionId, url);
-  const page = FakeWebContentsView.instances[FakeWebContentsView.instances.length - 1].webContents;
+  // The renderer's <webview> attaches first, then the renderer names it to adopt.
+  const page = new FakeWebContents();
+  page.hostWebContents = owner;
+  guests.set(page.id, page);
+  appHooks.webContentsCreated?.({}, owner);
+  owner.emit(
+    'will-attach-webview',
+    { preventDefault: vi.fn() },
+    {},
+    { src: 'about:blank', partition: 'persist:goose-web' }
+  );
+  owner.emit('did-attach-webview', {}, page);
+  await invoke('web-pane:open', { sender: owner }, sessionId, page.id, url);
   return page;
 }
 
@@ -188,7 +202,7 @@ describe('webPaneMain observed events', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     owner = new FakeWebContents();
-    FakeWebContentsView.instances.length = 0;
+    guests.clear();
     registerWebPaneIpc();
   });
 

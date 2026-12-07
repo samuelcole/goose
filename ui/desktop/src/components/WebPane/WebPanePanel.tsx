@@ -13,29 +13,8 @@ import {
 import { defineMessages, useIntl } from '../../i18n';
 import { Button } from '../ui/button';
 import { useNavigationContextSafe } from '../Layout/NavigationContext';
-import { getApprovalPrompt, subscribeToApprovals } from '../../acp/actionGate';
+import { setWebPaneSlot } from './WebPaneHost';
 import { ApprovalPromptDialog, LevelBadge, LevelStrip } from './ActingControls';
-
-const DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"]';
-
-// Any app dialog (model switcher, settings, confirmations) would otherwise draw
-// under the page, which is a native view layered over the window.
-export function useDialogOpen(): boolean {
-  const [open, setOpen] = useState(() => document.querySelector(DIALOG_SELECTOR) !== null);
-  useEffect(() => {
-    const update = () => setOpen(document.querySelector(DIALOG_SELECTOR) !== null);
-    update();
-    const observer = new MutationObserver(update);
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['role'],
-    });
-    return () => observer.disconnect();
-  }, []);
-  return open;
-}
 
 const i18n = defineMessages({
   back: { id: 'webPane.back', defaultMessage: 'Back' },
@@ -254,42 +233,19 @@ export default function WebPanePanel({
 }) {
   const intl = useIntl();
   const pane = useWebPane(sessionId);
-  const prompt = useGrantPrompt();
-  const approval = useSyncExternalStore(
-    subscribeToApprovals,
-    () => getApprovalPrompt(sessionId) !== null
-  );
   const [levelsOpen, setLevelsOpen] = useState(false);
-  const dialogOpen = useDialogOpen();
   const bodyRef = useRef<HTMLDivElement>(null);
   const isOpen = pane !== undefined;
   useFoldSidebarWhileOpen(sessionId, isOpen && isActive);
   const origin = originOf(pane?.url);
   const originGranted = useHasGrant(sessionId, origin);
 
-  // The page is a native view layered over this window, so it follows the body's
-  // box and hides while a dialog needs the space.
   useEffect(() => {
     const body = bodyRef.current;
     if (!isOpen || !body) return;
-    if (prompt || approval || dialogOpen) {
-      void window.electron.webPane.setBounds(sessionId, null);
-      return;
-    }
-    const update = () => {
-      const { x, y, width, height } = body.getBoundingClientRect();
-      void window.electron.webPane.setBounds(sessionId, { x, y, width, height });
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(body);
-    window.addEventListener('resize', update);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', update);
-      void window.electron.webPane.setBounds(sessionId, null);
-    };
-  }, [sessionId, isOpen, prompt, approval, dialogOpen]);
+    setWebPaneSlot(sessionId, body);
+    return () => setWebPaneSlot(sessionId, null);
+  }, [sessionId, isOpen]);
 
   if (!pane) return null;
 
