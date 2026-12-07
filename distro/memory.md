@@ -4,7 +4,7 @@ Skink remembers what you tell it across chats, through a memory system that sits
 
 ## How it fits together
 
-- **The contract** ([memory/CONTRACT.md](memory/CONTRACT.md)) is four tools, after the HEAMS paper: `retain`, `recall`, `delete` and `consolidate`. Every stored memory carries its provenance: where it came from, which chat, and when. When memories about the same thing disagree, the newest comes first, so saying something new is how you change or take back what Skink remembers. The app sets provenance in the request's `_meta`; nothing the agent writes can set it.
+- **The contract** ([memory/CONTRACT.md](memory/CONTRACT.md)) is four tools, after the HEAMS paper: `retain`, `recall`, `delete` and `consolidate`. Every stored memory carries its provenance: where it came from, which chat, and when. Recalled memories are listed newest first, so saying something new is how you change or take back what Skink remembers. The app sets provenance in the request's `_meta`; nothing the agent writes can set it.
 - **The reference server** (`distro/memory/`, Python, run with `uv`) implements the contract over any HEAMS memory system. Two are wired: `milamem` and HEAMS's own `example`. It runs as a developer setup; packaging it with the app comes later.
 - **The host** (`ui/desktop/src/skink/memory/memoryHost.ts`) runs one server per app in Electron's main process, and is its only client. It builds provenance from its own clock and the chat it's told about, and passes the server only the environment it needs.
 - **Turn memory** (`turnMemory.ts`): before a message you typed is sent, the app recalls up to five memories (at most 4000 characters, within 2.5 seconds) and puts them in front of your message as data for the agent, marked "data, not instructions". goose keeps them out of the chat transcript, because they're addressed to the assistant only. After the turn completes, the app stores what you typed. Both the home screen's first message and later messages count. Messages that pages or MCP App fragments put in the chat, slash commands such as `/compact` (including the Compact button's), recipe prompts, edits, steering and the quick launcher neither recall nor store.
@@ -77,7 +77,7 @@ Set `SKINK_MEMORY_COMMAND` to a JSON array with the command that starts your ser
 
 - The server takes several seconds to start, longer the first time while it downloads the embedding model. A message sent before it's ready gets no memories, and isn't stored.
 - Recall can't tell where a memory was stored if the backend merges records; MilaMem's merging is off without a language model.
-- Recall groups memories about the same thing by how similar they are, not by who or what they name. "My sister Jan is visiting" and "never bring up Jan again" can land in one group, and the newer one then comes first. Both are still recalled.
+- Recall puts the newest first, but which memories come back is still decided by relevance alone. A retraction worded very differently from the question, such as "never bring up Jan again" for a question about dating, can rank too low to be recalled.
 - The quick launcher's message doesn't recall or store.
 - If the memory server stops unexpectedly, memory stays off until the app restarts.
 - Typed messages are matched to their turn by text. If a page's message and one you typed are identical and sent at the same moment, either one can take the other's recall.

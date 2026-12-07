@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from skink_memory.agent_maps import AgentMapStore
-from skink_memory.backends import BACKENDS, DEFAULT_EMBEDDING, build_embedder, build_memory_system
+from skink_memory.backends import BACKENDS, DEFAULT_EMBEDDING, build_memory_system
 from skink_memory.importer import import_to_goose, import_to_milamem, read_facts
 from skink_memory.omp_exchange import BundleError, export_bundle, import_bundle
 from skink_memory.server import serve_stdio
@@ -41,7 +41,7 @@ def run_serve(argv: list[str]) -> None:
     memory = build_memory_system(
         args.backend, storage_dir=args.storage, llm=args.llm, embedding=args.embedding
     )
-    asyncio.run(serve_stdio(memory, AgentMapStore(args.storage), build_embedder(args.embedding)))
+    asyncio.run(serve_stdio(memory, AgentMapStore(args.storage)))
 
 
 def _export_parser() -> argparse.ArgumentParser:

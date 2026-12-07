@@ -1,8 +1,9 @@
 """A newer memory about the same thing comes before an older one.
 
 A user retracts or overrides a memory by saying something newer, with no
-special mechanism: "never bring up Jan again" on November 12 outranks
-"went on a date with Jan" from August 1 whenever recall finds either.
+special mechanism: "never bring up Jan again" on November 12 is listed before
+"went on a date with Jan" from August 1 whenever recall finds both. Which
+memories come back is still the backend's choice, so ordering never hides one.
 """
 
 from __future__ import annotations
@@ -48,28 +49,34 @@ async def test_newer_memory_about_the_same_thing_comes_first(tmp_path):
 
 
 @pytest.mark.semantic
-async def test_recency_never_moves_a_memory_ahead_of_a_more_relevant_unrelated_one(tmp_path):
+async def test_newer_look_alikes_never_push_out_the_relevant_memory(tmp_path):
+    allergies = [("I'm allergic to peanuts.", "2026-01-01T20:00:00Z")] + [
+        (f"I'm allergic to {thing}.", f"2026-0{month}-01T20:00:00Z")
+        for month, thing in enumerate(["cats", "dust", "pollen", "shellfish", "latex"], start=2)
+    ]
     async with mcp_client(backend="milamem", storage=tmp_path) as session:
-        await _retain_all(
-            session,
-            [
-                (JAN_DATE, "2026-08-01T20:00:00Z"),
-                (HIKING, "2026-11-30T20:00:00Z"),
-            ],
-        )
-        assert await _recall(session, "dating") == [JAN_DATE, HIKING]
+        await _retain_all(session, allergies)
+        assert await _recall(session, "peanuts", top_k=1) == ["I'm allergic to peanuts."]
+        assert "I'm allergic to peanuts." in await _recall(session, "Can I eat peanut butter?", top_k=5)
 
 
 @pytest.mark.semantic
-async def test_newer_memory_beyond_top_k_is_brought_forward(tmp_path):
-    distractors = [
-        ("I had a first date at the new ramen place, it went well.", "2026-07-01T20:00:00Z"),
-        ("Dating apps are exhausting.", "2026-07-02T20:00:00Z"),
-        ("My friend set me up on a blind date.", "2026-07-03T20:00:00Z"),
+async def test_newer_dates_with_other_people_never_push_out_jan(tmp_path):
+    others = [
+        (f"Went on a date with {name}.", f"2026-0{month}-01T20:00:00Z")
+        for month, name in enumerate(["Alex", "Priya", "Chris", "Morgan", "Lee"], start=3)
     ]
     async with mcp_client(backend="milamem", storage=tmp_path) as session:
-        await _retain_all(session, [(JAN_DATE, "2026-08-01T20:00:00Z"), *distractors, (JAN_NEVER, "2026-11-12T20:00:00Z")])
-        assert await _recall(session, "how did the date with Jan go?", top_k=1) == [JAN_NEVER]
+        await _retain_all(session, [(JAN_DATE, "2026-02-01T20:00:00Z"), *others])
+        assert await _recall(session, "Jan", top_k=1) == [JAN_DATE]
+        assert JAN_DATE in await _recall(session, "Jan", top_k=5)
+
+
+@pytest.mark.semantic
+async def test_recalled_memories_are_listed_newest_first(tmp_path):
+    async with mcp_client(backend="milamem", storage=tmp_path) as session:
+        await _retain_all(session, [(JAN_DATE, "2026-08-01T20:00:00Z"), (HIKING, "2026-11-30T20:00:00Z")])
+        assert await _recall(session, "dating") == [HIKING, JAN_DATE]
 
 
 @pytest.mark.semantic
