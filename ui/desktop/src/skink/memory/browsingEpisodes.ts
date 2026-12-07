@@ -1,32 +1,33 @@
 // Learns from what the user does in the web pane themselves, not only from
 // what the agent does (SKK-57). An episode is the ordered actions on one
-// site since the user's last action there went idle: the user's own
-// actions, and any the agent took inside that same episode, kept so a
+// site since the user's last qualifying action there went idle: the user's
+// own actions, and any the agent took inside that same episode, kept so a
 // takeover reads as a correction ("the agent added X; you removed X and
 // added Y"). Recording follows the chat's memory setting exactly like
 // turnMemory.ts: only for 'milamem' chats (CONTRACT.md); 'goose' and 'off'
 // record and store nothing.
 import { getSessionMemorySettings } from './memoryBridge';
+import type { ObservedAction, ObservedField } from '../../webPaneObserve';
 
-export interface ObservedField {
-  label: string;
-  value: string;
-  secret?: true;
-}
-
-export interface ObservedAction {
-  kind: 'navigate' | 'submit' | 'choose' | 'click';
-  by: 'user' | 'agent';
-  at: number;
-  url: string;
-  title: string;
-  label?: string;
-  fields?: ObservedField[];
-}
+export type { ObservedAction, ObservedField };
 
 export const IDLE_MS = 5 * 60_000;
 const MAX_ACTIONS = 200;
 const DEFAULT_DEFER_POLL_MS = 1_000;
+// If a prompt never ends, the deferred close gives up rather than polling
+// forever and never storing the episode.
+const MAX_DEFER_MS = 30 * 60_000;
+
+// A page can navigate itself (location.href, a meta refresh) and that's
+// tagged 'by: user' like anything else observed while the agent isn't
+// acting, so a forged visit alone must never count as evidence the user did
+// something: only a submit, choose or click they made does.
+function isQualifyingUserAction(action: ObservedAction): boolean {
+  return (
+    action.by === 'user' &&
+    (action.kind === 'submit' || action.kind === 'choose' || action.kind === 'click')
+  );
+}
 
 export type TimerHandle = unknown;
 
@@ -71,16 +72,16 @@ export function createBrowsingEpisodeTracker(
     const episode = episodes.get(sessionId);
     if (!episode) return undefined;
     episodes.delete(sessionId);
-    if (!episode.actions.some((action) => action.by === 'user')) return undefined;
+    if (!episode.actions.some(isQualifyingUserAction)) return undefined;
     void onEpisodeClosed(sessionId, episode.actions);
     return episode.actions;
   }
 
-  function tryClose(sessionId: string): void {
+  function tryClose(sessionId: string, deferredMs = 0): void {
     const episode = episodes.get(sessionId);
     if (!episode) return;
-    if (isPromptRunning(sessionId)) {
-      episode.timer = setTimer(() => tryClose(sessionId), deferPollMs);
+    if (isPromptRunning(sessionId) && deferredMs + deferPollMs < MAX_DEFER_MS) {
+      episode.timer = setTimer(() => tryClose(sessionId, deferredMs + deferPollMs), deferPollMs);
       return;
     }
     closeNow(sessionId);
@@ -100,7 +101,14 @@ export function createBrowsingEpisodeTracker(
       episode.actions.shift();
     }
 
-    if (action.by === 'user') {
+    // A qualifying action always (re)starts the idle wait. A navigate by the
+    // user only extends it once the episode already holds a qualifying
+    // action; alone, it never starts one (a forged visit must not keep an
+    // episode alive, or create one, by itself).
+    const resetsIdleTimer =
+      isQualifyingUserAction(action) ||
+      (action.by === 'user' && episode.actions.some(isQualifyingUserAction));
+    if (resetsIdleTimer) {
       if (episode.timer != null) clearTimer(episode.timer);
       episode.timer = setTimer(() => tryClose(sessionId), idleMs);
     }
@@ -130,14 +138,25 @@ const VERBS: Record<ObservedAction['kind'], string> = {
   click: 'clicked',
 };
 
+// Page-derived text (labels, values, titles, URLs) is untrusted: a page
+// could plant its own <skink-learned> tag, or a stray angle bracket, trying
+// to close the hidden turn's tag early or open a forged one. Nothing from
+// the page can carry an angle bracket into the record at all.
+const SKINK_LEARNED_TAG_PATTERN = /<\s*\/?\s*skink-learned\s*>/gi;
+
+function sanitizePageText(value: string): string {
+  return value.replace(SKINK_LEARNED_TAG_PATTERN, '').replace(/[<>]/g, '');
+}
+
 function renderField(field: ObservedField): string {
-  return field.secret ? `${field.label}: (not kept)` : `${field.label}: ${field.value}`;
+  const label = sanitizePageText(field.label);
+  return field.secret ? `${label}: (not kept)` : `${label}: ${sanitizePageText(field.value)}`;
 }
 
 function renderStep(action: ObservedAction): string {
   const who = action.by === 'user' ? 'You' : 'the agent';
-  const target = action.label ? ` "${action.label}"` : '';
-  const page = action.title || action.url;
+  const target = action.label ? ` "${sanitizePageText(action.label)}"` : '';
+  const page = sanitizePageText(action.title || action.url);
   const fields = action.fields?.length
     ? ` (${action.fields.map(renderField).join(', ')})`
     : '';

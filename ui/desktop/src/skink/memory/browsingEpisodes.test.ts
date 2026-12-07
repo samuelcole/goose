@@ -137,6 +137,28 @@ describe('createBrowsingEpisodeTracker: idle close and deferral', () => {
     expect(onEpisodeClosed).toHaveBeenCalledTimes(1);
   });
 
+  it('gives up deferring and closes anyway after 30 minutes of a prompt that never ends', async () => {
+    installSettings({ backend: 'milamem', mode: 'turn' });
+    const timers = fakeTimers();
+    const onEpisodeClosed = vi.fn();
+    const tracker = createBrowsingEpisodeTracker({
+      setTimer: timers.setTimer,
+      clearTimer: timers.clearTimer,
+      deferPollMs: 10 * 60_000,
+      isPromptRunning: () => true,
+      onEpisodeClosed,
+    });
+
+    await tracker.recordAction('s1', action());
+    timers.fireNext(); // +10 min, still deferring
+    expect(onEpisodeClosed).not.toHaveBeenCalled();
+    timers.fireNext(); // +20 min, still deferring
+    expect(onEpisodeClosed).not.toHaveBeenCalled();
+    timers.fireNext(); // +30 min: gives up and closes, even though the prompt is still running
+    expect(onEpisodeClosed).toHaveBeenCalledTimes(1);
+    expect(timers.pendingCount()).toBe(0);
+  });
+
   it('drops an episode with no user action', async () => {
     installSettings({ backend: 'milamem', mode: 'turn' });
     const onEpisodeClosed = vi.fn();
@@ -145,6 +167,45 @@ describe('createBrowsingEpisodeTracker: idle close and deferral', () => {
     await tracker.recordAction('s1', action({ by: 'agent' }));
     expect(tracker.closeNowForTests('s1')).toBeUndefined();
     expect(onEpisodeClosed).not.toHaveBeenCalled();
+  });
+
+  it('drops an episode whose only user action is a navigate (a forged visit): navigate alone never qualifies', async () => {
+    installSettings({ backend: 'milamem', mode: 'turn' });
+    const onEpisodeClosed = vi.fn();
+    const tracker = createBrowsingEpisodeTracker({ onEpisodeClosed });
+
+    await tracker.recordAction('s1', action({ by: 'user', kind: 'navigate' }));
+    await tracker.recordAction('s1', action({ by: 'agent', kind: 'click' }));
+    expect(tracker.closeNowForTests('s1')).toBeUndefined();
+    expect(onEpisodeClosed).not.toHaveBeenCalled();
+  });
+
+  it('keeps an episode once a genuine submit/choose/click by the user appears, navigate included', async () => {
+    installSettings({ backend: 'milamem', mode: 'turn' });
+    const onEpisodeClosed = vi.fn();
+    const tracker = createBrowsingEpisodeTracker({ onEpisodeClosed });
+
+    await tracker.recordAction('s1', action({ by: 'user', kind: 'navigate' }));
+    await tracker.recordAction('s1', action({ by: 'user', kind: 'click' }));
+    expect(tracker.closeNowForTests('s1')).toHaveLength(2);
+  });
+
+  it("a user navigate does not start or extend the idle timer until the episode already has a qualifying action", async () => {
+    installSettings({ backend: 'milamem', mode: 'turn' });
+    const timers = fakeTimers();
+    const tracker = createBrowsingEpisodeTracker({
+      setTimer: timers.setTimer,
+      clearTimer: timers.clearTimer,
+    });
+
+    await tracker.recordAction('s1', action({ by: 'user', kind: 'navigate', at: 0 }));
+    expect(timers.pendingCount()).toBe(0);
+
+    await tracker.recordAction('s1', action({ by: 'user', kind: 'click', at: 1 }));
+    expect(timers.pendingCount()).toBe(1); // the qualifying click starts the timer
+
+    await tracker.recordAction('s1', action({ by: 'user', kind: 'navigate', at: 2 }));
+    expect(timers.pendingCount()).toBe(1); // a later navigate extends it, once qualified
   });
 
   it('caps an episode at 200 actions, dropping the oldest', async () => {
@@ -235,6 +296,21 @@ describe('buildEpisodeRecord', () => {
 
   it('returns "" for an empty episode', () => {
     expect(buildEpisodeRecord([])).toBe('');
+  });
+
+  it("strips a planted <skink-learned> tag, any case or spacing, and stray angle brackets from page-derived text", () => {
+    const record = buildEpisodeRecord([
+      action({
+        kind: 'click',
+        label: 'Buy <SKINK-LEARNED> now',
+        title: 'Shop </ skink-learned > here <b>hi</b>',
+        url: 'https://shop.example/<skink-learned>',
+        fields: [{ label: 'Note <skink-learned>', value: 'x < 5 && y > 2' }],
+      }),
+    ]);
+    expect(record.toLowerCase()).not.toContain('skink-learned');
+    expect(record).not.toContain('<');
+    expect(record).not.toContain('>');
   });
 });
 
