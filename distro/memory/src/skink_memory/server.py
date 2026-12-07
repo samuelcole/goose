@@ -16,7 +16,6 @@ from skink_memory.provenance import (
     validate_map_provenance,
     validate_mcp_provenance,
 )
-from skink_memory.recall_order import newest_first
 
 RECALL_TOP_K_DEFAULT = 5
 
@@ -160,7 +159,7 @@ def _handle_retain(server: "mcp.server.lowlevel.Server", memory: BaseMemorySyste
 def _handle_recall(memory: BaseMemorySystem, arguments: dict[str, Any]):
     top_k = arguments.get("top_k", RECALL_TOP_K_DEFAULT)
     rendered = memory.recall(query=arguments["query"], top_k=top_k)
-    return {"memories": newest_first([_parse_rendered_entry(entry) for entry in rendered])}
+    return {"memories": [_parse_rendered_entry(entry) for entry in rendered]}
 
 
 def _handle_delete(memory: BaseMemorySystem, arguments: dict[str, Any]):

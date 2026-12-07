@@ -250,7 +250,17 @@ function sanitizeRecalledMemories(raw: unknown): RecalledMemory[] {
     totalChars += entry.content.length;
     result.push(entry);
   }
-  return result;
+  return newestFirst(result);
+}
+
+/**
+ * A user overrides or retracts a memory by saying something newer ("never
+ * bring up Jan again" after "went on a date with Jan"), so the agent sees the
+ * latest first. Ordering comes after the caps, which cut in the server's
+ * relevance order, so the most relevant memory is never the one dropped.
+ */
+function newestFirst(memories: RecalledMemory[]): RecalledMemory[] {
+  return [...memories].sort((a, b) => Date.parse(b.provenance.at) - Date.parse(a.provenance.at));
 }
 
 /**
