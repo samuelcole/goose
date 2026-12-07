@@ -54,7 +54,9 @@ def _export_revision(record, revision, origins, local_origin, protocol_version) 
     body = json.dumps(revision["body"], ensure_ascii=False)
     imported = revision.get("imported")
     if imported is not None:
-        obj = {**imported["object"], "body": body}
+        # Provenance and body are what this store decided on import, not what
+        # the object claimed, so a community map can't come back as learned.
+        obj = {**imported["object"], "body": body, "skink.provenance": revision["provenance"]}
         if imported["origin"] != local_origin:
             obj["origin"] = imported["origin"]
         if revision["valid_until"] is not None:

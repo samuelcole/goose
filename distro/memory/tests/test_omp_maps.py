@@ -270,3 +270,17 @@ def test_a_restore_refuses_maps_whose_provenance_the_app_never_sets(tmp_path):
         receipt = import_bundle(bundle, target, embedding=EMBEDDING)
         assert {e["outcome"] for e in receipt} == {"rejected"}, provenance
         assert AgentMapStore(target).get(SHOP) is None
+
+
+def test_a_community_map_stays_community_after_a_backup_and_restore(tmp_path):
+    source, shared_into, restored = tmp_path / "a", tmp_path / "b", tmp_path / "c"
+    _learn_twice(source)
+    AgentMapStore(shared_into).put(NEWS, _map("Headlines"), _provenance("chat-9"))
+    import_bundle(export_bundle(source), shared_into, embedding=EMBEDDING)
+
+    backup = export_bundle(shared_into)
+    assert {o["skink.provenance"]["source"] for o in _map_objects(backup) if o["skink.origin"] == SHOP} == {"community"}
+
+    import_bundle(backup, restored, embedding=EMBEDDING)
+    assert AgentMapStore(restored).get(SHOP)["provenance"]["source"] == "community"
+    assert AgentMapStore(restored).get(NEWS)["provenance"]["source"] == "app_learned"
