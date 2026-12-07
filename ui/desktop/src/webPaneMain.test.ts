@@ -162,4 +162,19 @@ describe('web pane main', () => {
       .map((event) => (event.type === 'loading' ? event.loading : null));
     expect(loading).toEqual([true, false]);
   });
+
+  it('stops showing a load when the page crashes partway through it', async () => {
+    const { owner, guest } = await setUp();
+    await handlers.get('web-pane:go')!({ sender: owner }, 's1', guest.id, 'https://example.com/');
+    owner.sent = [];
+
+    guest.emit('did-start-loading');
+    guest.emit('render-process-gone', {}, { reason: 'crashed' });
+
+    const loading = owner.sent
+      .map(({ payload }) => payload as WebPaneEvent)
+      .filter((event) => event.type === 'loading')
+      .map((event) => (event.type === 'loading' ? event.loading : null));
+    expect(loading).toEqual([true, false]);
+  });
 });

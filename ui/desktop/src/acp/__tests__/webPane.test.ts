@@ -81,6 +81,10 @@ const levels = await import('../siteLevels');
 const gate = await import('../actionGate');
 const receipts = await import('../siteReceipts');
 
+function noteText(blocks: unknown[]): string {
+  return (blocks[0] as { resource: { text: string } }).resource.text;
+}
+
 async function answerPrompt(choice: 'session' | 'always' | 'no') {
   await vi.waitFor(() => expect(webPane.getWebPaneOriginPrompt()).not.toBeNull());
   webPane.getWebPaneOriginPrompt()!.answer(choice);
@@ -828,11 +832,18 @@ describe('web pane', () => {
     const blocks = webPane.webPaneModelContext('s1');
 
     expect(blocks).toHaveLength(1);
-    const text = (blocks[0] as { type: 'text'; text: string }).text;
+    expect(blocks[0]).toMatchObject({
+      type: 'resource',
+      resource: { mimeType: 'text/plain' },
+      annotations: { audience: ['assistant'] },
+    });
+    const text = noteText(blocks);
     expect(text).toContain('https://www.etsy.com/');
     expect(text).not.toContain('dd_referrer');
     expect(text).not.toContain('#top');
-    expect(text).toContain('"Etsy - Shop for handmade, vintage and unique gifts"');
+    expect(text).toContain('Etsy - Shop for handmade, vintage and unique gifts');
+    // Not in quotes a title could close to pass as something else.
+    expect(text).not.toContain('"Etsy');
     expect(text).toMatch(/untrusted/i);
     expect(text).toContain('webpane_read');
   });
@@ -847,7 +858,7 @@ describe('web pane', () => {
       canGoBack: false,
     });
 
-    const text = (webPane.webPaneModelContext('s1')[0] as { text: string }).text;
+    const text = noteText(webPane.webPaneModelContext('s1'));
     expect(text).not.toContain('secret-gift');
     expect(text).not.toContain('pw');
   });
@@ -865,7 +876,7 @@ describe('web pane', () => {
       title: 'x'.repeat(1000),
       canGoBack: false,
     });
-    const text = (webPane.webPaneModelContext('s1')[0] as { text: string }).text;
+    const text = noteText(webPane.webPaneModelContext('s1'));
     expect(text).not.toContain('x'.repeat(201));
   });
 
