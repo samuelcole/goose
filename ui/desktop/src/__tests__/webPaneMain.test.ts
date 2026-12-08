@@ -463,3 +463,151 @@ describe('webPaneMain observed events', () => {
     expect(observedEvents(owner).at(-1)?.action.by).toBe('user');
   });
 });
+
+describe('webPaneMain window.agent relay', () => {
+  let owner: FakeWebContentsInstance;
+  const sessionId = 's-agent';
+
+  function agentRequests(): Array<WebPaneEvent & { type: 'agentRequest' }> {
+    return owner.send.mock.calls
+      .filter(
+        (call) => call[0] === 'web-pane:event' && (call[1] as WebPaneEvent).type === 'agentRequest'
+      )
+      .map((call) => call[1] as WebPaneEvent & { type: 'agentRequest' });
+  }
+
+  function ask(page: FakeWebContentsInstance, documentId: string, kind: unknown, payload: unknown) {
+    return invoke('web-pane-page:agent', { sender: page }, documentId, kind, payload) as Promise<
+      Record<string, unknown>
+    >;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    owner = new FakeWebContents();
+    guests.clear();
+    registerWebPaneIpc();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('relays a request to the owning chat with the origin main saw, and returns the answer', async () => {
+    const page = await openPane(owner, sessionId, 'https://tale.fyi/book');
+    registerDocument(page, 'doc-1');
+    const reply = ask(page, 'doc-1', 'request', {
+      scopes: ['model:prompt'],
+      reason: 'To help',
+      origin: 'https://bank.example',
+    });
+    const [request] = agentRequests();
+    expect(request).toMatchObject({
+      sessionId,
+      documentId: 'doc-1',
+      origin: 'https://tale.fyi',
+      request: { kind: 'request', scopes: ['model:prompt'], reason: 'To help' },
+    });
+    const answer = { granted: true, scopes: { 'model:prompt': 'granted-once' }, allowedTools: [] };
+    await invoke('web-pane:agent-answer', { sender: owner }, sessionId, request.requestId, answer);
+    await expect(reply).resolves.toEqual({ ok: answer });
+  });
+
+  it('relays a permissions list request', async () => {
+    const page = await openPane(owner, sessionId, 'https://tale.fyi/');
+    registerDocument(page, 'doc-1');
+    void ask(page, 'doc-1', 'list', {});
+    expect(agentRequests()[0]).toMatchObject({ origin: 'https://tale.fyi', request: { kind: 'list' } });
+  });
+
+  it('refuses a sender that is not a pane page, or a stale document, without asking', async () => {
+    const page = await openPane(owner, sessionId, 'https://tale.fyi/');
+    registerDocument(page, 'doc-1');
+    await expect(ask(new FakeWebContents(), 'doc-1', 'list', {})).resolves.toMatchObject({
+      error: { code: 'ERR_NOT_AVAILABLE' },
+    });
+    await expect(ask(page, 'doc-old', 'list', {})).resolves.toMatchObject({
+      error: { code: 'ERR_NOT_AVAILABLE' },
+    });
+    expect(agentRequests()).toHaveLength(0);
+  });
+
+  it('refuses malformed requests from the page world without asking', async () => {
+    const page = await openPane(owner, sessionId, 'https://tale.fyi/');
+    registerDocument(page, 'doc-1');
+    for (const [kind, payload] of [
+      ['steal', {}],
+      ['request', null],
+      ['request', { scopes: 'model:prompt' }],
+      ['request', { scopes: [7] }],
+      ['request', { scopes: Array.from({ length: 21 }, (_, i) => `s${i}`) }],
+      ['request', { scopes: ['x'.repeat(65)] }],
+      ['request', { scopes: ['model:prompt'], reason: 5 }],
+    ] as const) {
+      await expect(ask(page, 'doc-1', kind, payload)).resolves.toMatchObject({
+        error: { code: 'ERR_INVALID_REQUEST' },
+      });
+    }
+    expect(agentRequests()).toHaveLength(0);
+  });
+
+  it('clamps the site’s reason, since it is shown to the user', async () => {
+    const page = await openPane(owner, sessionId, 'https://tale.fyi/');
+    registerDocument(page, 'doc-1');
+    void ask(page, 'doc-1', 'request', { scopes: ['model:prompt'], reason: 'r'.repeat(5000) });
+    expect((agentRequests()[0].request as { reason: string }).reason).toHaveLength(300);
+  });
+
+  it('allows one open permission request per page at a time', async () => {
+    const page = await openPane(owner, sessionId, 'https://tale.fyi/');
+    registerDocument(page, 'doc-1');
+    void ask(page, 'doc-1', 'request', { scopes: ['model:prompt'] });
+    await expect(
+      ask(page, 'doc-1', 'request', { scopes: ['model:tools'] })
+    ).resolves.toMatchObject({ error: { code: 'ERR_REQUEST_PENDING' } });
+    expect(agentRequests()).toHaveLength(1);
+  });
+
+  it('times out after five minutes and tells the chat to take the question down', async () => {
+    const page = await openPane(owner, sessionId, 'https://tale.fyi/');
+    registerDocument(page, 'doc-1');
+    const reply = ask(page, 'doc-1', 'request', { scopes: ['model:prompt'] });
+    const { requestId } = agentRequests()[0];
+    vi.advanceTimersByTime(5 * 60_000);
+    await expect(reply).resolves.toMatchObject({ error: { code: 'ERR_TIMEOUT' } });
+    expect(owner.send).toHaveBeenCalledWith('web-pane:event', {
+      type: 'agentRequestEnded',
+      sessionId,
+      documentId: 'doc-1',
+    });
+    // A late answer grants the page nothing: there is no one left to hear it.
+    await invoke('web-pane:agent-answer', { sender: owner }, sessionId, requestId, {
+      granted: true,
+    });
+  });
+
+  it('drops a request when its page navigates away, and ignores a late answer', async () => {
+    const page = await openPane(owner, sessionId, 'https://tale.fyi/');
+    registerDocument(page, 'doc-1');
+    const reply = ask(page, 'doc-1', 'request', { scopes: ['model:prompt'] });
+    const { requestId } = agentRequests()[0];
+    registerDocument(page, 'doc-2');
+    await expect(reply).resolves.toMatchObject({ error: { code: 'ERR_NOT_AVAILABLE' } });
+    await invoke('web-pane:agent-answer', { sender: owner }, sessionId, requestId, {
+      granted: true,
+    });
+  });
+
+  it('takes an answer only from the chat that owns the pane', async () => {
+    const page = await openPane(owner, sessionId, 'https://tale.fyi/');
+    registerDocument(page, 'doc-1');
+    let settled = false;
+    void ask(page, 'doc-1', 'list', {}).then(() => (settled = true));
+    const { requestId } = agentRequests()[0];
+    await invoke('web-pane:agent-answer', { sender: new FakeWebContents() }, sessionId, requestId, {
+      origin: 'x',
+    });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+  });
+});
