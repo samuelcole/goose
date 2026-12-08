@@ -22,6 +22,9 @@ export function isWebLink(url: string): boolean {
 }
 
 const pending = new Map<number, string[]>();
+// A new window takes seconds to register (it starts goose first), so links
+// that arrive meanwhile wait for the same one.
+let opening: Promise<WebLinkWindow | undefined> | null = null;
 
 function hold(windowId: number, url: string): void {
   pending.set(windowId, [...(pending.get(windowId) ?? []), url]);
@@ -36,9 +39,12 @@ export async function openWebLink(
   }
 ): Promise<void> {
   if (!isWebLink(url)) return;
-  const existing = deps.target();
+  const existing = opening ? undefined : deps.target();
   if (!existing) {
-    const created = await deps.createWindow();
+    opening ??= deps.createWindow().finally(() => {
+      opening = null;
+    });
+    const created = await opening;
     if (created) hold(created.id, url);
     return;
   }

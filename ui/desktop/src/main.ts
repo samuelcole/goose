@@ -1508,6 +1508,7 @@ const createChat = async (
     pendingInitialMessages.delete(windowId);
     pendingDeepLinks.delete(windowId);
     pendingRecipeDeepLinks.delete(windowId);
+    takePendingWebLinks(windowId);
     reactReadyWindows.delete(windowId);
 
     if (windowPowerSaveBlockers.has(windowId)) {
