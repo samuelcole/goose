@@ -381,19 +381,21 @@ function reconcileDocument(sessionId: string): void {
 // the site. Only the user's answer in the prompt can grant anything.
 async function answerAgentRequest(event: WebPaneEvent & { type: 'agentRequest' }): Promise<void> {
   const { sessionId, documentId, requestId, origin, request } = event;
-  let answer: unknown;
+  let answer: AgentReply;
   switch (request.kind) {
     case 'list':
-      answer = listAgentPermissions(sessionId, origin);
+      answer = { ok: listAgentPermissions(sessionId, origin) };
       break;
     case 'request':
-      answer = await requestAgentPermissions(
-        sessionId,
-        documentId,
-        origin,
-        request.scopes,
-        request.reason
-      );
+      answer = {
+        ok: await requestAgentPermissions(
+          sessionId,
+          documentId,
+          origin,
+          request.scopes,
+          request.reason
+        ),
+      };
       break;
     case 'mcp.register':
     case 'mcp.unregister':

@@ -94,6 +94,28 @@ interface PendingAgentRequest {
   settle: (reply: AgentReply) => void;
 }
 
+// The chat answers with a value or a refusal, and a refusal must reach the page
+// as an error rather than a value it could mistake for success.
+function asAgentReply(answer: unknown): AgentReply {
+  if (typeof answer === 'object' && answer !== null) {
+    if ('ok' in answer) return { ok: answer.ok };
+    if ('error' in answer) {
+      const { error } = answer;
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        'message' in error &&
+        typeof error.code === 'string' &&
+        typeof error.message === 'string'
+      ) {
+        return { error: { code: error.code, message: error.message } };
+      }
+    }
+  }
+  return { error: { code: 'ERR_NOT_AVAILABLE', message: 'No answer from the chat.' } };
+}
+
 // The page's world can call the bridge with anything, so nothing it sends is
 // trusted: only known kinds, a bounded list of short scope names, and a reason
 // clamped to what the prompt shows. The site's origin never comes from here.
@@ -873,7 +895,7 @@ export function registerWebPaneIpc(): void {
   ipcMain.handle(
     'web-pane:agent-answer',
     (event, sessionId: string, requestId: string, answer: unknown) => {
-      paneFor(event, sessionId)?.agentRequests.get(requestId)?.settle({ ok: answer });
+      paneFor(event, sessionId)?.agentRequests.get(requestId)?.settle(asAgentReply(answer));
     }
   );
 

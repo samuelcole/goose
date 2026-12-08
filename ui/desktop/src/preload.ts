@@ -5,6 +5,7 @@ import type { GooseApp } from './types/apps';
 import type { StartRecipePayload } from './types/recipeDeepLink';
 import type {
   WebPageReading,
+  AgentReply,
   WebPaneEvent,
   WebPaneToolResult,
   PointResult,
@@ -204,7 +205,7 @@ type ElectronAPI = {
     ) => Promise<WebPaneToolResult>;
     cancelTool: (sessionId: string, callId: string) => Promise<void>;
     // The chat's answer to a page's window.agent request (see webPaneMain.ts).
-    agentAnswer: (sessionId: string, requestId: string, answer: unknown) => Promise<void>;
+    agentAnswer: (sessionId: string, requestId: string, answer: AgentReply) => Promise<void>;
     onEvent: (callback: (event: WebPaneEvent) => void) => () => void;
   };
   // A site's own guide for agents, fetched by main (src/agentGuideMain.ts).
