@@ -2591,6 +2591,18 @@
   "onboarding.ceiling.question": {
     "defaultMessage": "Moet je agent op websites alleen begeleiden, dingen aanwijzen, klikken met jouw akkoord, of het gewoon doen?"
   },
+  "onboarding.memory.notNow": {
+    "defaultMessage": "Niet nu"
+  },
+  "onboarding.memory.note": {
+    "defaultMessage": "Herinneringen worden op deze Mac bewaard. Je kunt dit wijzigen in Instellingen."
+  },
+  "onboarding.memory.question": {
+    "defaultMessage": "Moet Skink dingen onthouden tussen chats?"
+  },
+  "onboarding.memory.yes": {
+    "defaultMessage": "Ja, onthouden (downloadt ongeveer 1,3 GB)"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "De server is misschien aan het opstarten of even niet bereikbaar."
   },
@@ -4405,6 +4417,45 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "Chinees (traditioneel)"
+  },
+  "settings.memory.description": {
+    "defaultMessage": "Skink onthoudt wat je hem vertelt en leert van wat je op het web doet, zodat je jezelf niet hoeft te herhalen. Herinneringen worden op deze Mac bewaard."
+  },
+  "settings.memory.failed": {
+    "defaultMessage": "Het geheugen kon niet worden gedownload. Controleer je internetverbinding en probeer het opnieuw."
+  },
+  "settings.memory.installing": {
+    "defaultMessage": "Geheugen wordt gedownload (ongeveer 1,3 GB). Je kunt Skink blijven gebruiken; het geheugen gaat vanzelf aan als dit klaar is."
+  },
+  "settings.memory.ready": {
+    "defaultMessage": "Het geheugen is actief."
+  },
+  "settings.memory.retry": {
+    "defaultMessage": "Opnieuw proberen"
+  },
+  "settings.memory.starting": {
+    "defaultMessage": "Geheugen wordt gestart…"
+  },
+  "settings.memory.step": {
+    "defaultMessage": "Stap {number} van 3: {step}"
+  },
+  "settings.memory.stepModel": {
+    "defaultMessage": "Taalmodel wordt gedownload"
+  },
+  "settings.memory.stepPackages": {
+    "defaultMessage": "Pakketten worden gedownload"
+  },
+  "settings.memory.stepPython": {
+    "defaultMessage": "Python wordt opgehaald"
+  },
+  "settings.memory.switchLabel": {
+    "defaultMessage": "Dingen onthouden tussen chats"
+  },
+  "settings.memory.title": {
+    "defaultMessage": "Geheugen"
+  },
+  "settings.memory.unavailable": {
+    "defaultMessage": "Het geheugen kon niet starten. Start Skink opnieuw om het nogmaals te proberen."
   },
   "settings.menuBarIcon.description": {
     "defaultMessage": "goose in de menubalk laten zien"

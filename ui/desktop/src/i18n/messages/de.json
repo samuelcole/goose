@@ -2498,6 +2498,18 @@
   "onboarding.ceiling.question": {
     "defaultMessage": "Soll dein Agent auf Websites nur anleiten, auf Dinge zeigen, mit deiner Zustimmung klicken oder es einfach tun?"
   },
+  "onboarding.memory.notNow": {
+    "defaultMessage": "Nicht jetzt"
+  },
+  "onboarding.memory.note": {
+    "defaultMessage": "Erinnerungen werden auf diesem Mac gespeichert. Du kannst das in den Einstellungen ändern."
+  },
+  "onboarding.memory.question": {
+    "defaultMessage": "Soll sich Skink Dinge über Chats hinweg merken?"
+  },
+  "onboarding.memory.yes": {
+    "defaultMessage": "Ja, merken (lädt etwa 1,3 GB herunter)"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "Der Server startet möglicherweise gerade oder ist vorübergehend nicht verfügbar."
   },
@@ -4186,6 +4198,45 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "Chinesisch (traditionell)"
+  },
+  "settings.memory.description": {
+    "defaultMessage": "Skink merkt sich, was du ihm sagst, und lernt aus dem, was du im Web tust, damit du dich nicht wiederholen musst. Erinnerungen werden auf diesem Mac gespeichert."
+  },
+  "settings.memory.failed": {
+    "defaultMessage": "Das Gedächtnis konnte nicht heruntergeladen werden. Überprüfe deine Internetverbindung und versuche es erneut."
+  },
+  "settings.memory.installing": {
+    "defaultMessage": "Gedächtnis wird heruntergeladen (etwa 1,3 GB). Du kannst Skink weiter benutzen; das Gedächtnis schaltet sich ein, wenn das fertig ist."
+  },
+  "settings.memory.ready": {
+    "defaultMessage": "Das Gedächtnis ist aktiv."
+  },
+  "settings.memory.retry": {
+    "defaultMessage": "Erneut versuchen"
+  },
+  "settings.memory.starting": {
+    "defaultMessage": "Gedächtnis wird gestartet…"
+  },
+  "settings.memory.step": {
+    "defaultMessage": "Schritt {number} von 3: {step}"
+  },
+  "settings.memory.stepModel": {
+    "defaultMessage": "Sprachmodell wird heruntergeladen"
+  },
+  "settings.memory.stepPackages": {
+    "defaultMessage": "Pakete werden heruntergeladen"
+  },
+  "settings.memory.stepPython": {
+    "defaultMessage": "Python wird bezogen"
+  },
+  "settings.memory.switchLabel": {
+    "defaultMessage": "Sich über Chats hinweg Dinge merken"
+  },
+  "settings.memory.title": {
+    "defaultMessage": "Gedächtnis"
+  },
+  "settings.memory.unavailable": {
+    "defaultMessage": "Das Gedächtnis konnte nicht gestartet werden. Starte Skink neu, um es erneut zu versuchen."
   },
   "settings.menuBarIcon.description": {
     "defaultMessage": "goose in der Menüleiste anzeigen"

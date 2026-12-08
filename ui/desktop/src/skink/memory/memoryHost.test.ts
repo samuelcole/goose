@@ -5,15 +5,18 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { recalledTexts, resetRecalledLedgerForTests } from './recalledLedger';
 import {
   chooseLlmId,
   createMemoryHost,
   DEFAULT_CONNECT_TIMEOUT_MS,
+  registerMemoryIpc,
+  withPackagedDefault,
   type MemoryHost,
   type MemoryHostOptions,
 } from './memoryHost';
+import type { MemoryRuntime, MemoryRuntimeStatus } from './memoryRuntime';
 import {
   DEFAULT_MEMORY_BACKEND,
   DEFAULT_MEMORY_MODE,
@@ -64,6 +67,7 @@ function makeHost(opts: HostTestOptions = {}): { host: MemoryHost; storageDir: s
     env: opts.env ?? process.env,
     logger: opts.logger ?? { info: () => {}, error: () => {} },
     connectTimeoutMs: opts.connectTimeoutMs,
+    runtime: opts.runtime,
   });
   hosts.push(host);
   return { host, storageDir };
@@ -171,12 +175,8 @@ describe('memoryHost', () => {
 
   it('retainObserved and retainInferred are no-ops (never throw) unless the backend is milamem', async () => {
     const { host } = makeHost({ settings: { backend: 'off' } });
-    await expect(
-      host.retainObserved('s', 'https://example.com', 'text')
-    ).resolves.toBeUndefined();
-    await expect(
-      host.retainInferred('s', 'https://example.com', 'text')
-    ).resolves.toBeUndefined();
+    await expect(host.retainObserved('s', 'https://example.com', 'text')).resolves.toBeUndefined();
+    await expect(host.retainInferred('s', 'https://example.com', 'text')).resolves.toBeUndefined();
   });
 
   it('returns [] when recall times out', async () => {
@@ -938,5 +938,196 @@ describe('chooseLlmId', () => {
         ANTHROPIC_API_KEY: 'test-key',
       })
     ).toBe('anthropic:claude-x');
+  });
+});
+
+function fakeRuntime(initial: MemoryRuntimeStatus['state'], serverBinary: string) {
+  let current: MemoryRuntimeStatus =
+    initial === 'installing' ? { state: 'installing', step: 'packages' } : { state: initial };
+  const listeners = new Set<(status: MemoryRuntimeStatus) => void>();
+  const runtime: MemoryRuntime & { become: (status: MemoryRuntimeStatus) => void } = {
+    status: () => current,
+    serverBinary: () => serverBinary,
+    ensureInstalled: vi.fn(() => {
+      if (current.state === 'not-installed')
+        runtime.become({ state: 'installing', step: 'python' });
+    }),
+    retry: vi.fn(),
+    cancel: vi.fn(async () => runtime.become({ state: 'not-installed' })),
+    onStatus: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    become: (status) => {
+      current = status;
+      for (const listener of listeners) listener(status);
+    },
+  };
+  return runtime;
+}
+
+function installedServerScript(dir: string, logPath: string): string {
+  const script = path.join(dir, 'skink-memory');
+  fs.writeFileSync(
+    script,
+    `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(FIXTURE_PATH)} --log ${JSON.stringify(logPath)} "$@"\n`
+  );
+  fs.chmodSync(script, 0o755);
+  return script;
+}
+
+async function waitUntil(check: () => boolean | Promise<boolean>, timeoutMs = 10_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!(await check())) {
+    if (Date.now() > deadline) throw new Error('timed out');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
+describe('memory in a packaged app', () => {
+  it("runs the installed runtime's server, with no uv or repo checkout", async () => {
+    const storageDir = makeTmpDir();
+    const logPath = path.join(storageDir, 'retain.log');
+    const runtime = fakeRuntime('installed', installedServerScript(makeTmpDir(), logPath));
+    const { host } = makeHost({
+      storageDir,
+      isPackaged: true,
+      runtime,
+      settings: { backend: 'milamem' },
+      env: { PATH: '/usr/bin:/bin', HOME: os.homedir() },
+    });
+
+    await host.start();
+    await host.retainUserTurn('session-1', 'remember this');
+
+    expect(readLogLines(logPath)).toHaveLength(1);
+    expect(runtime.ensureInstalled).not.toHaveBeenCalled();
+  });
+
+  it('turning memory on starts the install, and memory comes up by itself when it finishes', async () => {
+    const storageDir = makeTmpDir();
+    const logPath = path.join(storageDir, 'retain.log');
+    const runtime = fakeRuntime('not-installed', installedServerScript(makeTmpDir(), logPath));
+    const { host } = makeHost({
+      storageDir,
+      isPackaged: true,
+      runtime,
+      settings: { backend: 'milamem' },
+      env: { PATH: '/usr/bin:/bin', HOME: os.homedir() },
+    });
+
+    await host.start();
+    expect(runtime.ensureInstalled).toHaveBeenCalledTimes(1);
+    await host.retainUserTurn('session-1', 'too early');
+    expect(readLogLines(logPath)).toHaveLength(0);
+
+    runtime.become({ state: 'installed' });
+
+    await waitUntil(async () => (await host.getStatus()) === 'ready');
+    await host.retainUserTurn('session-1', 'remember this');
+    expect(readLogLines(logPath).map((entry) => entry.arguments)).toEqual([
+      { content: 'remember this' },
+    ]);
+  });
+
+  it('never installs anything while memory is off', async () => {
+    const runtime = fakeRuntime('not-installed', '/nonexistent');
+    const { host } = makeHost({ isPackaged: true, runtime, settings: { backend: 'off' } });
+
+    await host.start();
+    await host.recallForTurn('session-1', 'anything');
+
+    expect(runtime.ensureInstalled).not.toHaveBeenCalled();
+  });
+
+  it('turning memory off during the install stops the download', async () => {
+    const settings: MemorySettings = { backend: 'milamem', mode: 'turn' };
+    const runtime = fakeRuntime('not-installed', '/nonexistent');
+    const { host } = makeHost({ isPackaged: true, runtime, readMemorySettings: () => settings });
+
+    await host.start();
+    expect(runtime.status().state).toBe('installing');
+
+    settings.backend = 'off';
+    await host.applySettings();
+
+    expect(runtime.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed install waits for Retry instead of starting again on every turn', async () => {
+    const runtime = fakeRuntime('failed', '/nonexistent');
+    const { host } = makeHost({ isPackaged: true, runtime, settings: { backend: 'milamem' } });
+
+    await host.start();
+    await host.recallForTurn('session-1', 'one');
+    await host.recallForTurn('session-1', 'two');
+
+    expect(runtime.retry).not.toHaveBeenCalled();
+    expect(runtime.status().state).toBe('failed');
+  });
+});
+
+describe('memory state for Settings and onboarding', () => {
+  it('starts off in a packaged app until the person chooses, and keeps the repo default otherwise', () => {
+    expect(withPackagedDefault(undefined, true)).toEqual({ backend: 'off', mode: 'turn' });
+    expect(withPackagedDefault(undefined, false)).toBeUndefined();
+    const chosen = { backend: 'milamem', mode: 'both' };
+    expect(withPackagedDefault(chosen, true)).toBe(chosen);
+  });
+
+  it('reports whether memory is on, the server, and the install', async () => {
+    const handlers = new Map<string, (...args: unknown[]) => unknown>();
+    const runtime = fakeRuntime('installing', '/nonexistent');
+    const { host } = makeHost({ isPackaged: true, runtime, settings: { backend: 'milamem' } });
+    registerMemoryIpc(
+      { handle: (channel, handler) => handlers.set(channel, handler) },
+      host,
+      runtime
+    );
+
+    expect(await handlers.get('skink-memory:get-state')?.({})).toEqual({
+      enabled: true,
+      server: 'idle',
+      install: { state: 'installing', step: 'packages' },
+    });
+
+    runtime.become({ state: 'failed' });
+    await handlers.get('skink-memory:retry-install')?.({});
+    expect(runtime.retry).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays off in a packaged app when the stored choice has no valid backend', () => {
+    expect(withPackagedDefault({ mode: 'both' }, true)).toEqual({ backend: 'off', mode: 'both' });
+    expect(withPackagedDefault({ backend: 'bogus' }, true)).toEqual({
+      backend: 'off',
+      mode: 'turn',
+    });
+  });
+
+  it('does not restart a failed install once memory is turned off', async () => {
+    const handlers = new Map<string, (...args: unknown[]) => unknown>();
+    const runtime = fakeRuntime('failed', '/nonexistent');
+    const { host } = makeHost({ isPackaged: true, runtime, settings: { backend: 'off' } });
+    registerMemoryIpc(
+      { handle: (channel, handler) => handlers.set(channel, handler) },
+      host,
+      runtime
+    );
+
+    await handlers.get('skink-memory:retry-install')?.({});
+
+    expect(runtime.retry).not.toHaveBeenCalled();
+  });
+
+  it('has no install to report when run from the repo', async () => {
+    const handlers = new Map<string, (...args: unknown[]) => unknown>();
+    const { host } = makeHost({ settings: { backend: 'off' } });
+    registerMemoryIpc({ handle: (channel, handler) => handlers.set(channel, handler) }, host);
+
+    expect(await handlers.get('skink-memory:get-state')?.({})).toEqual({
+      enabled: false,
+      server: 'idle',
+      install: null,
+    });
   });
 });

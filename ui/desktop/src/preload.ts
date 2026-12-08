@@ -484,6 +484,8 @@ const electronAPI: ElectronAPI = {
   },
   memory: {
     getSettings: () => ipcRenderer.invoke('skink-memory:get-settings'),
+    getState: () => ipcRenderer.invoke('skink-memory:get-state'),
+    retryInstall: () => ipcRenderer.invoke('skink-memory:retry-install'),
     recallForTurn: (sessionId: string, text: string) =>
       ipcRenderer.invoke('skink-memory:recall-for-turn', sessionId, text),
     retainUserTurn: (sessionId: string, text: string) =>

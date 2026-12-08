@@ -1,6 +1,7 @@
 import { Button } from '../ui/button';
 import { defineMessages, useIntl } from '../../i18n';
 import CeilingQuestion from './CeilingQuestion';
+import MemoryQuestion from './MemoryQuestion';
 
 const LOCAL_PROVIDER = 'local';
 
@@ -61,6 +62,8 @@ export default function OnboardingSuccess({ providerName, onFinish }: Onboarding
             </div>
 
             <CeilingQuestion />
+
+            <MemoryQuestion />
 
             <Button onClick={() => onFinish(false)} className="w-full">
               {intl.formatMessage(i18n.getStarted)}

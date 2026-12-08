@@ -2498,6 +2498,18 @@
   "onboarding.ceiling.question": {
     "defaultMessage": "Sur les sites web, votre agent doit-il seulement vous guider, montrer les éléments, cliquer avec votre accord, ou le faire directement ?"
   },
+  "onboarding.memory.notNow": {
+    "defaultMessage": "Pas maintenant"
+  },
+  "onboarding.memory.note": {
+    "defaultMessage": "Les souvenirs sont conservés sur ce Mac. Vous pouvez changer cela dans les Réglages."
+  },
+  "onboarding.memory.question": {
+    "defaultMessage": "Skink doit-il se souvenir des choses d'une conversation à l'autre ?"
+  },
+  "onboarding.memory.yes": {
+    "defaultMessage": "Oui, se souvenir (télécharge environ 1,3 Go)"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "Le serveur est peut-être en cours de démarrage ou temporairement indisponible."
   },
@@ -4186,6 +4198,45 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "Chinois (traditionnel)"
+  },
+  "settings.memory.description": {
+    "defaultMessage": "Skink se souvient de ce que vous lui dites et apprend de ce que vous faites sur le web, pour que vous n'ayez pas à vous répéter. Les souvenirs sont conservés sur ce Mac."
+  },
+  "settings.memory.failed": {
+    "defaultMessage": "La mémoire n'a pas pu être téléchargée. Vérifiez votre connexion internet et réessayez."
+  },
+  "settings.memory.installing": {
+    "defaultMessage": "Téléchargement de la mémoire (environ 1,3 Go). Vous pouvez continuer à utiliser Skink ; la mémoire s'activera une fois terminé."
+  },
+  "settings.memory.ready": {
+    "defaultMessage": "La mémoire est activée."
+  },
+  "settings.memory.retry": {
+    "defaultMessage": "Réessayer"
+  },
+  "settings.memory.starting": {
+    "defaultMessage": "Démarrage de la mémoire…"
+  },
+  "settings.memory.step": {
+    "defaultMessage": "Étape {number} sur 3 : {step}"
+  },
+  "settings.memory.stepModel": {
+    "defaultMessage": "Téléchargement du modèle de langage"
+  },
+  "settings.memory.stepPackages": {
+    "defaultMessage": "Téléchargement des paquets"
+  },
+  "settings.memory.stepPython": {
+    "defaultMessage": "Récupération de Python"
+  },
+  "settings.memory.switchLabel": {
+    "defaultMessage": "Se souvenir des choses d'une conversation à l'autre"
+  },
+  "settings.memory.title": {
+    "defaultMessage": "Mémoire"
+  },
+  "settings.memory.unavailable": {
+    "defaultMessage": "La mémoire n'a pas pu démarrer. Redémarrez Skink pour réessayer."
   },
   "settings.menuBarIcon.description": {
     "defaultMessage": "Afficher goose dans la barre de menus"

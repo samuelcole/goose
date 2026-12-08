@@ -2498,6 +2498,18 @@
   "onboarding.ceiling.question": {
     "defaultMessage": "ウェブサイト上で、エージェントは案内のみにするか、対象を指し示すか、確認のうえ操作するか、そのまま実行するか、どれにしますか?"
   },
+  "onboarding.memory.notNow": {
+    "defaultMessage": "今はしない"
+  },
+  "onboarding.memory.note": {
+    "defaultMessage": "記憶はこのMac上に保存されます。設定で後から変更できます。"
+  },
+  "onboarding.memory.question": {
+    "defaultMessage": "Skinkはチャットをまたいで物事を記憶すべきですか?"
+  },
+  "onboarding.memory.yes": {
+    "defaultMessage": "はい、記憶する(約1.3GBのダウンロード)"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "サーバーの起動中、または一時的に利用できない可能性があります。"
   },
@@ -4186,6 +4198,45 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "中国語（繁体字）"
+  },
+  "settings.memory.description": {
+    "defaultMessage": "Skinkはあなたが伝えたことを記憶し、ウェブ上での行動からも学ぶため、同じことを繰り返す必要がありません。記憶はこのMac上に保存されます。"
+  },
+  "settings.memory.failed": {
+    "defaultMessage": "メモリをダウンロードできませんでした。インターネット接続を確認してもう一度お試しください。"
+  },
+  "settings.memory.installing": {
+    "defaultMessage": "メモリをダウンロードしています(約1.3GB)。この間もSkinkを使い続けられます。完了すると自動的にメモリが有効になります。"
+  },
+  "settings.memory.ready": {
+    "defaultMessage": "メモリは有効です。"
+  },
+  "settings.memory.retry": {
+    "defaultMessage": "再試行"
+  },
+  "settings.memory.starting": {
+    "defaultMessage": "メモリを起動しています…"
+  },
+  "settings.memory.step": {
+    "defaultMessage": "手順 {number}/3: {step}"
+  },
+  "settings.memory.stepModel": {
+    "defaultMessage": "言語モデルをダウンロード中"
+  },
+  "settings.memory.stepPackages": {
+    "defaultMessage": "パッケージをダウンロード中"
+  },
+  "settings.memory.stepPython": {
+    "defaultMessage": "Pythonを取得中"
+  },
+  "settings.memory.switchLabel": {
+    "defaultMessage": "チャットをまたいで物事を記憶する"
+  },
+  "settings.memory.title": {
+    "defaultMessage": "メモリ"
+  },
+  "settings.memory.unavailable": {
+    "defaultMessage": "メモリを起動できませんでした。Skinkを再起動してもう一度お試しください。"
   },
   "settings.menuBarIcon.description": {
     "defaultMessage": "メニューバーにgooseを表示します"

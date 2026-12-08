@@ -18,6 +18,7 @@ import { COST_TRACKING_ENABLED, UPDATES_ENABLED } from '../../../updates';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../ui/card';
 import SiteHistoryCard from './SiteHistoryCard';
 import ActingLevelsCard from './ActingLevelsCard';
+import MemoryCard from './MemoryCard';
 import ThemeSelector from '../../GooseSidebar/ThemeSelector';
 import BlockLogoBlack from './icons/block-lockup_black.png';
 import BlockLogoWhite from './icons/block-lockup_white.png';
@@ -200,8 +201,7 @@ interface AppSettingsSectionProps {
 }
 
 export default function AppSettingsSection({ scrollToSection }: AppSettingsSectionProps) {
-  const { enabled: developerModeEnabled, setEnabled: setDeveloperModeEnabled } =
-    useDeveloperMode();
+  const { enabled: developerModeEnabled, setEnabled: setDeveloperModeEnabled } = useDeveloperMode();
   const [menuBarIconEnabled, setMenuBarIconEnabled] = useState(true);
   const [dockIconEnabled, setDockIconEnabled] = useState(true);
   const [wakelockEnabled, setWakelockEnabled] = useState(true);
@@ -558,6 +558,8 @@ export default function AppSettingsSection({ scrollToSection }: AppSettingsSecti
       </Card>
 
       <ActingLevelsCard />
+
+      <MemoryCard />
 
       <SiteHistoryCard />
 
