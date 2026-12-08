@@ -43,11 +43,12 @@ The harness checks itself: `node --test distro/conformance/test/harness.test.mjs
 
 ## Skink today
 
-Run on 2026-12-08 04:07 UTC at `skink` 6ac6af5b7, stock goose 1.61.1:
+Five runs on 2026-12-08 UTC against `skink` 6ac6af5b7, stock goose 1.61.1:
 
 | Case | Skink |
 | --- | --- |
-| `webmcp-call`, `webmcp-error`, `webmcp-remove`, `navigation` | passed |
+| `webmcp-call` | passed in four of five runs; once, the first page opened in the freshly started app was reported to the agent as `about:blank` (a Skink bug, being fixed separately) |
+| `webmcp-error`, `webmcp-remove`, `navigation` | passed |
 | `site-server-link` | passed |
 | `site-server-script` | unsupported: Skink has no `window.agent` |
 | `agent-guide` | passed |
