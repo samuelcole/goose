@@ -212,6 +212,25 @@ def test_forgetting_the_head_revision_never_rolls_back(tmp_path):
     assert validate_export(export) == []
 
 
+def test_a_forgotten_branch_stays_a_head_until_a_revision_supersedes_it(tmp_path):
+    """RUNTIME 3.4 rules 2 and 3: a forgotten revision stays in the graph as
+    an empty node, and a forgotten head stays a head."""
+    runtime = _runtime(tmp_path)
+    first = _remember(runtime, {"body": "The team meets on Mondays."})
+    identifier = first["identifier"]
+    a = _remember(runtime, {"body": "The team meets on Mondays at 10.", "identifier": identifier, "supersedes": [first["rev"]]})
+    b = _remember(runtime, {"body": "The team meets on Mondays at 11.", "identifier": identifier, "supersedes": [first["rev"]]})
+    runtime.forget({"identifier": identifier, "rev": b["rev"], "reason": "error"})
+
+    assert [h["memory"]["rev"] for h in _heads(runtime, identifier)] == [a["rev"]]
+    still = _remember(runtime, {"body": "The team meets on Mondays at 10:30.", "identifier": identifier, "supersedes": [a["rev"]]})
+    assert still["receipt"]["outcome"] == "branched"
+    resolved = _remember(runtime, {"body": "The team meets on Mondays at 10:15.", "identifier": identifier, "supersedes": [still["rev"], b["rev"]]})
+    assert resolved["receipt"] == {"outcome": "updated"}
+    assert [h["memory"]["body"] for h in _heads(runtime, identifier)] == ["The team meets on Mondays at 10:15."]
+    assert "conflict" not in _heads(runtime, identifier)[0]
+
+
 # Exchange of revisions written through the runtime
 def test_revisions_export_as_history_and_import_elsewhere_unchanged(tmp_path):
     source = _runtime(tmp_path / "a")
@@ -223,6 +242,7 @@ def test_revisions_export_as_history_and_import_elsewhere_unchanged(tmp_path):
     assert export["selection"] == "history"
     newest = next(o for o in export["memories"] if o["rev"] == second["rev"])
     assert {"target": first["identifier"], "rel": "supersedes", "rev": first["rev"]} in newest["links"]
+    assert newest["ancestors"] == [first["rev"]]
 
     import_bundle(export, tmp_path / "b")
     target = _runtime(tmp_path / "b")

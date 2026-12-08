@@ -203,15 +203,21 @@ def export_bundle(storage_dir: Path, *, now: datetime | None = None) -> dict[str
         if successor and OMP_META_KEY not in record.metadata and successor[:2] != identities[record.id][:2]:
             superseded_by_successor.setdefault(record.superseded_by, []).append(record.id)
 
+    parents_by_rev = {
+        identities[record.id]: record.metadata[REVISION_META_KEY]["parents"]
+        for record in records
+        if REVISION_META_KEY in record.metadata
+    }
     sealed_ids = {record.id for record in sealed}
     memories = []
     for record in records:
         if _is_placeholder(record) or record.id in sealed_ids:
             continue
         links = [_link(identities[old], origin) for old in superseded_by_successor.get(record.id, [])]
-        memories.append(
-            _export_record(record, raw_by_id.get(record.raw_source_id), links, identities, origin, exported_at)
-        )
+        obj = _export_record(record, raw_by_id.get(record.raw_source_id), links, identities, origin, exported_at)
+        if identities[record.id] in parents_by_rev:
+            obj["ancestors"] = _ancestors(identities[record.id], parents_by_rev)
+        memories.append(obj)
     for obj in export_maps(AgentMapStore(storage_dir), origin, PROTOCOL_VERSION):
         obj.setdefault("rev", mint_rev(obj["identifier"], [], obj["body"]))
         memories.append(obj)
@@ -250,6 +256,20 @@ def export_bundle(storage_dir: Path, *, now: datetime | None = None) -> dict[str
         "tombstones": exported_tombstones,
         "memories": memories,
     }
+
+
+def _ancestors(identity: tuple[str, str, str], parents_by_rev: dict[tuple[str, str, str], list[str]]) -> list[str]:
+    """The revs reachable through `supersedes`, nearest first (RUNTIME 3.2)."""
+    origin, identifier, _ = identity
+    result: list[str] = []
+    frontier = list(parents_by_rev[identity])
+    while frontier:
+        rev = frontier.pop(0)
+        if rev in result:
+            continue
+        result.append(rev)
+        frontier += parents_by_rev.get((origin, identifier, rev), [])
+    return result
 
 
 def _link(identity: tuple[str, str, str], local_origin: str) -> dict[str, str]:
@@ -477,7 +497,7 @@ def import_bundle(
     raw_store, canonical_store = _load(storage_dir)
     map_store = AgentMapStore(storage_dir)
     restoring_into_empty_store = not canonical_store.records and not map_store.records()
-    importer = _Importer(raw_store, canonical_store, local_origin, now)
+    importer = _Importer(raw_store, canonical_store, local_origin, now, restoring_into_empty_store)
 
     tombstone_receipt = [importer.import_tombstone(t, bundle_origin, legacy=False) for t in tombstones]
     receipt: list[dict[str, Any] | None] = [
@@ -505,7 +525,7 @@ def import_bundle(
 
 
 class _Importer:
-    def __init__(self, raw_store, canonical_store, local_origin: str, now: datetime):
+    def __init__(self, raw_store, canonical_store, local_origin: str, now: datetime, restoring_into_empty_store: bool):
         self.raw_store = raw_store
         self.canonical_store = canonical_store
         self.local_origin = local_origin
@@ -516,7 +536,7 @@ class _Importer:
         for index, record in enumerate(canonical_store.records):
             origin, identifier, _ = _identity(record, local_origin)
             self.by_identity.setdefault((origin, identifier), []).append(index)
-        self.restoring_into_empty_store = not canonical_store.records
+        self.restoring_into_empty_store = restoring_into_empty_store
         self.sequence = max(
             [r.sequence for r in raw_store.records] + [r.sequence for r in canonical_store.records], default=0
         )
