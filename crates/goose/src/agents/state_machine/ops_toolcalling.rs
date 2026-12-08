@@ -253,10 +253,6 @@ impl ExtensionSource<Session, ExtensionConfig> for GooseExtensions {
         lease: &McpLease,
     ) -> Result<Vec<(String, String)>> {
         let snapshot = self.snapshot(session).await?;
-        #[cfg(feature = "code-mode")]
-        if snapshot.is_enabled(crate::agents::platform_extensions::code_execution::EXTENSION_NAME) {
-            return Ok(Vec::new());
-        }
         let mut extensions = lease.instructions().await;
         if extensions.is_empty() {
             return Ok(Vec::new());
@@ -264,7 +260,14 @@ impl ExtensionSource<Session, ExtensionConfig> for GooseExtensions {
         // HashMap order shuffles across restarts and would bust the prompt cache.
         extensions.sort_by(|a, b| a.name.cmp(&b.name));
         let defers = self.deferral.applies(&snapshot);
-        let mut parts = extension_prompt_parts(&extensions, defers);
+        let listing = if code_mode(&snapshot) {
+            ToolListing::CodeMode
+        } else if defers {
+            ToolListing::Deferred
+        } else {
+            ToolListing::Advertised
+        };
+        let mut parts = extension_prompt_parts(&extensions, listing);
         if defers {
             let mut names: Vec<_> = self
                 .deferral
@@ -321,12 +324,7 @@ impl ToolDeferral {
     }
 
     fn applies(&self, tools: &ToolSnapshot) -> bool {
-        #[cfg(feature = "code-mode")]
-        if tools.is_enabled(crate::agents::platform_extensions::code_execution::EXTENSION_NAME) {
-            return false;
-        }
-        let _ = tools;
-        self.enabled
+        self.enabled && !code_mode(tools)
     }
 
     fn defers(&self, tool: &Tool) -> bool {
@@ -571,9 +569,31 @@ pub(super) enum ToolDisposition {
 /// The extension block, as a header part plus one part per extension. Prompt
 /// extras are joined with a blank line, so this renders the same text as one
 /// combined part while keeping each extension's tokens attributable.
+pub(super) fn code_mode(tools: &ToolSnapshot) -> bool {
+    #[cfg(feature = "code-mode")]
+    {
+        tools.is_enabled(crate::agents::platform_extensions::code_execution::EXTENSION_NAME)
+    }
+    #[cfg(not(feature = "code-mode"))]
+    {
+        let _ = tools;
+        false
+    }
+}
+
+/// How the model reaches the tools of the extensions listed in the prompt.
+#[derive(Clone, Copy)]
+pub(super) enum ToolListing {
+    Advertised,
+    Deferred,
+    /// Prefixed tools are hidden from the tool specification and called from
+    /// code_execution's JavaScript.
+    CodeMode,
+}
+
 pub(super) fn extension_prompt_parts(
     extensions: &[ExtensionInfo],
-    defer_tools: bool,
+    listing: ToolListing,
 ) -> Vec<(String, String)> {
     let mut parts = vec![(
         "extensions".to_string(),
@@ -583,10 +603,14 @@ pub(super) fn extension_prompt_parts(
          Because you dynamically load extensions, your conversation history may refer to interactions with extensions that are not currently active. The currently active extensions are below."
             .to_string(),
     )];
-    if !defer_tools {
-        parts[0].1.push_str(
+    match listing {
+        ToolListing::Advertised => parts[0].1.push_str(
             " Each of these extensions provides tools that are in your tool specification.",
-        );
+        ),
+        ToolListing::Deferred => {}
+        ToolListing::CodeMode => parts[0].1.push_str(
+            " Call any of their tools that aren't in your tool specification through code_execution, as its instructions describe.",
+        ),
     }
     for extension in extensions {
         let mut lines = vec![format!("## {}", extension.name)];
@@ -654,7 +678,7 @@ mod tests {
             ExtensionInfo::new("memory", "", true),
         ];
 
-        let parts = extension_prompt_parts(&extensions, false);
+        let parts = extension_prompt_parts(&extensions, ToolListing::Advertised);
 
         let keys: Vec<&str> = parts.iter().map(|(key, _)| key.as_str()).collect();
         assert_eq!(

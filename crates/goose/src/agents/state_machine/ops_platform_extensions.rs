@@ -5,8 +5,8 @@ use async_trait::async_trait;
 use rmcp::model::Tool;
 
 use super::ops_toolcalling::{
-    extension_prompt_parts, pending_tool_requests, requests_can_resolve_tools, ToolDisposition,
-    ToolExecution,
+    code_mode, extension_prompt_parts, pending_tool_requests, requests_can_resolve_tools,
+    ToolDisposition, ToolExecution, ToolListing,
 };
 use super::{
     messages_since_kickoff, not_applicable, Emitter, GooseEffect, Operation, OperationResult,
@@ -52,16 +52,17 @@ impl Operation<Session, GooseEffect> for PlatformExtensionOperation {
         _conversation: &Conversation,
     ) -> Result<Vec<(String, String)>> {
         let tools = ToolSnapshot::for_session(&self.tools, &self.services, &session.id).await?;
-        #[cfg(feature = "code-mode")]
-        if tools.is_enabled(crate::agents::platform_extensions::code_execution::EXTENSION_NAME) {
-            return Ok(Vec::new());
-        }
         let mut extensions = tools.platform.instructions().await;
         extensions.sort_by(|a, b| a.name.cmp(&b.name));
+        let listing = if code_mode(&tools) {
+            ToolListing::CodeMode
+        } else {
+            ToolListing::Advertised
+        };
         Ok(if extensions.is_empty() {
             Vec::new()
         } else {
-            extension_prompt_parts(&extensions, false)
+            extension_prompt_parts(&extensions, listing)
         })
     }
 
