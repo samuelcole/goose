@@ -27,6 +27,7 @@ describe('agentGrants', () => {
         'model:tools': 'not-granted',
         'mcp:tools.list': 'not-granted',
         'mcp:tools.call': 'not-granted',
+        'mcp:servers.register': 'not-granted',
       },
       allowedTools: [],
     });
@@ -257,4 +258,77 @@ describe('agentGrants', () => {
     expect(grants.listAgentPermissions('s1', SITE).scopes['model:prompt']).toBe('not-granted');
     expect(grants.listAgentSites()).toEqual({ allowed: [], blocked: [] });
   });
+
+  it('answers mcp:servers.register from the site-access grant, asking with its prompt', async () => {
+    const grants = await fresh();
+    const pageGrants = await import('../pageGrants');
+    pageGrants.resetPageGrantsForTests();
+
+    const result = grants.requestAgentPermissions(
+      's1',
+      'd1',
+      SITE,
+      ['mcp:servers.register'],
+      'To offer its tools'
+    );
+    expect(grants.getAgentPrompt()).toBeNull();
+    const prompt = pageGrants.getGrantPrompt();
+    expect(prompt).toMatchObject({ sessionId: 's1', origin: SITE });
+    prompt!.answer('session');
+    await expect(result).resolves.toEqual({
+      granted: true,
+      scopes: { 'mcp:servers.register': 'granted-once' },
+      allowedTools: [],
+    });
+    expect(grants.listAgentPermissions('s1', SITE).scopes['mcp:servers.register']).toBe(
+      'granted-once'
+    );
+    expect(grants.listAgentPermissions('s2', SITE).scopes['mcp:servers.register']).toBe(
+      'not-granted'
+    );
+  });
+
+  it('reports an Always site-access grant as granted-always, without asking', async () => {
+    const grants = await fresh();
+    const pageGrants = await import('../pageGrants');
+    pageGrants.resetPageGrantsForTests();
+    void pageGrants.requestGrant('s9', SITE);
+    pageGrants.getGrantPrompt()!.answer('always');
+
+    await expect(
+      grants.requestAgentPermissions('s1', 'd1', SITE, ['mcp:servers.register'], '')
+    ).resolves.toMatchObject({ granted: true, scopes: { 'mcp:servers.register': 'granted-always' } });
+    expect(pageGrants.getGrantPrompt()).toBeNull();
+  });
+
+  it('a No to site access quiets that page, and the next visit can ask again', async () => {
+    const grants = await fresh();
+    const pageGrants = await import('../pageGrants');
+    pageGrants.resetPageGrantsForTests();
+
+    const first = grants.requestAgentPermissions('s1', 'd1', SITE, ['mcp:servers.register'], '');
+    pageGrants.getGrantPrompt()!.answer('no');
+    await expect(first).resolves.toMatchObject({
+      granted: false,
+      scopes: { 'mcp:servers.register': 'not-granted' },
+    });
+    await grants.requestAgentPermissions('s1', 'd1', SITE, ['mcp:servers.register'], '');
+    expect(pageGrants.getGrantPrompt()).toBeNull();
+
+    void grants.requestAgentPermissions('s1', 'd2', SITE, ['mcp:servers.register'], '');
+    expect(pageGrants.getGrantPrompt()).not.toBeNull();
+  });
+
+  it('a Never for using your agent leaves site access alone', async () => {
+    const grants = await fresh();
+    const pageGrants = await import('../pageGrants');
+    pageGrants.resetPageGrantsForTests();
+    const asked = grants.requestAgentPermissions('s1', 'd1', SITE, ['model:prompt'], '');
+    grants.getAgentPrompt('s1')!.answer('never');
+    await asked;
+
+    void grants.requestAgentPermissions('s1', 'd1', SITE, ['mcp:servers.register'], '');
+    expect(pageGrants.getGrantPrompt()).not.toBeNull();
+  });
 });
+

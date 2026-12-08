@@ -660,3 +660,69 @@ describe('webPaneMain window.agent relay limits', () => {
     expect((call[1] as { request: { reason: string } }).request.reason).toBe('Readevil this book');
   });
 });
+
+describe('webPaneMain window.agent.mcp.register relay', () => {
+  let owner: FakeWebContentsInstance;
+  const sessionId = 's-agent-mcp';
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    owner = new FakeWebContents();
+    guests.clear();
+    registerWebPaneIpc();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function relayed() {
+    return owner.send.mock.calls
+      .filter((c) => c[0] === 'web-pane:event' && (c[1] as WebPaneEvent).type === 'agentRequest')
+      .map((c) => (c[1] as { request: unknown }).request);
+  }
+
+  it('relays a register for a server on the page’s own origin', async () => {
+    const page = await openPane(owner, sessionId, 'https://tale.fyi/read');
+    registerDocument(page, 'doc-1');
+    void invoke('web-pane-page:agent', { sender: page }, 'doc-1', 'mcp.register', {
+      url: 'https://tale.fyi/mcp',
+      name: 'Tale',
+      tools: ['outline', 'outline'],
+    });
+    expect(relayed()).toEqual([
+      { kind: 'mcp.register', url: 'https://tale.fyi/mcp', title: 'Tale', tools: ['outline'] },
+    ]);
+  });
+
+  it('refuses another origin’s server or another transport before anyone is asked', async () => {
+    const page = await openPane(owner, sessionId, 'https://tale.fyi/read');
+    registerDocument(page, 'doc-1');
+    for (const payload of [
+      { url: 'https://evil.example/mcp' },
+      { url: 'http://tale.fyi/mcp' },
+      { url: 'https://tale.fyi/mcp', transport: 'sse' },
+    ]) {
+      await expect(
+        invoke('web-pane-page:agent', { sender: page }, 'doc-1', 'mcp.register', payload)
+      ).resolves.toMatchObject({ error: { code: 'ERR_PERMISSION_DENIED' } });
+    }
+    await expect(
+      invoke('web-pane-page:agent', { sender: page }, 'doc-1', 'mcp.register', {
+        url: 'https://tale.fyi/mcp',
+        tools: Array.from({ length: 65 }, (_, i) => `t${i}`),
+      })
+    ).resolves.toMatchObject({ error: { code: 'ERR_INVALID_REQUEST' } });
+    expect(relayed()).toEqual([]);
+  });
+
+  it('relays an unregister by server id', async () => {
+    const page = await openPane(owner, sessionId, 'https://tale.fyi/read');
+    registerDocument(page, 'doc-1');
+    void invoke('web-pane-page:agent', { sender: page }, 'doc-1', 'mcp.unregister', {
+      serverId: 'site_tale.fyi',
+    });
+    expect(relayed()).toEqual([{ kind: 'mcp.unregister', serverId: 'site_tale.fyi' }]);
+  });
+});
+

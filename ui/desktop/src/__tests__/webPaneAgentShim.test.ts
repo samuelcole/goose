@@ -9,6 +9,10 @@ interface PageWindow {
     capabilities: () => Record<string, unknown>;
     requestPermissions: (options?: unknown) => Promise<unknown>;
     permissions: { list: () => Promise<unknown> };
+    mcp: {
+      register: (options?: unknown) => Promise<unknown>;
+      unregister: (serverId?: unknown) => Promise<unknown>;
+    };
   };
 }
 
@@ -43,7 +47,7 @@ describe('window.agent in a web pane page', () => {
       features: {
         textGeneration: false,
         toolCalling: false,
-        toolAccess: false,
+        toolAccess: true,
         browserInteraction: false,
         browserControl: false,
       },
@@ -51,12 +55,18 @@ describe('window.agent in a web pane page', () => {
         languageModel: false,
         run: false,
         browser: { activeTab: false, tabs: false, navigate: false, fetch: false },
-        mcp: false,
+        mcp: true,
         chat: false,
         sessions: false,
         modelContext: true,
       },
-      scopes: ['model:prompt', 'model:tools', 'mcp:tools.list', 'mcp:tools.call'],
+      scopes: [
+        'model:prompt',
+        'model:tools',
+        'mcp:tools.list',
+        'mcp:tools.call',
+        'mcp:servers.register',
+      ],
     });
     // A page changing its copy can't change what the next call reports.
     (caps.features as Record<string, boolean>).textGeneration = true;
@@ -130,5 +140,45 @@ describe('window.agent in a web pane page', () => {
         },
       },
     ]);
+  });
+
+  it('registers the site’s MCP server through the bridge, in Harbor’s shape', async () => {
+    const bridge = vi.fn(async () => ({
+      ok: { success: true, serverId: 'site_tale.fyi', tools: ['outline'] },
+    }));
+    const agent = install(bridge);
+    await expect(
+      agent.mcp.register({
+        url: 'https://tale.fyi/mcp',
+        name: 'Tale',
+        tools: ['outline'],
+        transport: 'streamable-http',
+      })
+    ).resolves.toEqual({ success: true, serverId: 'site_tale.fyi', tools: ['outline'] });
+    expect(bridge).toHaveBeenCalledWith('mcp.register', {
+      url: 'https://tale.fyi/mcp',
+      name: 'Tale',
+      tools: ['outline'],
+      transport: 'streamable-http',
+    });
+  });
+
+  it('rejects a malformed register or unregister with a TypeError before asking anyone', async () => {
+    const bridge = vi.fn();
+    const agent = install(bridge);
+    await expect(agent.mcp.register()).rejects.toBeInstanceOf(TypeError);
+    await expect(agent.mcp.register({ url: 5 })).rejects.toBeInstanceOf(TypeError);
+    await expect(
+      agent.mcp.register({ url: 'https://tale.fyi/mcp', tools: 'outline' })
+    ).rejects.toBeInstanceOf(TypeError);
+    await expect(agent.mcp.unregister()).rejects.toBeInstanceOf(TypeError);
+    expect(bridge).not.toHaveBeenCalled();
+  });
+
+  it('unregisters a server through the bridge', async () => {
+    const bridge = vi.fn(async () => ({ ok: { success: true } }));
+    const agent = install(bridge);
+    await expect(agent.mcp.unregister('site_tale.fyi')).resolves.toEqual({ success: true });
+    expect(bridge).toHaveBeenCalledWith('mcp.unregister', { serverId: 'site_tale.fyi' });
   });
 });

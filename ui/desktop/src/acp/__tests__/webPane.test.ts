@@ -36,6 +36,7 @@ const electronWebPane = {
   close: vi.fn(async () => emit({ type: 'closed', sessionId: 's1' })),
   callTool: vi.fn(),
   cancelTool: vi.fn(),
+  agentAnswer: vi.fn(async () => {}),
   read: vi.fn(),
   snapshot: vi.fn(),
   point: vi.fn(),
@@ -1464,4 +1465,86 @@ describe('web pane', () => {
     expect(removeDocumentTools).toHaveBeenCalledWith('s1', 'doc-1');
     await vi.waitFor(() => expect(sessionExtensionsRemove_unstable).toHaveBeenCalledTimes(1));
   });
+
+  describe('agent.mcp.register()', () => {
+    async function openTale(sessionId: string) {
+      await webPane.attachPagesSession(sessionId);
+      emit({
+        type: 'navigated',
+        sessionId,
+        url: 'https://tale.fyi/read',
+        title: '',
+        canGoBack: false,
+      });
+      emit({
+        type: 'document',
+        sessionId,
+        documentId: 'doc-1',
+        host: 'tale.fyi',
+        origin: 'https://tale.fyi',
+      });
+    }
+    function register(sessionId: string, requestId: string, tools: string[] | null) {
+      emit({
+        type: 'agentRequest',
+        sessionId,
+        documentId: 'doc-1',
+        requestId,
+        origin: 'https://tale.fyi',
+        request: { kind: 'mcp.register', url: 'https://tale.fyi/mcp', title: 'Tale', tools },
+      });
+    }
+    function answerFor(requestId: string) {
+      return electronWebPane.agentAnswer.mock.calls.find((c) => c[1] === requestId)?.[2];
+    }
+
+    it('attaches the server like <link rel="mcp-server">, offering only the tools it names', async () => {
+      await openTale('s1');
+      grants.requestGrant('s1', 'https://tale.fyi');
+      grants.getGrantPrompt()!.answer('session');
+      register('s1', 'r1', ['outline']);
+
+      await vi.waitFor(() => expect(answerFor('r1')).toBeDefined());
+      expect(answerFor('r1')).toEqual({
+        ok: { success: true, serverId: 'site_tale.fyi', tools: ['outline'] },
+      });
+      await vi.waitFor(() =>
+        expect(
+          sessionExtensionsAdd_unstable.mock.calls.some(
+            (c) => c[0].extension.server.name === 'site_tale.fyi'
+          )
+        ).toBe(true)
+      );
+      const siteCall = sessionExtensionsAdd_unstable.mock.calls.find(
+        (c) => c[0].extension.server.name === 'site_tale.fyi'
+      )!;
+      expect(siteCall[0].extension.available_tools).toEqual(['outline']);
+      expect(electronSiteRelay.open).toHaveBeenCalledWith('s1', 'https://tale.fyi/mcp', ['outline']);
+
+      emit({
+        type: 'agentRequest',
+        sessionId: 's1',
+        documentId: 'doc-1',
+        requestId: 'r2',
+        origin: 'https://tale.fyi',
+        request: { kind: 'mcp.unregister', serverId: 'site_tale.fyi' },
+      });
+      await vi.waitFor(() => expect(answerFor('r2')).toEqual({ ok: { success: true } }));
+      await vi.waitFor(() =>
+        expect(sessionExtensionsRemove_unstable).toHaveBeenCalledWith({
+          sessionId: 's1',
+          extensionKey: 'site_tale_fyi',
+        })
+      );
+    });
+
+    it('is refused without site access, and attaches nothing', async () => {
+      await openTale('s1');
+      register('s1', 'r1', null);
+      await vi.waitFor(() => expect(answerFor('r1')).toBeDefined());
+      expect(answerFor('r1')).toMatchObject({ error: { code: 'ERR_PERMISSION_DENIED' } });
+      expect(electronSiteRelay.open).not.toHaveBeenCalled();
+    });
+  });
 });
+
