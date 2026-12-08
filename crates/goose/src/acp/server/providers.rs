@@ -595,6 +595,69 @@ impl AcpConnection {
         })
     }
 
+    /// Run one completion against the user's configured provider and model,
+    /// outside any session: no tools, no extensions, nothing persisted. The
+    /// caller may be relaying a web page's prompt, so nothing beyond what it
+    /// sent is added, and the prompt's contents are never logged.
+    pub(super) async fn on_provider_complete(
+        &self,
+        req: ProviderCompleteRequest,
+    ) -> Result<ProviderCompleteResponse, agent_client_protocol::Error> {
+        let config = self.config()?;
+        let provider_id = config.get_goose_provider().map_err(|_| {
+            agent_client_protocol::Error::invalid_params().data("No model is configured")
+        })?;
+        let model_id = config.get_goose_model().map_err(|_| {
+            agent_client_protocol::Error::invalid_params().data("No model is configured")
+        })?;
+
+        if !matches!(
+            req.messages.last().map(|message| message.role),
+            Some(ProviderCompleteRole::User)
+        ) {
+            return Err(agent_client_protocol::Error::invalid_params()
+                .data("messages must be non-empty and end with a user message"));
+        }
+
+        let provider = self
+            .create_provider(&provider_id)
+            .await
+            .internal_err_ctx("Failed to initialize provider")?;
+
+        let model_config = crate::model_config::model_config_from_user_config(
+            &provider_id,
+            &model_id,
+        )
+        .internal_err_ctx("Failed to resolve model config")?;
+        let model_config = match crate::providers::get_from_registry(provider.get_name()).await {
+            Ok(entry) => entry
+                .normalize_model_config(model_config.clone())
+                .unwrap_or(model_config),
+            Err(_) => model_config,
+        };
+
+        let messages: Vec<Message> = req
+            .messages
+            .into_iter()
+            .map(|message| match message.role {
+                ProviderCompleteRole::User => Message::user().with_text(message.text),
+                ProviderCompleteRole::Assistant => Message::assistant().with_text(message.text),
+            })
+            .collect();
+        let system = req.system.unwrap_or_default();
+
+        let (reply, _usage) = provider
+            .complete(&model_config, &system, &messages, &[])
+            .await
+            .map_err(|error| {
+                agent_client_protocol::Error::internal_error().data(error.to_string())
+            })?;
+
+        Ok(ProviderCompleteResponse {
+            text: reply.as_concat_text(),
+        })
+    }
+
     pub(super) async fn on_list_provider_catalog(
         &self,
         req: ProviderCatalogListRequest,
