@@ -624,11 +624,9 @@ impl AcpConnection {
             .await
             .internal_err_ctx("Failed to initialize provider")?;
 
-        let model_config = crate::model_config::model_config_from_user_config(
-            &provider_id,
-            &model_id,
-        )
-        .internal_err_ctx("Failed to resolve model config")?;
+        let model_config =
+            crate::model_config::model_config_from_user_config(&provider_id, &model_id)
+                .internal_err_ctx("Failed to resolve model config")?;
         let model_config = match crate::providers::get_from_registry(provider.get_name()).await {
             Ok(entry) => entry
                 .normalize_model_config(model_config.clone())

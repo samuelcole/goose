@@ -45,15 +45,14 @@ fn provider_complete_returns_the_reply_with_no_tools_and_no_session() {
         let config_dir = Paths::config_dir();
         write_config(
             &config_dir,
-            &format!("GOOSE_MODEL: {TEST_MODEL}\nGOOSE_PROVIDER: openai\nGOOSE_DISABLE_KEYRING: true\n"),
+            &format!(
+                "GOOSE_MODEL: {TEST_MODEL}\nGOOSE_PROVIDER: openai\nGOOSE_DISABLE_KEYRING: true\n"
+            ),
         );
         Config::global().invalidate_secrets_cache();
 
         let openai = OpenAiFixture::new(
-            vec![(
-                "a page asked a question".to_string(),
-                SUCCESS_RESPONSE,
-            )],
+            vec![("a page asked a question".to_string(), SUCCESS_RESPONSE)],
             Arc::new(IgnoreSessionId),
         )
         .await;
@@ -168,7 +167,9 @@ async fn connect_with_configured_provider() -> AcpServerConnection {
     let config_dir = Paths::config_dir();
     write_config(
         &config_dir,
-        &format!("GOOSE_MODEL: {TEST_MODEL}\nGOOSE_PROVIDER: openai\nGOOSE_DISABLE_KEYRING: true\n"),
+        &format!(
+            "GOOSE_MODEL: {TEST_MODEL}\nGOOSE_PROVIDER: openai\nGOOSE_DISABLE_KEYRING: true\n"
+        ),
     );
     Config::global().invalidate_secrets_cache();
 
@@ -196,13 +197,9 @@ fn provider_complete_rejects_empty_messages() {
     run_test(async move {
         let conn = connect_with_configured_provider().await;
 
-        let error = send_custom(
-            conn.cx(),
-            METHOD,
-            serde_json::json!({ "messages": [] }),
-        )
-        .await
-        .expect_err("empty messages should be rejected");
+        let error = send_custom(conn.cx(), METHOD, serde_json::json!({ "messages": [] }))
+            .await
+            .expect_err("empty messages should be rejected");
 
         assert_eq!(error.code, agent_client_protocol::ErrorCode::InvalidParams);
     });
