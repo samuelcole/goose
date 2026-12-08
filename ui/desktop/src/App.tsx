@@ -55,6 +55,7 @@ import { getEffectiveWorkingDir, getInitialWorkingDir } from './utils/workingDir
 import { usePageViewTracking } from './hooks/useAnalytics';
 import { trackErrorWithContext } from './utils/analytics';
 import { AppEvents } from './constants/events';
+import { useWebLinksFromOtherApps } from './components/WebPane/useWebLinksFromOtherApps';
 import { registerPlatformEventHandlers } from './utils/platform_events';
 import { reconnectAcpAfterSystemResume } from './acp/acpConnection';
 import { useLiveVoice, type LiveVoiceController } from './liveVoice/useLiveVoice';
@@ -596,6 +597,8 @@ export function AppInner() {
       window.electron.off('set-initial-message', handleSetInitialMessage);
     };
   }, [navigate]);
+
+  useWebLinksFromOtherApps(navigate, extensionsList);
 
   useEffect(() => {
     return window.electron.onStartRecipe(async (payload) => {

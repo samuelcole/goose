@@ -19,6 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../..
 import SiteHistoryCard from './SiteHistoryCard';
 import ActingLevelsCard from './ActingLevelsCard';
 import MemoryCard from './MemoryCard';
+import DefaultBrowserCard from './DefaultBrowserCard';
 import ThemeSelector from '../../GooseSidebar/ThemeSelector';
 import BlockLogoBlack from './icons/block-lockup_black.png';
 import BlockLogoWhite from './icons/block-lockup_white.png';
@@ -562,6 +563,8 @@ export default function AppSettingsSection({ scrollToSection }: AppSettingsSecti
       <MemoryCard />
 
       <SiteHistoryCard />
+
+      <DefaultBrowserCard />
 
       <Card className="rounded-lg">
         <CardHeader className="pb-0">

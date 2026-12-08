@@ -4115,6 +4115,21 @@
   "settings.costTracking.title": {
     "defaultMessage": "费用跟踪"
   },
+  "settings.defaultBrowser.description": {
+    "defaultMessage": "在 Skink 中打开其他应用的链接。每个链接都会开始一个新聊天，页面显示在旁边。"
+  },
+  "settings.defaultBrowser.installedOnly": {
+    "defaultMessage": "只有已安装的应用才能成为你的默认浏览器。"
+  },
+  "settings.defaultBrowser.isDefault": {
+    "defaultMessage": "Skink 是你的默认浏览器。"
+  },
+  "settings.defaultBrowser.makeDefault": {
+    "defaultMessage": "将 Skink 设为我的默认浏览器"
+  },
+  "settings.defaultBrowser.title": {
+    "defaultMessage": "默认浏览器"
+  },
   "settings.developerMode.description": {
     "defaultMessage": "为代理提供终端和对您文件的访问权限，并显示用于基于它构建的工具。更改仅适用于新聊天。"
   },

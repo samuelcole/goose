@@ -4115,6 +4115,21 @@
   "settings.costTracking.title": {
     "defaultMessage": "비용 추적"
   },
+  "settings.defaultBrowser.description": {
+    "defaultMessage": "다른 앱의 링크를 Skink에서 엽니다. 링크마다 옆에 페이지가 있는 새 채팅이 시작됩니다."
+  },
+  "settings.defaultBrowser.installedOnly": {
+    "defaultMessage": "설치된 앱만 기본 브라우저가 될 수 있습니다."
+  },
+  "settings.defaultBrowser.isDefault": {
+    "defaultMessage": "Skink가 기본 브라우저입니다."
+  },
+  "settings.defaultBrowser.makeDefault": {
+    "defaultMessage": "Skink를 기본 브라우저로 설정"
+  },
+  "settings.defaultBrowser.title": {
+    "defaultMessage": "기본 브라우저"
+  },
   "settings.developerMode.description": {
     "defaultMessage": "에이전트에게 터미널과 파일 액세스 권한을 부여하고, 이를 활용해 개발할 수 있는 도구를 표시합니다. 변경 사항은 새 채팅에 적용됩니다."
   },

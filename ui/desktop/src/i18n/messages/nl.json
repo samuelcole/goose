@@ -4334,6 +4334,21 @@
   "settings.costTracking.title": {
     "defaultMessage": "Kosten bijhouden"
   },
+  "settings.defaultBrowser.description": {
+    "defaultMessage": "Open links uit andere apps in Skink. Elke link start een nieuwe chat met de pagina ernaast."
+  },
+  "settings.defaultBrowser.installedOnly": {
+    "defaultMessage": "Alleen de geïnstalleerde app kan je standaardbrowser zijn."
+  },
+  "settings.defaultBrowser.isDefault": {
+    "defaultMessage": "Skink is je standaardbrowser."
+  },
+  "settings.defaultBrowser.makeDefault": {
+    "defaultMessage": "Maak Skink mijn standaardbrowser"
+  },
+  "settings.defaultBrowser.title": {
+    "defaultMessage": "Standaardbrowser"
+  },
   "settings.developerMode.description": {
     "defaultMessage": "Geeft de agent een terminal en toegang tot je bestanden, en toont tools om ermee te bouwen. Wijzigingen zijn van toepassing op nieuwe chats."
   },

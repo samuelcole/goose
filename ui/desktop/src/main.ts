@@ -66,6 +66,12 @@ import {
   readSelectedRecipe,
 } from './desktopFileAccess';
 import { registerWebPaneIpc } from './webPaneMain';
+import {
+  isWebLink,
+  openWebLink,
+  registerDefaultBrowserIpc,
+  takePendingWebLinks,
+} from './webLinksMain';
 import { registerAgentGuideIpc } from './agentGuideMain';
 import { registerPagesMcpServer } from './pagesMcpServer';
 import { registerSiteRelay } from './siteRelay';
@@ -684,6 +690,23 @@ async function handleRecipeDeepLink(url: string, parsedUrl: URL): Promise<void> 
 }
 
 app.on('open-url', async (_event, url) => {
+  // A web link from another app, with Skink as the default browser. Never
+  // logged: it's the user's browsing.
+  if (isWebLink(url)) {
+    if (getRegularWindows().length === 0) openUrlHandledLaunch = true;
+    await app.whenReady();
+    await openWebLink(url, {
+      target: () => {
+        const focused = BrowserWindow.getFocusedWindow();
+        const regular = getRegularWindows();
+        return focused && regular.includes(focused) ? focused : regular[0];
+      },
+      createWindow: () => createChat(app, { dir: loadRecentDirs()[0] || undefined }),
+      isReady: (windowId) => reactReadyWindows.has(windowId),
+    });
+    return;
+  }
+
   if (process.platform !== 'win32') {
     const parsedUrl = new URL(url);
 
@@ -1919,6 +1942,12 @@ ipcMain.on('react-ready', (event) => {
   }
 
   if (windowId && window) {
+    for (const url of takePendingWebLinks(windowId)) {
+      window.webContents.send('open-web-link', url);
+    }
+  }
+
+  if (windowId && window) {
     const pending = pendingRecipeDeepLinks.get(windowId) ?? [];
     pendingRecipeDeepLinks.delete(windowId);
     for (const payload of pending) {
@@ -1928,6 +1957,7 @@ ipcMain.on('react-ready', (event) => {
 });
 
 registerWebPaneIpc();
+registerDefaultBrowserIpc(ipcMain, app);
 registerAgentGuideIpc();
 registerPagesMcpServer(ipcMain);
 registerSiteRelay(ipcMain);
