@@ -24,6 +24,7 @@ To bring in upstream goose, use the [sync-upstream](../.agents/skills/sync-upstr
 - **Consumer mode**: goose's developer tooling hidden and the agent kept away from your shell and files until you turn on Developer mode. See [consumer-mode.md](consumer-mode.md).
 - **Web panes**: real pages and MCP App fragments beside the chat, with page tools offered to the agent once you let a site in. See [web-panes.md](web-panes.md).
 - **Agent maps**: what the agent knows about how a site works, learned, shared or published by the site, in WebMCP's proposed site-guide shape. Maps guide the agent but never grant anything. See [agent-maps.md](agent-maps.md).
+- **Conformance**: a test site and a scripted model that check what a host offers sites (WebMCP tools, site MCP servers, agent guides), run the same way against Skink and, next, Harbor. See [conformance/README.md](conformance/README.md).
 - **Otari**: Mozilla.ai's model gateway, the first choice in onboarding. See [otari.md](otari.md).
 - **Memory**: a memory system outside goose, behind a small MCP contract with the four HEAMS operations (retain, recall, delete, consolidate) and provenance. MilaMem is the first; goose's built-in memory can be switched in to compare. See [memory.md](memory.md). Retention and recall policies come later.
 
