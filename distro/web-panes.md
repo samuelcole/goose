@@ -37,6 +37,14 @@ A navigation the user starts while the agent is acting in the same pane, or with
 
 The address changes the moment the user asks for a page, and a bar under the toolbar shows while it loads. Main reports every load it sees start and stop (`loading` events), so links inside the page, back and reload show it too. A page that crashes mid-load ends the load.
 
+## Links from other apps
+
+Skink can be the user's default browser on macOS. The packaged app declares the http and https URL schemes (`forge.config.ts`), so macOS lists it as a browser. **Settings → App → Default browser** shows whether it is, and asks macOS to make it so; macOS confirms with the user in its own dialog, so the card checks again when the window gets the focus back. A development build runs as Electron itself and is never registered: the card says only the installed app can be the default.
+
+A link from another app arrives as `open-url` in main (`webLinksMain.ts`). Anything but http and https goes on to the existing `goose://` handling. A web link goes to the focused Skink window, or the first one, as **a new chat with the page in its web pane**; with no window, one opens, and the link waits for it to be ready. The renderer (`components/WebPane/useWebLinksFromOtherApps.ts`) creates the chat and opens the page with `openWebPaneByUser`, so it goes through `web-pane:go` and is the user's (`by: user`), and main checks the scheme again there. Main never logs these links: they're the user's browsing.
+
+Windows and Linux aren't handled yet: there, a web link from another app still opens nothing in Skink.
+
 ## What the agent is told about the open page
 
 Whoever opened the page, the user may have moved on in it without the agent. So each prompt sent while a chat's pane shows a page starts with a short note (`webPaneModelContext` in `acp/webPane.ts`, added in `acp/prompt.ts` beside MCP App context). Like an MCP App's context, it's an assistant-only resource, not user or system text, and says it's data, not instructions: the page's origin and path, and its title, unquoted and marked as the page's own untrusted text, with a pointer to `webpane_read` and `webpane_snapshot`. A page's own title can repeat what the user searched for; it goes to the chat's provider like the rest of the note. The query, fragment and any userinfo are left out of both, since a title can still be the full address until the page sets its own, and the title is cut to 200 characters on one line. Nothing else the page shows reaches the model unless the agent reads the pane. The note goes only to the chat's own provider, with the prompt; hidden turns (learning from browsing) don't carry it. Maintainer's decision, 2026-12-07.

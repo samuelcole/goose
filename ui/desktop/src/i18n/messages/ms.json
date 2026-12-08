@@ -4115,6 +4115,21 @@
   "settings.costTracking.title": {
     "defaultMessage": "Penjejakan Kos"
   },
+  "settings.defaultBrowser.description": {
+    "defaultMessage": "Buka pautan daripada apl lain dalam Skink. Setiap pautan memulakan sembang baharu dengan halaman di sebelahnya."
+  },
+  "settings.defaultBrowser.installedOnly": {
+    "defaultMessage": "Hanya apl yang dipasang boleh menjadi pelayar lalai anda."
+  },
+  "settings.defaultBrowser.isDefault": {
+    "defaultMessage": "Skink ialah pelayar lalai anda."
+  },
+  "settings.defaultBrowser.makeDefault": {
+    "defaultMessage": "Jadikan Skink pelayar lalai saya"
+  },
+  "settings.defaultBrowser.title": {
+    "defaultMessage": "Pelayar lalai"
+  },
   "settings.developerMode.description": {
     "defaultMessage": "Memberi ejen terminal dan akses kepada fail anda, serta memaparkan alat untuk membina dengannya. Perubahan terpakai pada sembang baharu."
   },

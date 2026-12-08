@@ -189,6 +189,7 @@ const mockElectron = {
   on: vi.fn(),
   off: vi.fn(),
   onStartRecipe: vi.fn(() => () => {}),
+  onOpenWebLink: vi.fn(() => () => {}),
   reactReady: vi.fn(),
   getAllowedExtensions: vi.fn().mockResolvedValue(null),
   platform: 'darwin',

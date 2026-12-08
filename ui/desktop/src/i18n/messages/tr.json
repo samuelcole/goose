@@ -4115,6 +4115,21 @@
   "settings.costTracking.title": {
     "defaultMessage": "Maliyet Takibi"
   },
+  "settings.defaultBrowser.description": {
+    "defaultMessage": "Diğer uygulamalardaki bağlantıları Skink’te açın. Her bağlantı, sayfası yanında olan yeni bir sohbet başlatır."
+  },
+  "settings.defaultBrowser.installedOnly": {
+    "defaultMessage": "Yalnızca yüklü uygulama varsayılan tarayıcınız olabilir."
+  },
+  "settings.defaultBrowser.isDefault": {
+    "defaultMessage": "Skink varsayılan tarayıcınız."
+  },
+  "settings.defaultBrowser.makeDefault": {
+    "defaultMessage": "Skink’i varsayılan tarayıcım yap"
+  },
+  "settings.defaultBrowser.title": {
+    "defaultMessage": "Varsayılan tarayıcı"
+  },
   "settings.developerMode.description": {
     "defaultMessage": "Ajana bir terminal ve dosyalarınıza erişim verir, onunla geliştirme yapmak için araçlar gösterir. Değişiklikler yeni sohbetlere uygulanır."
   },

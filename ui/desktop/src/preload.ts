@@ -261,6 +261,11 @@ type ElectronAPI = {
   getAutoDownloadDisabled: () => Promise<boolean>;
   // Recipe warning functions
   onStartRecipe: (callback: (payload: StartRecipePayload) => void) => () => void;
+  onOpenWebLink: (callback: (url: string) => void) => () => void;
+  defaultBrowser: {
+    get: () => Promise<{ isDefault: boolean; canBeDefault: boolean }>;
+    set: () => Promise<void>;
+  };
   closeWindow: () => void;
   hasAcceptedRecipeBefore: (recipe: Recipe) => Promise<boolean>;
   recordRecipeHash: (recipe: Recipe) => Promise<boolean>;
@@ -542,6 +547,17 @@ const electronAPI: ElectronAPI = {
   },
   getAutoDownloadDisabled: (): Promise<boolean> => {
     return ipcRenderer.invoke('get-auto-download-disabled');
+  },
+  onOpenWebLink: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, url: string) => callback(url);
+    ipcRenderer.on('open-web-link', listener);
+    return () => {
+      ipcRenderer.off('open-web-link', listener);
+    };
+  },
+  defaultBrowser: {
+    get: () => ipcRenderer.invoke('default-browser:get'),
+    set: () => ipcRenderer.invoke('default-browser:set'),
   },
   onStartRecipe: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, payload: StartRecipePayload) => {
