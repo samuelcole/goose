@@ -93,6 +93,10 @@ describe('Developer mode switch and navigation share state', () => {
     window.electron.setDockIcon = vi.fn().mockResolvedValue(true);
     window.electron.setWakelock = vi.fn().mockResolvedValue(true);
     window.electron.openNotificationsSettings = vi.fn().mockResolvedValue(undefined);
+    window.electron.defaultBrowser = {
+      get: vi.fn().mockResolvedValue({ isDefault: false, canBeDefault: false }),
+      set: vi.fn().mockResolvedValue(undefined),
+    };
     window.appConfig = { get: vi.fn().mockReturnValue(null) } as unknown as typeof window.appConfig;
     navigationSessionsState.recentSessions = [];
     navigationSessionsState.recentSessionsByProject = [];
