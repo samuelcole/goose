@@ -247,6 +247,50 @@ describe('pagePrompts', () => {
     expect(m.receipts.receiptsForOrigin(SITE)).toEqual([]);
   });
 
+  it('runs one call at a time per session, so a call made meanwhile is kept', async () => {
+    const m = await fresh();
+    await granted(m);
+    const id = await create(m);
+    let answer!: (value: { text: string }) => void;
+    complete.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    const first = prompt(m, id, 'first');
+    const appended = m.prompts.answerPromptRequest('s1', 'd1', SITE, {
+      kind: 'lm.append',
+      sessionId: id,
+      messages: [{ role: 'user', content: 'injected' }],
+    });
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
+    answer({ text: 'one' });
+    await first;
+    await appended;
+    await prompt(m, id, 'second');
+    expect(complete).toHaveBeenLastCalledWith({
+      messages: [
+        { role: 'user', text: 'first' },
+        { role: 'assistant', text: 'one' },
+        { role: 'user', text: 'injected' },
+        { role: 'user', text: 'second' },
+      ],
+    });
+  });
+
+  it('stops append and clone too once the site loses model:prompt', async () => {
+    const m = await fresh();
+    await granted(m);
+    const id = await create(m);
+    m.grants.forgetAgentSite(SITE);
+    await expect(
+      m.prompts.answerPromptRequest('s1', 'd1', SITE, {
+        kind: 'lm.append',
+        sessionId: id,
+        messages: [{ role: 'user', content: 'x' }],
+      })
+    ).resolves.toMatchObject({ error: { code: 'ERR_PERMISSION_DENIED' } });
+    await expect(
+      m.prompts.answerPromptRequest('s1', 'd1', SITE, { kind: 'lm.clone', sessionId: id })
+    ).resolves.toMatchObject({ error: { code: 'ERR_PERMISSION_DENIED' } });
+  });
+
   it('appends to and clones a session without calling the model', async () => {
     const m = await fresh();
     await granted(m);
