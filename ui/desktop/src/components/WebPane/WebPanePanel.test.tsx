@@ -456,3 +456,30 @@ describe('WebPanePanel', () => {
     expect(screen.queryByTestId('web-pane-loading')).toBeNull();
   });
 });
+
+describe('WebPaneOriginPrompt with a site also asking to use your agent', () => {
+  it('shows the agent question even while the site-access question is up', async () => {
+    const { WebPaneOriginPrompt } = await import('./WebPanePanel');
+    const pageGrants = await import('../../acp/pageGrants');
+    const agentGrants = await import('../../acp/agentGrants');
+    pageGrants.resetPageGrantsForTests();
+    agentGrants.resetAgentGrantsForTests();
+
+    void pageGrants.requestGrant('s1', 'https://tale.fyi');
+    void agentGrants.requestAgentPermissions('s1', 'd1', 'https://tale.fyi', ['model:prompt'], '');
+    render(
+      <IntlTestWrapper>
+        <WebPaneOriginPrompt sessionId="s1" />
+      </IntlTestWrapper>
+    );
+    expect(
+      screen.getByText('Let the agent open https://tale.fyi and use what it offers?')
+    ).toBeTruthy();
+    expect(screen.getByTestId('agent-grant-prompt')).toBeTruthy();
+
+    act(() => pageGrants.getGrantPrompt()!.answer('no'));
+    expect(screen.getByTestId('agent-grant-prompt')).toBeTruthy();
+    act(() => agentGrants.getAgentPrompt('s1')!.answer('not-now'));
+    expect(screen.queryByTestId('agent-grant-prompt')).toBeNull();
+  });
+});

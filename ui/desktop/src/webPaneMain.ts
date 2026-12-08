@@ -74,6 +74,12 @@ const AGENT_REQUEST_TIMEOUT_MS = 5 * 60_000;
 const MAX_AGENT_SCOPES = 20;
 const MAX_AGENT_SCOPE_CHARS = 64;
 const MAX_AGENT_REASON_CHARS = 300;
+// Each waiting request holds a timer and a message to the chat, so a page
+// can't pile up more than this many (permissions.list() in a loop, say).
+const MAX_PENDING_AGENT_REQUESTS = 16;
+// Direction overrides and invisible characters could make the site's reason
+// read differently in the prompt than what it says.
+const HIDDEN_FORMATTING = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
 
 interface PendingAgentRequest {
   documentId: string;
@@ -94,7 +100,7 @@ export function parseAgentRequest(kind: unknown, payload: unknown): AgentRequest
   return {
     kind: 'request',
     scopes: [...new Set(scopes as string[])],
-    reason: (reason ?? '').slice(0, MAX_AGENT_REASON_CHARS),
+    reason: (reason ?? '').replace(HIDDEN_FORMATTING, '').slice(0, MAX_AGENT_REASON_CHARS),
   };
 }
 
@@ -745,6 +751,14 @@ export function registerWebPaneIpc(): void {
       } catch {
         return Promise.resolve({
           error: { code: 'ERR_NOT_AVAILABLE', message: 'This page has no origin.' },
+        });
+      }
+      if (pane.agentRequests.size >= MAX_PENDING_AGENT_REQUESTS) {
+        return Promise.resolve({
+          error: {
+            code: 'ERR_TOO_MANY_REQUESTS',
+            message: 'Too many window.agent requests from this page are waiting.',
+          },
         });
       }
       if (

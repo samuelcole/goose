@@ -83,25 +83,30 @@ export function WebPaneOriginPrompt({ sessionId }: { sessionId: string }) {
         <ApprovalPromptDialog sessionId={sessionId} />
       </>
     );
+  // A site asking to use your agent waits behind the site-access question,
+  // still mounted, so it shows the moment that one is answered.
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
-      <div className="w-full max-w-sm rounded-lg bg-background-primary p-4 shadow-lg">
-        <p className="text-sm text-text-primary">
-          {intl.formatMessage(i18n.promptTitle, { origin: prompt.origin })}
-        </p>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="ghost" size="sm" onClick={() => prompt.answer('no')}>
-            {intl.formatMessage(i18n.promptNo)}
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => prompt.answer('always')}>
-            {intl.formatMessage(i18n.promptAlways)}
-          </Button>
-          <Button size="sm" onClick={() => prompt.answer('session')}>
-            {intl.formatMessage(i18n.promptSession)}
-          </Button>
+    <>
+      <AgentGrantPrompt sessionId={sessionId} />
+      <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
+        <div className="w-full max-w-sm rounded-lg bg-background-primary p-4 shadow-lg">
+          <p className="text-sm text-text-primary">
+            {intl.formatMessage(i18n.promptTitle, { origin: prompt.origin })}
+          </p>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => prompt.answer('no')}>
+              {intl.formatMessage(i18n.promptNo)}
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => prompt.answer('always')}>
+              {intl.formatMessage(i18n.promptAlways)}
+            </Button>
+            <Button size="sm" onClick={() => prompt.answer('session')}>
+              {intl.formatMessage(i18n.promptSession)}
+            </Button>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }
 

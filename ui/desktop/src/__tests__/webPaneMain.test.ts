@@ -614,3 +614,49 @@ describe('webPaneMain window.agent relay', () => {
     expect(settled).toBe(false);
   });
 });
+
+describe('webPaneMain window.agent relay limits', () => {
+  let owner: FakeWebContentsInstance;
+  const sessionId = 's-agent-limits';
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    owner = new FakeWebContents();
+    guests.clear();
+    registerWebPaneIpc();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('caps how many window.agent requests a page can have waiting', async () => {
+    const page = await openPane(owner, sessionId, 'https://tale.fyi/');
+    registerDocument(page, 'doc-1');
+    const replies = Array.from(
+      { length: 40 },
+      () =>
+        invoke('web-pane-page:agent', { sender: page }, 'doc-1', 'list', {}) as Promise<
+          Record<string, unknown>
+        >
+    );
+    const relayed = owner.send.mock.calls.filter(
+      (call) => call[0] === 'web-pane:event' && (call[1] as WebPaneEvent).type === 'agentRequest'
+    );
+    expect(relayed).toHaveLength(16);
+    await expect(replies[39]).resolves.toMatchObject({ error: { code: 'ERR_TOO_MANY_REQUESTS' } });
+  });
+
+  it('strips direction-changing and invisible characters from the reason', async () => {
+    const page = await openPane(owner, sessionId, 'https://tale.fyi/');
+    registerDocument(page, 'doc-1');
+    void invoke('web-pane-page:agent', { sender: page }, 'doc-1', 'request', {
+      scopes: ['model:prompt'],
+      reason: 'Read‮evil‬ this​⁦ book⁩',
+    });
+    const [call] = owner.send.mock.calls.filter(
+      (c) => c[0] === 'web-pane:event' && (c[1] as WebPaneEvent).type === 'agentRequest'
+    );
+    expect((call[1] as { request: { reason: string } }).request.reason).toBe('Readevil this book');
+  });
+});
