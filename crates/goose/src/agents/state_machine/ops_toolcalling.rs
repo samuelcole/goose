@@ -571,7 +571,9 @@ pub(super) enum ToolDisposition {
 /// combined part while keeping each extension's tokens attributable.
 pub(super) fn code_mode(tools: &ToolSnapshot) -> bool {
     #[cfg(feature = "code-mode")]
-    return tools.is_enabled(crate::agents::platform_extensions::code_execution::EXTENSION_NAME);
+    {
+        tools.is_enabled(crate::agents::platform_extensions::code_execution::EXTENSION_NAME)
+    }
     #[cfg(not(feature = "code-mode"))]
     {
         let _ = tools;
