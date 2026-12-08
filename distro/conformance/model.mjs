@@ -6,6 +6,13 @@ import { createServer } from 'node:http';
 
 const MAX_WAITS = 3;
 
+// Every message the runner sends for a case carries this tag, and the model
+// only plays a case for requests whose latest user message has it, so a
+// request left over from an earlier case can't count toward the next one.
+export function caseTag(id) {
+  return `[conformance case ${id}]`;
+}
+
 function textOf(content) {
   if (typeof content === 'string') return content;
   if (Array.isArray(content)) return content.map((part) => part?.text ?? '').join('\n');
@@ -42,7 +49,7 @@ export function startModel() {
       );
       return false;
     }
-    if (step.open && /declined|cancelled|requires an http/i.test(text)) {
+    if (step.open && !run.adapter.opened(text, run.origin + step.open)) {
       finish('failed', `open ${step.open}: ${text.slice(0, 300)}`);
       return false;
     }
@@ -66,12 +73,17 @@ export function startModel() {
     while (run.index < run.case.steps.length) {
       const step = run.case.steps[run.index];
       if (step.seen) {
-        if (!JSON.stringify(messages).includes(step.seen)) {
-          const status = run.case.unsupportedIfMissing ? 'unsupported' : 'failed';
-          return { text: finish(status, `the agent never received "${step.seen}"`) };
+        if (JSON.stringify(messages).includes(step.seen)) {
+          run.index += 1;
+          run.waits = 0;
+          continue;
         }
-        run.index += 1;
-        continue;
+        if (run.waits < MAX_WAITS) {
+          run.waits += 1;
+          return { text: 'CASE_WAIT' };
+        }
+        const status = run.case.unsupportedIfMissing ? 'unsupported' : 'failed';
+        return { text: finish(status, `the agent never received "${step.seen}"`) };
       }
       if (step.gone) {
         if (!run.adapter.find(tools, step.gone)) {
@@ -169,7 +181,7 @@ export function startModel() {
       run &&
       !run.status &&
       (body.tools ?? []).length > 0 &&
-      textOf(lastUser?.content).includes('conformance');
+      textOf(lastUser?.content).includes(caseTag(run.case.id));
     const reply = forCase ? next(body) : { text: 'Conformance site' };
     if (forCase && reply.text) run.turnsEnded += 1;
     respond(res, body, reply);

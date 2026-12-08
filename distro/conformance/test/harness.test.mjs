@@ -2,7 +2,7 @@
 // Run: node --test distro/conformance/test/harness.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startModel } from '../model.mjs';
+import { caseTag, startModel } from '../model.mjs';
 import { parseApis } from '../report.mjs';
 import { startSite } from '../site/server.mjs';
 
@@ -13,6 +13,7 @@ const adapter = {
     return tools.find((n) => n === name);
   },
   openArgs: (url) => ({ url }),
+  opened: (text) => text.startsWith('{"url"'),
 };
 
 const toolDefs = (names) =>
@@ -28,8 +29,8 @@ async function ask(model, { tools, messages, stream = false }) {
   return (await response.json()).choices[0].message;
 }
 
-function conversation() {
-  const messages = [{ role: 'user', content: 'conformance case x' }];
+function conversation(id = 'x') {
+  const messages = [{ role: 'user', content: `${caseTag(id)} start` }];
   return {
     messages,
     answer(call, text) {
@@ -122,12 +123,74 @@ test('a tool that should be gone but stays fails the case', async (t) => {
   assert.match(run.notes[0], /still offered/);
 });
 
-test('text the agent never received fails a seen step', async (t) => {
+test('text the agent never received fails a seen step, after waiting', async (t) => {
   const model = await startModel();
   t.after(() => model.close());
   const run = model.begin({ id: 'x', steps: [{ seen: 'marker-1' }] }, adapter, 'http://site');
-  await ask(model, { tools: ['open'], messages: conversation().messages });
+  const chat = conversation();
+  for (let i = 0; i < 3; i += 1) {
+    assert.equal(
+      (await ask(model, { tools: ['open'], messages: chat.messages })).content,
+      'CASE_WAIT'
+    );
+  }
+  await ask(model, { tools: ['open'], messages: chat.messages });
   assert.equal(run.status, 'failed');
+});
+
+test('text that reaches the agent on a later turn passes a seen step', async (t) => {
+  const model = await startModel();
+  t.after(() => model.close());
+  const run = model.begin({ id: 'x', steps: [{ seen: 'marker-1' }] }, adapter, 'http://site');
+  const chat = conversation();
+  assert.equal(
+    (await ask(model, { tools: ['open'], messages: chat.messages })).content,
+    'CASE_WAIT'
+  );
+  chat.messages.push({ role: 'user', content: `${caseTag('x')} continue, marker-1` });
+  assert.equal(
+    (await ask(model, { tools: ['open'], messages: chat.messages })).content,
+    'CASE_DONE'
+  );
+  assert.equal(run.status, 'passed');
+});
+
+test("an open the host refused fails at the open, whatever the host's wording", async (t) => {
+  const model = await startModel();
+  t.after(() => model.close());
+  const run = model.begin(
+    { id: 'x', steps: [{ open: '/a' }, { page: 'echo', expect: 'echo:hi' }] },
+    adapter,
+    'http://site'
+  );
+  const chat = conversation();
+  const open = await ask(model, { tools: ['open', 'echo'], messages: chat.messages });
+  chat.answer(open.tool_calls[0], 'The site is not allowed right now.');
+  assert.equal(
+    (await ask(model, { tools: ['open', 'echo'], messages: chat.messages })).content,
+    'CASE_FAILED'
+  );
+  assert.match(run.notes[0], /^open \/a: The site is not allowed/);
+});
+
+test("a request from an earlier case doesn't count toward the next one", async (t) => {
+  const model = await startModel();
+  t.after(() => model.close());
+  model.begin({ id: 'first', steps: [{ page: 'echo', expect: 'x' }] }, adapter, 'http://site');
+  const second = model.begin(
+    { id: 'second', steps: [{ page: 'echo', expect: 'echo:hi' }] },
+    adapter,
+    'http://site'
+  );
+  const stale = await ask(model, { tools: ['echo'], messages: conversation('first').messages });
+  assert.equal(stale.content, 'Conformance site');
+  assert.equal(second.index, 0);
+  assert.equal(second.pending, null);
+  const chat = conversation('second');
+  const call = await ask(model, { tools: ['echo'], messages: chat.messages });
+  chat.answer(call.tool_calls[0], 'echo:hi');
+  await ask(model, { tools: ['echo'], messages: chat.messages });
+  assert.equal(second.status, 'passed');
 });
 
 test('requests that are not part of a case get a plain answer', async (t) => {

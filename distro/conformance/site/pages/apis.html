@@ -25,6 +25,8 @@ conformanceRegister({
       'window.agent.mcp.register': !!(window.agent && window.agent.mcp && typeof window.agent.mcp.register === 'function'),
       'window.agent.run': !!(window.agent && typeof window.agent.run === 'function'),
       'window.agent.chat.open': !!(window.agent && window.agent.chat && typeof window.agent.chat.open === 'function'),
+      'window.agent.browser (reach outside the document)': !!(window.agent && window.agent.browser),
+      'window.agent.tabs (reach outside the document)': !!(window.agent && (window.agent.tabs || (window.agent.browser && window.agent.browser.tabs))),
       'LanguageModel': typeof window.LanguageModel !== 'undefined',
       'window.ai': typeof window.ai !== 'undefined'
     };

@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CASES } from '../cases.mjs';
-import { startModel } from '../model.mjs';
+import { caseTag, startModel } from '../model.mjs';
 import { startSite } from '../site/server.mjs';
 import { printMatrix } from '../report.mjs';
 
@@ -35,6 +35,20 @@ export const skinkAdapter = {
     return undefined;
   },
   openArgs: (url) => ({ url }),
+  // webpane_open answers with the page it reached, as JSON; anything else
+  // (a refusal, a cancellation, an error) means the page didn't open.
+  opened(text, url) {
+    try {
+      const page = JSON.parse(text);
+      return (
+        typeof page.url === 'string' &&
+        page.url.startsWith(new URL(url).origin) &&
+        !(page.status >= 400)
+      );
+    } catch {
+      return false;
+    }
+  },
 };
 
 function arg(name) {
@@ -133,12 +147,12 @@ async function runCase(page, model, site, testCase) {
   const run = model.begin(testCase, skinkAdapter, site.origin);
   const deadline = Date.now() + CASE_TIMEOUT_MS;
   let turns = 0;
-  await send(page, `conformance case ${testCase.id}`);
+  await send(page, `${caseTag(testCase.id)} start`);
   while (!run.status && Date.now() < deadline) {
     if (run.turnsEnded > turns) {
       turns = run.turnsEnded;
       await sleep(1500);
-      if (!run.status) await send(page, 'conformance: continue');
+      if (!run.status) await send(page, `${caseTag(testCase.id)} continue`);
     }
     await sleep(250);
   }

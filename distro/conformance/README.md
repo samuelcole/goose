@@ -22,7 +22,7 @@ Each case ends **passed**, **failed**, or **unsupported**. Unsupported means the
 | `site-server-link` | A page names its site's MCP server with `<link rel="mcp-server">`; the agent can call that server's tool. |
 | `site-server-script` | A page registers its site's MCP server with `window.agent.mcp.register()` (Harbor's Web Agent API); the agent can call it. |
 | `agent-guide` | The site's `/.well-known/agent-guide.json` (the WebMCP site-guide proposal, webmachinelearning/webmcp#340) reaches the agent. |
-| `page-apis` | Not judged: which agent-related APIs a page can see. A browser's own APIs count too; Skink's `LanguageModel`, for one, is Chromium's built-in Prompt API, not something Skink adds. |
+| `page-apis` | Not judged: which agent-related APIs a page can see, including any that reach outside the page's own document (`window.agent.browser`, tabs), which Skink doesn't offer by design: a site shouldn't control anything outside its document. A browser's own APIs count too; Skink's `LanguageModel`, for one, is Chromium's built-in Prompt API, not something Skink adds. |
 
 Page tools return plain strings, the most neutral WebMCP answer. Tool annotations (`readOnlyHint`) are declared on every tool so hosts that ask before acting tools don't stop the run; whether a host honors them isn't checked here, since goose doesn't show annotations to the model.
 
@@ -43,7 +43,7 @@ The harness checks itself: `node --test distro/conformance/test/harness.test.mjs
 
 ## Skink today
 
-Run on 2026-12-08 at `skink` 6ac6af5b7, stock goose 1.61.1:
+Run on 2026-12-08 04:07 UTC at `skink` 6ac6af5b7, stock goose 1.61.1:
 
 | Case | Skink |
 | --- | --- |
@@ -56,4 +56,4 @@ Page APIs: `document.modelContext.registerTool` and `navigator.modelContext` yes
 
 ## Adding a host
 
-Write `hosts/<host>.mjs`: start the host with the scripted model as its goose provider (`GOOSE_PROVIDER: openai`, `OPENAI_HOST: <model url>`), give the model an adapter with `find(tools, step)` and `openArgs(url)`, answer the host's consent prompts, and run `CASES`. Harbor's runner is next.
+Write `hosts/<host>.mjs`: start the host with the scripted model as its goose provider (`GOOSE_PROVIDER: openai`, `OPENAI_HOST: <model url>`), give the model an adapter with `find(tools, step)`, `openArgs(url)` and `opened(text, url)` (did the open tool really reach the page?), answer the host's consent prompts, and run `CASES`. Harbor's runner is next.
