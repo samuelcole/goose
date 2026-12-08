@@ -1,5 +1,6 @@
-// A site's own MCP server is called by goose directly, so the app learns what
-// it received from the chat's tool call stream: the arguments goose reported,
+// goose calls a site's own MCP server through the relay (../siteRelay.ts),
+// which doesn't record what it forwards, so the app learns what the site
+// received from the chat's tool call stream: the arguments goose reported,
 // credited once the call has run, and only if the user didn't decline it.
 // goose reports nothing when a call goes out, and also fails calls it blocks
 // itself, so a failed call is recorded as one the site may not have received.
