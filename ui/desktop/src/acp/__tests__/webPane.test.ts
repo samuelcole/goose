@@ -36,7 +36,7 @@ const electronWebPane = {
   close: vi.fn(async () => emit({ type: 'closed', sessionId: 's1' })),
   callTool: vi.fn(),
   cancelTool: vi.fn(),
-  agentAnswer: vi.fn(async () => {}),
+  agentAnswer: vi.fn(async (..._args: unknown[]) => {}),
   read: vi.fn(),
   snapshot: vi.fn(),
   point: vi.fn(),
@@ -1519,7 +1519,9 @@ describe('web pane', () => {
         (c) => c[0].extension.server.name === 'site_tale.fyi'
       )!;
       expect(siteCall[0].extension.available_tools).toEqual(['outline']);
-      expect(electronSiteRelay.open).toHaveBeenCalledWith('s1', 'https://tale.fyi/mcp', ['outline']);
+      expect(electronSiteRelay.open).toHaveBeenCalledWith('s1', 'https://tale.fyi/mcp', [
+        'outline',
+      ]);
 
       emit({
         type: 'agentRequest',
@@ -1547,4 +1549,3 @@ describe('web pane', () => {
     });
   });
 });
-

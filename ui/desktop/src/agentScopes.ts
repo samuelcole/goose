@@ -11,6 +11,15 @@ export const AGENT_SCOPES = [
 
 export type AgentScope = (typeof AGENT_SCOPES)[number];
 
+// Harbor gates agent.mcp.register() on this scope. In Skink, a site offering
+// its server to your agent is what the site-access grant (pageGrants.ts)
+// already covers, so this scope is answered from that grant and asked for with
+// its prompt: one permission, one meaning.
+export const SITE_ACCESS_SCOPE = 'mcp:servers.register';
+
+// Every scope a page may ask for, in the order capabilities() lists them.
+export const OFFERED_SCOPES = [...AGENT_SCOPES, SITE_ACCESS_SCOPE] as const;
+
 export type PermissionGrant = 'granted-once' | 'granted-always' | 'denied' | 'not-granted';
 
 export interface PermissionGrantResult {

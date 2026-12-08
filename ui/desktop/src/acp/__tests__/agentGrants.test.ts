@@ -297,7 +297,10 @@ describe('agentGrants', () => {
 
     await expect(
       grants.requestAgentPermissions('s1', 'd1', SITE, ['mcp:servers.register'], '')
-    ).resolves.toMatchObject({ granted: true, scopes: { 'mcp:servers.register': 'granted-always' } });
+    ).resolves.toMatchObject({
+      granted: true,
+      scopes: { 'mcp:servers.register': 'granted-always' },
+    });
     expect(pageGrants.getGrantPrompt()).toBeNull();
   });
 
@@ -331,4 +334,3 @@ describe('agentGrants', () => {
     expect(pageGrants.getGrantPrompt()).not.toBeNull();
   });
 });
-

@@ -64,7 +64,11 @@ export type WebPaneEvent =
   | { type: 'agentRequestEnded'; sessionId: string; documentId: string };
 
 // What a page in the pane asked window.agent, after main checked it.
-export type AgentRequest = { kind: 'list' } | { kind: 'request'; scopes: string[]; reason: string };
+export type AgentRequest =
+  | { kind: 'list' }
+  | { kind: 'request'; scopes: string[]; reason: string }
+  | { kind: 'mcp.register'; url: string; title: string; tools: string[] | null }
+  | { kind: 'mcp.unregister'; serverId: string };
 
 // What main hands back to the page's shim: the chat's answer, or an error in
 // Harbor's { code, message } shape.
@@ -74,6 +78,9 @@ const AGENT_REQUEST_TIMEOUT_MS = 5 * 60_000;
 const MAX_AGENT_SCOPES = 20;
 const MAX_AGENT_SCOPE_CHARS = 64;
 const MAX_AGENT_REASON_CHARS = 300;
+const MAX_REGISTERED_TOOLS = 64;
+const MAX_TOOL_NAME_CHARS = 128;
+const MAX_SERVER_TITLE_CHARS = 200;
 // Each waiting request holds a timer and a message to the chat, so a page
 // can't pile up more than this many (permissions.list() in a loop, say).
 const MAX_PENDING_AGENT_REQUESTS = 16;
@@ -90,9 +97,19 @@ interface PendingAgentRequest {
 // The page's world can call the bridge with anything, so nothing it sends is
 // trusted: only known kinds, a bounded list of short scope names, and a reason
 // clamped to what the prompt shows. The site's origin never comes from here.
-export function parseAgentRequest(kind: unknown, payload: unknown): AgentRequest | null {
+export function parseAgentRequest(
+  kind: unknown,
+  payload: unknown
+): (AgentRequest & { transport?: string }) | null {
   if (kind === 'list') return { kind: 'list' };
-  if (kind !== 'request' || typeof payload !== 'object' || payload === null) return null;
+  if (typeof payload !== 'object' || payload === null) return null;
+  if (kind === 'mcp.register') return parseRegister(payload);
+  if (kind === 'mcp.unregister') {
+    const { serverId } = payload as { serverId?: unknown };
+    if (typeof serverId !== 'string' || serverId.length > MAX_SERVER_TITLE_CHARS) return null;
+    return { kind: 'mcp.unregister', serverId };
+  }
+  if (kind !== 'request') return null;
   const { scopes, reason } = payload as { scopes?: unknown; reason?: unknown };
   if (!Array.isArray(scopes) || scopes.length > MAX_AGENT_SCOPES) return null;
   if (!scopes.every((s) => typeof s === 'string' && s.length <= MAX_AGENT_SCOPE_CHARS)) return null;
@@ -101,6 +118,30 @@ export function parseAgentRequest(kind: unknown, payload: unknown): AgentRequest
     kind: 'request',
     scopes: [...new Set(scopes as string[])],
     reason: (reason ?? '').replace(HIDDEN_FORMATTING, '').slice(0, MAX_AGENT_REASON_CHARS),
+  };
+}
+
+function parseRegister(payload: object): (AgentRequest & { transport: string }) | null {
+  const { url, name, tools, transport } = payload as Record<string, unknown>;
+  if (typeof url !== 'string' || url.length > 2048) return null;
+  if (name !== undefined && typeof name !== 'string') return null;
+  if (transport !== undefined && typeof transport !== 'string') return null;
+  let names: string[] | null = null;
+  if (tools !== undefined) {
+    if (!Array.isArray(tools) || tools.length > MAX_REGISTERED_TOOLS) return null;
+    if (
+      !tools.every((t) => typeof t === 'string' && t.length > 0 && t.length <= MAX_TOOL_NAME_CHARS)
+    ) {
+      return null;
+    }
+    names = [...new Set(tools as string[])];
+  }
+  return {
+    kind: 'mcp.register',
+    url,
+    title: (name ?? '').replace(HIDDEN_FORMATTING, '').slice(0, MAX_SERVER_TITLE_CHARS),
+    tools: names,
+    transport: transport ?? '',
   };
 }
 
@@ -739,8 +780,8 @@ export function registerWebPaneIpc(): void {
           error: { code: 'ERR_NOT_AVAILABLE', message: 'This page is no longer in the pane.' },
         });
       }
-      const request = parseAgentRequest(kind, payload);
-      if (!request) {
+      const parsed = parseAgentRequest(kind, payload);
+      if (!parsed) {
         return Promise.resolve({
           error: { code: 'ERR_INVALID_REQUEST', message: 'Malformed window.agent request.' },
         });
@@ -752,6 +793,30 @@ export function registerWebPaneIpc(): void {
         return Promise.resolve({
           error: { code: 'ERR_NOT_AVAILABLE', message: 'This page has no origin.' },
         });
+      }
+      // Only a server on the page's own origin, over streamable HTTP, exactly as
+      // for <link rel="mcp-server">: a page can't point the agent at another site.
+      let request: AgentRequest = parsed;
+      if (parsed.kind === 'mcp.register') {
+        const { transport, ...register } = parsed as Extract<
+          AgentRequest,
+          { kind: 'mcp.register' }
+        > & {
+          transport: string;
+        };
+        if (
+          !isWebUrl(register.url) ||
+          new URL(register.url).origin !== origin ||
+          (transport !== '' && transport !== 'streamable-http')
+        ) {
+          return Promise.resolve({
+            error: {
+              code: 'ERR_PERMISSION_DENIED',
+              message: "Only a streamable HTTP server on the page's own origin can be registered.",
+            },
+          });
+        }
+        request = register;
       }
       if (pane.agentRequests.size >= MAX_PENDING_AGENT_REQUESTS) {
         return Promise.resolve({

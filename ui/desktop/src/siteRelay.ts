@@ -59,6 +59,9 @@ interface Relay {
   // What the site listed for each tool. A tool it never listed gets none,
   // which the gate treats as destructive.
   annotations: Map<string, Record<string, unknown> | undefined>;
+  // The tools the page chose to offer (agent.mcp.register's tools), or null
+  // for all of them. A call to any other is refused here, whatever goose does.
+  tools: Set<string> | null;
 }
 
 interface PendingGate {
@@ -209,6 +212,21 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   });
 
   if (rpcMethod === 'tools/call' && isRecord(message)) {
+    const name = isRecord(message.params) ? message.params.name : undefined;
+    if (relay.tools && !(typeof name === 'string' && relay.tools.has(name))) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: message.id ?? null,
+          result: {
+            content: [{ type: 'text', text: 'The site does not offer this tool to the agent.' }],
+            isError: true,
+          },
+        })
+      );
+      return;
+    }
     const answer = await askGate(relay, message, controller.signal);
     if (controller.signal.aborted) return;
     if (!answer.allow) {
@@ -372,7 +390,8 @@ export interface RelayInfo {
 export async function openRelay(
   sessionId: string,
   target: string,
-  owner: RelayOwner
+  owner: RelayOwner,
+  tools: string[] | null = null
 ): Promise<RelayInfo> {
   const parsed = new URL(target);
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
@@ -380,7 +399,12 @@ export async function openRelay(
   }
   const port = await ensureHttpServer();
   const existing = relaysBySession.get(sessionId);
-  if (existing?.owner.id === owner.id && existing.target === parsed.href) {
+  const allowed = tools ? new Set(tools.filter((t) => typeof t === 'string')) : null;
+  if (
+    existing?.owner.id === owner.id &&
+    existing.target === parsed.href &&
+    sameTools(existing.tools, allowed)
+  ) {
     return { url: `http://127.0.0.1:${port}${existing.path}`, token: existing.token };
   }
   dropRelay(sessionId);
@@ -392,6 +416,7 @@ export async function openRelay(
     owner,
     inFlight: new Set(),
     annotations: new Map(),
+    tools: allowed,
   };
   relaysBySession.set(sessionId, relay);
   relaysByPath.set(relay.path, relay);
@@ -399,13 +424,23 @@ export async function openRelay(
   return { url: `http://127.0.0.1:${port}${relay.path}`, token: relay.token };
 }
 
+function sameTools(a: Set<string> | null, b: Set<string> | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.size === b.size && [...a].every((t) => b.has(t));
+}
+
 export function closeRelay(sessionId: string, owner: RelayOwner): void {
   if (relaysBySession.get(sessionId)?.owner.id === owner.id) dropRelay(sessionId);
 }
 
 export function registerSiteRelay(ipcMain: RelayIpcMain): void {
-  ipcMain.handle('site-relay:open', (event, sessionId, target) =>
-    openRelay(sessionId as string, target as string, event.sender)
+  ipcMain.handle('site-relay:open', (event, sessionId, target, tools) =>
+    openRelay(
+      sessionId as string,
+      target as string,
+      event.sender,
+      Array.isArray(tools) ? (tools as string[]) : null
+    )
   );
   ipcMain.handle('site-relay:close', (event, sessionId) => {
     closeRelay(sessionId as string, event.sender);

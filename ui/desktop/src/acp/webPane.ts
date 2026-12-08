@@ -1,6 +1,6 @@
 import { listAgentPermissions, requestAgentPermissions, withdrawAgentPrompts } from './agentGrants';
 import type { ContentBlock } from '@agentclientprotocol/sdk/unstable';
-import type { WebPaneEvent } from '../webPaneMain';
+import type { AgentReply, AgentRequest, WebPaneEvent } from '../webPaneMain';
 import { pageToolsSchema, type PageToolDescriptor } from './pageTool';
 import { getAcpClient, subscribeToAcpRecovery } from './acpConnection';
 import {
@@ -72,13 +72,18 @@ interface DocumentState {
   origin: string;
   tools: PageToolDescriptor[];
   settled: boolean;
-  siteServer?: { url: string; title: string };
+  // From <link rel="mcp-server">, or agent.mcp.register(), which also names
+  // the tools to offer (null for all of them).
+  siteServer?: { url: string; title: string; tools: string[] | null; registered?: boolean };
   // The tool list last handed to the registry, or null when none is offered.
   offered: PageToolDescriptor[] | null;
 }
 
 const documents = new Map<string, DocumentState>();
-const siteServers = new Map<string, { origin: string; key: string }>();
+const siteServers = new Map<
+  string,
+  { origin: string; key: string; url: string; tools: string[] | null }
+>();
 // A site's own guide is fetched once per run, when the pane first reaches it.
 const guideLoads = new Map<string, Promise<void>>();
 const guidesSettled = new Set<string>();
@@ -235,16 +240,23 @@ function queueSiteServerChange(sessionId: string, change: () => Promise<void>): 
   return next;
 }
 
-async function attachSiteServer(sessionId: string, url: string, title: string): Promise<void> {
+async function attachSiteServer(
+  sessionId: string,
+  url: string,
+  title: string,
+  tools: string[] | null
+): Promise<void> {
   const parsed = parseWebUrl(url);
   if (!parsed) return;
-  const name = `site_${parsed.host}`;
+  const name = siteServerId(parsed.host);
   const label = title.trim() || parsed.host;
   // Recorded before the ACP round trip so a close or navigation that lands
   // mid-flight still finds it and queues its removal after this add.
-  siteServers.set(sessionId, { origin: parsed.origin, key: extensionKeyFor(name) });
+  siteServers.set(sessionId, { origin: parsed.origin, key: extensionKeyFor(name), url, tools });
   await queueSiteServerChange(sessionId, async () => {
-    const relay = await window.electron.siteRelay.open(sessionId, url);
+    const relay = tools
+      ? await window.electron.siteRelay.open(sessionId, url, tools)
+      : await window.electron.siteRelay.open(sessionId, url);
     const client = await getAcpClient();
     try {
       await client.goose.sessionExtensionsAdd_unstable({
@@ -258,6 +270,7 @@ async function attachSiteServer(sessionId: string, url: string, title: string): 
             headers: [{ name: 'Authorization', value: `Bearer ${relay.token}` }],
           },
           description: `${label}: the MCP server of ${parsed.origin}, the site open in the web pane.`,
+          ...(tools ? { available_tools: tools } : {}),
         },
       });
     } catch (error) {
@@ -265,6 +278,21 @@ async function attachSiteServer(sessionId: string, url: string, title: string): 
       throw error;
     }
   });
+}
+
+function siteServerId(host: string): string {
+  return `site_${host}`;
+}
+
+function sameSiteServer(
+  attached: { url: string; tools: string[] | null },
+  wanted: { url: string; tools: string[] | null }
+): boolean {
+  return (
+    attached.url === wanted.url &&
+    (attached.tools ?? []).join('\n') === (wanted.tools ?? []).join('\n') &&
+    (attached.tools === null) === (wanted.tools === null)
+  );
 }
 
 async function detachSiteServer(sessionId: string): Promise<void> {
@@ -316,16 +344,28 @@ function reconcileDocument(sessionId: string): void {
         doc.offered = null;
       }
     }
+    const attached = siteServers.get(sessionId);
+    if (
+      doc.siteServer &&
+      attached?.origin === doc.origin &&
+      !sameSiteServer(attached, doc.siteServer)
+    ) {
+      // The page registered a different server, or other tools, since.
+      detachSiteServerInBackground(sessionId);
+    }
     if (
       doc.siteServer &&
       parseWebUrl(doc.siteServer.url)?.origin === doc.origin &&
       siteServers.get(sessionId)?.origin !== doc.origin
     ) {
-      attachSiteServer(sessionId, doc.siteServer.url, doc.siteServer.title).catch(
-        (error: unknown) => {
-          console.error("[webPane] Failed to attach the site's MCP server:", error);
-        }
-      );
+      attachSiteServer(
+        sessionId,
+        doc.siteServer.url,
+        doc.siteServer.title,
+        doc.siteServer.tools
+      ).catch((error: unknown) => {
+        console.error("[webPane] Failed to attach the site's MCP server:", error);
+      });
     }
   } else {
     if (doc.offered) {
@@ -341,17 +381,74 @@ function reconcileDocument(sessionId: string): void {
 // the site. Only the user's answer in the prompt can grant anything.
 async function answerAgentRequest(event: WebPaneEvent & { type: 'agentRequest' }): Promise<void> {
   const { sessionId, documentId, requestId, origin, request } = event;
-  const answer =
-    request.kind === 'list'
-      ? listAgentPermissions(sessionId, origin)
-      : await requestAgentPermissions(
-          sessionId,
-          documentId,
-          origin,
-          request.scopes,
-          request.reason
-        );
+  let answer: unknown;
+  switch (request.kind) {
+    case 'list':
+      answer = listAgentPermissions(sessionId, origin);
+      break;
+    case 'request':
+      answer = await requestAgentPermissions(
+        sessionId,
+        documentId,
+        origin,
+        request.scopes,
+        request.reason
+      );
+      break;
+    case 'mcp.register':
+    case 'mcp.unregister':
+      answer = changeRegisteredServer(sessionId, documentId, origin, request);
+      break;
+  }
   await window.electron.webPane.agentAnswer(sessionId, requestId, answer);
+}
+
+// agent.mcp.register() lands where <link rel="mcp-server"> does, under the
+// site-access grant it needs (Harbor's mcp:servers.register): the same relay,
+// level gate and receipts, gone with the document. Main has already checked
+// the server is on the page's own origin.
+function changeRegisteredServer(
+  sessionId: string,
+  documentId: string,
+  origin: string,
+  request: Extract<AgentRequest, { kind: 'mcp.register' | 'mcp.unregister' }>
+): AgentReply {
+  const doc = documents.get(sessionId);
+  if (!doc || doc.documentId !== documentId || doc.origin !== origin) {
+    return { error: { code: 'ERR_NOT_AVAILABLE', message: 'This page is no longer in the pane.' } };
+  }
+  if (request.kind === 'mcp.unregister') {
+    const host = doc.siteServer && parseWebUrl(doc.siteServer.url)?.host;
+    if (!host || request.serverId !== siteServerId(host)) {
+      return { error: { code: 'ERR_INVALID_REQUEST', message: 'No such server.' } };
+    }
+    doc.siteServer = undefined;
+    if (siteServers.get(sessionId)?.origin === doc.origin) detachSiteServerInBackground(sessionId);
+    return { ok: { success: true } };
+  }
+  if (!hasGrant(sessionId, origin)) {
+    return {
+      error: {
+        code: 'ERR_PERMISSION_DENIED',
+        message: 'Permission mcp:servers.register required',
+      },
+    };
+  }
+  doc.siteServer = {
+    url: request.url,
+    title: request.title,
+    tools: request.tools,
+    registered: true,
+  };
+  doc.settled = true;
+  reconcileDocument(sessionId);
+  return {
+    ok: {
+      success: true,
+      serverId: siteServerId(new URL(request.url).host),
+      tools: request.tools ?? [],
+    },
+  };
 }
 
 function handleEvent(event: WebPaneEvent): void {
@@ -404,7 +501,9 @@ function handleEvent(event: WebPaneEvent): void {
     case 'mcpServer': {
       const doc = documents.get(sessionId);
       if (!doc || doc.documentId !== event.documentId) return;
-      doc.siteServer = { url: event.url, title: event.title };
+      // A server the page registered from script outranks its <link>.
+      if (doc.siteServer?.registered) return;
+      doc.siteServer = { url: event.url, title: event.title, tools: null };
       doc.settled = true;
       reconcileDocument(sessionId);
       break;
@@ -986,7 +1085,8 @@ async function setSiteLevelTool(
 
 /** The site server attached to a session, if any, so its calls can be credited to that site. */
 export function getSiteServer(sessionId: string): { origin: string; key: string } | undefined {
-  return siteServers.get(sessionId);
+  const attached = siteServers.get(sessionId);
+  return attached && { origin: attached.origin, key: attached.key };
 }
 
 // The requested site receives the visit and its URL; if it redirects to

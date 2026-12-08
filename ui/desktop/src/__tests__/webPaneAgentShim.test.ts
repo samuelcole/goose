@@ -134,7 +134,7 @@ describe('window.agent in a web pane page', () => {
         features: {
           textGeneration: false,
           toolCalling: false,
-          toolAccess: false,
+          toolAccess: true,
           browserInteraction: false,
           browserControl: false,
         },

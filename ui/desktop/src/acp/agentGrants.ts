@@ -4,8 +4,10 @@ import {
   type PermissionGrant,
   type PermissionGrantResult,
   type PermissionList,
-  AGENT_SCOPES,
+  OFFERED_SCOPES,
+  SITE_ACCESS_SCOPE,
 } from '../agentScopes';
+import { getGrantPrompt, grantScope, requestGrant, withdrawGrantPrompt } from './pageGrants';
 
 // "Use your agent" grants: what a site in the web pane may ask your agent to do
 // for it (window.agent). The reverse of an expose grant (pageGrants.ts), where
@@ -66,6 +68,10 @@ const sessionGrants = new Map<string, Map<string, Set<AgentScope>>>();
 // "Not now" quiets one page: the same document asking again gets no prompt,
 // and the next visit (a new document) asks again.
 const notNow = new Set<string>();
+// Site-access questions a page raised through requestPermissions(), and the
+// pages that heard No: like Not now, that page isn't asked again.
+const siteAccessAsking = new Map<string, string>();
+const siteAccessDeclined = new Set<string>();
 const queue: QueuedPrompt[] = [];
 const listeners = new Set<() => void>();
 // Cached so listAgentSites() returns a stable reference between changes: it
@@ -100,6 +106,10 @@ export function subscribeToAgentGrants(listener: () => void): () => void {
 }
 
 function grantFor(sessionId: string, origin: string, scope: string): PermissionGrant {
+  if (scope === SITE_ACCESS_SCOPE) {
+    const access = grantScope(sessionId, origin);
+    return access === 'always' ? 'granted-always' : access ? 'granted-once' : 'not-granted';
+  }
   if (!isAgentScope(scope)) return 'not-granted';
   if (never.has(origin)) return 'denied';
   if (always.get(origin)?.has(scope)) return 'granted-always';
@@ -118,7 +128,7 @@ function resultFor(sessionId: string, origin: string, scopes: string[]): Permiss
 }
 
 export function listAgentPermissions(sessionId: string, origin: string): PermissionList {
-  const { scopes, allowedTools } = resultFor(sessionId, origin, [...AGENT_SCOPES]);
+  const { scopes, allowedTools } = resultFor(sessionId, origin, [...OFFERED_SCOPES]);
   return { origin, scopes, allowedTools };
 }
 
@@ -146,9 +156,10 @@ function grant(sessionId: string, origin: string, scopes: AgentScope[], answer: 
  * A page asked to use your agent. Resolves once the user answers, or at once
  * when there's nothing to ask: everything asked for is already granted, the
  * site is blocked ("Never"), this page was told "Not now", or none of the
- * scopes are ones Skink offers.
+ * scopes are ones Skink offers. mcp:servers.register is asked for with the
+ * site-access prompt instead, after this one.
  */
-export function requestAgentPermissions(
+export async function requestAgentPermissions(
   sessionId: string,
   documentId: string,
   origin: string,
@@ -159,9 +170,33 @@ export function requestAgentPermissions(
   const needed = asked.filter(
     (s): s is AgentScope => isAgentScope(s) && grantFor(sessionId, origin, s) === 'not-granted'
   );
-  if (needed.length === 0 || notNow.has(documentKey(sessionId, documentId))) {
-    return Promise.resolve(resultFor(sessionId, origin, asked));
+  const key = documentKey(sessionId, documentId);
+  if (needed.length > 0 && !notNow.has(key)) {
+    await askToUseAgent(sessionId, documentId, origin, needed, reason);
   }
+  if (
+    asked.includes(SITE_ACCESS_SCOPE) &&
+    grantFor(sessionId, origin, SITE_ACCESS_SCOPE) === 'not-granted' &&
+    !siteAccessDeclined.has(key) &&
+    // Never replaces a site-access question already up (the agent's, say):
+    // the page can ask again once that's answered.
+    !getGrantPrompt()
+  ) {
+    siteAccessAsking.set(key, origin);
+    const answer = await requestGrant(sessionId, origin);
+    siteAccessAsking.delete(key);
+    if (answer === 'no') siteAccessDeclined.add(key);
+  }
+  return resultFor(sessionId, origin, asked);
+}
+
+function askToUseAgent(
+  sessionId: string,
+  documentId: string,
+  origin: string,
+  needed: AgentScope[],
+  reason: string
+): Promise<void> {
   return new Promise((resolve) => {
     let done = false;
     const finish = (answer: AgentAnswer | null) => {
@@ -172,7 +207,7 @@ export function requestAgentPermissions(
       if (answer === 'not-now') notNow.add(documentKey(sessionId, documentId));
       else if (answer) grant(sessionId, origin, needed, answer);
       changed();
-      resolve(resultFor(sessionId, origin, asked));
+      resolve();
     };
     const entry: QueuedPrompt = {
       sessionId,
@@ -198,6 +233,15 @@ export function getAgentPrompt(sessionId?: string): AgentPrompt | null {
 
 /** A page went away (or its request timed out): take its questions down, granting nothing. */
 export function withdrawAgentPrompts(sessionId: string, documentId?: string): void {
+  for (const [key, origin] of [...siteAccessAsking]) {
+    if (
+      key === documentKey(sessionId, documentId ?? '') ||
+      (documentId === undefined && key.startsWith(`${sessionId}\n`))
+    ) {
+      siteAccessAsking.delete(key);
+      withdrawGrantPrompt(sessionId, origin);
+    }
+  }
   for (const entry of [...queue]) {
     if (
       entry.sessionId === sessionId &&
@@ -226,6 +270,8 @@ export function resetAgentGrantsForTests(): void {
   never = new Set();
   sessionGrants.clear();
   notNow.clear();
+  siteAccessAsking.clear();
+  siteAccessDeclined.clear();
   queue.length = 0;
   localStorage.removeItem(ALWAYS_KEY);
   localStorage.removeItem(NEVER_KEY);

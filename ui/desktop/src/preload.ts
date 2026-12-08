@@ -214,7 +214,11 @@ type ElectronAPI = {
   // goose reaches a site's own MCP server only through this relay, which
   // forwards without goose's session context (see src/siteRelay.ts).
   siteRelay: {
-    open: (sessionId: string, url: string) => Promise<{ url: string; token: string }>;
+    open: (
+      sessionId: string,
+      url: string,
+      tools?: string[] | null
+    ) => Promise<{ url: string; token: string }>;
     close: (sessionId: string) => Promise<void>;
     // The level gate for a site server's calls (acp/siteServerGate.ts).
     onGate: (handler: (request: GateRequest) => Promise<GateAnswer>) => () => void;
@@ -430,7 +434,8 @@ const electronAPI: ElectronAPI = {
     fetchGuide: (origin) => ipcRenderer.invoke('agent-maps:fetch-guide', origin),
   },
   siteRelay: {
-    open: (sessionId, url) => ipcRenderer.invoke('site-relay:open', sessionId, url),
+    open: (sessionId, url, tools) =>
+      ipcRenderer.invoke('site-relay:open', sessionId, url, tools ?? null),
     close: (sessionId) => ipcRenderer.invoke('site-relay:close', sessionId),
     onGate: (handler) => {
       const listener = (_event: Electron.IpcRendererEvent, request: GateRequest) => {

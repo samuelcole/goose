@@ -221,4 +221,3 @@ describe('site relay', () => {
     expect(received).toHaveLength(1);
   });
 });
-

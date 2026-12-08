@@ -58,6 +58,11 @@ export function hasGrant(sessionId: string, origin: string): boolean {
   return alwaysOrigins.has(origin) || (sessionOrigins.get(sessionId)?.has(origin) ?? false);
 }
 
+export function grantScope(sessionId: string, origin: string): 'always' | 'session' | null {
+  if (alwaysOrigins.has(origin)) return 'always';
+  return sessionOrigins.get(sessionId)?.has(origin) ? 'session' : null;
+}
+
 function grantOrigin(sessionId: string, origin: string, scope: 'session' | 'always'): void {
   if (scope === 'always') {
     alwaysOrigins.add(origin);

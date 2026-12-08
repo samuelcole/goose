@@ -725,4 +725,3 @@ describe('webPaneMain window.agent.mcp.register relay', () => {
     expect(relayed()).toEqual([{ kind: 'mcp.unregister', serverId: 'site_tale.fyi' }]);
   });
 });
-
