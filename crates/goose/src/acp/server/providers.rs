@@ -619,6 +619,18 @@ impl AcpConnection {
                 .data("messages must be non-empty and end with a user message"));
         }
 
+        // An ACP provider is another agent with tools of its own, so the
+        // caller's prompt would no longer be a bare completion.
+        if self
+            .provider_inventory
+            .find_entry_for_provider(&provider_id)
+            .await
+            .is_some_and(|entry| entry.acp)
+        {
+            return Err(agent_client_protocol::Error::invalid_params()
+                .data("This provider is an agent and can't answer one-shot prompts"));
+        }
+
         let provider = self
             .create_provider(&provider_id)
             .await
