@@ -1,6 +1,7 @@
-// Receipts: what each site received from the agent, recorded where it's handed
-// over (a page tool call, the agent opening a page, a call to the site's own
-// MCP server). Kept on this machine until the user clears a site.
+// Receipts: what each site received from the agent or the user's model,
+// recorded where it's handed over (a page tool call, the agent opening a page,
+// a call to the site's own MCP server, the answer to a page's own prompt).
+// Kept on this machine until the user clears a site.
 const RECEIPTS_KEY = 'goose.pages.receipts';
 export const MAX_RECEIPTS_PER_SITE = 500;
 
