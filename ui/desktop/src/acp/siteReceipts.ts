@@ -4,7 +4,7 @@
 const RECEIPTS_KEY = 'goose.pages.receipts';
 export const MAX_RECEIPTS_PER_SITE = 500;
 
-export type ReceiptKind = 'visit' | 'page' | 'site_server';
+export type ReceiptKind = 'visit' | 'page' | 'site_server' | 'prompt';
 
 export interface SiteReceipt {
   id: string;
@@ -36,7 +36,7 @@ function isReceipt(value: unknown): value is SiteReceipt {
     typeof r.origin === 'string' &&
     typeof r.sessionId === 'string' &&
     typeof r.at === 'number' &&
-    (r.kind === 'visit' || r.kind === 'page' || r.kind === 'site_server') &&
+    (r.kind === 'visit' || r.kind === 'page' || r.kind === 'site_server' || r.kind === 'prompt') &&
     typeof r.tool === 'string' &&
     typeof r.exposedName === 'string' &&
     typeof r.received === 'object' &&

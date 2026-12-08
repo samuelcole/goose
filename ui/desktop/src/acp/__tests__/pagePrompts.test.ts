@@ -230,7 +230,7 @@ describe('pagePrompts', () => {
     const m = await fresh();
     await granted(m);
     const id = await create(m, [{ role: 'user', content: 'x'.repeat(100_000) }]);
-    await expect(prompt(m, id, 'y'.repeat(31_000))).resolves.toMatchObject({
+    await expect(prompt(m, id, 'y'.repeat(31_900))).resolves.toMatchObject({
       error: { code: 'ERR_QUOTA_EXCEEDED' },
     });
     expect(complete).not.toHaveBeenCalled();

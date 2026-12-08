@@ -68,7 +68,16 @@ export type AgentRequest =
   | { kind: 'list' }
   | { kind: 'request'; scopes: string[]; reason: string }
   | { kind: 'mcp.register'; url: string; title: string; tools: string[] | null }
-  | { kind: 'mcp.unregister'; serverId: string };
+  | { kind: 'mcp.unregister'; serverId: string }
+  | { kind: 'lm.availability' }
+  | { kind: 'lm.create'; initialPrompts: PromptMessage[] }
+  | { kind: 'lm.prompt' | 'lm.append'; sessionId: string; messages: PromptMessage[] }
+  | { kind: 'lm.clone' | 'lm.destroy'; sessionId: string };
+
+export interface PromptMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+}
 
 // What main hands back to the page's shim: the chat's answer, or an error in
 // Harbor's { code, message } shape.
@@ -81,6 +90,12 @@ const MAX_AGENT_REASON_CHARS = 300;
 const MAX_REGISTERED_TOOLS = 64;
 const MAX_TOOL_NAME_CHARS = 128;
 const MAX_SERVER_TITLE_CHARS = 200;
+// A page's LanguageModel call: what one request may carry to the chat. The
+// session's whole history is bounded again where it's kept (acp/pagePrompts.ts).
+const MAX_PROMPT_MESSAGES = 64;
+const MAX_PROMPT_CHARS = 32_000;
+const MAX_PROMPT_SESSION_ID_CHARS = 64;
+const TOO_LARGE = 'too-large';
 // Each waiting request holds a timer and a message to the chat, so a page
 // can't pile up more than this many (permissions.list() in a loop, say).
 const MAX_PENDING_AGENT_REQUESTS = 16;
@@ -122,9 +137,11 @@ function asAgentReply(answer: unknown): AgentReply {
 export function parseAgentRequest(
   kind: unknown,
   payload: unknown
-): (AgentRequest & { transport?: string }) | null {
+): (AgentRequest & { transport?: string }) | null | typeof TOO_LARGE {
   if (kind === 'list') return { kind: 'list' };
+  if (kind === 'lm.availability') return { kind: 'lm.availability' };
   if (typeof payload !== 'object' || payload === null) return null;
+  if (typeof kind === 'string' && kind.startsWith('lm.')) return parsePromptRequest(kind, payload);
   if (kind === 'mcp.register') return parseRegister(payload);
   if (kind === 'mcp.unregister') {
     const { serverId } = payload as { serverId?: unknown };
@@ -141,6 +158,59 @@ export function parseAgentRequest(
     scopes: [...new Set(scopes as string[])],
     reason: (reason ?? '').replace(HIDDEN_FORMATTING, '').slice(0, MAX_AGENT_REASON_CHARS),
   };
+}
+
+// Only text messages in the Prompt API's roles. The shim has already turned
+// content parts into a string and checked where a system message may go; this
+// is checked again because the page's world can call the bridge directly.
+function parsePromptMessages(
+  list: unknown,
+  allowed: (message: PromptMessage, index: number, all: PromptMessage[]) => boolean
+): PromptMessage[] | null | typeof TOO_LARGE {
+  if (!Array.isArray(list)) return null;
+  if (list.length > MAX_PROMPT_MESSAGES) return TOO_LARGE;
+  const messages: PromptMessage[] = [];
+  let chars = 0;
+  for (const item of list) {
+    if (typeof item !== 'object' || item === null) return null;
+    const { role, content } = item as Record<string, unknown>;
+    if (role !== 'system' && role !== 'user' && role !== 'assistant') return null;
+    if (typeof content !== 'string') return null;
+    chars += content.length;
+    messages.push({ role, content });
+  }
+  if (chars > MAX_PROMPT_CHARS) return TOO_LARGE;
+  return messages.every(allowed) ? messages : null;
+}
+
+function parsePromptRequest(kind: string, payload: object): AgentRequest | null | typeof TOO_LARGE {
+  const { sessionId, initialPrompts, messages } = payload as Record<string, unknown>;
+  if (kind === 'lm.create') {
+    const parsed = parsePromptMessages(
+      initialPrompts,
+      (m, i) => m.role !== 'system' || i === 0
+    );
+    return typeof parsed === 'string' || parsed === null
+      ? parsed
+      : { kind: 'lm.create', initialPrompts: parsed };
+  }
+  if (
+    typeof sessionId !== 'string' ||
+    sessionId.length === 0 ||
+    sessionId.length > MAX_PROMPT_SESSION_ID_CHARS
+  ) {
+    return null;
+  }
+  if (kind === 'lm.clone' || kind === 'lm.destroy') return { kind, sessionId };
+  if (kind !== 'lm.prompt' && kind !== 'lm.append') return null;
+  const parsed = parsePromptMessages(
+    messages,
+    (m, i, all) =>
+      m.role !== 'system' && (kind === 'lm.append' || i < all.length - 1 || m.role === 'user')
+  );
+  if (typeof parsed === 'string' || parsed === null) return parsed;
+  if (parsed.length === 0) return null;
+  return { kind, sessionId, messages: parsed };
 }
 
 function parseRegister(payload: object): (AgentRequest & { transport: string }) | null {
@@ -803,6 +873,11 @@ export function registerWebPaneIpc(): void {
         });
       }
       const parsed = parseAgentRequest(kind, payload);
+      if (parsed === TOO_LARGE) {
+        return Promise.resolve({
+          error: { code: 'ERR_QUOTA_EXCEEDED', message: 'This prompt is too large to send.' },
+        });
+      }
       if (!parsed) {
         return Promise.resolve({
           error: { code: 'ERR_INVALID_REQUEST', message: 'Malformed window.agent request.' },

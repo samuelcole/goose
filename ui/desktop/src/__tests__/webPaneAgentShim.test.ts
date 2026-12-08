@@ -326,11 +326,13 @@ describe('LanguageModel in a web pane page', () => {
       })
     );
     await expect(LanguageModel.create()).rejects.toMatchObject({ name: 'NotAllowedError' });
+  });
 
-    const prompts = installModel(
+  it('reports a prompt too large to send as QuotaExceededError', async () => {
+    const LanguageModel = installModel(
       fakeApp({ 'lm.prompt': { error: { code: 'ERR_QUOTA_EXCEEDED', message: 'Too long.' } } })
     );
-    const session = await prompts.create();
+    const session = await LanguageModel.create();
     await expect(session.prompt('x')).rejects.toMatchObject({ name: 'QuotaExceededError' });
   });
 

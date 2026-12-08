@@ -117,6 +117,10 @@ function grantFor(sessionId: string, origin: string, scope: string): PermissionG
   return 'not-granted';
 }
 
+export function hasAgentScope(sessionId: string, origin: string, scope: AgentScope): boolean {
+  return grantFor(sessionId, origin, scope).startsWith('granted');
+}
+
 function resultFor(sessionId: string, origin: string, scopes: string[]): PermissionGrantResult {
   const result: Record<string, PermissionGrant> = {};
   for (const scope of scopes) result[scope] = grantFor(sessionId, origin, scope);
