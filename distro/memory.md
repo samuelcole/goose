@@ -76,12 +76,14 @@ To compare the systems, import `demo/facts.md` (a fictional reader), set `backen
 
 To forget everything, quit the app and delete the `skink-memory` directory. A view of what Skink remembers comes later.
 
-To take your memories elsewhere, or back up and restore them, quit the app and export the store as an Open Memory Protocol bundle. Import it into another store the same way. No memory is lost, including deleted ones, which stay deleted. Learned site maps go in the same bundle. Restored into an empty store they come back as yours; imported anywhere else they arrive as shared maps. See [the contract](memory/CONTRACT.md#exporting-and-importing-a-whole-store).
+To take your memories elsewhere, or back up and restore them, quit the app and export the store as an Open Memory Protocol (v0.6.1) export, a single file or a bundle directory. Import it into another store the same way; any OMP v0.6.1 export, bundle directory, `.tar` or `.zip` imports. No memory is lost, including deleted ones, which stay deleted. A memory another system forgot stays forgotten here: it's sealed, never shown or exported again, though its text isn't erased. Learned site maps go in the same bundle. Restored into an empty store they come back as yours; imported anywhere else they arrive as shared maps. See [the contract](memory/CONTRACT.md#exporting-and-importing-a-whole-store).
 
 ```sh
 uv run skink-memory export --storage "<app data>/skink-memory" --out memories.json
 uv run skink-memory import memories.json --format omp --to milamem --storage "<another store>"
 ```
+
+Other OMP clients can use the store through the protocol's runtime calls: `skink-memory --surface omp` serves `remember`, `recall`, `lookup` and `forget`. See [the contract](memory/CONTRACT.md#the-open-memory-protocol-runtime).
 
 ## Swapping in another memory system
 
