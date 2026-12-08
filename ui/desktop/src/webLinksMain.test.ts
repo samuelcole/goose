@@ -82,6 +82,23 @@ describe('openWebLink', () => {
     expect(takePendingWebLinks(3)).toEqual(['https://example.com/cold']);
   });
 
+  it('opens one window for links that arrive together while none is open', async () => {
+    const { win } = fakeWindow(3);
+    let resolveWindow: (w: WebLinkWindow) => void = () => {};
+    const createWindow = vi.fn(
+      () => new Promise<WebLinkWindow>((resolve) => (resolveWindow = resolve))
+    );
+    const deps = { target: () => undefined, createWindow, isReady: () => false };
+
+    const first = openWebLink('https://example.com/a', deps);
+    const second = openWebLink('https://example.com/b', deps);
+    resolveWindow(win);
+    await Promise.all([first, second]);
+
+    expect(createWindow).toHaveBeenCalledTimes(1);
+    expect(takePendingWebLinks(3)).toEqual(['https://example.com/a', 'https://example.com/b']);
+  });
+
   it('ignores anything that is not a web link', async () => {
     const { win, sent } = fakeWindow(1);
     const createWindow = vi.fn();
