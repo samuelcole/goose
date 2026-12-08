@@ -47,7 +47,7 @@ Five runs on 2026-12-08 UTC against `skink` 6ac6af5b7, stock goose 1.61.1:
 
 | Case | Skink |
 | --- | --- |
-| `webmcp-call` | passed in four of five runs; once, the first page opened in the freshly started app was reported to the agent as `about:blank` (a Skink bug, being fixed separately) |
+| `webmcp-call` | failed in one of the two runs that check where an open landed: the first page opened in the freshly started app was reported to the agent as `about:blank` (a Skink bug, being fixed separately). Passed otherwise. |
 | `webmcp-error`, `webmcp-remove`, `navigation` | passed |
 | `site-server-link` | passed |
 | `site-server-script` | unsupported: Skink has no `window.agent` |
