@@ -59,7 +59,7 @@ function open(session: PromptSession): AgentReply {
       `A site can have ${MAX_PROMPT_SESSIONS_PER_SITE} LanguageModel sessions open at once.`
     );
   }
-  const sessionId = crypto.randomUUID();
+  const sessionId = window.crypto.randomUUID();
   sessions.set(sessionId, session);
   return { ok: { sessionId, contextWindow: CONTEXT_WINDOW } };
 }
@@ -151,7 +151,7 @@ async function prompt(
   }
   session.history = [...turn, { role: 'assistant', content: text }];
   recordReceipt({
-    id: crypto.randomUUID(),
+    id: window.crypto.randomUUID(),
     origin: session.origin,
     sessionId: session.chatSessionId,
     kind: 'prompt',
