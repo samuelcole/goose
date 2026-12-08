@@ -2965,6 +2965,66 @@
       "x-side": "agent",
       "x-method": "_goose/unstable/providers/readiness/check"
     },
+    "ProviderCompleteRequest_unstable": {
+      "type": "object",
+      "properties": {
+        "system": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProviderCompleteMessage"
+          }
+        }
+      },
+      "required": [
+        "messages"
+      ],
+      "description": "Run one completion against the user's configured provider and model,\noutside any session: no tools, no extensions, nothing persisted. Used to\nanswer a page's Prompt API call directly from the user's own provider.",
+      "x-side": "agent",
+      "x-method": "_goose/unstable/providers/complete"
+    },
+    "ProviderCompleteMessage": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "$ref": "#/$defs/ProviderCompleteRole"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "text"
+      ],
+      "description": "One message in a one-shot provider completion request."
+    },
+    "ProviderCompleteRole": {
+      "type": "string",
+      "enum": [
+        "user",
+        "assistant"
+      ],
+      "description": "A single turn in a one-shot provider completion."
+    },
+    "ProviderCompleteResponse_unstable": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "x-side": "agent",
+      "x-method": "_goose/unstable/providers/complete"
+    },
     "ProviderConfigReadRequest_unstable": {
       "type": "object",
       "properties": {
@@ -7564,6 +7624,15 @@
                 {
                   "allOf": [
                     {
+                      "$ref": "#/$defs/ProviderCompleteRequest_unstable"
+                    }
+                  ],
+                  "description": "Params for _goose/unstable/providers/complete",
+                  "title": "ProviderCompleteRequest_unstable"
+                },
+                {
+                  "allOf": [
+                    {
                       "$ref": "#/$defs/ProviderConfigReadRequest_unstable"
                     }
                   ],
@@ -8487,6 +8556,14 @@
                         }
                       ],
                       "title": "ProviderReadinessCheckResponse_unstable"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/$defs/ProviderCompleteResponse_unstable"
+                        }
+                      ],
+                      "title": "ProviderCompleteResponse_unstable"
                     },
                     {
                       "allOf": [

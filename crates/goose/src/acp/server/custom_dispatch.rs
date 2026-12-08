@@ -334,6 +334,14 @@ impl AcpConnection {
         self.on_check_provider_readiness(req).await
     }
 
+    #[custom_method(ProviderCompleteRequest)]
+    async fn dispatch_provider_complete(
+        &self,
+        req: ProviderCompleteRequest,
+    ) -> Result<ProviderCompleteResponse, agent_client_protocol::Error> {
+        self.on_provider_complete(req).await
+    }
+
     #[custom_method(ProviderConfigReadRequest)]
     async fn dispatch_read_provider_config(
         &self,
