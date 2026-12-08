@@ -413,6 +413,7 @@ async fn code_mode_keeps_extension_instructions() -> Result<()> {
     assert!(call.system_contains(CALCULATOR_INSTRUCTIONS));
     assert!(call.system_contains("Discover exact Goose tool names with list_functions"));
     assert!(!call.system_contains("provides tools that are in your tool specification"));
+    assert!(call.system_contains("through code_execution, as its instructions describe"));
     assert!(!call.advertises_tool(ADD));
     Ok(())
 }
