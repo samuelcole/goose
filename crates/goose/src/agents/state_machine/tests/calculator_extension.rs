@@ -23,6 +23,7 @@ pub(super) const ADD_VALUES: &str = "calculator__add_values";
 pub(super) const ADD_WITH_AUDIENCE: &str = "calculator__add_with_audience";
 pub(super) const DIVIDE: &str = "calculator__divide";
 pub(super) const REQUEST_VALUE: &str = "calculator__request_value";
+pub(super) const CALCULATOR_INSTRUCTIONS: &str = "Add numbers with the calculator before guessing.";
 const EXECUTION_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(100);
 
 pub(super) fn value(value: i64) -> Value {
@@ -74,7 +75,8 @@ impl CalculatorExtension {
             .with_server_info(Implementation::new(
                 "calculator".to_string(),
                 "test".to_string(),
-            )),
+            ))
+            .with_instructions(CALCULATOR_INSTRUCTIONS),
             action_required,
             total: Mutex::new(0),
             contexts: Mutex::new(Vec::new()),

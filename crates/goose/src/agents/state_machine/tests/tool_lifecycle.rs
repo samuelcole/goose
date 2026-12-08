@@ -5,7 +5,8 @@ use rmcp::model::{CallToolRequestParams, ElicitationAction, ErrorData};
 use serde_json::json;
 
 use super::calculator_extension::{
-    delayed_value, value, ADD, ADD_WITH_AUDIENCE, APP_ONLY, DIVIDE, REQUEST_VALUE,
+    delayed_value, value, ADD, ADD_WITH_AUDIENCE, APP_ONLY, CALCULATOR_INSTRUCTIONS, DIVIDE,
+    REQUEST_VALUE,
 };
 use super::dummy_api::DummyApi;
 use super::pipeline::MessageKind::{Agent, Confirmation, Error, ToolCall, ToolResponse};
@@ -385,6 +386,34 @@ async fn code_mode_rejects_direct_calls_to_hidden_tools() -> Result<()> {
     );
     result.assert_message(-1, Agent, "understood");
     assert_eq!(pipeline.calculator_total(), 0);
+    Ok(())
+}
+
+#[tokio::test]
+async fn extension_instructions_reach_the_model() -> Result<()> {
+    let (pipeline, api) = test_pipeline().await?;
+    api.on("hello").reply("hi");
+
+    pipeline.run(["hello"]).await?;
+
+    assert!(api.calls()[0].system_contains(CALCULATOR_INSTRUCTIONS));
+    Ok(())
+}
+
+#[cfg(feature = "code-mode")]
+#[tokio::test]
+async fn code_mode_keeps_extension_instructions() -> Result<()> {
+    let (pipeline, api) = test_pipeline().await?;
+    pipeline.add_extension("code_execution").await?;
+    api.on("hello").reply("hi");
+
+    pipeline.run(["hello"]).await?;
+
+    let call = &api.calls()[0];
+    assert!(call.system_contains(CALCULATOR_INSTRUCTIONS));
+    assert!(call.system_contains("Discover exact Goose tool names with list_functions"));
+    assert!(!call.system_contains("provides tools that are in your tool specification"));
+    assert!(!call.advertises_tool(ADD));
     Ok(())
 }
 
