@@ -954,6 +954,33 @@ export const zProviderReadinessCheckResponse_unstable = z.object({
 });
 
 /**
+ * A single turn in a one-shot provider completion.
+ */
+export const zProviderCompleteRole = z.enum(['user', 'assistant']);
+
+/**
+ * One message in a one-shot provider completion request.
+ */
+export const zProviderCompleteMessage = z.object({
+    role: zProviderCompleteRole,
+    text: z.string()
+});
+
+/**
+ * Run one completion against the user's configured provider and model,
+ * outside any session: no tools, no extensions, nothing persisted. Used to
+ * answer a page's Prompt API call directly from the user's own provider.
+ */
+export const zProviderCompleteRequest_unstable = z.object({
+    system: z.string().nullish(),
+    messages: z.array(zProviderCompleteMessage)
+});
+
+export const zProviderCompleteResponse_unstable = z.object({
+    text: z.string()
+});
+
+/**
  * Read saved configuration field values for one provider.
  */
 export const zProviderConfigReadRequest_unstable = z.object({
@@ -2397,6 +2424,7 @@ export const zExtRequest = z.object({
             zCustomProviderDeleteRequest_unstable,
             zRefreshProviderInventoryRequest_unstable,
             zProviderReadinessCheckRequest_unstable,
+            zProviderCompleteRequest_unstable,
             zProviderConfigReadRequest_unstable,
             zProviderConfigStatusRequest_unstable,
             zProviderConfigSaveRequest_unstable,
@@ -2510,6 +2538,7 @@ export const zExtResponse = z.union([
                 zCustomProviderDeleteResponse_unstable,
                 zRefreshProviderInventoryResponse_unstable,
                 zProviderReadinessCheckResponse_unstable,
+                zProviderCompleteResponse_unstable,
                 zProviderConfigReadResponse_unstable,
                 zProviderConfigStatusResponse_unstable,
                 zProviderConfigChangeResponse_unstable,
