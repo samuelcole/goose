@@ -22,6 +22,7 @@ import {
   type ToolHandler,
 } from './pagesRegistry';
 import { recordReceipt } from './siteReceipts';
+import { answerPromptRequest, endPromptSessions } from './pagePrompts';
 import { traceAction, traceOpen } from './mapInduction';
 import {
   learnedMapsOn,
@@ -381,24 +382,28 @@ function reconcileDocument(sessionId: string): void {
 // the site. Only the user's answer in the prompt can grant anything.
 async function answerAgentRequest(event: WebPaneEvent & { type: 'agentRequest' }): Promise<void> {
   const { sessionId, documentId, requestId, origin, request } = event;
-  let answer: unknown;
+  let answer: AgentReply;
   switch (request.kind) {
     case 'list':
-      answer = listAgentPermissions(sessionId, origin);
+      answer = { ok: listAgentPermissions(sessionId, origin) };
       break;
     case 'request':
-      answer = await requestAgentPermissions(
-        sessionId,
-        documentId,
-        origin,
-        request.scopes,
-        request.reason
-      );
+      answer = {
+        ok: await requestAgentPermissions(
+          sessionId,
+          documentId,
+          origin,
+          request.scopes,
+          request.reason
+        ),
+      };
       break;
     case 'mcp.register':
     case 'mcp.unregister':
       answer = changeRegisteredServer(sessionId, documentId, origin, request);
       break;
+    default:
+      answer = await answerPromptRequest(sessionId, documentId, origin, request);
   }
   await window.electron.webPane.agentAnswer(sessionId, requestId, answer);
 }
@@ -478,6 +483,7 @@ function handleEvent(event: WebPaneEvent): void {
       if (previous) {
         withdrawDocument(sessionId, previous.documentId);
         withdrawAgentPrompts(sessionId, previous.documentId);
+        endPromptSessions(sessionId, previous.documentId);
         clearBanner(sessionId);
         // A server registered from script belongs to the page that registered
         // it; the next page, even on the same site, must register its own.
@@ -531,6 +537,7 @@ function handleEvent(event: WebPaneEvent): void {
       const doc = documents.get(sessionId);
       if (doc) withdrawDocument(sessionId, doc.documentId);
       withdrawAgentPrompts(sessionId);
+      endPromptSessions(sessionId);
       documents.delete(sessionId);
       detachSiteServerInBackground(sessionId);
       clearBanner(sessionId);

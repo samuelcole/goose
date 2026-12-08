@@ -1498,6 +1498,20 @@ describe('web pane', () => {
       return electronWebPane.agentAnswer.mock.calls.find((c) => c[1] === requestId)?.[2];
     }
 
+    it('sends every answer to main as a value or an error, never bare', async () => {
+      await openTale('s1');
+      emit({
+        type: 'agentRequest',
+        sessionId: 's1',
+        documentId: 'doc-1',
+        requestId: 'r-list',
+        origin: 'https://tale.fyi',
+        request: { kind: 'list' },
+      });
+      await vi.waitFor(() => expect(answerFor('r-list')).toBeDefined());
+      expect(answerFor('r-list')).toMatchObject({ ok: { origin: 'https://tale.fyi' } });
+    });
+
     it('attaches the server like <link rel="mcp-server">, offering only the tools it names', async () => {
       await openTale('s1');
       grants.requestGrant('s1', 'https://tale.fyi');

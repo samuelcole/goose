@@ -138,6 +138,8 @@ import type {
   ProviderCatalogListResponse_unstable,
   ProviderCatalogTemplateRequest_unstable,
   ProviderCatalogTemplateResponse_unstable,
+  ProviderCompleteRequest_unstable,
+  ProviderCompleteResponse_unstable,
   ProviderConfigAuthenticateRequest_unstable,
   ProviderConfigChangeResponse_unstable,
   ProviderConfigDeleteRequest_unstable,
@@ -250,6 +252,7 @@ import {
   zPromptOperationResponse_unstable,
   zProviderCatalogListResponse_unstable,
   zProviderCatalogTemplateResponse_unstable,
+  zProviderCompleteResponse_unstable,
   zProviderConfigChangeResponse_unstable,
   zProviderConfigReadResponse_unstable,
   zProviderConfigStatusResponse_unstable,
@@ -666,6 +669,18 @@ export class GooseExtClient {
     return zProviderReadinessCheckResponse_unstable.parse(
       raw,
     ) as ProviderReadinessCheckResponse_unstable;
+  }
+
+  async providersComplete_unstable(
+    params: ProviderCompleteRequest_unstable,
+  ): Promise<ProviderCompleteResponse_unstable> {
+    const raw = await this.conn.request(
+      "_goose/unstable/providers/complete",
+      params,
+    );
+    return zProviderCompleteResponse_unstable.parse(
+      raw,
+    ) as ProviderCompleteResponse_unstable;
   }
 
   async providersConfigRead_unstable(

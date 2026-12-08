@@ -509,8 +509,34 @@ describe('webPaneMain window.agent relay', () => {
       request: { kind: 'request', scopes: ['model:prompt'], reason: 'To help' },
     });
     const answer = { granted: true, scopes: { 'model:prompt': 'granted-once' }, allowedTools: [] };
-    await invoke('web-pane:agent-answer', { sender: owner }, sessionId, request.requestId, answer);
+    await invoke('web-pane:agent-answer', { sender: owner }, sessionId, request.requestId, {
+      ok: answer,
+    });
     await expect(reply).resolves.toEqual({ ok: answer });
+  });
+
+  it('passes the chat’s refusal to the page as an error, not as a value', async () => {
+    const page = await openPane(owner, sessionId, 'https://tale.fyi/');
+    registerDocument(page, 'doc-1');
+    const reply = ask(page, 'doc-1', 'mcp.register', { url: 'https://tale.fyi/mcp' });
+    const { requestId } = agentRequests()[0];
+    await invoke('web-pane:agent-answer', { sender: owner }, sessionId, requestId, {
+      error: { code: 'ERR_PERMISSION_DENIED', message: 'Permission mcp:servers.register required' },
+    });
+    await expect(reply).resolves.toEqual({
+      error: { code: 'ERR_PERMISSION_DENIED', message: 'Permission mcp:servers.register required' },
+    });
+  });
+
+  it('turns an answer that is neither a value nor an error into ERR_NOT_AVAILABLE', async () => {
+    const page = await openPane(owner, sessionId, 'https://tale.fyi/');
+    registerDocument(page, 'doc-1');
+    for (const answer of [{ granted: true }, null, { error: { code: 7 } }]) {
+      const reply = ask(page, 'doc-1', 'list', {});
+      const { requestId } = agentRequests().at(-1)!;
+      await invoke('web-pane:agent-answer', { sender: owner }, sessionId, requestId, answer);
+      await expect(reply).resolves.toMatchObject({ error: { code: 'ERR_NOT_AVAILABLE' } });
+    }
   });
 
   it('relays a permissions list request', async () => {
@@ -723,5 +749,103 @@ describe('webPaneMain window.agent.mcp.register relay', () => {
       serverId: 'site_tale.fyi',
     });
     expect(relayed()).toEqual([{ kind: 'mcp.unregister', serverId: 'site_tale.fyi' }]);
+  });
+});
+
+describe('webPaneMain LanguageModel relay', () => {
+  let owner: FakeWebContentsInstance;
+  const sessionId = 's-agent-lm';
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    owner = new FakeWebContents();
+    guests.clear();
+    registerWebPaneIpc();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function relayed() {
+    return owner.send.mock.calls
+      .filter((c) => c[0] === 'web-pane:event' && (c[1] as WebPaneEvent).type === 'agentRequest')
+      .map((c) => (c[1] as { request: unknown }).request);
+  }
+
+  async function pageAt(url: string) {
+    const page = await openPane(owner, sessionId, url);
+    registerDocument(page, 'doc-1');
+    return (kind: string, payload: unknown) =>
+      invoke('web-pane-page:agent', { sender: page }, 'doc-1', kind, payload) as Promise<
+        Record<string, unknown>
+      >;
+  }
+
+  it('relays each LanguageModel call with only text messages', async () => {
+    const ask = await pageAt('https://tale.fyi/');
+    void ask('lm.availability', { anything: 1 });
+    void ask('lm.create', {
+      initialPrompts: [
+        { role: 'system', content: 'Be brief.', extra: 'dropped' },
+        { role: 'user', content: 'Hi' },
+      ],
+    });
+    void ask('lm.prompt', { sessionId: 'lm-1', messages: [{ role: 'user', content: 'Go' }] });
+    void ask('lm.append', { sessionId: 'lm-1', messages: [{ role: 'assistant', content: 'Ok' }] });
+    void ask('lm.clone', { sessionId: 'lm-1' });
+    void ask('lm.destroy', { sessionId: 'lm-1' });
+    expect(relayed()).toEqual([
+      { kind: 'lm.availability' },
+      {
+        kind: 'lm.create',
+        initialPrompts: [
+          { role: 'system', content: 'Be brief.' },
+          { role: 'user', content: 'Hi' },
+        ],
+      },
+      { kind: 'lm.prompt', sessionId: 'lm-1', messages: [{ role: 'user', content: 'Go' }] },
+      { kind: 'lm.append', sessionId: 'lm-1', messages: [{ role: 'assistant', content: 'Ok' }] },
+      { kind: 'lm.clone', sessionId: 'lm-1' },
+      { kind: 'lm.destroy', sessionId: 'lm-1' },
+    ]);
+  });
+
+  it('refuses malformed LanguageModel calls without asking', async () => {
+    const ask = await pageAt('https://tale.fyi/');
+    for (const [kind, payload] of [
+      ['lm.create', { initialPrompts: 'hi' }],
+      ['lm.create', { initialPrompts: [{ role: 'tool', content: 'x' }] }],
+      ['lm.create', { initialPrompts: [{ role: 'user', content: 5 }] }],
+      ['lm.prompt', { messages: [{ role: 'user', content: 'x' }] }],
+      ['lm.prompt', { sessionId: 'lm-1', messages: [] }],
+      ['lm.prompt', { sessionId: 'x'.repeat(65), messages: [{ role: 'user', content: 'x' }] }],
+      ['lm.prompt', { sessionId: 'lm-1', messages: [{ role: 'assistant', content: 'x' }] }],
+      ['lm.prompt', { sessionId: 'lm-1', messages: [{ role: 'system', content: 'x' }] }],
+      ['lm.append', { sessionId: 'lm-1', messages: [{ role: 'system', content: 'x' }] }],
+      ['lm.clone', {}],
+      ['lm.destroy', { sessionId: 7 }],
+    ] as const) {
+      await expect(ask(kind, payload)).resolves.toMatchObject({
+        error: { code: 'ERR_INVALID_REQUEST' },
+      });
+    }
+    expect(relayed()).toHaveLength(0);
+  });
+
+  it('refuses a prompt too large to send, before it reaches the chat', async () => {
+    const ask = await pageAt('https://tale.fyi/');
+    await expect(
+      ask('lm.prompt', {
+        sessionId: 'lm-1',
+        messages: [{ role: 'user', content: 'x'.repeat(32_001) }],
+      })
+    ).resolves.toMatchObject({ error: { code: 'ERR_QUOTA_EXCEEDED' } });
+    await expect(
+      ask('lm.create', {
+        initialPrompts: Array.from({ length: 65 }, () => ({ role: 'user', content: 'x' })),
+      })
+    ).resolves.toMatchObject({ error: { code: 'ERR_QUOTA_EXCEEDED' } });
+    expect(relayed()).toHaveLength(0);
   });
 });

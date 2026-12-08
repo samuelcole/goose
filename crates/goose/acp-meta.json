@@ -191,6 +191,11 @@
       "responseType": "ProviderReadinessCheckResponse_unstable"
     },
     {
+      "method": "_goose/unstable/providers/complete",
+      "requestType": "ProviderCompleteRequest_unstable",
+      "responseType": "ProviderCompleteResponse_unstable"
+    },
+    {
       "method": "_goose/unstable/providers/config/read",
       "requestType": "ProviderConfigReadRequest_unstable",
       "responseType": "ProviderConfigReadResponse_unstable"

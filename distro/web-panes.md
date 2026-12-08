@@ -129,7 +129,25 @@ Pages in the pane get Harbor's Web Agent API permission surface, so a site writt
 - **Checks.** Main names the site by the page's committed URL, never by anything the page sends. It takes only known request kinds, at most 20 scope names of up to 64 characters, and clamps the reason to 300, with direction overrides and invisible characters removed. A page has one permission question open at a time, and at most 16 requests of any kind waiting. A question times out after five minutes (`ERR_TIMEOUT`), and one whose page navigates or closes fails, comes down and grants nothing.
 - **Settings.** Settings → App → Sites that use your agent lists sites that can always use your agent and sites that never ask. Removing one takes effect at once, and the site may ask again (`acp/agentGrants.ts`).
 - **`mcp:servers.register` is site access.** Harbor gates `agent.mcp.register()` on this scope. In Skink it's answered from the Expose grant above: a page that asks for it gets the site-access prompt, after any "use your agent" question, and never in place of a site-access question already up. A No quiets that page, like Not now. "Never" for using your agent doesn't touch it.
-- **Nothing uses the "use your agent" grant yet.** `capabilities()` reports `toolAccess` and the `mcp` surface (for `register()`) and WebMCP; everything else is off. The Prompt API and `agent.run()` will each check the grant.
+- **What uses the grant.** The Prompt API (below) uses `model:prompt`. `capabilities()` reports `textGeneration` and the `languageModel` surface, `toolAccess` and the `mcp` surface (for `register()`), and WebMCP; `agent.run()`, chat and tool calling are off.
+- **Answers.** The chat answers main with a value or a refusal, and a refusal reaches the page as a rejected promise with Harbor's `{ code, message }`, never as a value.
+
+### The Prompt API
+
+The shim replaces Chromium's `LanguageModel`, which Electron doesn't back with a working model, with one answered by the model the user set up, as Harbor does in browsers. It offers `availability()`, `create()`, and on a session `prompt()`, `promptStreaming()`, `append()`, `clone()`, `destroy()`, `measureContextUsage()`, `contextUsage` and `contextWindow`.
+
+- **Straight to the user's model.** A prompt goes to goose's `_goose/unstable/providers/complete`, which runs one completion on the default provider and model with exactly the messages it's given. There's no goose session, no tools, no memory, no chat history and nothing from another site. The provider's key never leaves goose. It refuses an ACP agent provider (one that is itself a coding agent goose drives), since that agent has tools of its own; with one as the default, a page's prompts fail with `OperationError`.
+- **The app keeps the history.** A session's system prompt and turns live in the app (`acp/pagePrompts.ts`), not the page. Each prompt sends the page's own initial prompts, its earlier prompts and appended messages, and the model's answers to them. A session's calls run one at a time, in the order the page made them, so nothing made while the model answers is lost.
+- **Permission.** `create()` asks for `model:prompt` with the "use your agent" prompt when the site doesn't hold it, and fails with `NotAllowedError` without it. Every later call (`prompt()`, `append()`, `clone()`) checks the grant again, so removing a site in Settings stops its sessions at once.
+- **Limits.**
+  - At most 2 sessions open per site, across chats (Harbor's cap). A `clone()` counts.
+  - 20 prompts a minute per site, across its sessions.
+  - One request carries at most 64 messages and 32,000 characters.
+  - A session's context window is 32,768 tokens, estimated at four characters each, as Harbor does.
+  - Over any of these, the call fails before anything is sent: `QuotaExceededError` for size, `OperationError` for the caps.
+  - A session ends with its document: on navigation, when the pane closes, or with `destroy()`.
+- **Text only.** Image or audio input, `tools`, `responseConstraint` and a `prefix` message fail with `NotSupportedError`, and `availability()` answers `unavailable` for non-text input or output. `promptStreaming()` yields the whole answer as one chunk. `availability()` answers `available` when goose has a default provider and model, whatever the site holds.
+- **Errors.** When the model fails, the page gets `OperationError` with a generic message, never the provider's own error, which can name its server or the user's account.
 
 A site's MCP server is added as `site_<host>` only with an expose grant, and only when it's on the page's own origin. It's removed when the pane leaves that origin, closes or loses its grant.
 
@@ -143,11 +161,12 @@ MCP App fragments come from extensions the user installed, so their tools are of
 
 ## Receipts
 
-Every time the agent sends something to a site, the app records a receipt: which site, and exactly what it received (`acp/siteReceipts.ts`). Three things count:
+Every time the agent sends something to a site, the app records a receipt: which site, and exactly what it received (`acp/siteReceipts.ts`). Four things count:
 
 - **A page tool call**, recorded by the registry as it hands the call to the page, with the arguments the page gets. Fragment tools get no receipt: they belong to an installed extension, not a site.
 - **A visit**: the agent opening a page, recorded once it has loaded. The site sees the visit and its URL; if it redirects to another site, that site gets a visit receipt too.
 - **A call to the site's own MCP server.** The app learns of it from the chat's tool call stream (`acp/siteServerReceipts.ts`), and records the arguments goose reported once the call has run. Calls the user declined, calls cancelled while awaiting approval, and replays of a loaded chat aren't recorded. goose reports nothing when a call goes out, and fails calls it blocks itself (an earlier "Always deny", its own checks) without asking the app, so a failed call is shown as one the site may have received. goose's own context (chat ID, working folder, call and trace IDs) never reaches the site: the relay removes it (see [What a site may reach](#what-a-site-may-reach)).
+- **A page's own prompt** through `LanguageModel`: what the site sent (`prompt`) and the model's answer it received (`answer`), recorded once the answer is back. A prompt the model failed to answer isn't recorded: the site got nothing.
 
 In the chat, each such step shows "tale.fyi received: …". Below it, a collapsed **What stayed with you** section shows what the agent had to work with: the request that started the turn, how much of the conversation came before, the memories it recalled for that turn and where each came from, and which sites it had called earlier, since what they returned was available to it. Tool steps don't count as conversation. It makes no claim about which of these led to the call; the agent's reasoning isn't visible to the app.
 

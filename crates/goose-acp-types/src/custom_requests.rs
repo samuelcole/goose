@@ -1792,6 +1792,41 @@ pub struct ProviderReadinessCheckResponse {
     pub error: Option<String>,
 }
 
+/// A single turn in a one-shot provider completion.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum ProviderCompleteRole {
+    #[default]
+    User,
+    Assistant,
+}
+
+/// One message in a one-shot provider completion request.
+#[derive(Debug, Default, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderCompleteMessage {
+    pub role: ProviderCompleteRole,
+    pub text: String,
+}
+
+/// Run one completion against the user's configured provider and model,
+/// outside any session: no tools, no extensions, nothing persisted. Used to
+/// answer a page's Prompt API call directly from the user's own provider.
+#[derive(Debug, Default, Clone, Serialize, Deserialize, JsonSchema, JsonRpcRequest)]
+#[request(method = "_goose/unstable/providers/complete", response = ProviderCompleteResponse)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderCompleteRequest {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub system: Option<String>,
+    pub messages: Vec<ProviderCompleteMessage>,
+}
+
+#[derive(Debug, Default, Clone, Serialize, Deserialize, JsonSchema, JsonRpcResponse)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderCompleteResponse {
+    pub text: String,
+}
+
 /// List the raw model identifiers returned by a provider's live supported-models API.
 #[derive(Debug, Default, Clone, Serialize, Deserialize, JsonSchema, JsonRpcRequest)]
 #[request(
