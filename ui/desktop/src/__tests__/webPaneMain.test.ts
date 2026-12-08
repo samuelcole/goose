@@ -509,8 +509,34 @@ describe('webPaneMain window.agent relay', () => {
       request: { kind: 'request', scopes: ['model:prompt'], reason: 'To help' },
     });
     const answer = { granted: true, scopes: { 'model:prompt': 'granted-once' }, allowedTools: [] };
-    await invoke('web-pane:agent-answer', { sender: owner }, sessionId, request.requestId, answer);
+    await invoke('web-pane:agent-answer', { sender: owner }, sessionId, request.requestId, {
+      ok: answer,
+    });
     await expect(reply).resolves.toEqual({ ok: answer });
+  });
+
+  it('passes the chat’s refusal to the page as an error, not as a value', async () => {
+    const page = await openPane(owner, sessionId, 'https://tale.fyi/');
+    registerDocument(page, 'doc-1');
+    const reply = ask(page, 'doc-1', 'mcp.register', { url: 'https://tale.fyi/mcp' });
+    const { requestId } = agentRequests()[0];
+    await invoke('web-pane:agent-answer', { sender: owner }, sessionId, requestId, {
+      error: { code: 'ERR_PERMISSION_DENIED', message: 'Permission mcp:servers.register required' },
+    });
+    await expect(reply).resolves.toEqual({
+      error: { code: 'ERR_PERMISSION_DENIED', message: 'Permission mcp:servers.register required' },
+    });
+  });
+
+  it('turns an answer that is neither a value nor an error into ERR_NOT_AVAILABLE', async () => {
+    const page = await openPane(owner, sessionId, 'https://tale.fyi/');
+    registerDocument(page, 'doc-1');
+    for (const answer of [{ granted: true }, null, { error: { code: 7 } }]) {
+      const reply = ask(page, 'doc-1', 'list', {});
+      const { requestId } = agentRequests().at(-1)!;
+      await invoke('web-pane:agent-answer', { sender: owner }, sessionId, requestId, answer);
+      await expect(reply).resolves.toMatchObject({ error: { code: 'ERR_NOT_AVAILABLE' } });
+    }
   });
 
   it('relays a permissions list request', async () => {
