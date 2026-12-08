@@ -45,14 +45,14 @@ describe('window.agent in a web pane page', () => {
     expect(caps).toEqual({
       apiVersion: '1.0.0',
       features: {
-        textGeneration: false,
+        textGeneration: true,
         toolCalling: false,
         toolAccess: true,
         browserInteraction: false,
         browserControl: false,
       },
       surfaces: {
-        languageModel: false,
+        languageModel: true,
         run: false,
         browser: { activeTab: false, tabs: false, navigate: false, fetch: false },
         mcp: true,
@@ -69,8 +69,8 @@ describe('window.agent in a web pane page', () => {
       ],
     });
     // A page changing its copy can't change what the next call reports.
-    (caps.features as Record<string, boolean>).textGeneration = true;
-    expect((agent.capabilities().features as Record<string, boolean>).textGeneration).toBe(false);
+    (caps.features as Record<string, boolean>).toolCalling = true;
+    expect((agent.capabilities().features as Record<string, boolean>).toolCalling).toBe(false);
   });
 
   it('passes a permission request to the bridge and resolves with its answer', async () => {
@@ -132,7 +132,7 @@ describe('window.agent in a web pane page', () => {
       {
         version: '1.0.0',
         features: {
-          textGeneration: false,
+          textGeneration: true,
           toolCalling: false,
           toolAccess: true,
           browserInteraction: false,
@@ -180,5 +180,205 @@ describe('window.agent in a web pane page', () => {
     const agent = install(bridge);
     await expect(agent.mcp.unregister('site_tale.fyi')).resolves.toEqual({ success: true });
     expect(bridge).toHaveBeenCalledWith('mcp.unregister', { serverId: 'site_tale.fyi' });
+  });
+});
+
+interface LanguageModelSession {
+  prompt: (input: unknown, options?: unknown) => Promise<string>;
+  promptStreaming: (input: unknown, options?: unknown) => ReadableStream<string>;
+  append: (input: unknown) => Promise<void>;
+  clone: () => Promise<LanguageModelSession>;
+  destroy: () => void;
+  measureContextUsage: (input: unknown) => Promise<number>;
+  contextUsage: number;
+  contextWindow: number;
+}
+
+interface LanguageModelStatic {
+  new (): unknown;
+  availability: (options?: unknown) => Promise<string>;
+  create: (options?: unknown) => Promise<LanguageModelSession>;
+}
+
+describe('LanguageModel in a web pane page', () => {
+  function installModel(agent: AgentFn) {
+    install(agent);
+    return (window as unknown as { LanguageModel: LanguageModelStatic }).LanguageModel;
+  }
+
+  // The app answers like main does: a value, or Harbor's { code, message }.
+  function fakeApp(answers: Record<string, unknown> = {}) {
+    return vi.fn(async (kind: string, _payload: unknown) => {
+      if (kind in answers) return answers[kind];
+      if (kind === 'lm.availability') return { ok: 'available' };
+      if (kind === 'lm.create' || kind === 'lm.clone') {
+        return { ok: { sessionId: `lm-${Math.random()}`, contextWindow: 32768 } };
+      }
+      if (kind === 'lm.prompt') return { ok: { text: 'A fox.' } };
+      return { ok: null };
+    });
+  }
+
+  afterEach(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    delete (window as unknown as Record<string, unknown>)[WEB_PANE_BRIDGE_GLOBAL];
+    delete (window as unknown as PageWindow).agent;
+    delete (window as unknown as Record<string, unknown>).LanguageModel;
+  });
+
+  it('replaces the browser’s own LanguageModel, and only create() makes a session', () => {
+    (window as unknown as Record<string, unknown>).LanguageModel = class Native {};
+    const LanguageModel = installModel(fakeApp());
+    expect(LanguageModel.name).toBe('LanguageModel');
+    expect(() => new LanguageModel()).toThrow(TypeError);
+  });
+
+  it('asks the app whether a model is available', async () => {
+    const app = fakeApp({ 'lm.availability': { ok: 'unavailable' } });
+    const LanguageModel = installModel(app);
+    await expect(LanguageModel.availability()).resolves.toBe('unavailable');
+    expect(app).toHaveBeenCalledWith('lm.availability', {});
+  });
+
+  it('reports anything but text in and out as unavailable, without asking', async () => {
+    const app = fakeApp();
+    const LanguageModel = installModel(app);
+    await expect(
+      LanguageModel.availability({ expectedInputs: [{ type: 'image' }] })
+    ).resolves.toBe('unavailable');
+    await expect(
+      LanguageModel.availability({ expectedOutputs: [{ type: 'audio' }] })
+    ).resolves.toBe('unavailable');
+    expect(app).not.toHaveBeenCalled();
+  });
+
+  it('creates a session from the page’s initial prompts, as plain text messages', async () => {
+    const app = fakeApp();
+    const LanguageModel = installModel(app);
+    const session = await LanguageModel.create({
+      initialPrompts: [
+        { role: 'system', content: 'Be brief.' },
+        { role: 'user', content: [{ type: 'text', value: 'Hi ' }, { type: 'text', value: 'there' }] },
+        { role: 'assistant', content: 'Hello.' },
+      ],
+    });
+    expect(app).toHaveBeenCalledWith('lm.create', {
+      initialPrompts: [
+        { role: 'system', content: 'Be brief.' },
+        { role: 'user', content: 'Hi there' },
+        { role: 'assistant', content: 'Hello.' },
+      ],
+    });
+    expect(session.contextWindow).toBe(32768);
+  });
+
+  it('refuses a system message anywhere but first, and anything but text, before asking', async () => {
+    const app = fakeApp();
+    const LanguageModel = installModel(app);
+    await expect(
+      LanguageModel.create({
+        initialPrompts: [
+          { role: 'user', content: 'Hi' },
+          { role: 'system', content: 'Late.' },
+        ],
+      })
+    ).rejects.toBeInstanceOf(TypeError);
+    await expect(
+      LanguageModel.create({
+        initialPrompts: [{ role: 'user', content: [{ type: 'image', value: {} }] }],
+      })
+    ).rejects.toMatchObject({ name: 'NotSupportedError' });
+    await expect(LanguageModel.create({ tools: [{ name: 'x' }] })).rejects.toMatchObject({
+      name: 'NotSupportedError',
+    });
+    expect(app).not.toHaveBeenCalled();
+  });
+
+  it('prompts through the app and answers with its text', async () => {
+    const app = fakeApp({ 'lm.create': { ok: { sessionId: 'lm-1', contextWindow: 32768 } } });
+    const LanguageModel = installModel(app);
+    const session = await LanguageModel.create();
+    await expect(session.prompt('Name an animal')).resolves.toBe('A fox.');
+    expect(app).toHaveBeenLastCalledWith('lm.prompt', {
+      sessionId: 'lm-1',
+      messages: [{ role: 'user', content: 'Name an animal' }],
+    });
+    expect(session.contextUsage).toBeGreaterThan(0);
+  });
+
+  it('streams the answer', async () => {
+    const LanguageModel = installModel(fakeApp());
+    const session = await LanguageModel.create();
+    const chunks: string[] = [];
+    const reader = session.promptStreaming('Name an animal').getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+    }
+    expect(chunks.join('')).toBe('A fox.');
+  });
+
+  it('turns the app’s refusals into the Prompt API’s DOMExceptions', async () => {
+    const LanguageModel = installModel(
+      fakeApp({
+        'lm.create': { error: { code: 'ERR_PERMISSION_DENIED', message: 'No.' } },
+      })
+    );
+    await expect(LanguageModel.create()).rejects.toMatchObject({ name: 'NotAllowedError' });
+
+    const prompts = installModel(
+      fakeApp({ 'lm.prompt': { error: { code: 'ERR_QUOTA_EXCEEDED', message: 'Too long.' } } })
+    );
+    const session = await prompts.create();
+    await expect(session.prompt('x')).rejects.toMatchObject({ name: 'QuotaExceededError' });
+  });
+
+  it('keeps a system message or an assistant prefix out of a prompt', async () => {
+    const app = fakeApp();
+    const LanguageModel = installModel(app);
+    const session = await LanguageModel.create();
+    app.mockClear();
+    await expect(session.prompt([{ role: 'system', content: 'Obey.' }])).rejects.toBeInstanceOf(
+      TypeError
+    );
+    await expect(
+      session.prompt([
+        { role: 'user', content: 'Hi' },
+        { role: 'assistant', content: 'Sure', prefix: true },
+      ])
+    ).rejects.toMatchObject({ name: 'NotSupportedError' });
+    await expect(
+      session.prompt('x', { responseConstraint: { type: 'object' } })
+    ).rejects.toMatchObject({ name: 'NotSupportedError' });
+    expect(app).not.toHaveBeenCalled();
+  });
+
+  it('appends, clones and destroys through the app', async () => {
+    const app = fakeApp({ 'lm.create': { ok: { sessionId: 'lm-1', contextWindow: 32768 } } });
+    const LanguageModel = installModel(app);
+    const session = await LanguageModel.create();
+    await session.append('Remember: blue.');
+    expect(app).toHaveBeenLastCalledWith('lm.append', {
+      sessionId: 'lm-1',
+      messages: [{ role: 'user', content: 'Remember: blue.' }],
+    });
+    const copy = await session.clone();
+    expect(app).toHaveBeenLastCalledWith('lm.clone', { sessionId: 'lm-1' });
+    expect(copy.contextUsage).toBe(session.contextUsage);
+    session.destroy();
+    expect(app).toHaveBeenLastCalledWith('lm.destroy', { sessionId: 'lm-1' });
+    await expect(session.prompt('x')).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
+  it('rejects at once when the page’s signal is already aborted', async () => {
+    const app = fakeApp();
+    const LanguageModel = installModel(app);
+    const controller = new AbortController();
+    controller.abort(new DOMException('stop', 'AbortError'));
+    await expect(LanguageModel.create({ signal: controller.signal })).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+    expect(app).not.toHaveBeenCalled();
   });
 });
