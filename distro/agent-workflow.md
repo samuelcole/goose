@@ -113,12 +113,13 @@ These areas are deep at minimum, whatever the diff size: what pages and fragment
 ```sh
 cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings
-GOOSE_PATH_ROOT=$(mktemp -d) GOOSE_DISABLE_KEYRING=1 cargo test -p <each changed crate> --no-fail-fast
+GOOSE_PATH_ROOT=$(mktemp -d) GOOSE_DISABLE_KEYRING=1 cargo test -p <each changed crate> --no-fail-fast  # with the crate's CI features, below
 just check-acp-artifacts                     # when ACP types or the schema change
 (cd ui && pnpm --filter @aaif/goose-acp-client run build)   # before any desktop check
 cd ui/desktop && pnpm run lint:check && pnpm run test:run
 ```
 
+- Test `goose` and `goose-cli` with the features upstream CI tests them with (`rust-build-and-test` in `.github/workflows/ci.yml`): `--no-default-features --features rustls-tls,code-mode,tree-sitter,live-voice,scheduler,platform-apps,chat-recall,acp-http`. Their default feature set is empty, so a plain `cargo test -p goose` leaves out `analyze`, Code Mode and more, and tests that need them fail.
 - `lint:check` includes the typecheck. `skink` currently typechecks clean, so the gate is **zero errors**. If that stops being true, compare base and head and record both counts.
 - Run `pnpm run test-e2e` when a change touches what the running app shows, with `GOOSE_PATH_ROOT` and `XDG_CONFIG_HOME` set to temp directories. The shared fixture (`tests/e2e/fixtures.ts`) starts the app without `--user-data-dir`, so it opens Electron's real user data directory; if that matters for the change, run the rendered check instead and record the e2e run as not done, and why.
 - A skip or a timeout is not a pass.
