@@ -163,6 +163,52 @@ fn provider_complete_requires_a_configured_provider() {
     });
 }
 
+/// An ACP provider is another agent, with tools of its own: a page's prompt
+/// must never run inside one.
+#[test]
+#[serial]
+fn provider_complete_refuses_an_acp_agent_provider() {
+    let _env = env_lock::lock_env([
+        ("GOOSE_DISABLE_KEYRING", Some("1")),
+        ("GOOSE_PROVIDER", None),
+        ("GOOSE_MODEL", None),
+    ]);
+
+    run_test(async move {
+        let config_dir = Paths::config_dir();
+        write_config(
+            &config_dir,
+            "GOOSE_MODEL: current\nGOOSE_PROVIDER: claude-acp\nGOOSE_DISABLE_KEYRING: true\n",
+        );
+        Config::global().invalidate_secrets_cache();
+
+        let openai = OpenAiFixture::new(vec![], Arc::new(IgnoreSessionId)).await;
+        let bodies = openai.received_bodies_handle();
+        let conn = AcpServerConnection::new(
+            TestConnectionConfig {
+                data_root: config_dir.clone(),
+                ..Default::default()
+            },
+            openai,
+        )
+        .await;
+
+        let error = send_custom(
+            conn.cx(),
+            METHOD,
+            serde_json::json!({
+                "messages": [{"role": "user", "text": "hello"}],
+            }),
+        )
+        .await
+        .expect_err("completion should refuse an ACP agent provider");
+
+        assert_eq!(error.code, agent_client_protocol::ErrorCode::InvalidParams);
+        assert!(error.to_string().contains("can't answer one-shot prompts"));
+        assert!(bodies.lock().unwrap().is_empty());
+    });
+}
+
 async fn connect_with_configured_provider() -> AcpServerConnection {
     let config_dir = Paths::config_dir();
     write_config(
