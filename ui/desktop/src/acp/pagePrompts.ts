@@ -27,6 +27,10 @@ interface PromptSession {
   origin: string;
   system: string | undefined;
   history: PromptMessage[];
+  // A session's calls run one at a time, in the order the page made them, as
+  // the Prompt API queues them, so a prompt's answer never lands on top of a
+  // history something else changed while the model was answering.
+  queue: Promise<unknown>;
 }
 
 const sessions = new Map<string, PromptSession>();
@@ -109,6 +113,7 @@ async function create(
     origin,
     system,
     history: system === undefined ? initialPrompts : rest,
+    queue: Promise.resolve(),
   };
   if (usage(session) > CONTEXT_WINDOW) {
     return fail('ERR_QUOTA_EXCEEDED', 'The initial prompts are larger than the context window.');
@@ -121,9 +126,6 @@ async function prompt(
   session: PromptSession,
   messages: PromptMessage[]
 ): Promise<AgentReply> {
-  if (!hasAgentScope(session.chatSessionId, session.origin, 'model:prompt')) {
-    return fail('ERR_PERMISSION_DENIED', 'Permission model:prompt required');
-  }
   if (usage(session, messages) > CONTEXT_WINDOW) {
     return fail('ERR_QUOTA_EXCEEDED', 'This prompt would overflow the context window.');
   }
@@ -188,21 +190,31 @@ export async function answerPromptRequest(
   ) {
     return fail('ERR_SESSION_NOT_FOUND', 'No such LanguageModel session.');
   }
-  switch (request.kind) {
-    case 'lm.prompt':
-      return prompt(request.sessionId, session, request.messages);
-    case 'lm.append':
+  if (request.kind === 'lm.destroy') {
+    sessions.delete(request.sessionId);
+    return { ok: null };
+  }
+  const { sessionId } = request;
+  const run = session.queue.then((): AgentReply | Promise<AgentReply> => {
+    if (sessions.get(sessionId) !== session) {
+      return fail('ERR_SESSION_NOT_FOUND', 'This LanguageModel session has ended.');
+    }
+    // Checked on every call, so removing a site in Settings stops its sessions.
+    if (!hasAgentScope(session.chatSessionId, session.origin, 'model:prompt')) {
+      return fail('ERR_PERMISSION_DENIED', 'Permission model:prompt required');
+    }
+    if (request.kind === 'lm.prompt') return prompt(sessionId, session, request.messages);
+    if (request.kind === 'lm.append') {
       if (usage(session, request.messages) > CONTEXT_WINDOW) {
         return fail('ERR_QUOTA_EXCEEDED', 'This would overflow the context window.');
       }
       session.history = [...session.history, ...request.messages];
       return { ok: null };
-    case 'lm.clone':
-      return open({ ...session, history: [...session.history] });
-    case 'lm.destroy':
-      sessions.delete(request.sessionId);
-      return { ok: null };
-  }
+    }
+    return open({ ...session, history: [...session.history], queue: Promise.resolve() });
+  });
+  session.queue = run.catch(() => undefined);
+  return run;
 }
 
 /** A document ended, or its chat's pane closed: its sessions end with it. */
