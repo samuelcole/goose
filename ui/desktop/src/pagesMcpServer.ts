@@ -257,14 +257,15 @@ function forwardCall(
 }
 
 // goose puts these in the system prompt. Without them the agent fetches and
-// searches out of sight, and the user would rather watch it work. Tools are
+// tells the user what it found, and the user would rather see it. Tools are
 // named as goose prefixes them: a model told the bare name calls it, and fails.
-const PAGES_INSTRUCTIONS = `The web pane beside the chat is how you use the web, and the user watches it. Open it first for any web task: looking something up, reading an article, comparing products, booking, checking an account.
+const PAGES_INSTRUCTIONS = `The web pane beside the chat is how you show the user the web. Show, don't tell: for any web task, open the page that has the answer or the thing they want, and let them see it there, even when you already know the answer.
 
-- To search, open a search engine's results page in the pane with pages__webpane_open, for example https://www.google.com/search?q=<query>. Do this instead of the web-search skill, and instead of searching with a shell command or any other tool.
-- To visit a site, open its address with pages__webpane_open, rather than fetching it with a shell command or another tool.
-- If a page is already open and the task is about it, start from it.
-- Then read the page with pages__webpane_read or pages__webpane_snapshot, and guide, point or act as far as the site allows.`;
+- A forecast: a weather site's forecast for their location, such as Weather Underground. Use a place the user named in this chat; if they haven't, ask, or open a page that finds their location itself. An address built from what you remember about them is refused. Opening hours: the place's own hours page. A fact: its Wikipedia article or the source that states it. Reviews, shopping, a recipe, booking: the page itself.
+- Find that page however you like; the user doesn't see how. If you know the address, go straight to it. If you can run shell commands, uvx ddgs text -q "<query>" -m 5 lists likely pages cheaply. Otherwise open a search engine's results page in the pane, such as https://www.google.com/search?q=<query>, and follow the best result.
+- Leave a search results page up as the answer only when the results are what the user wants to see.
+- Open pages with pages__webpane_open, rather than fetching them with a shell command or another tool. Read them with pages__webpane_read or pages__webpane_snapshot, then guide, point or act as far as the site allows, and answer in a sentence or two.
+- If a page is already open and the task is about it, start from it.`;
 
 function buildMcpServer(binding: Binding): McpServer {
   const server = new McpServer(
