@@ -47,6 +47,39 @@
   "acting.yes": {
     "defaultMessage": "Ya"
   },
+  "agentGrant.always": {
+    "defaultMessage": "Sentiasa"
+  },
+  "agentGrant.asks": {
+    "defaultMessage": "Ia meminta untuk:"
+  },
+  "agentGrant.never": {
+    "defaultMessage": "Jangan sekali-kali"
+  },
+  "agentGrant.notNow": {
+    "defaultMessage": "Bukan sekarang"
+  },
+  "agentGrant.reason": {
+    "defaultMessage": "Kata laman ini: “{reason}”"
+  },
+  "agentGrant.scope.modelPrompt": {
+    "defaultMessage": "Menghantar prompt kepada model anda"
+  },
+  "agentGrant.scope.modelTools": {
+    "defaultMessage": "Membuat model anda menggunakan alat"
+  },
+  "agentGrant.scope.toolsCall": {
+    "defaultMessage": "Menggunakan alat anda"
+  },
+  "agentGrant.scope.toolsList": {
+    "defaultMessage": "Melihat alat yang anda ada"
+  },
+  "agentGrant.session": {
+    "defaultMessage": "Sesi ini"
+  },
+  "agentGrant.title": {
+    "defaultMessage": "Benarkan {origin} menggunakan ejen anda?"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Faham!"
   },
@@ -4099,6 +4132,24 @@
   },
   "sessions.toast.updated": {
     "defaultMessage": "Penerangan sesi berjaya dikemas kini"
+  },
+  "settings.agentSites.allowed": {
+    "defaultMessage": "Boleh menggunakan ejen anda"
+  },
+  "settings.agentSites.blocked": {
+    "defaultMessage": "Tidak pernah bertanya"
+  },
+  "settings.agentSites.description": {
+    "defaultMessage": "Laman yang anda benarkan sentiasa menggunakan ejen anda, dan laman yang anda minta supaya tidak bertanya. Membuang berkuat kuasa serta-merta; laman boleh bertanya semula."
+  },
+  "settings.agentSites.empty": {
+    "defaultMessage": "Belum ada laman."
+  },
+  "settings.agentSites.remove": {
+    "defaultMessage": "Buang"
+  },
+  "settings.agentSites.title": {
+    "defaultMessage": "Laman yang menggunakan ejen anda"
   },
   "settings.appearance.description": {
     "defaultMessage": "Konfigurasikan cara goose muncul pada sistem anda"

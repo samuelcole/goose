@@ -47,6 +47,39 @@
   "acting.yes": {
     "defaultMessage": "हाँ"
   },
+  "agentGrant.always": {
+    "defaultMessage": "हमेशा"
+  },
+  "agentGrant.asks": {
+    "defaultMessage": "यह अनुमति माँग रही है:"
+  },
+  "agentGrant.never": {
+    "defaultMessage": "कभी नहीं"
+  },
+  "agentGrant.notNow": {
+    "defaultMessage": "अभी नहीं"
+  },
+  "agentGrant.reason": {
+    "defaultMessage": "साइट कहती है: “{reason}”"
+  },
+  "agentGrant.scope.modelPrompt": {
+    "defaultMessage": "आपके मॉडल को प्रॉम्प्ट भेजना"
+  },
+  "agentGrant.scope.modelTools": {
+    "defaultMessage": "आपके मॉडल से टूल इस्तेमाल करवाना"
+  },
+  "agentGrant.scope.toolsCall": {
+    "defaultMessage": "आपके टूल इस्तेमाल करना"
+  },
+  "agentGrant.scope.toolsList": {
+    "defaultMessage": "देखना कि आपके पास कौन-से टूल हैं"
+  },
+  "agentGrant.session": {
+    "defaultMessage": "यह सत्र"
+  },
+  "agentGrant.title": {
+    "defaultMessage": "{origin} को अपना एजेंट इस्तेमाल करने दें?"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "समझ गया!"
   },
@@ -4099,6 +4132,24 @@
   },
   "sessions.toast.updated": {
     "defaultMessage": "सत्र विवरण सफलतापूर्वक अपडेट किया गया"
+  },
+  "settings.agentSites.allowed": {
+    "defaultMessage": "आपका एजेंट इस्तेमाल कर सकती है"
+  },
+  "settings.agentSites.blocked": {
+    "defaultMessage": "कभी नहीं पूछती"
+  },
+  "settings.agentSites.description": {
+    "defaultMessage": "वे साइटें जिन्हें आपने हमेशा अपना एजेंट इस्तेमाल करने की अनुमति दी, और वे जिन्हें आपने कभी न पूछने को कहा। हटाना तुरंत लागू होता है; साइट फिर से पूछ सकती है।"
+  },
+  "settings.agentSites.empty": {
+    "defaultMessage": "अभी कोई साइट नहीं।"
+  },
+  "settings.agentSites.remove": {
+    "defaultMessage": "हटाएँ"
+  },
+  "settings.agentSites.title": {
+    "defaultMessage": "आपका एजेंट इस्तेमाल करने वाली साइटें"
   },
   "settings.appearance.description": {
     "defaultMessage": "कॉन्फ़िगर करें कि goose आपके सिस्टम पर कैसे दिखाई देता है"

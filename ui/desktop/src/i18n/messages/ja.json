@@ -47,6 +47,39 @@
   "acting.yes": {
     "defaultMessage": "はい"
   },
+  "agentGrant.always": {
+    "defaultMessage": "常に許可"
+  },
+  "agentGrant.asks": {
+    "defaultMessage": "次のことを求めています："
+  },
+  "agentGrant.never": {
+    "defaultMessage": "今後許可しない"
+  },
+  "agentGrant.notNow": {
+    "defaultMessage": "今はしない"
+  },
+  "agentGrant.reason": {
+    "defaultMessage": "サイトからのメッセージ：「{reason}」"
+  },
+  "agentGrant.scope.modelPrompt": {
+    "defaultMessage": "モデルにプロンプトを送る"
+  },
+  "agentGrant.scope.modelTools": {
+    "defaultMessage": "モデルにツールを使わせる"
+  },
+  "agentGrant.scope.toolsCall": {
+    "defaultMessage": "あなたのツールを使う"
+  },
+  "agentGrant.scope.toolsList": {
+    "defaultMessage": "どのツールがあるかを見る"
+  },
+  "agentGrant.session": {
+    "defaultMessage": "このセッション"
+  },
+  "agentGrant.title": {
+    "defaultMessage": "{origin} にエージェントの使用を許可しますか？"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "了解しました"
   },
@@ -4099,6 +4132,24 @@
   },
   "sessions.toast.updated": {
     "defaultMessage": "セッションの説明を更新しました"
+  },
+  "settings.agentSites.allowed": {
+    "defaultMessage": "エージェントを使用できる"
+  },
+  "settings.agentSites.blocked": {
+    "defaultMessage": "今後確認しない"
+  },
+  "settings.agentSites.description": {
+    "defaultMessage": "エージェントの使用を常に許可したサイトと、今後確認しないよう指定したサイトです。削除するとすぐに反映され、サイトは再度確認できます。"
+  },
+  "settings.agentSites.empty": {
+    "defaultMessage": "まだサイトはありません。"
+  },
+  "settings.agentSites.remove": {
+    "defaultMessage": "削除"
+  },
+  "settings.agentSites.title": {
+    "defaultMessage": "エージェントを使用するサイト"
   },
   "settings.appearance.description": {
     "defaultMessage": "システム上でのgooseの表示を設定します"

@@ -1,3 +1,4 @@
+import { listAgentPermissions, requestAgentPermissions, withdrawAgentPrompts } from './agentGrants';
 import type { ContentBlock } from '@agentclientprotocol/sdk/unstable';
 import type { WebPaneEvent } from '../webPaneMain';
 import { pageToolsSchema, type PageToolDescriptor } from './pageTool';
@@ -336,6 +337,23 @@ function reconcileDocument(sessionId: string): void {
   }
 }
 
+// A page's window.agent request, already checked by main, which also named
+// the site. Only the user's answer in the prompt can grant anything.
+async function answerAgentRequest(event: WebPaneEvent & { type: 'agentRequest' }): Promise<void> {
+  const { sessionId, documentId, requestId, origin, request } = event;
+  const answer =
+    request.kind === 'list'
+      ? listAgentPermissions(sessionId, origin)
+      : await requestAgentPermissions(
+          sessionId,
+          documentId,
+          origin,
+          request.scopes,
+          request.reason
+        );
+  await window.electron.webPane.agentAnswer(sessionId, requestId, answer);
+}
+
 function handleEvent(event: WebPaneEvent): void {
   const { sessionId } = event;
   switch (event.type) {
@@ -362,6 +380,7 @@ function handleEvent(event: WebPaneEvent): void {
       const previous = documents.get(sessionId);
       if (previous) {
         withdrawDocument(sessionId, previous.documentId);
+        withdrawAgentPrompts(sessionId, previous.documentId);
         clearBanner(sessionId);
       }
       documents.set(sessionId, {
@@ -398,9 +417,16 @@ function handleEvent(event: WebPaneEvent): void {
       }
       break;
     }
+    case 'agentRequest':
+      void answerAgentRequest(event);
+      return;
+    case 'agentRequestEnded':
+      withdrawAgentPrompts(sessionId, event.documentId);
+      return;
     case 'closed': {
       const doc = documents.get(sessionId);
       if (doc) withdrawDocument(sessionId, doc.documentId);
+      withdrawAgentPrompts(sessionId);
       documents.delete(sessionId);
       detachSiteServerInBackground(sessionId);
       clearBanner(sessionId);

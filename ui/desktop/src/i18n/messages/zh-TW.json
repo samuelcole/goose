@@ -47,6 +47,39 @@
   "acting.yes": {
     "defaultMessage": "是"
   },
+  "agentGrant.always": {
+    "defaultMessage": "一律允許"
+  },
+  "agentGrant.asks": {
+    "defaultMessage": "它要求："
+  },
+  "agentGrant.never": {
+    "defaultMessage": "永不允許"
+  },
+  "agentGrant.notNow": {
+    "defaultMessage": "暫時不要"
+  },
+  "agentGrant.reason": {
+    "defaultMessage": "該網站說明：「{reason}」"
+  },
+  "agentGrant.scope.modelPrompt": {
+    "defaultMessage": "傳送提示給你的模型"
+  },
+  "agentGrant.scope.modelTools": {
+    "defaultMessage": "讓你的模型使用工具"
+  },
+  "agentGrant.scope.toolsCall": {
+    "defaultMessage": "使用你的工具"
+  },
+  "agentGrant.scope.toolsList": {
+    "defaultMessage": "查看你有哪些工具"
+  },
+  "agentGrant.session": {
+    "defaultMessage": "本次工作階段"
+  },
+  "agentGrant.title": {
+    "defaultMessage": "允許 {origin} 使用你的代理程式嗎？"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "知道了！"
   },
@@ -4099,6 +4132,24 @@
   },
   "sessions.toast.updated": {
     "defaultMessage": "已成功更新工作階段描述"
+  },
+  "settings.agentSites.allowed": {
+    "defaultMessage": "可以使用你的代理程式"
+  },
+  "settings.agentSites.blocked": {
+    "defaultMessage": "不再詢問"
+  },
+  "settings.agentSites.description": {
+    "defaultMessage": "你允許一律使用你的代理程式的網站，以及你要求不再詢問的網站。移除後立即生效；網站可以再次詢問。"
+  },
+  "settings.agentSites.empty": {
+    "defaultMessage": "還沒有網站。"
+  },
+  "settings.agentSites.remove": {
+    "defaultMessage": "移除"
+  },
+  "settings.agentSites.title": {
+    "defaultMessage": "使用你的代理程式的網站"
   },
   "settings.appearance.description": {
     "defaultMessage": "設定 goose 在您系統上的顯示方式"

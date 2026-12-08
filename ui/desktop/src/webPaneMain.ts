@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import {
   app,
@@ -51,7 +52,57 @@ export type WebPaneEvent =
   | { type: 'mcpServer'; sessionId: string; documentId: string; url: string; title: string }
   | { type: 'loading'; sessionId: string; loading: boolean }
   | { type: 'closed'; sessionId: string }
-  | { type: 'observed'; sessionId: string; action: ObservedAction };
+  | { type: 'observed'; sessionId: string; action: ObservedAction }
+  | {
+      type: 'agentRequest';
+      sessionId: string;
+      documentId: string;
+      requestId: string;
+      origin: string;
+      request: AgentRequest;
+    }
+  | { type: 'agentRequestEnded'; sessionId: string; documentId: string };
+
+// What a page in the pane asked window.agent, after main checked it.
+export type AgentRequest = { kind: 'list' } | { kind: 'request'; scopes: string[]; reason: string };
+
+// What main hands back to the page's shim: the chat's answer, or an error in
+// Harbor's { code, message } shape.
+export type AgentReply = { ok: unknown } | { error: { code: string; message: string } };
+
+const AGENT_REQUEST_TIMEOUT_MS = 5 * 60_000;
+const MAX_AGENT_SCOPES = 20;
+const MAX_AGENT_SCOPE_CHARS = 64;
+const MAX_AGENT_REASON_CHARS = 300;
+// Each waiting request holds a timer and a message to the chat, so a page
+// can't pile up more than this many (permissions.list() in a loop, say).
+const MAX_PENDING_AGENT_REQUESTS = 16;
+// Direction overrides and invisible characters could make the site's reason
+// read differently in the prompt than what it says.
+const HIDDEN_FORMATTING = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
+
+interface PendingAgentRequest {
+  documentId: string;
+  kind: AgentRequest['kind'];
+  settle: (reply: AgentReply) => void;
+}
+
+// The page's world can call the bridge with anything, so nothing it sends is
+// trusted: only known kinds, a bounded list of short scope names, and a reason
+// clamped to what the prompt shows. The site's origin never comes from here.
+export function parseAgentRequest(kind: unknown, payload: unknown): AgentRequest | null {
+  if (kind === 'list') return { kind: 'list' };
+  if (kind !== 'request' || typeof payload !== 'object' || payload === null) return null;
+  const { scopes, reason } = payload as { scopes?: unknown; reason?: unknown };
+  if (!Array.isArray(scopes) || scopes.length > MAX_AGENT_SCOPES) return null;
+  if (!scopes.every((s) => typeof s === 'string' && s.length <= MAX_AGENT_SCOPE_CHARS)) return null;
+  if (reason !== undefined && typeof reason !== 'string') return null;
+  return {
+    kind: 'request',
+    scopes: [...new Set(scopes as string[])],
+    reason: (reason ?? '').replace(HIDDEN_FORMATTING, '').slice(0, MAX_AGENT_REASON_CHARS),
+  };
+}
 
 export interface WebPageReading {
   url: string;
@@ -90,6 +141,7 @@ interface Pane {
   // callId: on result, on cancel, or after PAGE_TOOL_ACTING_CAP_MS, whichever
   // comes first (see endPageToolActing).
   pageToolActingEnders: Map<string, () => void>;
+  agentRequests: Map<string, PendingAgentRequest>;
 }
 
 // Reading runs in its own isolated world, so a page's scripts can't replace
@@ -308,6 +360,9 @@ function failPendingCalls(pane: Pane, text: string): void {
     resolve({ text, isError: true });
   }
   pane.pendingCalls.clear();
+  for (const pending of [...pane.agentRequests.values()]) {
+    pending.settle({ error: { code: 'ERR_NOT_AVAILABLE', message: text } });
+  }
 }
 
 function destroyPane(pane: Pane): void {
@@ -387,6 +442,7 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
     observedWindowStart: 0,
     observedWindowCount: 0,
     pageToolActingEnders: new Map(),
+    agentRequests: new Map(),
   };
   panes.set(paneKey(owner, sessionId), pane);
   panesByPageId.set(page.id, pane);
@@ -670,6 +726,91 @@ export function registerWebPaneIpc(): void {
       fields: payload.fields,
     });
   });
+
+  // window.agent, from the page's preload. Main names the site by the page's
+  // committed URL and asks the chat that owns the pane; only that chat's answer
+  // goes back. A page waits for one permission question at a time.
+  ipcMain.handle(
+    'web-pane-page:agent',
+    (event, documentId: unknown, kind: unknown, payload: unknown): Promise<AgentReply> => {
+      const pane = panesByPageId.get(event.sender.id);
+      if (!pane || typeof documentId !== 'string' || pane.documentId !== documentId) {
+        return Promise.resolve({
+          error: { code: 'ERR_NOT_AVAILABLE', message: 'This page is no longer in the pane.' },
+        });
+      }
+      const request = parseAgentRequest(kind, payload);
+      if (!request) {
+        return Promise.resolve({
+          error: { code: 'ERR_INVALID_REQUEST', message: 'Malformed window.agent request.' },
+        });
+      }
+      let origin: string;
+      try {
+        origin = new URL(event.sender.getURL()).origin;
+      } catch {
+        return Promise.resolve({
+          error: { code: 'ERR_NOT_AVAILABLE', message: 'This page has no origin.' },
+        });
+      }
+      if (pane.agentRequests.size >= MAX_PENDING_AGENT_REQUESTS) {
+        return Promise.resolve({
+          error: {
+            code: 'ERR_TOO_MANY_REQUESTS',
+            message: 'Too many window.agent requests from this page are waiting.',
+          },
+        });
+      }
+      if (
+        request.kind === 'request' &&
+        [...pane.agentRequests.values()].some(
+          (p) => p.kind === 'request' && p.documentId === documentId
+        )
+      ) {
+        return Promise.resolve({
+          error: {
+            code: 'ERR_REQUEST_PENDING',
+            message: 'A permission request from this page is already waiting for an answer.',
+          },
+        });
+      }
+      const requestId = randomUUID();
+      return new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          pending.settle({
+            error: { code: 'ERR_TIMEOUT', message: 'No answer to the permission request.' },
+          });
+          emit(pane, { type: 'agentRequestEnded', sessionId: pane.sessionId, documentId });
+        }, AGENT_REQUEST_TIMEOUT_MS);
+        const pending: PendingAgentRequest = {
+          documentId,
+          kind: request.kind,
+          settle: (reply) => {
+            clearTimeout(timer);
+            if (pane.agentRequests.get(requestId) !== pending) return;
+            pane.agentRequests.delete(requestId);
+            resolve(reply);
+          },
+        };
+        pane.agentRequests.set(requestId, pending);
+        emit(pane, {
+          type: 'agentRequest',
+          sessionId: pane.sessionId,
+          documentId,
+          requestId,
+          origin,
+          request,
+        });
+      });
+    }
+  );
+
+  ipcMain.handle(
+    'web-pane:agent-answer',
+    (event, sessionId: string, requestId: string, answer: unknown) => {
+      paneFor(event, sessionId)?.agentRequests.get(requestId)?.settle({ ok: answer });
+    }
+  );
 
   ipcMain.on('web-pane-page:call-result', (event, callId: string, result: WebPaneToolResult) => {
     const pane = panesByPageId.get(event.sender.id);

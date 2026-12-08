@@ -47,6 +47,39 @@
   "acting.yes": {
     "defaultMessage": "예"
   },
+  "agentGrant.always": {
+    "defaultMessage": "항상"
+  },
+  "agentGrant.asks": {
+    "defaultMessage": "다음을 요청합니다:"
+  },
+  "agentGrant.never": {
+    "defaultMessage": "허용 안 함"
+  },
+  "agentGrant.notNow": {
+    "defaultMessage": "나중에"
+  },
+  "agentGrant.reason": {
+    "defaultMessage": "사이트 메시지: “{reason}”"
+  },
+  "agentGrant.scope.modelPrompt": {
+    "defaultMessage": "모델에 프롬프트 보내기"
+  },
+  "agentGrant.scope.modelTools": {
+    "defaultMessage": "모델이 도구를 사용하게 하기"
+  },
+  "agentGrant.scope.toolsCall": {
+    "defaultMessage": "내 도구 사용하기"
+  },
+  "agentGrant.scope.toolsList": {
+    "defaultMessage": "내가 가진 도구 보기"
+  },
+  "agentGrant.session": {
+    "defaultMessage": "이 세션"
+  },
+  "agentGrant.title": {
+    "defaultMessage": "{origin}이(가) 에이전트를 사용하도록 허용할까요?"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "알았어요!"
   },
@@ -4099,6 +4132,24 @@
   },
   "sessions.toast.updated": {
     "defaultMessage": "세션 설명이 업데이트되었습니다."
+  },
+  "settings.agentSites.allowed": {
+    "defaultMessage": "에이전트 사용 가능"
+  },
+  "settings.agentSites.blocked": {
+    "defaultMessage": "다시 묻지 않음"
+  },
+  "settings.agentSites.description": {
+    "defaultMessage": "에이전트를 항상 사용할 수 있게 한 사이트와 다시 묻지 않도록 한 사이트입니다. 삭제하면 즉시 적용되며, 사이트는 다시 요청할 수 있습니다."
+  },
+  "settings.agentSites.empty": {
+    "defaultMessage": "아직 사이트가 없습니다."
+  },
+  "settings.agentSites.remove": {
+    "defaultMessage": "삭제"
+  },
+  "settings.agentSites.title": {
+    "defaultMessage": "에이전트를 사용하는 사이트"
   },
   "settings.appearance.description": {
     "defaultMessage": "시스템에서 goose가 표시되는 방식을 설정합니다."

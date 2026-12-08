@@ -203,6 +203,8 @@ type ElectronAPI = {
       args: Record<string, unknown>
     ) => Promise<WebPaneToolResult>;
     cancelTool: (sessionId: string, callId: string) => Promise<void>;
+    // The chat's answer to a page's window.agent request (see webPaneMain.ts).
+    agentAnswer: (sessionId: string, requestId: string, answer: unknown) => Promise<void>;
     onEvent: (callback: (event: WebPaneEvent) => void) => () => void;
   };
   // A site's own guide for agents, fetched by main (src/agentGuideMain.ts).
@@ -414,6 +416,8 @@ const electronAPI: ElectronAPI = {
       ipcRenderer.invoke('web-pane:call-tool', sessionId, documentId, callId, name, args),
     cancelTool: (sessionId, callId) =>
       ipcRenderer.invoke('web-pane:cancel-tool', sessionId, callId),
+    agentAnswer: (sessionId, requestId, answer) =>
+      ipcRenderer.invoke('web-pane:agent-answer', sessionId, requestId, answer),
     onEvent: (callback) => {
       const listener = (_event: Electron.IpcRendererEvent, data: WebPaneEvent) => callback(data);
       ipcRenderer.on('web-pane:event', listener);

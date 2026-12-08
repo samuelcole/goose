@@ -113,11 +113,22 @@ The user decides how far the agent may act on a site, and the agent works under 
 
 ## What a site may reach
 
-There are three separate permissions. Granting one never grants another.
+There are four separate permissions. Granting one never grants another.
 
 1. **Expose**: may this site offer its capabilities to the agent? One answer per origin covers both the page's own tools and the site's MCP server. The agent opening a site asks "Let the agent open tale.fyi and use what it offers?" with **This session** (the default), **Always** or **No**. A site the user navigates to in the pane offers nothing until granted; a banner asks. Grants are revoked from the pane or from Settings → Site access, and revocation takes effect in running chats at once (`acp/pageGrants.ts`).
 2. **Execute**: may the agent run this tool? That's the level gate above. goose runs in `auto` mode in Skink and never sees a page's annotations, so the gate is the only thing that asks. An expose grant doesn't skip it.
 3. **Disclose**: may the agent send personal context to this site? Defined, not built yet. Until it is, the app refuses page and fragment tool calls that carry recalled memory text, and marks site-server receipts that do (see [memory.md](memory.md#what-pages-can-reach)). Receipts (below) show what each site received.
+4. **Use your agent**: may this site ask your agent to work for it? The reverse of Expose, and asked separately (see below).
+
+### window.agent
+
+Pages in the pane get Harbor's Web Agent API permission surface, so a site written for Harbor asks the same way here: `window.agent.capabilities()`, `requestPermissions({ scopes, reason?, tools? })`, `permissions.list()` and an `agent-ready` event. Only top-level documents in the web pane get it; frames inside a page, MCP App fragments and the app itself don't.
+
+- **Scopes.** Skink offers `model:prompt`, `model:tools`, `mcp:tools.list` and `mcp:tools.call`, the sub-scopes of the "use your agent" grant. It never offers browser scopes (tabs, the active tab, navigation): a site gets no reach outside its own document. A scope Skink doesn't offer answers `not-granted` and is never asked about.
+- **The prompt.** "Let tale.fyi use your agent?", listing the scopes asked for in plain words and the site's reason as its own quoted words, over the page. **This session** grants for that chat (`granted-once`), **Always** for every chat (`granted-always`). **Not now** grants nothing and quiets that page: it can ask again on the next visit. **Never** answers `denied` from then on, with no prompt, and drops anything the site already had. Questions wait their turn; one never replaces another. One waiting behind the site-access question shows as soon as that's answered.
+- **Checks.** Main names the site by the page's committed URL, never by anything the page sends. It takes only known request kinds, at most 20 scope names of up to 64 characters, and clamps the reason to 300, with direction overrides and invisible characters removed. A page has one permission question open at a time, and at most 16 requests of any kind waiting. A question times out after five minutes (`ERR_TIMEOUT`), and one whose page navigates or closes fails, comes down and grants nothing.
+- **Settings.** Settings → App → Sites that use your agent lists sites that can always use your agent and sites that never ask. Removing one takes effect at once, and the site may ask again (`acp/agentGrants.ts`).
+- **Nothing uses the grant yet.** `capabilities()` reports every feature off except WebMCP. The Prompt API, `agent.mcp.register()` and `agent.run()` will each check it.
 
 A site's MCP server is added as `site_<host>` only with an expose grant, and only when it's on the page's own origin. It's removed when the pane leaves that origin, closes or loses its grant.
 
