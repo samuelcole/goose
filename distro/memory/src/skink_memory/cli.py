@@ -11,7 +11,7 @@ from pathlib import Path
 from skink_memory.agent_maps import AgentMapStore
 from skink_memory.backends import BACKENDS, DEFAULT_EMBEDDING, build_memory_system
 from skink_memory.importer import import_to_goose, import_to_milamem, read_facts
-from skink_memory.omp_exchange import BundleError, export_bundle, import_bundle
+from skink_memory.omp_exchange import BundleError, export_bundle, import_bundle, read_bundle, write_bundle_dir
 from skink_memory.server import serve_stdio
 
 
@@ -26,7 +26,7 @@ def _serve_parser() -> argparse.ArgumentParser:
 
 def _import_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="skink-memory import")
-    parser.add_argument("facts_file", type=Path, help="a facts file, or an OMP bundle with --format omp")
+    parser.add_argument("facts_file", type=Path, help="a facts file, or with --format omp an OMP export: inline JSON, a bundle directory, or a .tar or .zip")
     parser.add_argument("--format", choices=["facts", "omp"], default="facts")
     parser.add_argument("--to", choices=["milamem", "goose"], required=True)
     parser.add_argument("--storage", type=Path)
@@ -47,13 +47,19 @@ def run_serve(argv: list[str]) -> None:
 def _export_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="skink-memory export")
     parser.add_argument("--storage", required=True, type=Path)
-    parser.add_argument("--out", type=Path, help="bundle file to write; stdout if omitted")
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument("--out", type=Path, help="inline export file to write; stdout if neither is given")
+    target.add_argument("--bundle", type=Path, help="bundle directory to write: manifest.json and JSON Lines files")
     return parser
 
 
 def run_export(argv: list[str]) -> None:
     args = _export_parser().parse_args(argv)
-    text = json.dumps(export_bundle(args.storage), indent=2, ensure_ascii=False) + "\n"
+    export = export_bundle(args.storage)
+    if args.bundle is not None:
+        write_bundle_dir(export, args.bundle)
+        return
+    text = json.dumps(export, indent=2, ensure_ascii=False) + "\n"
     if args.out is None:
         sys.stdout.write(text)
     else:
@@ -67,9 +73,8 @@ def run_import(argv: list[str]) -> None:
         if args.to != "milamem" or args.storage is None:
             parser.error("--format omp requires --to milamem and --storage")
         try:
-            bundle = json.loads(args.facts_file.read_text(encoding="utf-8"))
-            receipt = import_bundle(bundle, args.storage, embedding=args.embedding)
-        except (json.JSONDecodeError, BundleError) as error:
+            receipt = import_bundle(read_bundle(args.facts_file), args.storage, embedding=args.embedding)
+        except BundleError as error:
             parser.error(f"not an OMP bundle: {error}")
         for entry in receipt:
             sys.stdout.write(json.dumps(entry, ensure_ascii=False) + "\n")
