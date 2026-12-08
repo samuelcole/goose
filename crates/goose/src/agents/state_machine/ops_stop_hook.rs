@@ -112,20 +112,3 @@ impl Operation<Session, GooseEffect> for StopHookOperation {
         applied([denial_message.into()])
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn trailing_assistant_text_joins_messages_with_distinct_ids() {
-        let messages = [
-            Message::user().with_text("distinct ids"),
-            Message::assistant().with_text("one ").with_id("a"),
-            Message::assistant().with_text("two ").with_id("b"),
-            Message::assistant().with_text("three").with_id("c"),
-        ];
-
-        assert_eq!(trailing_assistant_text(&messages), "one two three");
-    }
-}

@@ -189,8 +189,8 @@ async fn stop_hook_receives_complete_user_visible_assistant_response() -> Result
         .filter_map(|message| message.id.as_deref())
         .collect::<std::collections::HashSet<_>>();
     // Skink's OpenAI stream decoder keeps one ID per stream, so per-chunk IDs
-    // no longer split the reply. ops_stop_hook's tests cover joining
-    // assistant messages that do carry distinct IDs.
+    // no longer split the reply. The visibility case below still joins
+    // several assistant messages with distinct IDs.
     assert_eq!(response_ids.len(), 1);
     assert_eq!(
         distinct_ids.payloads()[0]["last_assistant_message"],
