@@ -333,4 +333,18 @@ describe('agentGrants', () => {
     void grants.requestAgentPermissions('s1', 'd1', SITE, ['mcp:servers.register'], '');
     expect(pageGrants.getGrantPrompt()).not.toBeNull();
   });
+
+  it('a site-access question replaced by the agent’s own is not a No from the user', async () => {
+    const grants = await fresh();
+    const pageGrants = await import('../pageGrants');
+    pageGrants.resetPageGrantsForTests();
+
+    const first = grants.requestAgentPermissions('s1', 'd1', SITE, ['mcp:servers.register'], '');
+    void pageGrants.requestGrant('s1', 'https://other.example');
+    await expect(first).resolves.toMatchObject({ granted: false });
+    pageGrants.getGrantPrompt()!.answer('no');
+
+    void grants.requestAgentPermissions('s1', 'd1', SITE, ['mcp:servers.register'], '');
+    expect(pageGrants.getGrantPrompt()).toMatchObject({ origin: SITE });
+  });
 });

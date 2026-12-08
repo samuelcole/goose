@@ -7,7 +7,7 @@ import {
   OFFERED_SCOPES,
   SITE_ACCESS_SCOPE,
 } from '../agentScopes';
-import { getGrantPrompt, grantScope, requestGrant, withdrawGrantPrompt } from './pageGrants';
+import { askForGrant, getGrantPrompt, grantScope, withdrawGrantPrompt } from './pageGrants';
 
 // "Use your agent" grants: what a site in the web pane may ask your agent to do
 // for it (window.agent). The reverse of an expose grant (pageGrants.ts), where
@@ -183,7 +183,7 @@ export async function requestAgentPermissions(
     !getGrantPrompt()
   ) {
     siteAccessAsking.set(key, origin);
-    const answer = await requestGrant(sessionId, origin);
+    const answer = await askForGrant(sessionId, origin);
     siteAccessAsking.delete(key);
     if (answer === 'no') siteAccessDeclined.add(key);
   }

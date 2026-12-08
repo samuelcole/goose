@@ -1547,5 +1547,28 @@ describe('web pane', () => {
       expect(answerFor('r1')).toMatchObject({ error: { code: 'ERR_PERMISSION_DENIED' } });
       expect(electronSiteRelay.open).not.toHaveBeenCalled();
     });
+
+    it('removes a registered server when the page navigates, even on the same site', async () => {
+      await openTale('s1');
+      grants.requestGrant('s1', 'https://tale.fyi');
+      grants.getGrantPrompt()!.answer('session');
+      register('s1', 'r1', ['outline']);
+      await vi.waitFor(() => expect(answerFor('r1')).toBeDefined());
+      await vi.waitFor(() => expect(electronSiteRelay.open).toHaveBeenCalled());
+
+      emit({
+        type: 'document',
+        sessionId: 's1',
+        documentId: 'doc-2',
+        host: 'tale.fyi',
+        origin: 'https://tale.fyi',
+      });
+      await vi.waitFor(() =>
+        expect(sessionExtensionsRemove_unstable).toHaveBeenCalledWith({
+          sessionId: 's1',
+          extensionKey: 'site_tale_fyi',
+        })
+      );
+    });
   });
 });

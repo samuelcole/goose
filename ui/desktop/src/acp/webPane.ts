@@ -479,6 +479,11 @@ function handleEvent(event: WebPaneEvent): void {
         withdrawDocument(sessionId, previous.documentId);
         withdrawAgentPrompts(sessionId, previous.documentId);
         clearBanner(sessionId);
+        // A server registered from script belongs to the page that registered
+        // it; the next page, even on the same site, must register its own.
+        if (previous.siteServer?.registered && siteServers.get(sessionId)) {
+          detachSiteServerInBackground(sessionId);
+        }
       }
       documents.set(sessionId, {
         documentId: event.documentId,
