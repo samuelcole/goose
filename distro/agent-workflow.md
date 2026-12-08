@@ -113,13 +113,18 @@ These areas are deep at minimum, whatever the diff size: what pages and fragment
 ```sh
 cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings
-GOOSE_PATH_ROOT=$(mktemp -d) GOOSE_DISABLE_KEYRING=1 cargo test -p <each changed crate> --no-fail-fast  # with the crate's CI features, below
+T=$(mktemp -d)                                # each crate's tests in a stripped environment, as below
+env -i HOME=$T PATH="$(dirname "$(command -v cargo)"):/usr/bin:/bin" \
+  RUSTUP_HOME="$HOME/.rustup" CARGO_HOME="$HOME/.cargo" CARGO_TARGET_DIR="$CARGO_TARGET_DIR" \
+  GOOSE_PATH_ROOT=$T/goose XDG_CONFIG_HOME=$T/.config GOOSE_DISABLE_KEYRING=1 RUST_MIN_STACK=8388608 \
+  cargo test -p <each changed crate> --no-fail-fast   # plus the CI features for goose and goose-cli
 just check-acp-artifacts                     # when ACP types or the schema change
 (cd ui && pnpm --filter @aaif/goose-acp-client run build)   # before any desktop check
 cd ui/desktop && pnpm run lint:check && pnpm run test:run
 ```
 
 - Test `goose` and `goose-cli` with the features upstream CI tests them with (`rust-build-and-test` in `.github/workflows/ci.yml`): `--no-default-features --features rustls-tls,code-mode,tree-sitter,live-voice,scheduler,platform-apps,chat-recall,acp-http`. Their default feature set is empty, so a plain `cargo test -p goose` leaves out `analyze`, Code Mode and more, and tests that need them fail.
+- Run the tests with `env -i`, as above, never in your own shell. goose's provider tests go live when they find an API key or host in the environment, or the `claude` or `codex` CLI on `PATH`, and then fail on your local setup. Some tests also expect a `goose` directory in the data path. The stripped environment also keeps secrets out of any test's reach.
 - `lint:check` includes the typecheck. `skink` currently typechecks clean, so the gate is **zero errors**. If that stops being true, compare base and head and record both counts.
 - Run `pnpm run test-e2e` when a change touches what the running app shows, with `GOOSE_PATH_ROOT` and `XDG_CONFIG_HOME` set to temp directories. The shared fixture (`tests/e2e/fixtures.ts`) starts the app without `--user-data-dir`, so it opens Electron's real user data directory; if that matters for the change, run the rendered check instead and record the e2e run as not done, and why.
 - A skip or a timeout is not a pass.
