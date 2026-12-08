@@ -57,6 +57,9 @@ PROTOCOL_VERSION = "0.6.1"
 OMP_META_KEY = "skink/omp"
 RAW_LOG_META_KEY = "skink/omp_raw"
 RAW_LOG_ORIGIN_META_KEY = "skink/omp_raw_origin"
+REVISION_META_KEY = "skink/omp_revision"
+FIELDS_META_KEY = "skink/omp_fields"
+TOMBSTONES_META_KEY = "skink/omp_tombstones"
 LOCAL_STATE_KEY = "skink.local"
 ORIGIN_FILE = "skink-origin"
 TEXT_MEDIA_TYPES = ("text/plain", "text/markdown")
@@ -114,7 +117,11 @@ def _older_revs(obj: dict[str, Any]) -> set[str]:
 
 
 def _identity(record: CanonicalMemoryRecord, local_origin: str) -> tuple[str, str, str]:
-    """(origin, identifier, rev) of the revision a record holds."""
+    """(origin, identifier, rev) of the revision a record holds. A revision
+    written through the runtime (omp_runtime.py) names its memory and parents."""
+    revision = record.metadata.get(REVISION_META_KEY)
+    if revision is not None:
+        return (revision["origin"], revision["identifier"], mint_rev(revision["identifier"], revision["parents"], record.content))
     imported = record.metadata.get(OMP_META_KEY)
     if imported is None:
         identifier = omp_identifier(record.id)
@@ -131,10 +138,13 @@ def _is_placeholder(record: CanonicalMemoryRecord) -> bool:
 
 
 def _tombstones_of(record: CanonicalMemoryRecord) -> list[dict[str, Any]]:
+    """Tombstones held on a record: imported ones, and this store's own
+    forgets (omp_runtime.py)."""
+    tombstones = list(record.metadata.get(TOMBSTONES_META_KEY) or [])
     imported = record.metadata.get(OMP_META_KEY)
     if imported is None:
-        return []
-    tombstones = list(imported.get("tombstones") or [])
+        return tombstones
+    tombstones += imported.get("tombstones") or []
     if imported["object"].get("tombstone") is True:
         tombstones.append(_legacy_tombstone(imported["object"], imported["origin"]))
     return tombstones
@@ -189,7 +199,8 @@ def export_bundle(storage_dir: Path, *, now: datetime | None = None) -> dict[str
 
     superseded_by_successor: dict[str, list[str]] = {}
     for record in records:
-        if record.superseded_by and OMP_META_KEY not in record.metadata:
+        successor = identities.get(record.superseded_by or "")
+        if successor and OMP_META_KEY not in record.metadata and successor[:2] != identities[record.id][:2]:
             superseded_by_successor.setdefault(record.superseded_by, []).append(record.id)
 
     sealed_ids = {record.id for record in sealed}
@@ -257,7 +268,7 @@ def _export_record(
     exported_at: str,
 ) -> dict[str, Any]:
     imported = record.metadata.get(OMP_META_KEY)
-    if imported is not None:
+    if imported is not None and REVISION_META_KEY not in record.metadata:
         obj = {**imported["object"], "body": record.content}
         obj.setdefault("rev", identities[record.id][2])
         if imported["origin"] != origin:
@@ -269,16 +280,24 @@ def _export_record(
         return obj
 
     provenance = record.metadata.get(PROVENANCE_META_KEY) or {}
+    fields = record.metadata.get(FIELDS_META_KEY) or {}
     obj: dict[str, Any] = {
         "identifier": identities[record.id][1],
         "rev": identities[record.id][2],
         "protocol_version": PROTOCOL_VERSION,
         "media_type": "text/plain",
         "created_at": provenance.get("at") or exported_at,
+        **fields,
         "body": record.content,
     }
+    if identities[record.id][0] != origin:
+        obj["origin"] = identities[record.id][0]
     if record.status == "deleted":
         obj["valid_until"] = _iso_from_timestamp(record.deleted_at)
+    revision = record.metadata.get(REVISION_META_KEY)
+    if revision is not None:
+        links = [{"target": revision["identifier"], "rel": "supersedes", "rev": parent} for parent in revision["parents"]] + links
+    links = [*(fields.get("links") or []), *links]
     if links:
         obj["links"] = links
     obj["skink.provenance"] = provenance or None
@@ -515,7 +534,7 @@ class _Importer:
         entry = {"identifier": tombstone["identifier"], "origin": origin}
         if not isinstance(origin, str):
             return {**entry, "outcome": "rejected", "reason": "no origin in the manifest or the tombstone"}
-        if origin == self.local_origin:
+        if origin == self.local_origin and not self.restoring_into_empty_store:
             return {**entry, "outcome": "rejected", "reason": "a tombstone can't forget a memory this store made"}
         if "rev" in tombstone and not (isinstance(tombstone["rev"], str) and tombstone["rev"]):
             return {**entry, "outcome": "rejected", "reason": "`rev` must be a non-empty string"}
@@ -643,22 +662,9 @@ class _Importer:
         }
         taken = {record.id for record in self.canonical_store.records}
         record_id = obj["identifier"] if obj["identifier"] not in taken else f"canonical:{uuid.uuid4().hex}"
-        raw_id = uuid.uuid4().hex
-        sequence = self._next_sequence()
-        self.raw_store.records.append(
-            RawMemoryRecord(id=raw_id, content=content, metadata=metadata, sequence=sequence, status=status, deleted_at=deleted_at)
+        record = append_record(
+            self.raw_store, self.canonical_store, record_id, content, metadata, self._next_sequence(), status=status, deleted_at=deleted_at
         )
-        record = CanonicalMemoryRecord(
-            id=record_id,
-            raw_source_id=raw_id,
-            content=content,
-            metadata=metadata,
-            sequence=sequence,
-            provenance=CanonicalMemoryProvenance(raw_record_id=raw_id),
-            status=status,
-            deleted_at=deleted_at,
-        )
-        self.canonical_store.records.append(record)
         self.by_identity.setdefault((origin, obj["identifier"]), []).append(len(self.canonical_store.records) - 1)
         if content:
             self.created.append(record)
@@ -762,6 +768,41 @@ class _Importer:
         return self.sequence
 
 
+def append_record(
+    raw_store,
+    canonical_store,
+    record_id: str,
+    content: str,
+    metadata: dict[str, Any],
+    sequence: int,
+    *,
+    status: str = "active",
+    deleted_at: float | None = None,
+) -> CanonicalMemoryRecord:
+    """A raw record and its canonical projection, written as MilaMem's
+    retain would, without its duplicate check or consolidation judge."""
+    raw_id = uuid.uuid4().hex
+    raw_store.records.append(
+        RawMemoryRecord(id=raw_id, content=content, metadata=metadata, sequence=sequence, status=status, deleted_at=deleted_at)
+    )
+    record = CanonicalMemoryRecord(
+        id=record_id,
+        raw_source_id=raw_id,
+        content=content,
+        metadata=metadata,
+        sequence=sequence,
+        provenance=CanonicalMemoryProvenance(raw_record_id=raw_id),
+        status=status,
+        deleted_at=deleted_at,
+    )
+    canonical_store.records.append(record)
+    return record
+
+
+def next_sequence(raw_store, canonical_store) -> int:
+    return max([r.sequence for r in raw_store.records] + [r.sequence for r in canonical_store.records], default=0) + 1
+
+
 def _malformed(obj: dict[str, Any]) -> str | None:
     provenance = obj.get("provenance")
     if provenance is not None and not (isinstance(provenance, list) and all(isinstance(e, dict) for e in provenance)):
@@ -808,6 +849,15 @@ def _warm_recall(storage_dir: Path, embedding: str) -> None:
     pay for them against the 2.5-second deadline."""
     memory = build_memory_system("milamem", storage_dir=storage_dir, llm="none", embedding=embedding)
     memory.recall(query="warm up imported memories", top_k=1)
+
+
+def load_stores(storage_dir: Path):
+    return _load(storage_dir)
+
+
+def save_stores(storage_dir: Path, raw_store, canonical_store) -> None:
+    save_raw_store(str(storage_dir / "raw.json"), raw_store)
+    save_canonical_store(str(storage_dir / "canonical.json"), canonical_store)
 
 
 def _load(storage_dir: Path):

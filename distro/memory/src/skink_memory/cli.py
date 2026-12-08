@@ -1,4 +1,4 @@
-"""Entry point: serves the MCP server, or runs the `import` or `export` subcommand."""
+"""Entry point: serves the MCP server, or runs the `import`, `export` or `info` subcommand."""
 
 from __future__ import annotations
 
@@ -12,12 +12,14 @@ from skink_memory.agent_maps import AgentMapStore
 from skink_memory.backends import BACKENDS, DEFAULT_EMBEDDING, build_memory_system
 from skink_memory.importer import import_to_goose, import_to_milamem, read_facts
 from skink_memory.omp_exchange import BundleError, export_bundle, import_bundle, read_bundle, write_bundle_dir
-from skink_memory.server import serve_stdio
+from skink_memory.omp_runtime import CAPABILITIES, OmpRuntime
+from skink_memory.server import serve_omp_stdio, serve_stdio
 
 
 def _serve_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="skink-memory")
     parser.add_argument("--backend", choices=BACKENDS, default="milamem")
+    parser.add_argument("--surface", choices=["heams", "omp"], default="heams", help="omp: the Open Memory Protocol runtime calls (milamem only)")
     parser.add_argument("--storage", required=True, type=Path)
     parser.add_argument("--llm", required=True)
     parser.add_argument("--embedding", default=DEFAULT_EMBEDDING)
@@ -37,10 +39,16 @@ def _import_parser() -> argparse.ArgumentParser:
 
 
 def run_serve(argv: list[str]) -> None:
-    args = _serve_parser().parse_args(argv)
+    parser = _serve_parser()
+    args = parser.parse_args(argv)
+    if args.surface == "omp" and args.backend != "milamem":
+        parser.error("--surface omp requires --backend milamem")
     memory = build_memory_system(
         args.backend, storage_dir=args.storage, llm=args.llm, embedding=args.embedding
     )
+    if args.surface == "omp":
+        asyncio.run(serve_omp_stdio(OmpRuntime(args.storage, memory)))
+        return
     asyncio.run(serve_stdio(memory, AgentMapStore(args.storage)))
 
 
@@ -96,5 +104,7 @@ def main(argv: list[str] | None = None) -> None:
         run_import(argv[1:])
     elif argv and argv[0] == "export":
         run_export(argv[1:])
+    elif argv == ["info"]:
+        sys.stdout.write(json.dumps(CAPABILITIES, indent=2) + "\n")
     else:
         run_serve(argv)
