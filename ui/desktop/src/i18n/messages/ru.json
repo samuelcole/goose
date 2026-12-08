@@ -4115,6 +4115,21 @@
   "settings.costTracking.title": {
     "defaultMessage": "Отслеживание стоимости"
   },
+  "settings.defaultBrowser.description": {
+    "defaultMessage": "Открывайте ссылки из других приложений в Skink. Каждая ссылка начинает новый чат со страницей рядом."
+  },
+  "settings.defaultBrowser.installedOnly": {
+    "defaultMessage": "Браузером по умолчанию может быть только установленное приложение."
+  },
+  "settings.defaultBrowser.isDefault": {
+    "defaultMessage": "Skink — ваш браузер по умолчанию."
+  },
+  "settings.defaultBrowser.makeDefault": {
+    "defaultMessage": "Сделать Skink браузером по умолчанию"
+  },
+  "settings.defaultBrowser.title": {
+    "defaultMessage": "Браузер по умолчанию"
+  },
   "settings.developerMode.description": {
     "defaultMessage": "Предоставляет агенту терминал и доступ к вашим файлам, а также показывает инструменты для разработки с его помощью. Изменения применяются к новым чатам."
   },

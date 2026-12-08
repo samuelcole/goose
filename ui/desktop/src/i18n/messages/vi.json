@@ -4115,6 +4115,21 @@
   "settings.costTracking.title": {
     "defaultMessage": "Theo dõi chi phí"
   },
+  "settings.defaultBrowser.description": {
+    "defaultMessage": "Mở liên kết từ ứng dụng khác trong Skink. Mỗi liên kết bắt đầu một cuộc trò chuyện mới với trang ở bên cạnh."
+  },
+  "settings.defaultBrowser.installedOnly": {
+    "defaultMessage": "Chỉ ứng dụng đã cài đặt mới có thể là trình duyệt mặc định của bạn."
+  },
+  "settings.defaultBrowser.isDefault": {
+    "defaultMessage": "Skink là trình duyệt mặc định của bạn."
+  },
+  "settings.defaultBrowser.makeDefault": {
+    "defaultMessage": "Đặt Skink làm trình duyệt mặc định"
+  },
+  "settings.defaultBrowser.title": {
+    "defaultMessage": "Trình duyệt mặc định"
+  },
   "settings.developerMode.description": {
     "defaultMessage": "Cung cấp cho tác nhân một terminal và quyền truy cập vào tệp của bạn, đồng thời hiển thị các công cụ để xây dựng cùng nó. Các thay đổi áp dụng cho các cuộc trò chuyện mới."
   },

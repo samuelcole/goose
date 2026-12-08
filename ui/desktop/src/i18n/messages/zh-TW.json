@@ -4115,6 +4115,21 @@
   "settings.costTracking.title": {
     "defaultMessage": "費用追蹤"
   },
+  "settings.defaultBrowser.description": {
+    "defaultMessage": "在 Skink 中開啟其他 App 的連結。每個連結都會開始新的聊天，頁面顯示在旁邊。"
+  },
+  "settings.defaultBrowser.installedOnly": {
+    "defaultMessage": "只有已安裝的 App 才能成為你的預設瀏覽器。"
+  },
+  "settings.defaultBrowser.isDefault": {
+    "defaultMessage": "Skink 是你的預設瀏覽器。"
+  },
+  "settings.defaultBrowser.makeDefault": {
+    "defaultMessage": "將 Skink 設為我的預設瀏覽器"
+  },
+  "settings.defaultBrowser.title": {
+    "defaultMessage": "預設瀏覽器"
+  },
   "settings.developerMode.description": {
     "defaultMessage": "為代理提供終端機和對您檔案的存取權限，並顯示用於以此進行開發的工具。變更僅適用於新對話。"
   },

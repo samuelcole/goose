@@ -4115,6 +4115,21 @@
   "settings.costTracking.title": {
     "defaultMessage": "Suivi des coûts"
   },
+  "settings.defaultBrowser.description": {
+    "defaultMessage": "Ouvrez dans Skink les liens des autres apps. Chaque lien démarre une nouvelle discussion avec la page à côté."
+  },
+  "settings.defaultBrowser.installedOnly": {
+    "defaultMessage": "Seule l’app installée peut être votre navigateur par défaut."
+  },
+  "settings.defaultBrowser.isDefault": {
+    "defaultMessage": "Skink est votre navigateur par défaut."
+  },
+  "settings.defaultBrowser.makeDefault": {
+    "defaultMessage": "Faire de Skink mon navigateur par défaut"
+  },
+  "settings.defaultBrowser.title": {
+    "defaultMessage": "Navigateur par défaut"
+  },
   "settings.developerMode.description": {
     "defaultMessage": "Donne à l'agent un terminal et l'accès à vos fichiers, et affiche des outils pour développer avec lui. Les changements s'appliquent aux nouvelles conversations."
   },

@@ -4115,6 +4115,21 @@
   "settings.costTracking.title": {
     "defaultMessage": "Monitoraggio dei costi"
   },
+  "settings.defaultBrowser.description": {
+    "defaultMessage": "Apri in Skink i link delle altre app. Ogni link avvia una nuova chat con la pagina accanto."
+  },
+  "settings.defaultBrowser.installedOnly": {
+    "defaultMessage": "Solo l’app installata può essere il tuo browser predefinito."
+  },
+  "settings.defaultBrowser.isDefault": {
+    "defaultMessage": "Skink è il tuo browser predefinito."
+  },
+  "settings.defaultBrowser.makeDefault": {
+    "defaultMessage": "Rendi Skink il mio browser predefinito"
+  },
+  "settings.defaultBrowser.title": {
+    "defaultMessage": "Browser predefinito"
+  },
   "settings.developerMode.description": {
     "defaultMessage": "Offre all'agente un terminale e l'accesso ai tuoi file, e mostra gli strumenti per sviluppare con esso. Le modifiche si applicano alle nuove chat."
   },

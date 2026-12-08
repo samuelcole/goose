@@ -4334,6 +4334,21 @@
   "settings.costTracking.title": {
     "defaultMessage": "Cost Tracking"
   },
+  "settings.defaultBrowser.description": {
+    "defaultMessage": "Open links from other apps in Skink. Each link starts a new chat with the page beside it."
+  },
+  "settings.defaultBrowser.installedOnly": {
+    "defaultMessage": "Only the installed app can be your default browser."
+  },
+  "settings.defaultBrowser.isDefault": {
+    "defaultMessage": "Skink is your default browser."
+  },
+  "settings.defaultBrowser.makeDefault": {
+    "defaultMessage": "Make Skink my default browser"
+  },
+  "settings.defaultBrowser.title": {
+    "defaultMessage": "Default browser"
+  },
   "settings.developerMode.description": {
     "defaultMessage": "Gives the agent a terminal and access to your files, and shows tools for building with it. Changes apply to new chats."
   },

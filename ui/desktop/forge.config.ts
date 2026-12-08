@@ -23,6 +23,11 @@ let cfg = {
       name: 'GooseProtocol',
       schemes: ['goose'],
     },
+    // So macOS lists Skink as a browser the user can choose as their default.
+    {
+      name: 'Web page',
+      schemes: ['http', 'https'],
+    },
   ],
   // macOS Info.plist extensions for drag-and-drop support
   extendInfo: {

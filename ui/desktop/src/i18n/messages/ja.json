@@ -4115,6 +4115,21 @@
   "settings.costTracking.title": {
     "defaultMessage": "コスト管理"
   },
+  "settings.defaultBrowser.description": {
+    "defaultMessage": "他のアプリのリンクを Skink で開きます。リンクごとに、ページを横に表示した新しいチャットが始まります。"
+  },
+  "settings.defaultBrowser.installedOnly": {
+    "defaultMessage": "既定のブラウザにできるのはインストール済みのアプリだけです。"
+  },
+  "settings.defaultBrowser.isDefault": {
+    "defaultMessage": "Skink は既定のブラウザです。"
+  },
+  "settings.defaultBrowser.makeDefault": {
+    "defaultMessage": "Skink を既定のブラウザにする"
+  },
+  "settings.defaultBrowser.title": {
+    "defaultMessage": "既定のブラウザ"
+  },
   "settings.developerMode.description": {
     "defaultMessage": "エージェントにターミナルとファイルへのアクセスを与え、それを使って開発するためのツールを表示します。変更は新しいチャットに適用されます。"
   },

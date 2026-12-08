@@ -4115,6 +4115,21 @@
   "settings.costTracking.title": {
     "defaultMessage": "लागत ट्रैकिंग"
   },
+  "settings.defaultBrowser.description": {
+    "defaultMessage": "दूसरे ऐप्स के लिंक Skink में खोलें। हर लिंक बगल में पेज के साथ एक नई चैट शुरू करता है।"
+  },
+  "settings.defaultBrowser.installedOnly": {
+    "defaultMessage": "केवल इंस्टॉल किया गया ऐप ही आपका डिफ़ॉल्ट ब्राउज़र हो सकता है।"
+  },
+  "settings.defaultBrowser.isDefault": {
+    "defaultMessage": "Skink आपका डिफ़ॉल्ट ब्राउज़र है।"
+  },
+  "settings.defaultBrowser.makeDefault": {
+    "defaultMessage": "Skink को मेरा डिफ़ॉल्ट ब्राउज़र बनाएँ"
+  },
+  "settings.defaultBrowser.title": {
+    "defaultMessage": "डिफ़ॉल्ट ब्राउज़र"
+  },
   "settings.developerMode.description": {
     "defaultMessage": "एजेंट को एक टर्मिनल और आपकी फ़ाइलों तक पहुंच देता है, और इसके साथ बनाने के लिए टूल दिखाता है। बदलाव नई चैट पर लागू होते हैं।"
   },

@@ -188,7 +188,10 @@ async fn stop_hook_receives_complete_user_visible_assistant_response() -> Result
         .filter(|message| message.role == Role::Assistant && !message.as_concat_text().is_empty())
         .filter_map(|message| message.id.as_deref())
         .collect::<std::collections::HashSet<_>>();
-    assert_eq!(response_ids.len(), 3);
+    // Skink's OpenAI stream decoder keeps one ID per stream, so per-chunk IDs
+    // no longer split the reply. The visibility case below still joins
+    // several assistant messages with distinct IDs.
+    assert_eq!(response_ids.len(), 1);
     assert_eq!(
         distinct_ids.payloads()[0]["last_assistant_message"],
         "one two three"
