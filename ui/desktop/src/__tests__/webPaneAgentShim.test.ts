@@ -23,7 +23,9 @@ describe('window.agent in a web pane page', () => {
   beforeEach(() => {
     delete (window as unknown as PageWindow).agent;
   });
-  afterEach(() => {
+  afterEach(async () => {
+    // Let each install's agent-ready fire here, not in a later test.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     delete (window as unknown as Record<string, unknown>)[WEB_PANE_BRIDGE_GLOBAL];
     delete (window as unknown as PageWindow).agent;
   });

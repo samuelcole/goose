@@ -47,6 +47,39 @@
   "acting.yes": {
     "defaultMessage": "Да"
   },
+  "agentGrant.always": {
+    "defaultMessage": "Всегда"
+  },
+  "agentGrant.asks": {
+    "defaultMessage": "Сайт просит:"
+  },
+  "agentGrant.never": {
+    "defaultMessage": "Никогда"
+  },
+  "agentGrant.notNow": {
+    "defaultMessage": "Не сейчас"
+  },
+  "agentGrant.reason": {
+    "defaultMessage": "Сайт сообщает: «{reason}»"
+  },
+  "agentGrant.scope.modelPrompt": {
+    "defaultMessage": "Отправлять запросы вашей модели"
+  },
+  "agentGrant.scope.modelTools": {
+    "defaultMessage": "Давать вашей модели использовать инструменты"
+  },
+  "agentGrant.scope.toolsCall": {
+    "defaultMessage": "Использовать ваши инструменты"
+  },
+  "agentGrant.scope.toolsList": {
+    "defaultMessage": "Видеть, какие у вас есть инструменты"
+  },
+  "agentGrant.session": {
+    "defaultMessage": "Этот сеанс"
+  },
+  "agentGrant.title": {
+    "defaultMessage": "Разрешить {origin} использовать вашего агента?"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Понятно!"
   },
@@ -4099,6 +4132,24 @@
   },
   "sessions.toast.updated": {
     "defaultMessage": "Описание сеанса успешно обновлено"
+  },
+  "settings.agentSites.allowed": {
+    "defaultMessage": "Может использовать вашего агента"
+  },
+  "settings.agentSites.blocked": {
+    "defaultMessage": "Никогда не спрашивает"
+  },
+  "settings.agentSites.description": {
+    "defaultMessage": "Сайты, которым вы всегда разрешаете использовать вашего агента, и сайты, которым вы запретили спрашивать. Удаление действует сразу; сайт сможет спросить снова."
+  },
+  "settings.agentSites.empty": {
+    "defaultMessage": "Сайтов пока нет."
+  },
+  "settings.agentSites.remove": {
+    "defaultMessage": "Удалить"
+  },
+  "settings.agentSites.title": {
+    "defaultMessage": "Сайты, использующие вашего агента"
   },
   "settings.appearance.description": {
     "defaultMessage": "Настройте, как goose отображается в вашей системе"

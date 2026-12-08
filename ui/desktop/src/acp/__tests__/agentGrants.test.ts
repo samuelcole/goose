@@ -64,7 +64,13 @@ describe('agentGrants', () => {
 
   it('"Always" grants every session and survives a reload', async () => {
     const grants = await fresh();
-    const result = grants.requestAgentPermissions('s1', 'd1', SITE, ['model:prompt', 'mcp:tools.list'], '');
+    const result = grants.requestAgentPermissions(
+      's1',
+      'd1',
+      SITE,
+      ['model:prompt', 'mcp:tools.list'],
+      ''
+    );
     grants.getAgentPrompt()!.answer('always');
     await result;
     expect(grants.listAgentPermissions('s2', SITE).scopes['mcp:tools.list']).toBe('granted-always');
@@ -93,7 +99,11 @@ describe('agentGrants', () => {
     await first;
     await expect(
       grants.requestAgentPermissions('s1', 'd1', SITE, ['model:prompt'], '')
-    ).resolves.toEqual({ granted: true, scopes: { 'model:prompt': 'granted-once' }, allowedTools: [] });
+    ).resolves.toEqual({
+      granted: true,
+      scopes: { 'model:prompt': 'granted-once' },
+      allowedTools: [],
+    });
     expect(grants.getAgentPrompt()).toBeNull();
   });
 
@@ -196,7 +206,13 @@ describe('agentGrants', () => {
     });
     expect(grants.listAgentSites()).toEqual({ allowed: [], blocked: [] });
 
-    const blocked = grants.requestAgentPermissions('s1', 'd1', 'https://spam.example', ['model:prompt'], '');
+    const blocked = grants.requestAgentPermissions(
+      's1',
+      'd1',
+      'https://spam.example',
+      ['model:prompt'],
+      ''
+    );
     grants.getAgentPrompt()!.answer('never');
     await blocked;
     grants.forgetAgentSite('https://spam.example');
@@ -219,7 +235,13 @@ describe('agentGrants', () => {
   it('a second request while one is open waits its turn instead of replacing it', async () => {
     const grants = await fresh();
     const first = grants.requestAgentPermissions('s1', 'd1', SITE, ['model:prompt'], '');
-    const second = grants.requestAgentPermissions('s2', 'd2', 'https://other.example', ['model:prompt'], '');
+    const second = grants.requestAgentPermissions(
+      's2',
+      'd2',
+      'https://other.example',
+      ['model:prompt'],
+      ''
+    );
     expect(grants.getAgentPrompt()?.origin).toBe(SITE);
     grants.getAgentPrompt()!.answer('session');
     await first;

@@ -47,6 +47,39 @@
   "acting.yes": {
     "defaultMessage": "Evet"
   },
+  "agentGrant.always": {
+    "defaultMessage": "Her zaman"
+  },
+  "agentGrant.asks": {
+    "defaultMessage": "Şunları istiyor:"
+  },
+  "agentGrant.never": {
+    "defaultMessage": "Asla"
+  },
+  "agentGrant.notNow": {
+    "defaultMessage": "Şimdi değil"
+  },
+  "agentGrant.reason": {
+    "defaultMessage": "Site diyor ki: “{reason}”"
+  },
+  "agentGrant.scope.modelPrompt": {
+    "defaultMessage": "Modelinize istem göndermek"
+  },
+  "agentGrant.scope.modelTools": {
+    "defaultMessage": "Modelinize araç kullandırmak"
+  },
+  "agentGrant.scope.toolsCall": {
+    "defaultMessage": "Araçlarınızı kullanmak"
+  },
+  "agentGrant.scope.toolsList": {
+    "defaultMessage": "Hangi araçlarınız olduğunu görmek"
+  },
+  "agentGrant.session": {
+    "defaultMessage": "Bu oturum"
+  },
+  "agentGrant.title": {
+    "defaultMessage": "{origin} ajanınızı kullanabilsin mi?"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Anladım!"
   },
@@ -4099,6 +4132,24 @@
   },
   "sessions.toast.updated": {
     "defaultMessage": "Oturum açıklaması başarıyla güncellendi"
+  },
+  "settings.agentSites.allowed": {
+    "defaultMessage": "Ajanınızı kullanabilir"
+  },
+  "settings.agentSites.blocked": {
+    "defaultMessage": "Hiç sormaz"
+  },
+  "settings.agentSites.description": {
+    "defaultMessage": "Ajanınızı her zaman kullanabileceğini söylediğiniz siteler ve asla sormamasını söylediğiniz siteler. Kaldırma hemen geçerli olur; site yeniden sorabilir."
+  },
+  "settings.agentSites.empty": {
+    "defaultMessage": "Henüz site yok."
+  },
+  "settings.agentSites.remove": {
+    "defaultMessage": "Kaldır"
+  },
+  "settings.agentSites.title": {
+    "defaultMessage": "Ajanınızı kullanan siteler"
   },
   "settings.appearance.description": {
     "defaultMessage": "goose'nin sisteminizde nasıl görüneceğini yapılandırın"

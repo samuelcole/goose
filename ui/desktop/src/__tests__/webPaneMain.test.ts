@@ -517,7 +517,10 @@ describe('webPaneMain window.agent relay', () => {
     const page = await openPane(owner, sessionId, 'https://tale.fyi/');
     registerDocument(page, 'doc-1');
     void ask(page, 'doc-1', 'list', {});
-    expect(agentRequests()[0]).toMatchObject({ origin: 'https://tale.fyi', request: { kind: 'list' } });
+    expect(agentRequests()[0]).toMatchObject({
+      origin: 'https://tale.fyi',
+      request: { kind: 'list' },
+    });
   });
 
   it('refuses a sender that is not a pane page, or a stale document, without asking', async () => {
@@ -562,9 +565,9 @@ describe('webPaneMain window.agent relay', () => {
     const page = await openPane(owner, sessionId, 'https://tale.fyi/');
     registerDocument(page, 'doc-1');
     void ask(page, 'doc-1', 'request', { scopes: ['model:prompt'] });
-    await expect(
-      ask(page, 'doc-1', 'request', { scopes: ['model:tools'] })
-    ).resolves.toMatchObject({ error: { code: 'ERR_REQUEST_PENDING' } });
+    await expect(ask(page, 'doc-1', 'request', { scopes: ['model:tools'] })).resolves.toMatchObject(
+      { error: { code: 'ERR_REQUEST_PENDING' } }
+    );
     expect(agentRequests()).toHaveLength(1);
   });
 

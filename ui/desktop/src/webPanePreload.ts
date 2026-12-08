@@ -1,6 +1,7 @@
 /* global HTMLLinkElement */
 import { contextBridge, ipcRenderer, webFrame } from 'electron';
 import { WEB_PANE_BRIDGE_GLOBAL, webPaneShimSource } from './modelContextShim';
+import { agentShimSource } from './webPaneAgentShim';
 import {
   clampLabel,
   clickLabel,
@@ -49,10 +50,16 @@ if (process.isMainFrame) {
     onCancel: (handler: CancelHandler) => {
       cancelHandler = handler;
     },
+    // window.agent's requests. Main checks the document, the page's origin and
+    // the payload itself: the page's world can call this directly.
+    agent: (kind: unknown, payload: unknown) =>
+      ipcRenderer.invoke('web-pane-page:agent', documentId, kind, payload),
   });
 
-  // Page scripts haven't run yet, so registerTool exists before they look for it.
+  // Page scripts haven't run yet, so registerTool and window.agent exist
+  // before they look for them.
   void webFrame.executeJavaScript(webPaneShimSource());
+  void webFrame.executeJavaScript(agentShimSource());
 
   // A page can name its site's MCP server with <link rel="mcp-server">, which
   // the agent can use alongside the page's own tools. rel="mcp" is accepted too,

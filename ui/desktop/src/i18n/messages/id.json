@@ -47,6 +47,39 @@
   "acting.yes": {
     "defaultMessage": "Ya"
   },
+  "agentGrant.always": {
+    "defaultMessage": "Selalu"
+  },
+  "agentGrant.asks": {
+    "defaultMessage": "Situs ini meminta untuk:"
+  },
+  "agentGrant.never": {
+    "defaultMessage": "Jangan pernah"
+  },
+  "agentGrant.notNow": {
+    "defaultMessage": "Jangan sekarang"
+  },
+  "agentGrant.reason": {
+    "defaultMessage": "Kata situs ini: “{reason}”"
+  },
+  "agentGrant.scope.modelPrompt": {
+    "defaultMessage": "Mengirim prompt ke model Anda"
+  },
+  "agentGrant.scope.modelTools": {
+    "defaultMessage": "Membuat model Anda menggunakan alat"
+  },
+  "agentGrant.scope.toolsCall": {
+    "defaultMessage": "Menggunakan alat Anda"
+  },
+  "agentGrant.scope.toolsList": {
+    "defaultMessage": "Melihat alat apa saja yang Anda miliki"
+  },
+  "agentGrant.session": {
+    "defaultMessage": "Sesi ini"
+  },
+  "agentGrant.title": {
+    "defaultMessage": "Izinkan {origin} menggunakan agen Anda?"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Mengerti!"
   },
@@ -4099,6 +4132,24 @@
   },
   "sessions.toast.updated": {
     "defaultMessage": "Deskripsi sesi berhasil diperbarui"
+  },
+  "settings.agentSites.allowed": {
+    "defaultMessage": "Boleh menggunakan agen Anda"
+  },
+  "settings.agentSites.blocked": {
+    "defaultMessage": "Tidak pernah bertanya"
+  },
+  "settings.agentSites.description": {
+    "defaultMessage": "Situs yang selalu Anda izinkan menggunakan agen Anda, dan situs yang Anda minta untuk tidak pernah bertanya. Menghapus berlaku seketika; situs dapat bertanya lagi."
+  },
+  "settings.agentSites.empty": {
+    "defaultMessage": "Belum ada situs."
+  },
+  "settings.agentSites.remove": {
+    "defaultMessage": "Hapus"
+  },
+  "settings.agentSites.title": {
+    "defaultMessage": "Situs yang menggunakan agen Anda"
   },
   "settings.appearance.description": {
     "defaultMessage": "Konfigurasikan tampilan goose di sistem Anda"

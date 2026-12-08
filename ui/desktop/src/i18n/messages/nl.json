@@ -68,6 +68,39 @@
   "acting.yes": {
     "defaultMessage": "Ja"
   },
+  "agentGrant.always": {
+    "defaultMessage": "Altijd"
+  },
+  "agentGrant.asks": {
+    "defaultMessage": "Vraagt om:"
+  },
+  "agentGrant.never": {
+    "defaultMessage": "Nooit"
+  },
+  "agentGrant.notNow": {
+    "defaultMessage": "Niet nu"
+  },
+  "agentGrant.reason": {
+    "defaultMessage": "De site zegt: ‘{reason}’"
+  },
+  "agentGrant.scope.modelPrompt": {
+    "defaultMessage": "Prompts naar je model sturen"
+  },
+  "agentGrant.scope.modelTools": {
+    "defaultMessage": "Je model tools laten gebruiken"
+  },
+  "agentGrant.scope.toolsCall": {
+    "defaultMessage": "Je tools gebruiken"
+  },
+  "agentGrant.scope.toolsList": {
+    "defaultMessage": "Zien welke tools je hebt"
+  },
+  "agentGrant.session": {
+    "defaultMessage": "Deze sessie"
+  },
+  "agentGrant.title": {
+    "defaultMessage": "{origin} je agent laten gebruiken?"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Duidelijk!"
   },
@@ -4318,6 +4351,24 @@
   },
   "settings.agentLoop.title": {
     "defaultMessage": "Agent-loop"
+  },
+  "settings.agentSites.allowed": {
+    "defaultMessage": "Mag je agent gebruiken"
+  },
+  "settings.agentSites.blocked": {
+    "defaultMessage": "Vraagt nooit"
+  },
+  "settings.agentSites.description": {
+    "defaultMessage": "Sites die je agent altijd mogen gebruiken, en sites die je hebt gezegd nooit te vragen. Verwijderen werkt direct; de site kan het opnieuw vragen."
+  },
+  "settings.agentSites.empty": {
+    "defaultMessage": "Nog geen sites."
+  },
+  "settings.agentSites.remove": {
+    "defaultMessage": "Verwijderen"
+  },
+  "settings.agentSites.title": {
+    "defaultMessage": "Sites die je agent gebruiken"
   },
   "settings.appearance.description": {
     "defaultMessage": "Stel in hoe goose eruitziet op je systeem"

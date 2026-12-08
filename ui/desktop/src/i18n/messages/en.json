@@ -68,6 +68,39 @@
   "acting.yes": {
     "defaultMessage": "Yes"
   },
+  "agentGrant.always": {
+    "defaultMessage": "Always"
+  },
+  "agentGrant.asks": {
+    "defaultMessage": "It’s asking to:"
+  },
+  "agentGrant.never": {
+    "defaultMessage": "Never"
+  },
+  "agentGrant.notNow": {
+    "defaultMessage": "Not now"
+  },
+  "agentGrant.reason": {
+    "defaultMessage": "The site says: “{reason}”"
+  },
+  "agentGrant.scope.modelPrompt": {
+    "defaultMessage": "Send prompts to your model"
+  },
+  "agentGrant.scope.modelTools": {
+    "defaultMessage": "Have your model use tools"
+  },
+  "agentGrant.scope.toolsCall": {
+    "defaultMessage": "Use your tools"
+  },
+  "agentGrant.scope.toolsList": {
+    "defaultMessage": "See which tools you have"
+  },
+  "agentGrant.session": {
+    "defaultMessage": "This session"
+  },
+  "agentGrant.title": {
+    "defaultMessage": "Let {origin} use your agent?"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Got it!"
   },
@@ -4318,6 +4351,24 @@
   },
   "settings.agentLoop.title": {
     "defaultMessage": "Agent Loop"
+  },
+  "settings.agentSites.allowed": {
+    "defaultMessage": "Can use your agent"
+  },
+  "settings.agentSites.blocked": {
+    "defaultMessage": "Never asks"
+  },
+  "settings.agentSites.description": {
+    "defaultMessage": "Sites you said could always use your agent, and sites you told never to ask. Removing one takes effect at once; the site can ask again."
+  },
+  "settings.agentSites.empty": {
+    "defaultMessage": "No sites yet."
+  },
+  "settings.agentSites.remove": {
+    "defaultMessage": "Remove"
+  },
+  "settings.agentSites.title": {
+    "defaultMessage": "Sites that use your agent"
   },
   "settings.appearance.description": {
     "defaultMessage": "Configure how goose appears on your system"

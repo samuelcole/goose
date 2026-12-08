@@ -47,6 +47,39 @@
   "acting.yes": {
     "defaultMessage": "Sì"
   },
+  "agentGrant.always": {
+    "defaultMessage": "Sempre"
+  },
+  "agentGrant.asks": {
+    "defaultMessage": "Chiede di:"
+  },
+  "agentGrant.never": {
+    "defaultMessage": "Mai"
+  },
+  "agentGrant.notNow": {
+    "defaultMessage": "Non ora"
+  },
+  "agentGrant.reason": {
+    "defaultMessage": "Il sito dice: «{reason}»"
+  },
+  "agentGrant.scope.modelPrompt": {
+    "defaultMessage": "Inviare prompt al tuo modello"
+  },
+  "agentGrant.scope.modelTools": {
+    "defaultMessage": "Far usare strumenti al tuo modello"
+  },
+  "agentGrant.scope.toolsCall": {
+    "defaultMessage": "Usare i tuoi strumenti"
+  },
+  "agentGrant.scope.toolsList": {
+    "defaultMessage": "Vedere quali strumenti hai"
+  },
+  "agentGrant.session": {
+    "defaultMessage": "Questa sessione"
+  },
+  "agentGrant.title": {
+    "defaultMessage": "Consentire a {origin} di usare il tuo agente?"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Capito!"
   },
@@ -4099,6 +4132,24 @@
   },
   "sessions.toast.updated": {
     "defaultMessage": "Descrizione della sessione aggiornata correttamente"
+  },
+  "settings.agentSites.allowed": {
+    "defaultMessage": "Può usare il tuo agente"
+  },
+  "settings.agentSites.blocked": {
+    "defaultMessage": "Non chiede mai"
+  },
+  "settings.agentSites.description": {
+    "defaultMessage": "I siti a cui hai detto che possono sempre usare il tuo agente e quelli a cui hai detto di non chiedere mai. La rimozione ha effetto subito; il sito potrà chiedere di nuovo."
+  },
+  "settings.agentSites.empty": {
+    "defaultMessage": "Ancora nessun sito."
+  },
+  "settings.agentSites.remove": {
+    "defaultMessage": "Rimuovi"
+  },
+  "settings.agentSites.title": {
+    "defaultMessage": "Siti che usano il tuo agente"
   },
   "settings.appearance.description": {
     "defaultMessage": "Configura l'aspetto di goose sul tuo sistema"

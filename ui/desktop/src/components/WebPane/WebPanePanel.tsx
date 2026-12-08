@@ -21,6 +21,7 @@ import { useNavigationContextSafe } from '../Layout/NavigationContext';
 import { setWebPaneSlot } from './WebPaneHost';
 import { addressToUrl } from './address';
 import { ApprovalPromptDialog, LevelBadge, LevelStrip } from './ActingControls';
+import { AgentGrantPrompt } from './AgentGrantPrompt';
 
 const i18n = defineMessages({
   back: { id: 'webPane.back', defaultMessage: 'Back' },
@@ -76,7 +77,12 @@ export function WebPaneOriginPrompt({ sessionId }: { sessionId: string }) {
   const intl = useIntl();
   const prompt = useGrantPrompt();
   if (!prompt || prompt.sessionId !== sessionId)
-    return <ApprovalPromptDialog sessionId={sessionId} />;
+    return (
+      <>
+        <AgentGrantPrompt sessionId={sessionId} />
+        <ApprovalPromptDialog sessionId={sessionId} />
+      </>
+    );
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
       <div className="w-full max-w-sm rounded-lg bg-background-primary p-4 shadow-lg">

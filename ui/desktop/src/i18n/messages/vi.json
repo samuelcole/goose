@@ -47,6 +47,39 @@
   "acting.yes": {
     "defaultMessage": "Có"
   },
+  "agentGrant.always": {
+    "defaultMessage": "Luôn luôn"
+  },
+  "agentGrant.asks": {
+    "defaultMessage": "Trang này yêu cầu:"
+  },
+  "agentGrant.never": {
+    "defaultMessage": "Không bao giờ"
+  },
+  "agentGrant.notNow": {
+    "defaultMessage": "Để sau"
+  },
+  "agentGrant.reason": {
+    "defaultMessage": "Trang web cho biết: “{reason}”"
+  },
+  "agentGrant.scope.modelPrompt": {
+    "defaultMessage": "Gửi lời nhắc tới mô hình của bạn"
+  },
+  "agentGrant.scope.modelTools": {
+    "defaultMessage": "Cho mô hình của bạn dùng công cụ"
+  },
+  "agentGrant.scope.toolsCall": {
+    "defaultMessage": "Dùng công cụ của bạn"
+  },
+  "agentGrant.scope.toolsList": {
+    "defaultMessage": "Xem bạn có những công cụ nào"
+  },
+  "agentGrant.session": {
+    "defaultMessage": "Phiên này"
+  },
+  "agentGrant.title": {
+    "defaultMessage": "Cho phép {origin} dùng tác tử của bạn?"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Đã hiểu!"
   },
@@ -4099,6 +4132,24 @@
   },
   "sessions.toast.updated": {
     "defaultMessage": "Đã cập nhật mô tả phiên làm việc thành công"
+  },
+  "settings.agentSites.allowed": {
+    "defaultMessage": "Có thể dùng tác tử của bạn"
+  },
+  "settings.agentSites.blocked": {
+    "defaultMessage": "Không bao giờ hỏi"
+  },
+  "settings.agentSites.description": {
+    "defaultMessage": "Các trang bạn luôn cho phép dùng tác tử của bạn và các trang bạn đã bảo đừng bao giờ hỏi. Xóa có hiệu lực ngay; trang có thể hỏi lại."
+  },
+  "settings.agentSites.empty": {
+    "defaultMessage": "Chưa có trang nào."
+  },
+  "settings.agentSites.remove": {
+    "defaultMessage": "Xóa"
+  },
+  "settings.agentSites.title": {
+    "defaultMessage": "Trang dùng tác tử của bạn"
   },
   "settings.appearance.description": {
     "defaultMessage": "Định cấu hình cách goose hiển thị trên hệ thống của bạn"
