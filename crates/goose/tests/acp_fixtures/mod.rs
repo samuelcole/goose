@@ -216,6 +216,7 @@ pub struct OpenAiFixture {
     base_url: String,
     exchanges: Vec<(String, &'static str)>,
     queue: Arc<Mutex<VecDeque<(String, &'static str)>>>,
+    received_bodies: Arc<Mutex<Vec<String>>>,
 }
 
 impl OpenAiFixture {
@@ -235,6 +236,7 @@ impl OpenAiFixture {
     ) -> Self {
         let mock_server = MockServer::start().await;
         let queue = Arc::new(Mutex::new(VecDeque::from(exchanges.clone())));
+        let received_bodies: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
 
         // Always return the models when asked, as there is no POST data to validate
         Mock::given(method("GET"))
@@ -252,8 +254,10 @@ impl OpenAiFixture {
             .respond_with({
                 let queue = queue.clone();
                 let expected_session_id = expected_session_id.clone();
+                let received_bodies = received_bodies.clone();
                 move |req: &wiremock::Request| {
                     let body = std::str::from_utf8(&req.body).unwrap_or("");
+                    received_bodies.lock().unwrap().push(body.to_string());
 
                     // Validate session ID header
                     let actual = req
@@ -307,11 +311,20 @@ impl OpenAiFixture {
             base_url,
             exchanges,
             queue,
+            received_bodies,
         }
     }
 
     pub fn uri(&self) -> &str {
         &self.base_url
+    }
+
+    /// A live handle onto the raw bodies of every `/v1/chat/completions`
+    /// request this fixture receives, in order. Grab it before handing the
+    /// fixture to a connection, which takes ownership of it.
+    #[allow(dead_code)]
+    pub fn received_bodies_handle(&self) -> Arc<Mutex<Vec<String>>> {
+        self.received_bodies.clone()
     }
 
     pub fn reset(&self) {
