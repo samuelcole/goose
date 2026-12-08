@@ -36,6 +36,8 @@ let alwaysOriginsList = [...alwaysOrigins].sort();
 const sessionOrigins = new Map<string, Set<string>>();
 const banners = new Map<string, PendingBanner>();
 let prompt: GrantPrompt | null = null;
+// Takes the current question down without it counting as the user's answer.
+let withdrawCurrent: (() => void) | null = null;
 const listeners = new Set<() => void>();
 
 function notify(): void {
@@ -56,6 +58,11 @@ function persistAlways(): void {
 
 export function hasGrant(sessionId: string, origin: string): boolean {
   return alwaysOrigins.has(origin) || (sessionOrigins.get(sessionId)?.has(origin) ?? false);
+}
+
+export function grantScope(sessionId: string, origin: string): 'always' | 'session' | null {
+  if (alwaysOrigins.has(origin)) return 'always';
+  return sessionOrigins.get(sessionId)?.has(origin) ? 'session' : null;
 }
 
 function grantOrigin(sessionId: string, origin: string, scope: 'session' | 'always'): void {
@@ -92,9 +99,17 @@ export function getGrantPrompt(): GrantPrompt | null {
 
 /** The agent asked to open `origin`; resolves once the user answers (or immediately if already granted). */
 export function requestGrant(sessionId: string, origin: string): Promise<GrantAnswer> {
+  return askForGrant(sessionId, origin).then((answer) => (answer === 'withdrawn' ? 'no' : answer));
+}
+
+/**
+ * Like requestGrant, but says when the question came down without the user
+ * answering it: replaced by another, or withdrawn because its asker went away.
+ */
+export function askForGrant(sessionId: string, origin: string): Promise<GrantAnswer | 'withdrawn'> {
   if (hasGrant(sessionId, origin)) return Promise.resolve('session');
   return new Promise((resolve) => {
-    prompt?.answer('no');
+    withdrawCurrent?.();
     // A prompt answers once. A click on one already withdrawn or replaced
     // (its buttons can outlive it by a render) grants nothing and leaves
     // whatever prompt is current alone.
@@ -111,14 +126,25 @@ export function requestGrant(sessionId: string, origin: string): Promise<GrantAn
         resolve(choice);
       },
     };
+    const withdraw = () => {
+      if (answered) return;
+      answered = true;
+      if (prompt === asked) {
+        prompt = null;
+        withdrawCurrent = null;
+      }
+      notify();
+      resolve('withdrawn');
+    };
     prompt = asked;
+    withdrawCurrent = withdraw;
     notify();
   });
 }
 
 /** The agent's request was cancelled before the user answered: take the question down and grant nothing. */
 export function withdrawGrantPrompt(sessionId: string, origin: string): void {
-  if (prompt?.sessionId === sessionId && prompt.origin === origin) prompt.answer('no');
+  if (prompt?.sessionId === sessionId && prompt.origin === origin) withdrawCurrent?.();
 }
 
 /** The user navigated the pane themselves to a page that offers tools or a server, with no grant yet. */
@@ -152,6 +178,7 @@ export function answerBanner(sessionId: string, scope: 'session' | 'always'): vo
 }
 
 export function resetPageGrantsForTests(): void {
+  withdrawCurrent = null;
   alwaysOrigins = new Set();
   alwaysOriginsList = [];
   sessionOrigins.clear();

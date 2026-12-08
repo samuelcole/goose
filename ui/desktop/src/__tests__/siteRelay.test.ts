@@ -200,4 +200,24 @@ describe('site relay', () => {
   it('only relays to http(s) URLs', async () => {
     await expect(openRelay('s1', 'file:///etc/passwd', owner(1))).rejects.toThrow();
   });
+
+  it('refuses a call to a tool the page didn’t offer, without reaching the site', async () => {
+    const relay = await openRelay('s1', siteUrl, owner(1), ['outline_tale']);
+    const refused = await post(relay.url, relay.token, {
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: { name: 'delete_everything', arguments: {} },
+    });
+    expect(await refused.json()).toMatchObject({ id: 3, result: { isError: true } });
+    expect(received).toHaveLength(0);
+
+    await post(relay.url, relay.token, {
+      jsonrpc: '2.0',
+      id: 4,
+      method: 'tools/call',
+      params: { name: 'outline_tale', arguments: {} },
+    });
+    expect(received).toHaveLength(1);
+  });
 });
