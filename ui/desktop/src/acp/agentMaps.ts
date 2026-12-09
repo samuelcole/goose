@@ -582,8 +582,8 @@ export function noteSiteNavigation(origin: string, text: string): void {
 
 // A word the user said is the site's own vocabulary, not something about the
 // user, when the site publishes it: in its llms.txt, its agent-guide.json or
-// its navigation. Headers are left out, since a signed-in site greets the user
-// there by name.
+// its navigation. Navigation in the page's header is left out, since a
+// signed-in site greets the user there by name (webPaneNavigation.ts).
 function siteVocabulary(origin: string): Set<string> {
   const words = new Set(siteNavigation.get(origin));
   const guide = publisherGuides.get(origin);

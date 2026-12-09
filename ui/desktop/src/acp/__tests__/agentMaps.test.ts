@@ -387,4 +387,18 @@ describe('agentMaps', () => {
     }
     expect(maps.mapIndexPart(SHOP, true, parts + 1)).toBeUndefined();
   });
+
+  it("shows the saved guide and the site's agent-guide.json guide whole, even together past the guides' budget", async () => {
+    const maps = await load();
+    maps.saveLearned(SHOP, { guide: `Saved note. ${'s'.repeat(3900)}` });
+    maps.setPublisherGuide(SHOP, {
+      sections: [],
+      workflows: [],
+      'x-skink': { guide: { text: `Site note. ${'p'.repeat(3900)}`, source: 'publisher', at: 1 } },
+    } as never);
+    const shown = maps.renderMap(SHOP, true)!;
+    expect(shown).toContain(`Saved note. ${'s'.repeat(3900)}`);
+    expect(shown).toContain(`Site note. ${'p'.repeat(3900)}`);
+    expect(shown).not.toMatch(/left out|cut short/i);
+  });
 });
