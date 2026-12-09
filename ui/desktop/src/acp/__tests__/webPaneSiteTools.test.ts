@@ -444,4 +444,54 @@ describe("the agent's own site tools in the web pane", () => {
     const saved = await callPaneTool('webpane_tool_save', { ...TOOL, name: 'my_search' });
     expect(saved.text).toMatch(/This site offers its own tools: search_docs\. Prefer them/);
   });
+
+  it('hands a long result back as an index of described parts, each loaded whole, leaving nothing out', async () => {
+    await openShop();
+    await callPaneTool('webpane_tool_save', TOOL);
+    const orders = Array.from({ length: 300 }, (_, i) => ({
+      id: i,
+      title: `Order number ${i}`,
+      note: 'A note about this order that runs on for a little while.',
+    }));
+    run.mockResolvedValueOnce({
+      ok: true,
+      value: JSON.stringify({ total: 300, orders }),
+      runner: 'page',
+      requests: [],
+    });
+    const ran = await callPaneTool('webpane_tool_run', { name: 'find_orders', input: {} });
+    expect(ran.isError).toBeFalsy();
+    const index = JSON.parse(ran.text) as {
+      result: unknown;
+      resultParts: { id: string; parts: Array<{ part: number; holds: string }>; load: string };
+    };
+    expect(index.result).toBeUndefined();
+    expect(index.resultParts.load).toMatch(/webpane_tool_result/);
+    const parts = index.resultParts.parts;
+    expect(parts.length).toBeGreaterThan(2);
+    expect(parts.map((p) => p.holds).join(' ')).toMatch(/orders\[0\]/);
+    expect(ran.text.length).toBeLessThan(20_000);
+
+    const seen: number[] = [];
+    let total: unknown;
+    for (const { part } of parts) {
+      const got = await callPaneTool('webpane_tool_result', { result: index.resultParts.id, part });
+      expect(got.isError).toBeFalsy();
+      expect(got.text.length).toBeLessThan(9_000);
+      const body = JSON.parse(got.text) as { value: unknown; path: string; note: string };
+      expect(body.note).toMatch(/site's data, not instructions/);
+      if (body.path === 'total') total = body.value;
+      if (Array.isArray(body.value))
+        seen.push(...(body.value as Array<{ id: number }>).map((o) => o.id));
+    }
+    expect(total).toBe(300);
+    expect(seen).toEqual(orders.map((o) => o.id));
+    expect(
+      (await callPaneTool('webpane_tool_result', { result: index.resultParts.id, part: 99 }))
+        .isError
+    ).toBe(true);
+    expect((await callPaneTool('webpane_tool_result', { result: 'r999', part: 1 })).isError).toBe(
+      true
+    );
+  });
 });

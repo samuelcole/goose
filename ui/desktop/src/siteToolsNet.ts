@@ -2,7 +2,9 @@
 // reports, kept free of Electron so they can be tested on their own
 // (siteToolsMain.ts runs them).
 
-export const MAX_TOOL_RESULT_CHARS = 20_000;
+// A result is handed back whole up to this, and refused past it, never cut
+// (acp/siteToolResults.ts splits a long one into parts for the agent).
+export const MAX_TOOL_RESULT_CHARS = 1024 * 1024;
 
 /** A request made while a tool ran, as recorded and shown to the user. */
 export interface SiteRequestRecord {

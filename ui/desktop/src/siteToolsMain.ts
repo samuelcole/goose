@@ -240,8 +240,15 @@ export async function runSiteTool(
       ),
       timedOut,
     ]);
-    const value =
-      typeof result?.value === 'string' ? result.value.slice(0, MAX_TOOL_RESULT_CHARS) : undefined;
+    const value = typeof result?.value === 'string' ? result.value : undefined;
+    if (value !== undefined && value.length > MAX_TOOL_RESULT_CHARS) {
+      return {
+        ok: false,
+        error: `The tool returned ${value.length.toLocaleString('en-US')} characters, over 1 MB, so nothing was kept: return less, such as one page of results or only the fields needed.`,
+        runner,
+        requests: run.requests,
+      };
+    }
     return {
       ok: result?.ok === true,
       ...(value !== undefined ? { value } : {}),

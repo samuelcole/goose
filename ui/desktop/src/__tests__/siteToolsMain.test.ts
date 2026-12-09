@@ -234,4 +234,16 @@ describe('running a site tool', () => {
       error: 'no orders page',
     });
   });
+
+  it('hands back a long result whole, and refuses one over 1 MB rather than cutting it', async () => {
+    const long = JSON.stringify({ items: 'x'.repeat(200_000) });
+    nextRun = async () => ({ ok: true, value: long });
+    const whole = await runSiteTool(owner, 's1', 'c5', request, 'page');
+    expect(whole).toMatchObject({ ok: true, value: long });
+    nextRun = async () => ({ ok: true, value: JSON.stringify('y'.repeat(1_100_000)) });
+    const over = await runSiteTool(owner, 's1', 'c6', request, 'page');
+    expect(over.ok).toBe(false);
+    expect(over.error).toMatch(/over 1 MB/);
+    expect(over.value).toBeUndefined();
+  });
 });
