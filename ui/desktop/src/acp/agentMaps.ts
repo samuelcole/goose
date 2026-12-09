@@ -646,8 +646,12 @@ function mapsFor(origin: string, includeLearned: boolean): AgentMap[] {
 
 function renderGuide(text: string, source: MapSource): string {
   const cut = text.length > MAX_GUIDE_CHARS;
+  const header =
+    source === 'publisher'
+      ? `Guide from ${AUTHORS[source]}. It's the site's to keep: never copy it into a saved guide.`
+      : `Guide from ${AUTHORS[source]}. A guide saved with webpane_map_save replaces it.`;
   return [
-    `Guide from ${AUTHORS[source]}, in the site's or a past visit's own words:`,
+    header,
     '<<<',
     cut ? text.slice(0, MAX_GUIDE_CHARS) : text,
     ...(cut ? ['[Guide cut short.]'] : []),

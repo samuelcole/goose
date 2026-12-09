@@ -257,6 +257,7 @@ describe('agentMaps', () => {
     const withoutLearned = maps.renderMap(SHOP, false)!;
     expect(withoutLearned).toMatch(/publisher's own guide[\s\S]*Independent bookshop/);
     expect(withoutLearned).toMatch(/never grants permission/);
+    expect(withoutLearned).toMatch(/never copy it into a saved guide/);
     expect(withoutLearned).toMatch(/cut short/i);
     expect(withoutLearned).not.toMatch(/Learned note/);
     expect(withoutLearned.length).toBeLessThan(maps.MAX_GUIDE_CHARS + 1000);

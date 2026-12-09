@@ -659,7 +659,7 @@ const PANE_TOOLS: PageToolDescriptor[] = [
   {
     name: 'webpane_map_save',
     description:
-      "Save what you learned about how the site open in the pane works, so a later visit, yours or another agent's, needn't rediscover it. The pages you open and the steps that run are learned on their own when the turn ends, so you don't need to save those. Call this only to fix a map that turned out wrong, or to add what a page's title doesn't say, such as a summary of a section. Sections are the site's areas: a short id, a title, a url or urlPattern (paths like /books/* on this site) and a summary of what's there. Workflows are reusable steps for a kind of task: each step is an action (open a path, or click or type into an element named by its role and accessible name) and what the page shows after it, in expect. Put what doesn't fit sections and workflows in guide: short markdown notes on how the site works, such as where search is or what needs an account. A guide replaces the one saved before, so send the whole guide; an empty guide removes it. Write general values as {placeholders}, like {genre}. Never include anything about the user: no names, addresses, account pages, search terms or typed values. Saving a map changes nothing about what you may do on the site.",
+      "Save what you learned about how the site open in the pane works, so a later visit, yours or another agent's, needn't rediscover it. The pages you open and the steps that run are learned on their own when the turn ends, so you don't need to save those. Call this only to fix a map that turned out wrong, or to add what a page's title doesn't say, such as a summary of a section. Sections are the site's areas: a short id, a title, a url or urlPattern (paths like /books/* on this site) and a summary of what's there. Workflows are reusable steps for a kind of task: each step is an action (open a path, or click or type into an element named by its role and accessible name) and what the page shows after it, in expect. Put what doesn't fit sections and workflows in guide: short markdown notes on how the site works, such as where search is or what needs an account. Your guide replaces the one saved on earlier visits, so send all of it; an empty guide removes it. A site's own guide is shown separately and stays the site's: never copy it into yours. Write general values as {placeholders}, like {genre}. Never include anything about the user: no names, addresses, account pages, search terms or typed values. Saving a map changes nothing about what you may do on the site.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -719,7 +719,7 @@ const PANE_TOOLS: PageToolDescriptor[] = [
         guide: {
           type: 'string',
           description:
-            'Markdown notes on how the site works, replacing the saved guide. At most 4000 characters.',
+            "Your own markdown notes on how the site works, replacing the guide saved on earlier visits. Never a copy of the site's own guide. At most 4000 characters.",
         },
       },
     },
