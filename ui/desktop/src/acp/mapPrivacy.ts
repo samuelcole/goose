@@ -131,8 +131,9 @@ export function generalizeMap(map: AgentMap, terms: PersonalTerms): number {
   }
 
   const guide = map['x-skink']?.guide;
-  if (guide) {
-    guide.text = guide.text.replace(
+  const proseOf = (g: NonNullable<typeof guide>) => [g, ...(g.topics ?? [])];
+  for (const prose of guide ? proseOf(guide) : []) {
+    prose.text = prose.text.replace(
       ADDRESS,
       (
         _match,
@@ -173,10 +174,10 @@ export function generalizeMap(map: AgentMap, terms: PersonalTerms): number {
     return (result ? result.replace(/[{}]/g, '').toLowerCase() : result) as T;
   };
 
-  if (guide) {
-    const queries = placeholderQueries(guide.text);
-    if (queries !== guide.text) changed++;
-    guide.text = text(queries);
+  for (const prose of guide ? proseOf(guide) : []) {
+    const queries = placeholderQueries(prose.text);
+    if (queries !== prose.text) changed++;
+    prose.text = text(queries);
   }
   if (map.site) {
     map.site.name = text(map.site.name);

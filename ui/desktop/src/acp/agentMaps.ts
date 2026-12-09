@@ -37,6 +37,12 @@ export const MAX_RENDERED_CHARS = 6000;
 export const MAX_GUIDE_CHARS = 4000;
 // What every guide for one site may add to the map together.
 export const MAX_GUIDES_CHARS = 6000;
+// A guide is an index the agent always sees; its topics load one at a time.
+export const MAX_GUIDE_TOPICS = 16;
+export const MAX_TOPIC_CHARS = 8000;
+// How much of a page a site's llms.txt links to the agent sees.
+export const MAX_GUIDE_PAGE_CHARS = 8000;
+const TOPIC_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const MAX_TITLE = 120;
 const MAX_TEXT = 400;
 const MAX_LIST = 20;
@@ -85,8 +91,14 @@ export interface MapWorkflow {
   'x-skink'?: Provenance;
 }
 
+export interface GuideTopic {
+  name: string;
+  text: string;
+}
+
 export interface MapGuide extends Provenance {
   text: string;
+  topics?: GuideTopic[];
 }
 
 export interface AgentMap {
@@ -103,6 +115,7 @@ export interface LearnedInput {
   workflows?: unknown;
   remove?: unknown;
   guide?: unknown;
+  topics?: unknown;
 }
 
 function text(value: unknown, max: number): string | undefined {
@@ -112,14 +125,34 @@ function text(value: unknown, max: number): string | undefined {
 }
 
 // Markdown keeps its line breaks; only runs of blank lines are squeezed.
-function guideText(value: unknown): string | undefined {
+function guideText(value: unknown, max = MAX_GUIDE_CHARS): string | undefined {
   if (typeof value !== 'string') return undefined;
   const trimmed = value
     .replace(/\r\n?/g, '\n')
     .replace(/[ \t]+$/gm, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  return trimmed ? trimmed.slice(0, MAX_GUIDE_CHARS) : undefined;
+  return trimmed ? trimmed.slice(0, max) : undefined;
+}
+
+// Topics by name. A topic with no text stands for removing it.
+function guideTopics(value: unknown): Array<{ name: string; text?: string }> {
+  if (!Array.isArray(value)) return [];
+  const topics = new Map<string, { name: string; text?: string }>();
+  for (const raw of value) {
+    const t = raw as Record<string, unknown> | null;
+    const name = typeof t?.name === 'string' ? t.name.trim().toLowerCase() : '';
+    if (!TOPIC_NAME.test(name)) continue;
+    topics.set(name, { name, text: guideText(t?.text, MAX_TOPIC_CHARS) });
+  }
+  return [...topics.values()];
+}
+
+function keptTopics(value: unknown): GuideTopic[] | undefined {
+  const topics = guideTopics(value)
+    .filter((t): t is GuideTopic => !!t.text)
+    .slice(0, MAX_GUIDE_TOPICS);
+  return topics.length > 0 ? topics : undefined;
 }
 
 function isEmpty(map: AgentMap): boolean {
@@ -311,6 +344,7 @@ function parseMap(
   const description = text(site?.description, MAX_TEXT);
   const rawGuide = (m['x-skink'] as { guide?: Record<string, unknown> } | undefined)?.guide;
   const guide = mode === 'own' ? undefined : guideText(rawGuide?.text);
+  const topics = guide ? keptTopics(rawGuide?.topics) : undefined;
   return {
     version: 1,
     ...(name || description
@@ -323,6 +357,7 @@ function parseMap(
           'x-skink': {
             guide: {
               text: guide,
+              ...(topics ? { topics } : {}),
               ...((mode === 'stored' ? storedProvenance(rawGuide) : undefined) ?? provenance),
             },
           },
@@ -497,13 +532,13 @@ export function saveLearned(
   sessionId?: string,
   source: MapChangeSource = 'app_learned'
 ): {
-  saved: { sections: number; workflows: number; guide: boolean };
+  saved: { sections: number; workflows: number; guide: boolean; topics: number };
   dropped: string[];
   generalized: number;
 } {
   if (!loaded)
     return {
-      saved: { sections: 0, workflows: 0, guide: false },
+      saved: { sections: 0, workflows: 0, guide: false, topics: 0 },
       dropped: [NOT_LOADED],
       generalized: 0,
     };
@@ -515,8 +550,34 @@ export function saveLearned(
     'own',
     dropped
   )!;
-  const guide = guideText(input.guide);
-  if (guide) incoming['x-skink'] = { guide: { text: guide, source: 'learned', at: Date.now() } };
+  const current = stored.get(origin) ?? { version: 1 as const, sections: [], workflows: [] };
+  const guideChange = typeof input.guide === 'string';
+  const topicChanges = guideTopics(input.topics);
+  const guide = guideChange ? guideText(input.guide) : current['x-skink']?.guide?.text;
+  let topics = guideChange && !guide ? [] : (current['x-skink']?.guide?.topics ?? []);
+  if (topicChanges.length > 0 && !guide) {
+    dropped.push('topics need a guide to index them: save a short guide that names them too');
+  } else {
+    for (const change of topicChanges) {
+      topics = topics.filter((t) => t.name !== change.name);
+      if (change.text) topics.push({ name: change.name, text: change.text });
+    }
+    if (topics.length > MAX_GUIDE_TOPICS) {
+      dropped.push(`a guide keeps at most ${MAX_GUIDE_TOPICS} topics`);
+      topics = topics.slice(0, MAX_GUIDE_TOPICS);
+    }
+  }
+  const guideTouched = guideChange || (topicChanges.length > 0 && !!guide);
+  if (guide && guideTouched) {
+    incoming['x-skink'] = {
+      guide: {
+        text: guide,
+        ...(topics.length > 0 ? { topics } : {}),
+        source: 'learned',
+        at: Date.now(),
+      },
+    };
+  }
   const seen = sessionId ? ran.get(`${sessionId}\0${origin}`) : undefined;
   for (const workflow of incoming.workflows) {
     for (const step of workflow.steps) {
@@ -528,14 +589,13 @@ export function saveLearned(
   const remove = new Set(
     (list(input.remove) ?? []).map((r) => id(r)).filter((r): r is string => !!r)
   );
-  const current = stored.get(origin) ?? { version: 1 as const, sections: [], workflows: [] };
   const next = withGuide(
     {
       ...current,
       sections: byId(current.sections, incoming.sections, remove, MAX_SECTIONS),
       workflows: byId(current.workflows, incoming.workflows, remove, MAX_WORKFLOWS),
     },
-    typeof input.guide === 'string' ? (incoming['x-skink']?.guide ?? null) : undefined
+    guideTouched ? (incoming['x-skink']?.guide ?? null) : undefined
   );
   if (isEmpty(next)) stored.delete(origin);
   else stored.set(origin, next);
@@ -544,7 +604,8 @@ export function saveLearned(
     saved: {
       sections: incoming.sections.length,
       workflows: incoming.workflows.length,
-      guide: !!incoming['x-skink']?.guide,
+      guide: guideChange && !!incoming['x-skink']?.guide,
+      topics: topicChanges.filter((t) => t.text).length,
     },
     dropped,
     generalized,
@@ -651,17 +712,69 @@ function mapsFor(origin: string, includeLearned: boolean): AgentMap[] {
 // more brackets or lookalikes are broken up.
 const BRACKET_RUN = /[<>\uff1c\uff1e\u2039\u203a\u02c2\u02c3\u276e\u276f\u3008\u3009]{3,}/g;
 
-function renderGuide(text: string, source: MapSource, budget: number): string {
-  const limit = Math.min(MAX_GUIDE_CHARS, budget);
-  const cut = text.length > limit;
-  const body = (cut ? text.slice(0, limit) : text)
+// A long llms.txt keeps its headings and links, which are its index, before
+// its prose.
+function condensed(text: string, limit: number): string {
+  if (text.length <= limit || !hasLinks(text)) return text;
+  const lines = text.split('\n');
+  const index = lines
+    .filter((l) => /^\s*(#|>|[-*] \[)/.test(l))
+    .map((l) => (/^\s*>/.test(l) && l.length > 300 ? `${l.slice(0, 300)}…` : l));
+  return index.join('\n').length < limit ? index.join('\n') : text;
+}
+
+function hasLinks(text: string): boolean {
+  return /\[[^\]]+\]\([^)\s]+\)/.test(text);
+}
+
+function renderGuide(
+  text: string,
+  source: MapSource,
+  budget: number,
+  max = MAX_GUIDE_CHARS
+): string {
+  const limit = Math.min(max, budget);
+  const shown = source === 'publisher' ? condensed(text, limit) : text;
+  const cut = shown.length > limit;
+  const body = (cut ? shown.slice(0, limit) : shown)
     .replace(/\p{Cf}/gu, '')
     .replace(BRACKET_RUN, (run) => run.split('').join(' '));
   const header =
     source === 'publisher'
       ? `Guide from ${AUTHORS[source]}. It's the site's to keep: never copy it into a saved guide.`
       : `Guide from ${AUTHORS[source]}. A guide saved with webpane_map_save replaces it.`;
-  return [header, '<<<', body, ...(cut ? ['[Guide cut short.]'] : []), '>>>'].join('\n');
+  return [
+    header,
+    '<<<',
+    body,
+    ...(cut ? ['[Guide cut short.]'] : []),
+    ...(shown !== text ? ['[Only its headings and links are shown here.]'] : []),
+    '>>>',
+  ].join('\n');
+}
+
+/** One topic of the agent's guide for a site, framed like a guide. */
+export function guideTopic(
+  origin: string,
+  name: string,
+  includeLearned: boolean
+): string | undefined {
+  if (!includeLearned) return undefined;
+  const guide = stored.get(origin)?.['x-skink']?.guide;
+  const topic = guide?.topics?.find((t) => t.name === name.trim().toLowerCase());
+  if (!guide || !topic) return undefined;
+  return renderGuide(topic.text, guide.source, MAX_TOPIC_CHARS, MAX_TOPIC_CHARS).replace(
+    /^Guide from/,
+    `Topic "${topic.name}" of the guide from`
+  );
+}
+
+/** A page a site's llms.txt links to, framed as the site's own words. */
+export function renderGuidePage(text: string, max: number): string {
+  return renderGuide(text.replace(/\r\n?/g, '\n').trim(), 'publisher', max, max).replace(
+    "It's the site's to keep: never copy it into a saved guide.",
+    "A page its llms.txt links to. It's the site's to keep: never copy it into a saved guide."
+  );
 }
 
 /** The map as the agent sees it: the site's guide, and what's kept here when `includeLearned`. */
@@ -672,18 +785,28 @@ export function renderMap(origin: string, includeLearned: boolean): string | und
   const sources = [
     ...[...maps].reverse().flatMap((m) => {
       const guide = m['x-skink']?.guide;
-      return guide ? [{ text: guide.text, source: guide.source }] : [];
+      return guide ? [{ text: guide.text, source: guide.source, topics: guide.topics }] : [];
     }),
-    ...(publisherText ? [{ text: publisherText, source: 'publisher' as const }] : []),
+    ...(publisherText
+      ? [{ text: publisherText, source: 'publisher' as const, topics: undefined }]
+      : []),
   ];
   let budget = MAX_GUIDES_CHARS;
   const guides: string[] = [];
-  for (const { text, source } of sources) {
+  for (const { text, source, topics } of sources) {
     if (budget <= 0) {
       guides.push('[More guides left out.]');
       break;
     }
     guides.push(renderGuide(text, source, budget));
+    if (topics?.length)
+      guides.push(
+        `Topics in this guide, each loaded when a task needs it with webpane_guide_read({topic}): ${topics.map((t) => t.name).join(', ')}.`
+      );
+    if (source === 'publisher' && hasLinks(text))
+      guides.push(
+        'Pages this guide links to on this site load with webpane_guide_read({link}) when a task needs them; open a link elsewhere in the pane.'
+      );
     budget -= Math.min(text.length, MAX_GUIDE_CHARS);
   }
   if (maps.length === 0 && guides.length === 0) return undefined;

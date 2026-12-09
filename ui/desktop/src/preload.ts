@@ -212,6 +212,7 @@ type ElectronAPI = {
   agentMaps: {
     fetchGuide: (origin: string) => Promise<string | null>;
     fetchLlmsTxt: (origin: string) => Promise<string | null>;
+    fetchGuidePage: (origin: string, url: string) => Promise<string | null>;
   };
   // goose reaches a site's own MCP server only through this relay, which
   // forwards without goose's session context (see src/siteRelay.ts).
@@ -435,6 +436,7 @@ const electronAPI: ElectronAPI = {
   agentMaps: {
     fetchGuide: (origin) => ipcRenderer.invoke('agent-maps:fetch-guide', origin),
     fetchLlmsTxt: (origin) => ipcRenderer.invoke('agent-maps:fetch-llms-txt', origin),
+    fetchGuidePage: (origin, url) => ipcRenderer.invoke('agent-maps:fetch-guide-page', origin, url),
   },
   siteRelay: {
     open: (sessionId, url, tools) =>

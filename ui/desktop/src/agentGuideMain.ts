@@ -1,6 +1,7 @@
 // A site's own guides for agents: /.well-known/agent-guide.json
 // (webmachinelearning/webmcp#340) and /llms.txt (llmstxt.org). Fetched once
-// when the web pane first opens a page on a site. Main fetches it because the renderer's origin can't read
+// when the web pane first opens a page on a site; a page llms.txt links to is
+// fetched when the agent asks for it, on the same site only. Main fetches it because the renderer's origin can't read
 // another site's files. The request carries no cookies and follows no
 // redirects, so it says nothing about the user beyond what any request does;
 // what it returns is untrusted text, checked in acp/agentMaps.ts.
@@ -78,7 +79,28 @@ export function fetchLlmsTxt(origin: string, fetchImpl: FetchLike = fetch) {
   );
 }
 
+/** A page a site's llms.txt links to, loaded as text, and only on the site's own origin. */
+export function fetchGuidePage(origin: string, url: string, fetchImpl: FetchLike = fetch) {
+  let target: URL;
+  try {
+    target = new URL(url);
+  } catch {
+    return Promise.resolve(null);
+  }
+  if (target.origin !== origin) return Promise.resolve(null);
+  return fetchSiteFile(
+    origin,
+    `${target.pathname}${target.search}`,
+    'text/markdown, text/plain',
+    /^\s*text\/(plain|markdown|x-markdown)\b/i,
+    fetchImpl
+  );
+}
+
 export function registerAgentGuideIpc(): void {
+  ipcMain.handle('agent-maps:fetch-guide-page', (_event, origin: unknown, url: unknown) =>
+    typeof origin === 'string' && typeof url === 'string' ? fetchGuidePage(origin, url) : null
+  );
   ipcMain.handle('agent-maps:fetch-guide', (_event, origin: string) =>
     fetchAgentGuide(typeof origin === 'string' ? origin : '')
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fetchAgentGuide, fetchLlmsTxt, MAX_GUIDE_BYTES } from '../agentGuideMain';
+import { fetchAgentGuide, fetchGuidePage, fetchLlmsTxt, MAX_GUIDE_BYTES } from '../agentGuideMain';
 
 function response(body: string, init: { status?: number; type?: string } = {}) {
   return new Response(body, {
@@ -87,5 +87,34 @@ describe('fetchLlmsTxt', () => {
       )
     ).toBeNull();
     expect(await fetchLlmsTxt('https://shop.example/page', vi.fn())).toBeNull();
+  });
+});
+
+describe('fetchGuidePage', () => {
+  it("loads a text page on the site's own origin, without cookies or redirects, and nothing elsewhere", async () => {
+    const fetchImpl = vi.fn(async () => response('# Selling', { type: 'text/markdown' }));
+    expect(
+      await fetchGuidePage(
+        'https://shop.example',
+        'https://shop.example/docs/selling.md',
+        fetchImpl
+      )
+    ).toBe('# Selling');
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://shop.example/docs/selling.md',
+      expect.objectContaining({ credentials: 'omit', redirect: 'error' })
+    );
+    expect(
+      await fetchGuidePage('https://shop.example', 'https://other.example/x.md', fetchImpl)
+    ).toBeNull();
+    expect(
+      await fetchGuidePage('https://shop.example', 'javascript:alert(1)', fetchImpl)
+    ).toBeNull();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(
+      await fetchGuidePage('https://shop.example', 'https://shop.example/a', async () =>
+        response('<html>', { type: 'text/html' })
+      )
+    ).toBeNull();
   });
 });
