@@ -8,7 +8,7 @@
 // maps are kept, since learnMapsAfterTurn reports nothing otherwise.
 import type { ContentBlock } from '@agentclientprotocol/sdk/unstable';
 import { acpChatSessionController } from './chatSessionController';
-import { linkWorkflowTool, mapFor, mapWorkflow, siteToolsFor } from './agentMaps';
+import { linkWorkflowTool, mapFor, mapWorkflow, markDistilled, siteToolsFor } from './agentMaps';
 import type { LearnedSite } from './mapInduction';
 
 const DISTILL_RESOURCE_URI = 'skink-memory://distill';
@@ -22,7 +22,7 @@ const INSTRUCTIONS = [
   '- If a tool or topic already covers this, or nothing here would help next time, save nothing.',
   "Don't open pages, click, type or run tools: only save.",
   'Reply first with <skink-learned> what you saved, or "nothing" </skink-learned>.',
-  "Then, only if you saved something, one short line telling the user, such as \"I'll be quicker at this next time: I saved a search tool for this site.\" Otherwise nothing more.",
+  'Then, only if you saved something, one short line telling the user, such as "I\'ll be quicker at this next time: I saved a search tool for this site." Otherwise nothing more.',
 ].join('\n');
 
 function toolLines(origin: string): string[] {
@@ -65,24 +65,23 @@ export function distillBlocks(origin: string, workflowId: string): ContentBlock[
   ];
 }
 
-const toolVersions = (origin: string) =>
-  new Map(siteToolsFor(origin).map((t) => [t.name, t.at]));
-
 /**
- * One hidden turn, for the first workflow the finished turn repeated. A tool
- * it saves is linked to the workflow, so the map sends the next run to the
- * tool rather than through the steps again.
+ * One hidden turn, for the first workflow the finished turn repeated. A new
+ * tool it saves is linked to the workflow, so the map sends the next run to
+ * the tool rather than through the steps again. A tool that already existed
+ * isn't linked: the turn may have fixed it for some other task.
  */
 export async function distillAfterTurn(sessionId: string, learned: LearnedSite[]): Promise<void> {
   for (const site of learned) {
     for (const workflowId of site.repeated ?? []) {
       const blocks = distillBlocks(site.origin, workflowId);
       if (!blocks) continue;
-      const before = toolVersions(site.origin);
+      const before = new Set(siteToolsFor(site.origin).map((t) => t.name));
       const outcome = await acpChatSessionController.submitHiddenTurn(sessionId, blocks);
       if (outcome.status !== 'completed') return;
-      const saved = siteToolsFor(site.origin).filter((t) => before.get(t.name) !== t.at);
-      if (saved.length === 1) linkWorkflowTool(site.origin, workflowId, saved[0].name);
+      markDistilled(site.origin, workflowId);
+      const added = siteToolsFor(site.origin).filter((t) => !before.has(t.name));
+      if (added.length === 1) linkWorkflowTool(site.origin, workflowId, added[0].name);
       return;
     }
   }

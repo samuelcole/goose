@@ -108,7 +108,8 @@ export interface MapWorkflow {
   steps: MapStep[];
   // runs: how many finished turns the app has learned this workflow from.
   // tool: the agent's own tool for the site that does the same in one call.
-  'x-skink'?: Provenance & { runs?: number; tool?: string };
+  // distilled: a distill turn (distill.ts) has completed for it.
+  'x-skink'?: Provenance & { runs?: number; tool?: string; distilled?: boolean };
 }
 
 export interface GuideTopic {
@@ -428,7 +429,9 @@ function parseWorkflow(
   if (typeof value !== 'object' || value === null) return undefined;
   const w = value as Record<string, unknown>;
   const provenance = provenanceOf(w, fallback, mode);
-  const stored = w['x-skink'] as { runs?: unknown; tool?: unknown } | undefined;
+  const stored = w['x-skink'] as
+    { runs?: unknown; tool?: unknown; distilled?: unknown } | undefined;
+  const distilled = mode === 'stored' && stored?.distilled === true;
   const runs =
     mode === 'stored' && Number.isInteger(stored?.runs) && (stored!.runs as number) > 0
       ? (stored!.runs as number)
@@ -450,7 +453,12 @@ function parseWorkflow(
         id: workflowId,
         title,
         steps,
-        'x-skink': { ...provenance, ...(runs ? { runs } : {}), ...(tool ? { tool } : {}) },
+        'x-skink': {
+          ...provenance,
+          ...(runs ? { runs } : {}),
+          ...(tool ? { tool } : {}),
+          ...(distilled ? { distilled } : {}),
+        },
       }
     : undefined;
 }
@@ -828,9 +836,17 @@ export function saveLearned(
     for (const workflow of incoming.workflows) {
       const before = current.workflows.find((w) => w.id === workflow.id);
       const runs = before ? (before['x-skink']?.runs ?? 1) + 1 : 1;
-      const tool = before?.['x-skink']?.tool;
-      workflow['x-skink'] = { ...workflow['x-skink']!, runs, ...(tool ? { tool } : {}) };
-      if (runs === 2) repeated.push(workflow.id);
+      const { tool, distilled } = before?.['x-skink'] ?? {};
+      workflow['x-skink'] = {
+        ...workflow['x-skink']!,
+        runs,
+        ...(tool ? { tool } : {}),
+        ...(distilled ? { distilled } : {}),
+      };
+      // Offered again on each later run until a distill turn completes for
+      // it, so one that couldn't run (the user had already sent the next
+      // message) isn't lost.
+      if (runs >= 2 && !distilled) repeated.push(workflow.id);
     }
   }
   const remove = new Set(
@@ -1369,6 +1385,14 @@ function workflowLines(origin: string, w: MapWorkflow): string[] {
       : []),
     ...w.steps.map((step, i) => renderStep(step, i + 1)),
   ];
+}
+
+/** Records that a distill turn completed for a learned workflow, so it isn't offered again. */
+export function markDistilled(origin: string, workflowId: string): void {
+  const workflow = stored.get(origin)?.workflows.find((w) => w.id === workflowId);
+  if (!workflow) return;
+  workflow['x-skink'] = { ...workflow['x-skink']!, distilled: true };
+  persist(origin, undefined, 'app_learned');
 }
 
 /** Points a learned workflow at the agent's own tool that does the same (distill.ts). */
