@@ -186,10 +186,7 @@ function parsePromptMessages(
 function parsePromptRequest(kind: string, payload: object): AgentRequest | null | typeof TOO_LARGE {
   const { sessionId, initialPrompts, messages } = payload as Record<string, unknown>;
   if (kind === 'lm.create') {
-    const parsed = parsePromptMessages(
-      initialPrompts,
-      (m, i) => m.role !== 'system' || i === 0
-    );
+    const parsed = parsePromptMessages(initialPrompts, (m, i) => m.role !== 'system' || i === 0);
     return typeof parsed === 'string' || parsed === null
       ? parsed
       : { kind: 'lm.create', initialPrompts: parsed };
@@ -280,6 +277,19 @@ interface Pane {
 // Reading runs in its own isolated world, so a page's scripts can't replace
 // the DOM getters it uses. The text itself is still whatever the page shows.
 const READ_WORLD_ID = 1013;
+const MAX_NAVIGATION_CHARS = 8000;
+const NAVIGATION_SCRIPT = `(() => {
+  const parts = [];
+  let length = 0;
+  for (const el of document.querySelectorAll('nav, [role="navigation"]')) {
+    const text = (el.innerText || '').replace(/\\s+/g, ' ').trim();
+    if (!text) continue;
+    parts.push(text);
+    length += text.length;
+    if (length > ${MAX_NAVIGATION_CHARS}) break;
+  }
+  return { url: location.href, text: parts.join('\\n') };
+})()`;
 const readPageScript = (limit: number) => `(() => {
   const text = document.body ? document.body.innerText : '';
   const selection = String(window.getSelection() ?? '');
@@ -713,6 +723,20 @@ export function registerWebPaneIpc(): void {
       title: typeof result?.title === 'string' ? result.title : page.getTitle(),
       text: typeof result?.text === 'string' ? result.text : '',
       selection: typeof result?.selection === 'string' ? result.selection : '',
+    };
+  });
+
+  // The text of the page's navigation landmarks, which tells a word the site
+  // uses from one only the user said (acp/agentMaps.ts).
+  ipcMain.handle('web-pane:navigation', async (event, sessionId: string) => {
+    const page = paneFor(event, sessionId)?.page;
+    if (!page) return null;
+    const result = await page.executeJavaScriptInIsolatedWorld(READ_WORLD_ID, [
+      { code: NAVIGATION_SCRIPT },
+    ]);
+    return {
+      url: typeof result?.url === 'string' ? result.url : page.getURL(),
+      text: typeof result?.text === 'string' ? result.text.slice(0, MAX_NAVIGATION_CHARS) : '',
     };
   });
 

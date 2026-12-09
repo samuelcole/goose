@@ -5,6 +5,8 @@
 // and words the user said are replaced where they land below a site's top
 // level, as in /search/site/<term>. A top-level path such as
 // /events is how the site works even if the user said "events", so it stays.
+// So does a word the site publishes itself (acp/agentMaps.ts siteVocabulary),
+// which the caller leaves out of the words the user said.
 // A guide in prose gets the same text checks, and any address in it keeps
 // only {placeholder} query values and loses its fragment.
 // Over-generalizing only makes a map vaguer, so the checks lean that way.
