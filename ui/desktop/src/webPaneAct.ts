@@ -269,7 +269,32 @@ async function click(target: InspectTarget, backendNodeId: number): Promise<ActS
   return null;
 }
 
+// The pane's page, as main holds it: a <webview> guest inside the app's window.
+export interface PaneTarget extends InspectTarget {
+  focus(): void;
+  isFocused(): boolean;
+  hostWebContents: { focus(): void } | null;
+}
+
 async function type(
+  target: PaneTarget,
+  backendNodeId: number,
+  text: string
+): Promise<ActSkip | null> {
+  // Chromium drops typed text on a page without the keyboard, and while the
+  // agent works the keyboard is usually in the chat. The page gets it for
+  // the typing, and the chat gets it back after, so what the user types
+  // next doesn't land in the page.
+  const hadKeyboard = target.isFocused();
+  target.focus();
+  try {
+    return await typeFocused(target, backendNodeId, text);
+  } finally {
+    if (!hadKeyboard) target.hostWebContents?.focus();
+  }
+}
+
+async function typeFocused(
   target: InspectTarget,
   backendNodeId: number,
   text: string
@@ -293,7 +318,7 @@ async function type(
 }
 
 export async function actOn(
-  target: InspectTarget,
+  target: PaneTarget,
   state: InspectState,
   request: ActRequest,
   origin?: string
