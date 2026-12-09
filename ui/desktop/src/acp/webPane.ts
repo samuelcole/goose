@@ -31,6 +31,7 @@ import {
   saveLearned,
   sectionAt,
   setPublisherGuide,
+  noteSiteNavigation,
   setPublisherText,
   guideTopic,
   MAX_GUIDE_PAGE_CHARS,
@@ -773,6 +774,7 @@ function clip(text: string): { text: string; cut: boolean } {
 
 // Reading sends nothing to the site, so it needs no grant and makes no receipt.
 async function readWebPaneTool(sessionId: string): Promise<PagesToolResult> {
+  void noteNavigation(sessionId);
   let page: Awaited<ReturnType<typeof window.electron.webPane.read>>;
   try {
     page = await window.electron.webPane.read(sessionId, READ_LIMIT_CHARS);
@@ -811,7 +813,14 @@ function levelLine(sessionId: string, origin: string): string {
 }
 
 // Reading the tree sends nothing to the site, like webpane_read.
+async function noteNavigation(sessionId: string): Promise<void> {
+  const nav = await window.electron.webPane.navigation?.(sessionId).catch(() => null);
+  const origin = nav ? parseWebUrl(nav.url)?.origin : undefined;
+  if (origin && nav?.text) noteSiteNavigation(origin, nav.text);
+}
+
 async function snapshotWebPaneTool(sessionId: string): Promise<PagesToolResult> {
+  void noteNavigation(sessionId);
   let snapshot: Awaited<ReturnType<typeof window.electron.webPane.snapshot>>;
   try {
     snapshot = await window.electron.webPane.snapshot(sessionId, READ_LIMIT_CHARS);
@@ -1322,6 +1331,11 @@ async function saveMapTool(
   if (!(await learnedMapsOn(sessionId))) {
     return { text: "Nothing saved: site maps are kept only while Skink's memory is on." };
   }
+  // What the site publishes about itself decides which of the user's words stay.
+  await Promise.race([
+    Promise.all([loadGuide(origin), noteNavigation(sessionId)]),
+    new Promise((resolve) => setTimeout(resolve, GUIDE_WAIT_MS)),
+  ]);
   const { saved, dropped } = saveLearned(origin, args, sessionId, 'agent_saved');
   return {
     text: [

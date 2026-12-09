@@ -475,8 +475,38 @@ export function notePersonalText(sessionId: string, text: string, kind: 'said' |
   }
 }
 
-function termsFor(sessionId: string | undefined): PersonalTerms {
-  return (sessionId && personal.get(sessionId)) || NO_TERMS;
+// Words a site uses in its own navigation, as the pane has seen it this run.
+const siteNavigation = new Map<string, Set<string>>();
+const MAX_SITE_WORDS = 3000;
+
+/** The text of a site's navigation, as the pane read it from one of its pages. */
+export function noteSiteNavigation(origin: string, text: string): void {
+  const words = siteNavigation.get(origin) ?? new Set<string>();
+  for (const word of wordsOf(text)) {
+    if (words.size >= MAX_SITE_WORDS) break;
+    words.add(word);
+  }
+  siteNavigation.set(origin, words);
+}
+
+// A word the user said is the site's own vocabulary, not something about the
+// user, when the site publishes it: in its llms.txt, its agent-guide.json or
+// its navigation. Headers are left out, since a signed-in site greets the user
+// there by name.
+function siteVocabulary(origin: string): Set<string> {
+  const words = new Set(siteNavigation.get(origin));
+  const guide = publisherGuides.get(origin);
+  for (const text of [publisherTexts.get(origin), guide && JSON.stringify(guide)]) {
+    for (const word of wordsOf(text ?? '')) words.add(word);
+  }
+  return words;
+}
+
+function termsFor(sessionId: string | undefined, origin?: string): PersonalTerms {
+  const terms = (sessionId && personal.get(sessionId)) || NO_TERMS;
+  if (!origin || terms.said.size === 0) return terms;
+  const vocabulary = siteVocabulary(origin);
+  return { said: new Set([...terms.said].filter((w) => !vocabulary.has(w))), typed: terms.typed };
 }
 
 function persist(origin: string, sessionId: string | undefined, source: MapChangeSource): void {
@@ -599,7 +629,7 @@ export function saveLearned(
       if (action) step['x-skink']!.seen = !!seen?.has(actionKey(action));
     }
   }
-  const generalized = generalizeMap(incoming, termsFor(sessionId));
+  const generalized = generalizeMap(incoming, termsFor(sessionId, origin));
   const remove = new Set(
     (list(input.remove) ?? []).map((r) => id(r)).filter((r): r is string => !!r)
   );
@@ -905,6 +935,7 @@ export function resetAgentMapsForTests(): void {
   loading = null;
   publisherGuides.clear();
   publisherTexts.clear();
+  siteNavigation.clear();
   ran.clear();
   personal.clear();
 }

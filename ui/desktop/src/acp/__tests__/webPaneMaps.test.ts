@@ -31,6 +31,7 @@ const electronWebPane = {
   cancelTool: vi.fn(),
   read: vi.fn(),
   snapshot: vi.fn(),
+  navigation: vi.fn(async (): Promise<{ url: string; text: string } | null> => null),
   point: vi.fn(),
   targets: vi.fn(),
   act: vi.fn(),
@@ -462,5 +463,28 @@ describe('agent maps in the web pane', () => {
     const text = maps.mapFor(SHOP)?.['x-skink']?.guide?.topics?.[0]?.text;
     expect(text).not.toMatch(/Hatchet/);
     expect(text).toMatch(/\{value\}/);
+  });
+
+  it("keeps a word the user said when the site's own llms.txt uses it", async () => {
+    fetchLlmsTxt.mockResolvedValue(
+      '# Docs\n- [Checkout](/payments/checkout/overview): take payments'
+    );
+    maps.notePersonalText('s1', 'How do I create a Checkout Session for a subscription?', 'said');
+    await openShop();
+    await callPaneTool('webpane_map_save', {
+      guide: 'Subscriptions with Checkout: /payments/checkout/build-subscriptions, step 3.',
+    });
+    const text = maps.mapFor(SHOP)?.['x-skink']?.guide?.text;
+    expect(text).toContain('Subscriptions with Checkout: /payments/checkout/');
+  });
+
+  it("keeps a word the user said when the site's navigation uses it, and no other", async () => {
+    electronWebPane.navigation.mockResolvedValue({ url: `${SHOP}/`, text: 'Home Cameras Laptops' });
+    maps.notePersonalText('s1', 'Find used Leica cameras under $3000', 'said');
+    await openShop();
+    await callPaneTool('webpane_map_save', { guide: 'Browse a brand at /shop/cameras/leica.' });
+    expect(maps.mapFor(SHOP)?.['x-skink']?.guide?.text).toBe(
+      'Browse a brand at /shop/cameras/{value}.'
+    );
   });
 });
