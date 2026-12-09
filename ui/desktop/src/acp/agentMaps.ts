@@ -35,6 +35,9 @@ export const MAX_WORKFLOWS = 20;
 export const MAX_STEPS = 15;
 export const MAX_RENDERED_CHARS = 6000;
 export const MAX_GUIDE_CHARS = 4000;
+// The memory server refuses a map whose body is longer than this, measured as
+// Python's json.dumps writes it (distro/memory/src/skink_memory/server.py).
+export const MAX_MAP_BODY_CHARS = 64_000;
 // What every guide for one site may add to the map together.
 export const MAX_GUIDES_CHARS = 6000;
 // A guide is an index the agent always sees; its topics load one at a time.
@@ -597,6 +600,16 @@ export function saveLearned(
     },
     guideTouched ? (incoming['x-skink']?.guide ?? null) : undefined
   );
+  // Refused here, with a reason, rather than kept until the store turns it down.
+  if (storedLength(next) > MAX_MAP_BODY_CHARS) {
+    return {
+      saved: { sections: 0, workflows: 0, guide: false, topics: 0 },
+      dropped: [
+        "nothing was saved: the site's map would be too big to keep. Shorten or remove topics you no longer need",
+      ],
+      generalized,
+    };
+  }
   if (isEmpty(next)) stored.delete(origin);
   else stored.set(origin, next);
   persist(origin, sessionId, source);
@@ -610,6 +623,20 @@ export function saveLearned(
     dropped,
     generalized,
   };
+}
+
+// An upper bound on json.dumps's length: it escapes every non-ASCII character
+// (\uXXXX, or two for astral ones) and puts a space after each comma and colon.
+function storedLength(map: AgentMap): number {
+  const json = JSON.stringify(map);
+  let extra = 0;
+  for (const char of json) {
+    const code = char.codePointAt(0)!;
+    if (code > 0xffff) extra += 10;
+    else if (code > 0x7f) extra += 5;
+    else if (char === ',' || char === ':') extra += 1;
+  }
+  return json.length + extra;
 }
 
 export function mapFor(origin: string): AgentMap | undefined {
