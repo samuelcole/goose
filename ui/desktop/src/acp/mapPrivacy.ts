@@ -181,6 +181,10 @@ export function generalizeMap(map: AgentMap, terms: PersonalTerms): number {
     if (queries !== prose.text) changed++;
     prose.text = text(queries);
   }
+  for (const topic of guide?.topics ?? []) {
+    if (topic.title) topic.title = text(topic.title);
+    if (topic.description) topic.description = text(placeholderQueries(topic.description));
+  }
   if (map.site) {
     map.site.name = text(map.site.name);
     map.site.description = text(map.site.description);

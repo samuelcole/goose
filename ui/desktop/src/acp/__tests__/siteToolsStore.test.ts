@@ -117,7 +117,12 @@ describe("the agent's own site tools, kept with the site's map", () => {
     const fake = installFakeMapMemory();
     const maps = await load();
     await maps.learnedMapsOn('s1');
-    const topics = Array.from({ length: 8 }, (_, i) => ({ name: `t${i}`, text: 'x'.repeat(7800) }));
+    const topics = Array.from({ length: 8 }, (_, i) => ({
+      name: `t${i}`,
+      title: 'A topic',
+      description: 'What it covers.',
+      text: 'x'.repeat(7800),
+    }));
     const filled = maps.saveLearned(SHOP, { guide: 'Index.', topics }, 's1');
     expect(filled.dropped).toEqual([]);
     for (let i = 0; i < 12; i++) {
