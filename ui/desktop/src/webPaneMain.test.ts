@@ -30,6 +30,9 @@ class FakeContents extends EventEmitter {
   isDestroyed() {
     return false;
   }
+  isLoading() {
+    return false;
+  }
   send(channel: string, payload: unknown) {
     this.sent.push({ channel, payload });
   }
