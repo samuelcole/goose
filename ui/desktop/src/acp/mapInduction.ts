@@ -148,6 +148,9 @@ export async function learnMapsAfterTurn(sessionId: string): Promise<LearnedSite
 // click or submit did, as with the agent's own clicks: it isn't a step.
 const CAUSED_BY_ACTION_MS = 10_000;
 const TYPED_ROLES = new Set(['textbox', 'searchbox']);
+// A field changed without a submit is a step only when it's set by a click.
+// A text field's change is typing, learned from the form it's submitted in.
+const TOGGLED_ROLES = new Set(['checkbox', 'radio']);
 
 /**
  * The user's own steps in a closed browsing episode, as the agent's would be
@@ -190,11 +193,18 @@ function traceOfEpisode(sessionId: string, actions: ObservedAction[]): Entry[] {
       if (!caused) open(url, action.title);
       continue;
     }
-    if (action.kind === 'choose') continue;
+    const toggled = action.kind === 'choose' ? action.fields?.[0] : undefined;
+    if (action.kind === 'choose' && !(toggled?.role && TOGGLED_ROLES.has(toggled.role))) continue;
     if (!opened.has(url.origin)) open(url, action.title);
     if (!opened.has(url.origin)) continue;
     lastActedAt = action.at;
     awaitingNavigation = true;
+    if (toggled) {
+      if (!toggled.secret && toggled.label) {
+        act(url.origin, { do: 'click', role: toggled.role!, name: toggled.label });
+      }
+      continue;
+    }
     if (action.kind === 'click') {
       if (action.role && action.label) {
         act(url.origin, { do: 'click', role: action.role, name: action.label });

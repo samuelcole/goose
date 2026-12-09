@@ -115,13 +115,13 @@ describe("learning how a site works from the user's own browsing", () => {
         role: 'button',
       },
       {
-        kind: 'click',
+        kind: 'choose',
         by: 'user',
         at: at(2_000),
         url: `${SHOP}/search`,
         title: 'Results',
         label: 'Free to read',
-        role: 'checkbox',
+        fields: [{ label: 'Free to read', value: 'Free to read: checked', role: 'checkbox' }],
       },
     ];
     await induction.learnMapsFromBrowsing('s1', takeover);
