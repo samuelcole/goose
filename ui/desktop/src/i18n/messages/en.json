@@ -5297,8 +5297,8 @@
   "webPane.promptSession": {
     "defaultMessage": "This session"
   },
-  "webPane.promptTitle": {
-    "defaultMessage": "Let the agent open {origin} and use what it offers?"
+  "webPane.promptUseTitle": {
+    "defaultMessage": "Let the agent use what {origin} offers?"
   },
   "webPane.reload": {
     "defaultMessage": "Reload"

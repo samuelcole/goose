@@ -5072,8 +5072,8 @@
   "webPane.promptSession": {
     "defaultMessage": "This session"
   },
-  "webPane.promptTitle": {
-    "defaultMessage": "{origin}을(를) 여시겠습니까?"
+  "webPane.promptUseTitle": {
+    "defaultMessage": "에이전트가 {origin}에서 제공하는 기능을 사용하도록 허용할까요?"
   },
   "webPane.reload": {
     "defaultMessage": "새로고침"

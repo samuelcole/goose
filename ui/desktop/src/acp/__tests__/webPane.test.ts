@@ -86,11 +86,6 @@ function noteText(blocks: unknown[]): string {
   return (blocks[0] as { resource: { text: string } }).resource.text;
 }
 
-async function answerPrompt(choice: 'session' | 'always' | 'no') {
-  await vi.waitFor(() => expect(webPane.getWebPaneOriginPrompt()).not.toBeNull());
-  webPane.getWebPaneOriginPrompt()!.answer(choice);
-}
-
 async function callPaneTool(name: string, args: Record<string, unknown> = {}) {
   const call = setPaneTools.mock.calls.at(-1);
   const handler = call![2] as {
@@ -698,11 +693,9 @@ describe('web pane', () => {
     expect(result.text).toMatch(/no page is open/i);
   });
 
-  it("records the agent's visit once the user allows the site, and nothing when they decline", async () => {
+  it("records the agent's visit to a site", async () => {
     await webPane.attachPagesSession('s1');
-    const opened = callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' });
-    await answerPrompt('session');
-    await opened;
+    await callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' });
     expect(receipts.receiptsForOrigin('https://tale.fyi')).toEqual([
       expect.objectContaining({
         sessionId: 's1',
@@ -712,11 +705,6 @@ describe('web pane', () => {
         received: { url: 'https://tale.fyi/walden' },
       }),
     ]);
-
-    const declined = callPaneTool('webpane_open', { url: 'https://example.com/' });
-    await answerPrompt('no');
-    await declined;
-    expect(receipts.receiptOrigins()).toEqual(['https://tale.fyi']);
   });
 
   it('credits a visit that redirects to the site it lands on as well', async () => {
@@ -727,7 +715,6 @@ describe('web pane', () => {
       status: 200,
     });
     const opened = callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' });
-    await answerPrompt('session');
     await opened;
     expect(receipts.receiptsForOrigin('https://tale.fyi')[0].received).toEqual({
       url: 'https://tale.fyi/walden',
@@ -750,7 +737,6 @@ describe('web pane', () => {
     const opened = callPaneTool('webpane_open', {
       url: 'https://papers.example/sol3/papers.cfm?abstract_id=1',
     });
-    await answerPrompt('session');
     const result = JSON.parse(((await opened) as { text: string }).text);
     expect(result.note).toMatch(/bot check/);
     expect(result.note).toMatch(/ask (them|the user) to solve it/i);
@@ -774,7 +760,6 @@ describe('web pane', () => {
       status: 404,
     });
     const opened = callPaneTool('webpane_open', { url: 'https://shop.example/old' });
-    await answerPrompt('session');
     const result = JSON.parse(((await opened) as { text: string }).text);
     expect(result.note).toMatch(/probably wrong/);
   });
@@ -783,7 +768,6 @@ describe('web pane', () => {
     await webPane.attachPagesSession('s1');
     electronWebPane.open.mockRejectedValueOnce(new Error('net::ERR_NAME_NOT_RESOLVED'));
     const opened = callPaneTool('webpane_open', { url: 'https://nowhere.example/' });
-    await answerPrompt('session');
     await opened;
     expect(receipts.receiptOrigins()).toEqual([]);
   });
@@ -981,7 +965,6 @@ describe('web pane', () => {
     hostAttaches = false;
     await webPane.attachPagesSession('s1');
     const opened = callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' });
-    await answerPrompt('session');
     await vi.waitFor(() => expect(webPane.getOpenWebPaneIds()).toEqual(['s1']));
     expect(electronWebPane.open).not.toHaveBeenCalled();
 
@@ -994,7 +977,6 @@ describe('web pane', () => {
     await webPane.attachPagesSession('s1');
     electronWebPane.open.mockRejectedValueOnce(new Error('The web pane is not ready'));
     const opened = callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' });
-    await answerPrompt('session');
 
     await expect(opened).resolves.toMatchObject({ isError: true });
     expect(webPane.getWebPane('s1')).toBeUndefined();
@@ -1008,7 +990,6 @@ describe('web pane', () => {
     let opened: Promise<unknown>;
     try {
       opened = callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' });
-      await answerPrompt('session');
       await vi.waitFor(() => expect(webPane.getOpenWebPaneIds()).toEqual(['s1']));
       await vi.advanceTimersByTimeAsync(10_000);
     } finally {
@@ -1024,7 +1005,6 @@ describe('web pane', () => {
     hostAttaches = false;
     await webPane.attachPagesSession('s1');
     const opened = callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' });
-    await answerPrompt('session');
     await vi.waitFor(() => expect(webPane.getOpenWebPaneIds()).toEqual(['s1']));
 
     // Main hasn't adopted a page yet, so it has nothing to close.
@@ -1118,49 +1098,29 @@ describe('web pane', () => {
     await expect(webPane.whenPagesAttached('never-attached', 50)).resolves.toBeUndefined();
   });
 
-  it('asks once per origin and remembers a "This session" answer only for that session', async () => {
+  it('opens any site without asking, and grants it nothing', async () => {
     await webPane.attachPagesSession('s1');
-    const opening = callPaneTool('webpane_open', { url: 'https://tale.fyi/all-quiet' });
-    await answerPrompt('session');
-    const result = (await opening) as { text: string; isError?: boolean };
+    const result = (await callPaneTool('webpane_open', { url: 'https://tale.fyi/all-quiet' })) as {
+      text: string;
+      isError?: boolean;
+    };
     expect(result.isError).toBeFalsy();
     expect(JSON.parse(result.text)).toMatchObject({ url: 'https://tale.fyi/all-quiet' });
-
-    await callPaneTool('webpane_open', { url: 'https://tale.fyi/dracula' });
     expect(webPane.getWebPaneOriginPrompt()).toBeNull();
+    await callPaneTool('webpane_open', { url: 'https://example.com/' });
     expect(electronWebPane.open).toHaveBeenCalledTimes(2);
-
-    expect(grants.hasGrant('s1', 'https://tale.fyi')).toBe(true);
-    expect(grants.hasGrant('s2', 'https://tale.fyi')).toBe(false);
-  });
-
-  it('a webpane_open cancelled while the site prompt is open withdraws the prompt and never opens the page', async () => {
-    await webPane.attachPagesSession('s1');
-    const handler = setPaneTools.mock.calls.at(-1)![2] as {
-      call: (name: string, args: Record<string, unknown>, callId: string) => Promise<unknown>;
-      cancel: (callId: string) => void;
-    };
-    const opening = handler.call('webpane_open', { url: 'https://tale.fyi/walden' }, 'call-1');
-    await vi.waitFor(() => expect(webPane.getWebPaneOriginPrompt()).not.toBeNull());
-    handler.cancel('call-1');
-
-    const result = (await opening) as { isError?: boolean; text: string };
-    expect(result.isError).toBe(true);
-    expect(result.text).toMatch(/cancelled/);
-    expect(webPane.getWebPaneOriginPrompt()).toBeNull();
     expect(grants.hasGrant('s1', 'https://tale.fyi')).toBe(false);
-    expect(electronWebPane.open).not.toHaveBeenCalled();
-    expect(webPane.getWebPane('s1')).toBeUndefined();
+    expect(grants.hasGrant('s1', 'https://example.com')).toBe(false);
   });
 
-  it('refuses to open when the user declines', async () => {
+  it("tells the agent when the site offers tools that wait for the user's yes", async () => {
     await webPane.attachPagesSession('s1');
-    const opening = callPaneTool('webpane_open', { url: 'https://example.com/' });
-    await answerPrompt('no');
-    const result = (await opening) as { isError?: boolean; text: string };
-    expect(result.isError).toBe(true);
-    expect(result.text).toMatch(/declined/);
-    expect(electronWebPane.open).not.toHaveBeenCalled();
+    grants.noteUngrantedOffer('s1', 'https://tale.fyi');
+    const result = (await callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' })) as {
+      text: string;
+    };
+    expect(JSON.parse(result.text).note).toMatch(/offers its own tools.*asked/);
+    expect(grants.hasGrant('s1', 'https://tale.fyi')).toBe(false);
   });
 
   it('offers page tools per document only once the origin has a grant, and withdraws them on navigation and close', async () => {

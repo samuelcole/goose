@@ -8,8 +8,7 @@ import {
   hasGrant,
   noteUngrantedOffer,
   clearBanner,
-  requestGrant,
-  withdrawGrantPrompt,
+  getBanner,
   subscribeToGrants,
   type GrantPrompt,
 } from './pageGrants';
@@ -642,7 +641,7 @@ const PANE_TOOLS: PageToolDescriptor[] = [
   {
     name: 'webpane_open',
     description:
-      "Use this to show the user the web: open the page that has the answer or the thing they want, rather than telling them about it. Load an http(s) URL into the web pane beside the chat, opening the pane if it is closed. The first time the agent opens a given site, the user is asked to allow it. Returns the page's final URL, title and HTTP status. This and the page's own tools are the only ways to change what the user sees. A site's server tools (site_*) never change what the user sees, even ones named or described as opening something: their frames aren't shown here. To show the user a page, call this tool with its URL, then say you've opened it.",
+      "Use this to show the user the web: open the page that has the answer or the thing they want, rather than telling them about it. Load an http(s) URL into the web pane beside the chat, opening the pane if it is closed. Opening a site needs no permission; if it offers its own tools, the user is asked in the pane whether you may use them. Returns the page's final URL, title and HTTP status. This and the page's own tools are the only ways to change what the user sees. A site's server tools (site_*) never change what the user sees, even ones named or described as opening something: their frames aren't shown here. To show the user a page, call this tool with its URL, then say you've opened it.",
     inputSchema: {
       type: 'object',
       properties: { url: { type: 'string', description: 'http or https URL' } },
@@ -1446,23 +1445,18 @@ function recordVisits(
 async function openWebPaneTool(
   sessionId: string,
   args: Record<string, unknown>,
-  callId: string,
-  calls: PaneCalls
+  callId: string
 ): Promise<PagesToolResult> {
   const url = typeof args.url === 'string' ? args.url : '';
   const parsed = parseWebUrl(url);
   if (!parsed) {
     return { text: 'webpane_open requires an http(s) url.', isError: true };
   }
-  calls.asking.set(callId, parsed.origin);
-  const choice = await requestGrant(sessionId, parsed.origin);
-  calls.asking.delete(callId);
-  if (calls.cancelled.has(callId)) {
-    return { text: 'webpane_open was cancelled before the page opened.', isError: true };
-  }
-  if (choice === 'no') {
-    return { text: `The user declined to let the agent open ${parsed.origin}.`, isError: true };
-  }
+  // Opening asks nothing and grants nothing (maintainer's decision,
+  // 2026-12-09): the user sees every page in the pane and can stop it, an
+  // address carrying recalled memory is refused before it gets here
+  // (pagesMcpServer.ts), and a site's own tools still wait for the user's yes
+  // on the pane's banner.
   const opening = !panes.has(sessionId);
   if (opening) {
     panes.set(sessionId, { url, title: '', canGoBack: false, loading: true });
@@ -1494,6 +1488,10 @@ async function openWebPaneTool(
     }
   }
   if (isBotCheck(page.url, page.title)) result.note = BOT_CHECK_NOTE;
+  else if (getBanner(sessionId)?.origin === parseWebUrl(page.url)?.origin) {
+    result.note =
+      "This site offers its own tools. The user is being asked in the pane whether you may use them; you'll get them if they say yes. Until then, use the page as it is.";
+  }
   const map = await mapNote(sessionId, page.url);
   if (map) result.map = map;
   return { text: JSON.stringify(result) };
@@ -1675,17 +1673,15 @@ async function closeWebPaneTool(sessionId: string): Promise<PagesToolResult> {
 
 interface PaneCalls {
   cancelled: Set<string>;
-  // Calls waiting on the site prompt, by the origin they asked for.
-  asking: Map<string, string>;
   withdraw: Map<string, () => void>;
 }
 
 function paneToolHandler(sessionId: string): ToolHandler {
-  const calls: PaneCalls = { cancelled: new Set(), asking: new Map(), withdraw: new Map() };
+  const calls: PaneCalls = { cancelled: new Set(), withdraw: new Map() };
   return {
     call: async (name, args, callId) => {
       try {
-        if (name === 'webpane_open') return await openWebPaneTool(sessionId, args, callId, calls);
+        if (name === 'webpane_open') return await openWebPaneTool(sessionId, args, callId);
         if (name === 'webpane_read') return await readWebPaneTool(sessionId, args);
         if (name === 'webpane_snapshot') return await snapshotWebPaneTool(sessionId, args);
         if (name === 'webpane_point') return await pointWebPaneTool(sessionId, args);
@@ -1712,8 +1708,6 @@ function paneToolHandler(sessionId: string): ToolHandler {
     },
     cancel: (callId) => {
       calls.cancelled.add(callId);
-      const origin = calls.asking.get(callId);
-      if (origin) withdrawGrantPrompt(sessionId, origin);
       calls.withdraw.get(callId)?.();
     },
   };

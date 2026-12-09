@@ -5072,8 +5072,8 @@
   "webPane.promptSession": {
     "defaultMessage": "This session"
   },
-  "webPane.promptTitle": {
-    "defaultMessage": "{origin} öffnen?"
+  "webPane.promptUseTitle": {
+    "defaultMessage": "Darf der Agent nutzen, was {origin} anbietet?"
   },
   "webPane.reload": {
     "defaultMessage": "Neu laden"

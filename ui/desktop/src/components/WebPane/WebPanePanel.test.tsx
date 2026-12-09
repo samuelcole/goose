@@ -505,9 +505,7 @@ describe('WebPaneOriginPrompt with a site also asking to use your agent', () => 
         <WebPaneOriginPrompt sessionId="s1" />
       </IntlTestWrapper>
     );
-    expect(
-      screen.getByText('Let the agent open https://tale.fyi and use what it offers?')
-    ).toBeTruthy();
+    expect(screen.getByText('Let the agent use what https://tale.fyi offers?')).toBeTruthy();
     expect(screen.getByTestId('agent-grant-prompt')).toBeTruthy();
 
     act(() => pageGrants.getGrantPrompt()!.answer('no'));

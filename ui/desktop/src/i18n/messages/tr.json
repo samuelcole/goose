@@ -5072,8 +5072,8 @@
   "webPane.promptSession": {
     "defaultMessage": "This session"
   },
-  "webPane.promptTitle": {
-    "defaultMessage": "{origin} açılsın mı?"
+  "webPane.promptUseTitle": {
+    "defaultMessage": "Ajanın {origin} tarafından sunulanları kullanmasına izin verilsin mi?"
   },
   "webPane.reload": {
     "defaultMessage": "Yeniden yükle"
