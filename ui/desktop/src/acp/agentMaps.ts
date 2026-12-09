@@ -105,7 +105,8 @@ export interface MapWorkflow {
   id: string;
   title: string;
   steps: MapStep[];
-  'x-skink'?: Provenance;
+  // runs: how many finished turns the app has learned this workflow from.
+  'x-skink'?: Provenance & { runs?: number };
 }
 
 export interface GuideTopic {
@@ -425,6 +426,11 @@ function parseWorkflow(
   if (typeof value !== 'object' || value === null) return undefined;
   const w = value as Record<string, unknown>;
   const provenance = provenanceOf(w, fallback, mode);
+  const stored = w['x-skink'] as { runs?: unknown } | undefined;
+  const runs =
+    mode === 'stored' && Number.isInteger(stored?.runs) && (stored!.runs as number) > 0
+      ? (stored!.runs as number)
+      : undefined;
   const workflowId = id(w.id, dropped, 'a workflow id');
   const where = `workflow ${workflowId ?? ''}`.trim();
   const title = text(w.title, MAX_TITLE, dropped, `${where}: its title`);
@@ -433,7 +439,9 @@ function parseWorkflow(
     .slice(0, MAX_STEPS)
     .map((step, i) => parseStep(step, origin, mode, dropped, `${where} step ${i + 1}`))
     .filter((step): step is MapStep => !!step);
-  return steps.length > 0 ? { id: workflowId, title, steps, 'x-skink': provenance } : undefined;
+  return steps.length > 0
+    ? { id: workflowId, title, steps, 'x-skink': runs ? { ...provenance, runs } : provenance }
+    : undefined;
 }
 
 function parseMap(
@@ -737,12 +745,15 @@ export function saveLearned(
   saved: { sections: number; workflows: number; guide: boolean; topics: number };
   dropped: string[];
   generalized: number;
+  // Workflows the app has now learned from exactly two finished turns.
+  repeated: string[];
 } {
   if (!loaded)
     return {
       saved: { sections: 0, workflows: 0, guide: false, topics: 0 },
       dropped: [NOT_LOADED],
       generalized: 0,
+      repeated: [],
     };
   const dropped: string[] = [];
   const incoming = parseMap(
@@ -801,6 +812,15 @@ export function saveLearned(
     }
   }
   const generalized = generalizeMap(incoming, termsFor(sessionId, origin));
+  const repeated: string[] = [];
+  if (source === 'app_learned') {
+    for (const workflow of incoming.workflows) {
+      const before = current.workflows.find((w) => w.id === workflow.id);
+      const runs = before ? (before['x-skink']?.runs ?? 1) + 1 : 1;
+      workflow['x-skink'] = { ...workflow['x-skink']!, runs };
+      if (runs === 2) repeated.push(workflow.id);
+    }
+  }
   const remove = new Set(
     (list(input.remove) ?? []).map((r) => id(r)).filter((r): r is string => !!r)
   );
@@ -820,6 +840,7 @@ export function saveLearned(
         "nothing was saved: the site's map would be too big to keep. Shorten or remove topics you no longer need",
       ],
       generalized,
+      repeated: [],
     };
   }
   if (isEmpty(next)) stored.delete(origin);
@@ -834,6 +855,7 @@ export function saveLearned(
     },
     dropped,
     generalized,
+    repeated,
   };
 }
 

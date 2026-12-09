@@ -128,13 +128,19 @@ function hash(text: string): string {
  * site whose map would repeat a recalled memory isn't learned, just as the
  * agent's own save of it would be refused (pagesMcpServer.ts).
  */
-export async function learnMapsAfterTurn(
-  sessionId: string
-): Promise<Array<{ origin: string; sections: number; workflows: number }>> {
+export interface LearnedSite {
+  origin: string;
+  sections: number;
+  workflows: number;
+  // Workflows this turn repeated for the first time (distill.ts).
+  repeated?: string[];
+}
+
+export async function learnMapsAfterTurn(sessionId: string): Promise<LearnedSite[]> {
   const trace = traces.get(sessionId) ?? [];
   traces.delete(sessionId);
   if (trace.length === 0 || !(await learnedMapsOn(sessionId))) return [];
-  const learned: Array<{ origin: string; sections: number; workflows: number }> = [];
+  const learned: LearnedSite[] = [];
   for (const origin of new Set(trace.map((entry) => entry.origin))) {
     const entries = trace
       .filter((entry) => entry.origin === origin)
@@ -186,9 +192,14 @@ export async function learnMapsAfterTurn(
     const input = { sections, workflows };
     const recall = getDisclosureBridge();
     if (recall && (await recall.containsRecalled(sessionId, JSON.stringify(input)))) continue;
-    const saved = saveLearned(origin, input, sessionId).saved;
+    const { saved, repeated } = saveLearned(origin, input, sessionId);
     if (saved.sections + saved.workflows > 0)
-      learned.push({ origin, sections: saved.sections, workflows: saved.workflows });
+      learned.push({
+        origin,
+        sections: saved.sections,
+        workflows: saved.workflows,
+        ...(repeated.length > 0 ? { repeated } : {}),
+      });
   }
   return learned;
 }
