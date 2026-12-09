@@ -19,7 +19,7 @@ import {
   saveSiteTool,
   siteToolsFor,
 } from './agentMaps';
-import { activityRequest, readOutcome, toolDescriptor } from './siteTools';
+import { activityRequest, preferSiteTools, readOutcome, toolDescriptor } from './siteTools';
 
 const documentIdFor = (sessionId: string) => `site-tools:${sessionId}`;
 const offered = new Map<string, string>();
@@ -168,7 +168,8 @@ export async function saveSiteToolTool(
   await offerSiteTools(sessionId, host);
   if (removed) return { text: `Removed ${String(args.name)} from your tools for ${origin}.` };
   if (!saved) return { text: `Nothing saved: ${problems.join('; ')}.`, isError: true };
-  const shadowed = host.pageToolNames(sessionId).includes(saved.name);
+  const siteTools = host.pageToolNames(sessionId);
+  const shadowed = siteTools.includes(saved.name);
   return {
     text: [
       `Saved ${saved.name} to your tools for ${origin}. Run it with webpane_tool_run({name: "${saved.name}", input}); later chats see it in the site's map.`,
@@ -176,6 +177,7 @@ export async function saveSiteToolTool(
       ...(shadowed
         ? [`The site offers its own ${saved.name}, which is used instead while it does.`]
         : []),
+      ...(siteTools.length > 0 ? [preferSiteTools(siteTools)!] : []),
     ].join(' '),
   };
 }

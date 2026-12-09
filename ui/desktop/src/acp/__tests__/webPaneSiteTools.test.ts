@@ -413,4 +413,35 @@ describe("the agent's own site tools in the web pane", () => {
     const later = await callPaneTool('webpane_snapshot');
     expect(later.text).toMatch(/This site offers its own tools: search_docs\. Prefer them/);
   });
+
+  it("tells the agent about the site's own tools when it saves one of its own, and once in a chat with none of its own", async () => {
+    await openShop();
+    emit({
+      type: 'document',
+      sessionId: 's1',
+      documentId: 'd1',
+      host: 'shop.example',
+      origin: SHOP,
+    } as WebPaneEvent);
+    emit({
+      type: 'tools',
+      sessionId: 's1',
+      documentId: 'd1',
+      tools: [
+        { name: 'search_docs', description: 'the site', annotations: { readOnlyHint: true } },
+      ],
+    } as WebPaneEvent);
+    electronWebPane.snapshot.mockResolvedValue({
+      url: `${SHOP}/`,
+      title: 'Shop',
+      outline: '',
+      truncated: false,
+    });
+    const first = await callPaneTool('webpane_snapshot');
+    expect(first.text).toMatch(/This site offers its own tools: search_docs\. Prefer them/);
+    const second = await callPaneTool('webpane_snapshot');
+    expect(second.text).not.toMatch(/offers its own tools/);
+    const saved = await callPaneTool('webpane_tool_save', { ...TOOL, name: 'my_search' });
+    expect(saved.text).toMatch(/This site offers its own tools: search_docs\. Prefer them/);
+  });
 });

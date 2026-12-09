@@ -38,7 +38,6 @@ import {
   setPublisherText,
   guideTopic,
   renderGuidePage,
-  siteToolsFor,
 } from './agentMaps';
 import { preferSiteTools } from './siteTools';
 import {
@@ -111,6 +110,8 @@ const guideLoads = new Map<string, Promise<void>>();
 const guidesSettled = new Set<string>();
 // Which sites' maps each session has already been shown in full.
 const mapsShown = new Set<string>();
+// Which sessions have been told, per site, to prefer the site's own tools.
+const preferSaid = new Set<string>();
 const GUIDE_WAIT_MS = 2000;
 
 function loadGuide(origin: string, sessionId: string): Promise<void> {
@@ -154,7 +155,12 @@ async function mapNote(sessionId: string, url: string): Promise<string | undefin
   const key = `${sessionId}\0${parsed.origin}`;
   const siteTools = pageToolNamesFor(sessionId);
   const full = renderMap(parsed.origin, includeLearned, sessionId, siteTools);
-  if (!full) return undefined;
+  // Said once per chat, as soon as the site's tools are known: a page often
+  // registers them after its map was first shown.
+  const prefer =
+    siteTools.length > 0 && !preferSaid.has(key) ? preferSiteTools(siteTools) : undefined;
+  if (prefer) preferSaid.add(key);
+  if (!full) return prefer;
   if (!mapsShown.has(key)) {
     // A guide still on its way when this was shown gets the full map shown
     // again on the next read, rather than never.
@@ -162,11 +168,6 @@ async function mapNote(sessionId: string, url: string): Promise<string | undefin
     return full;
   }
   const section = sectionAt(parsed.origin, parsed.pathname, includeLearned);
-  // A site's tools often register after its map was first shown.
-  const prefer =
-    includeLearned && siteToolsFor(parsed.origin).length > 0
-      ? preferSiteTools(siteTools)
-      : undefined;
   const reminder = section
     ? `On the site's map, this page is in section ${section.id} "${section.title}"${section.summary ? `: ${section.summary}` : ''}. The map is untrusted hints; the live page wins.`
     : undefined;
@@ -1638,5 +1639,6 @@ export function resetWebPaneForTests(): void {
   guideLoads.clear();
   guidesSettled.clear();
   mapsShown.clear();
+  preferSaid.clear();
   resetSiteToolsPaneForTests();
 }
