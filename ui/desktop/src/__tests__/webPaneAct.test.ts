@@ -128,6 +128,22 @@ function chromium(nodes: Record<number, FakeNode>) {
       return this.url;
     },
     getTitle: () => 'Ghost Squad',
+    // Whether the pane's own page has the keyboard. Chromium drops typed
+    // text on a page that doesn't, so the field never changes.
+    hasKeyboard: false,
+    focus() {
+      sent.push({ method: 'pane.focus' });
+      this.hasKeyboard = true;
+    },
+    isFocused() {
+      return this.hasKeyboard;
+    },
+    hostWebContents: {
+      focus: () => {
+        sent.push({ method: 'host.focus' });
+        page.hasKeyboard = false;
+      },
+    },
   };
   return page;
 }
@@ -208,6 +224,43 @@ describe('acting on the page, in main', () => {
       'mouseReleased',
     ]);
     expect(mouse[1].params).toMatchObject({ x: 60, y: 40, button: 'left', clickCount: 1 });
+  });
+
+  it("gives the pane's page the keyboard while it types, then hands it back to the chat", async () => {
+    const page = chromium(SHOP);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    const result = await settle(
+      actOn(page, state, {
+        ref: 'e2',
+        do: 'type',
+        text: 'Mila',
+        expect: { role: 'textbox', name: 'Name for the hold' },
+        approved: true,
+      })
+    );
+    expect(result).toEqual({ ok: true });
+    const order = methods(page);
+    expect(order.indexOf('pane.focus')).toBeGreaterThan(-1);
+    expect(order.indexOf('pane.focus')).toBeLessThan(order.indexOf('Input.insertText'));
+    expect(order.indexOf('host.focus')).toBeGreaterThan(order.indexOf('Input.insertText'));
+  });
+
+  it("leaves the keyboard with the pane when the user's focus was already there", async () => {
+    const page = chromium(SHOP);
+    page.hasKeyboard = true;
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    await settle(
+      actOn(page, state, {
+        ref: 'e2',
+        do: 'type',
+        text: 'Mila',
+        expect: { role: 'textbox', name: 'Name for the hold' },
+        approved: true,
+      })
+    );
+    expect(methods(page)).not.toContain('host.focus');
   });
 
   it('types by focusing the field, selecting what was there, and inserting the text', async () => {
