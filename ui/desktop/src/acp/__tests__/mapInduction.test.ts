@@ -258,4 +258,38 @@ describe('learning a map from what ran in a turn', () => {
     await vi.waitFor(() => expect(fake.maps.has(OR)).toBe(false));
     expect((fake.maps.get(SHOP) as { sections: unknown[] }).sections).toHaveLength(1);
   });
+
+  it("doesn't keep a name too short to check against the site's words", async () => {
+    const { maps, induction } = await load();
+    induction.startMapTurn('s1', createUserMessage('message my friend'));
+    maps.noteSiteNavigation(SHOP, 'Home Friends Messages');
+    induction.traceOpen('s1', `${SHOP}/friends`, 'Friends', 200);
+    induction.traceAction('s1', SHOP, { do: 'click', role: 'link', name: 'Jo', under: 'To Do' });
+    induction.traceAction('s1', SHOP, { do: 'click', role: 'link', name: 'Messages' });
+    await induction.learnMapsAfterTurn('s1');
+    expect(maps.mapFor(SHOP)!.workflows[0].steps[1]['x-skink']?.action).toEqual({
+      do: 'click',
+      role: 'link',
+      name: '{link}',
+      under: '{heading}',
+    });
+  });
+
+  it('drops bot-check pages from maps moved over from the old local store too', async () => {
+    const fake = installFakeMapMemory();
+    const OR = 'https://openreview.net';
+    localStorage.setItem(
+      'goose.agentMaps',
+      JSON.stringify({
+        [OR]: {
+          version: 1,
+          sections: [{ id: 'challenge', title: 'Verifying your browser', url: '/challenge' }],
+          workflows: [],
+        },
+      })
+    );
+    const { maps } = await load();
+    expect(maps.mapFor(OR)).toBeUndefined();
+    await vi.waitFor(() => expect(fake.maps.has(OR)).toBe(false));
+  });
 });

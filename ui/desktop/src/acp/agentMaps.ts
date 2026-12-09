@@ -568,8 +568,8 @@ export function loadMaps(): Promise<boolean> {
       const raw = await getMemoryBridge()?.listMaps();
       if (!raw) return false;
       stored = parseStored(raw);
-      dropBotChecks();
       await moveLegacyMaps();
+      dropBotChecks();
       loaded = true;
       return true;
     } catch (error) {
@@ -648,10 +648,15 @@ function siteVocabulary(origin: string): Set<string> {
   return words;
 }
 
-/** Whether every word of a name is one the site itself publishes, rather than something only this page says. */
+/**
+ * Whether every word of a name is one the site itself publishes, rather than
+ * something only this page says. A name with no words the check can weigh,
+ * such as "Jo" or "88", isn't.
+ */
 export function inSiteVocabulary(origin: string, text: string): boolean {
   const vocabulary = siteVocabulary(origin);
-  return wordsOf(text).every((word) => vocabulary.has(word));
+  const words = wordsOf(text);
+  return words.length > 0 && words.every((word) => vocabulary.has(word));
 }
 
 function termsFor(sessionId: string | undefined, origin?: string): PersonalTerms {
