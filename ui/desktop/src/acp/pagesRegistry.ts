@@ -123,8 +123,10 @@ function actsInPane(call: PendingCall, sessionId: string): boolean {
 export function getPageActivity(sessionId: string): readonly PageActivity[] {
   let snapshot = activitySnapshots.get(sessionId);
   if (!snapshot) {
+    // A run by name (webpane_tool_run) shows as the tool it runs, under `${callId}#tool`.
     const calls = [...pendingCalls]
       .filter(([, call]) => actsInPane(call, sessionId))
+      .filter(([callId]) => !pendingCalls.has(`${callId}#tool`))
       .map(([callId, call]) => ({
         callId,
         tool: call.tool,

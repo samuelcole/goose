@@ -143,4 +143,38 @@ describe("the gate on the agent's own site tools", () => {
     const unknown = await registry.callYourSiteTool('s1', 'c10', 'nope', {});
     expect(unknown.isError).toBe(true);
   });
+
+  it('shows a run by name beside the pane as the tool itself, not as two actions', async () => {
+    levels.setOverallPrefs({ ceiling: 4 });
+    levels.changeLevel('s1', ORIGIN, 4, 'user');
+    const call = vi.fn(() => new Promise<{ text: string }>(() => {}));
+    registry.setYourSiteTools(
+      's1',
+      MINE,
+      'shop.example yours',
+      [{ name: 'find_orders', description: 'Looks up orders.', annotations: {} }],
+      { call, cancel: vi.fn() },
+      ORIGIN
+    );
+    registry.setPaneTools(
+      's1',
+      [{ name: 'webpane_tool_run', description: 'run', inputSchema: { type: 'object' } }],
+      {
+        call: (_name, args, callId) =>
+          registry.callYourSiteTool('s1', `${callId}#tool`, String(args.name), {}),
+        cancel: vi.fn(),
+      }
+    );
+    void registry.handleCall(
+      's1',
+      'c1',
+      'webpane_tool_run',
+      { name: 'find_orders' },
+      '__pane__:s1'
+    );
+    await vi.waitFor(() => expect(call).toHaveBeenCalled());
+    const activity = registry.getPageActivity('s1');
+    expect(activity).toHaveLength(1);
+    expect(activity[0]).toMatchObject({ tool: 'find_orders', yours: true });
+  });
 });
