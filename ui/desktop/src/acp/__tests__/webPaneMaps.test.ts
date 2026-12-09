@@ -40,6 +40,7 @@ const electronWebPane = {
   }),
 };
 const fetchGuide = vi.fn(async (_origin: string): Promise<string | null> => null);
+const fetchLlmsTxt = vi.fn(async (_origin: string): Promise<string | null> => null);
 Object.defineProperty(window, 'electron', {
   value: {
     webPane: electronWebPane,
@@ -58,7 +59,7 @@ Object.defineProperty(window, 'electron', {
       onGate: vi.fn(() => () => {}),
       onGateWithdraw: vi.fn(() => () => {}),
     },
-    agentMaps: { fetchGuide },
+    agentMaps: { fetchGuide, fetchLlmsTxt },
   },
   writable: true,
 });
@@ -111,6 +112,7 @@ describe('agent maps in the web pane', () => {
     hostAttaches = true;
     vi.clearAllMocks();
     fetchGuide.mockResolvedValue(null);
+    fetchLlmsTxt.mockResolvedValue(null);
     await webPane.attachPagesSession('s1');
   });
 
@@ -304,7 +306,35 @@ describe('agent maps in the web pane', () => {
   });
 
   it('checks everything in a map save for recalled memory, since maps can be shared', () => {
-    const args = { sections: [{ id: 'a', title: 'A', summary: 'something' }] };
+    const args = {
+      sections: [{ id: 'a', title: 'A', summary: 'something' }],
+      guide: 'something',
+    };
     expect(pageBoundArguments('webpane_map_save', args)).toBe(args);
+  });
+
+  it("fetches the site's llms.txt once with its guide, and shows it as the publisher's", async () => {
+    fetchLlmsTxt.mockResolvedValue('# Shop\n> An independent bookshop. Events are at /events.');
+    const result = await openShop();
+    expect(fetchLlmsTxt).toHaveBeenCalledWith(SHOP);
+    expect(result.text).toMatch(/publisher's own guide[\s\S]*Events are at \/events/);
+    await openShop('/events');
+    expect(fetchLlmsTxt).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves the agent's guide for the site open in the pane, and shows it to the next chat", async () => {
+    await openShop();
+    const saved = await callPaneTool('webpane_map_save', {
+      guide: 'Search is under the magnifier icon.',
+    });
+    expect(saved.isError).toBeFalsy();
+    expect(saved.text).toMatch(/guide/);
+    expect(maps.mapFor(SHOP)?.['x-skink']?.guide?.text).toBe('Search is under the magnifier icon.');
+
+    await webPane.attachPagesSession('s2');
+    grants.requestGrant('s2', SHOP);
+    grants.getGrantPrompt()!.answer('always');
+    const next = await callPaneTool('webpane_open', { url: `${SHOP}/` });
+    expect(next.text).toMatch(/magnifier icon/);
   });
 });

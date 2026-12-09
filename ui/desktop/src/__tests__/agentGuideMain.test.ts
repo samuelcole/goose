@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fetchAgentGuide, MAX_GUIDE_BYTES } from '../agentGuideMain';
+import { fetchAgentGuide, fetchLlmsTxt, MAX_GUIDE_BYTES } from '../agentGuideMain';
 
 function response(body: string, init: { status?: number; type?: string } = {}) {
   return new Response(body, {
@@ -54,5 +54,38 @@ describe('fetchAgentGuide', () => {
         throw new Error('offline');
       })
     ).toBeNull();
+  });
+});
+
+describe('fetchLlmsTxt', () => {
+  it("asks only the site's own /llms.txt, without cookies or following redirects", async () => {
+    const fetchImpl = vi.fn(async () => response('# Shop\n> Books', { type: 'text/plain' }));
+    expect(await fetchLlmsTxt('https://shop.example', fetchImpl)).toBe('# Shop\n> Books');
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://shop.example/llms.txt',
+      expect.objectContaining({ credentials: 'omit', redirect: 'error' })
+    );
+    expect(
+      await fetchLlmsTxt('https://a.example', async () =>
+        response('# A', { type: 'text/markdown; charset=utf-8' })
+      )
+    ).toBe('# A');
+  });
+
+  it("refuses an HTML page, which is what a site without one serves for every path", async () => {
+    expect(
+      await fetchLlmsTxt('https://a.example', async () =>
+        response('<!doctype html><title>Shop</title>', { type: 'text/html' })
+      )
+    ).toBeNull();
+    expect(
+      await fetchLlmsTxt('https://a.example', async () => response('', { status: 404 }))
+    ).toBeNull();
+    expect(
+      await fetchLlmsTxt('https://a.example', async () =>
+        response('x'.repeat(MAX_GUIDE_BYTES + 1), { type: 'text/plain' })
+      )
+    ).toBeNull();
+    expect(await fetchLlmsTxt('https://shop.example/page', vi.fn())).toBeNull();
   });
 });

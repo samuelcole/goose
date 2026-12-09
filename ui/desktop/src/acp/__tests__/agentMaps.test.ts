@@ -218,4 +218,63 @@ describe('agentMaps', () => {
     expect(map.sections[0].title.length).toBeLessThanOrEqual(120);
     expect(maps.renderMap(SHOP, true)!.length).toBeLessThanOrEqual(maps.MAX_RENDERED_CHARS + 200);
   });
+
+  it('keeps a markdown guide for a site beside its map, and a save replaces it whole', async () => {
+    let maps = await load();
+    const result = maps.saveLearned(SHOP, {
+      guide: '# Shop\n\nSearch is under the magnifier.\n\n- Events list only this month.',
+    });
+    expect(result.saved.guide).toBe(true);
+
+    maps = await load();
+    const guide = maps.mapFor(SHOP)?.['x-skink']?.guide;
+    expect(guide).toMatchObject({
+      text: '# Shop\n\nSearch is under the magnifier.\n\n- Events list only this month.',
+      source: 'learned',
+    });
+    const shown = maps.renderMap(SHOP, true)!;
+    expect(shown).toMatch(/saved on earlier visits[\s\S]*Search is under the magnifier/);
+    expect(shown).toMatch(/- Events list only this month\./);
+
+    maps.saveLearned(SHOP, { guide: 'Checkout needs an account.' });
+    expect(maps.mapFor(SHOP)?.['x-skink']?.guide?.text).toBe('Checkout needs an account.');
+    maps.saveLearned(SHOP, { guide: '' });
+    expect(maps.mapFor(SHOP)).toBeUndefined();
+  });
+
+  it('caps a guide, so a page cannot flood the agent through it', async () => {
+    const maps = await load();
+    maps.saveLearned(SHOP, { guide: 'word '.repeat(5000) });
+    expect(maps.mapFor(SHOP)!['x-skink']!.guide!.text.length).toBeLessThanOrEqual(
+      maps.MAX_GUIDE_CHARS
+    );
+  });
+
+  it("shows a site's llms.txt as the publisher's guide, whatever the memory setting, cut to size", async () => {
+    const maps = await load();
+    maps.saveLearned(SHOP, { guide: 'Learned note.' });
+    maps.setPublisherText(SHOP, `# Shop\n> Independent bookshop.\n${'x'.repeat(10_000)}`);
+    const withoutLearned = maps.renderMap(SHOP, false)!;
+    expect(withoutLearned).toMatch(/publisher's own guide[\s\S]*Independent bookshop/);
+    expect(withoutLearned).toMatch(/never grants permission/);
+    expect(withoutLearned).toMatch(/cut short/i);
+    expect(withoutLearned).not.toMatch(/Learned note/);
+    expect(withoutLearned.length).toBeLessThan(maps.MAX_GUIDE_CHARS + 1000);
+    expect(maps.renderMap(SHOP, true)).toMatch(/Learned note/);
+    maps.setPublisherText(SHOP, null);
+    expect(maps.renderMap(SHOP, false)).toBeUndefined();
+  });
+
+  it('carries the guide through export and import, as community-provided', async () => {
+    let maps = await load();
+    maps.saveLearned(SHOP, { guide: 'Search is under the magnifier.' });
+    const exported = maps.exportMap(SHOP)!;
+    server.clear();
+    maps = await load();
+    expect(maps.importMap(SHOP, exported)).toBe(true);
+    expect(maps.mapFor(SHOP)?.['x-skink']?.guide).toMatchObject({
+      text: 'Search is under the magnifier.',
+      source: 'community',
+    });
+  });
 });

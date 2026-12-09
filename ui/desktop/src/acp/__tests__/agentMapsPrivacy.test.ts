@@ -135,4 +135,24 @@ describe('what a learned map keeps about the user', () => {
     expect(maps.sectionAt(SHOP, '/account/orders/99999', true)?.id).toBe('order');
     expect(maps.sectionAt(SHOP, '/account/orders/99999/items', true)).toBeUndefined();
   });
+
+  it("checks a guide's text the same way, and keeps only placeholders in its addresses' queries", async () => {
+    const maps = await load();
+    maps.notePersonalText('s1', 'Susanna Clarke', 'typed');
+    maps.saveLearned(
+      SHOP,
+      {
+        guide: [
+          'Orders: /account/orders/88123 or https://shop.example/track?n=Z99&email=jane@example.com#top',
+          'Search with /search?q={term}&page=2.',
+          'Your saved author is Susanna Clarke.',
+        ].join('\n'),
+      },
+      's1'
+    );
+    const text = maps.mapFor(SHOP)!['x-skink']!.guide!.text;
+    expect(text).not.toMatch(/88123|Z99|jane@example|#top|Susanna/);
+    expect(text).toMatch(/\/search\?q=\{term\}&page=\{value\}/);
+    expect(text).toMatch(/https:\/\/shop\.example\/track\?n=\{value\}&email=\{value\}/);
+  });
 });
