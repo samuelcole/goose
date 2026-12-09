@@ -5072,8 +5072,8 @@
   "webPane.promptSession": {
     "defaultMessage": "This session"
   },
-  "webPane.promptTitle": {
-    "defaultMessage": "{origin} खोलें?"
+  "webPane.promptUseTitle": {
+    "defaultMessage": "क्या एजेंट को {origin} की सुविधाओं का उपयोग करने दें?"
   },
   "webPane.reload": {
     "defaultMessage": "फिर से लोड करें"

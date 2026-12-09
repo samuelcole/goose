@@ -5072,8 +5072,8 @@
   "webPane.promptSession": {
     "defaultMessage": "This session"
   },
-  "webPane.promptTitle": {
-    "defaultMessage": "Mở {origin}?"
+  "webPane.promptUseTitle": {
+    "defaultMessage": "Cho phép tác nhân dùng những gì {origin} cung cấp?"
   },
   "webPane.reload": {
     "defaultMessage": "Tải lại"

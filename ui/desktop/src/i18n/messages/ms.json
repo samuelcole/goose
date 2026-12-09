@@ -5072,8 +5072,8 @@
   "webPane.promptSession": {
     "defaultMessage": "This session"
   },
-  "webPane.promptTitle": {
-    "defaultMessage": "Buka {origin}?"
+  "webPane.promptUseTitle": {
+    "defaultMessage": "Benarkan ejen menggunakan apa yang ditawarkan oleh {origin}?"
   },
   "webPane.reload": {
     "defaultMessage": "Muat semula"

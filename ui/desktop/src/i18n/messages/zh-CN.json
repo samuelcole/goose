@@ -5072,8 +5072,8 @@
   "webPane.promptSession": {
     "defaultMessage": "This session"
   },
-  "webPane.promptTitle": {
-    "defaultMessage": "打开 {origin}？"
+  "webPane.promptUseTitle": {
+    "defaultMessage": "允许代理使用 {origin} 提供的功能吗?"
   },
   "webPane.reload": {
     "defaultMessage": "重新加载"

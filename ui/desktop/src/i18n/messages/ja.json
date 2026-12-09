@@ -5072,8 +5072,8 @@
   "webPane.promptSession": {
     "defaultMessage": "This session"
   },
-  "webPane.promptTitle": {
-    "defaultMessage": "{origin} を開きますか？"
+  "webPane.promptUseTitle": {
+    "defaultMessage": "{origin} が提供する機能をエージェントに使わせますか?"
   },
   "webPane.reload": {
     "defaultMessage": "再読み込み"

@@ -28,8 +28,8 @@ const i18n = defineMessages({
   reload: { id: 'webPane.reload', defaultMessage: 'Reload' },
   close: { id: 'webPane.close', defaultMessage: 'Close web pane' },
   promptTitle: {
-    id: 'webPane.promptTitle',
-    defaultMessage: 'Let the agent open {origin} and use what it offers?',
+    id: 'webPane.promptUseTitle',
+    defaultMessage: 'Let the agent use what {origin} offers?',
   },
   promptSession: { id: 'webPane.promptSession', defaultMessage: 'This session' },
   promptAlways: { id: 'webPane.promptAlways', defaultMessage: 'Always' },

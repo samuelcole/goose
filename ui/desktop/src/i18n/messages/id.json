@@ -5072,8 +5072,8 @@
   "webPane.promptSession": {
     "defaultMessage": "This session"
   },
-  "webPane.promptTitle": {
-    "defaultMessage": "Buka {origin}?"
+  "webPane.promptUseTitle": {
+    "defaultMessage": "Izinkan agen menggunakan apa yang ditawarkan {origin}?"
   },
   "webPane.reload": {
     "defaultMessage": "Muat ulang"
