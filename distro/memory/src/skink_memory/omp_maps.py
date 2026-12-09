@@ -10,7 +10,12 @@ Import puts maps in the map store, never among memories, so recall can't
 return one. Maps come back as the user's own only when the store had nothing
 in it; any other import's maps arrive as `community`, labelled so in the body
 too, because the app tells the agent who wrote each entry from there. An
-import never touches a site that already has a map here."""
+import never touches a site that already has a map here.
+
+The agent's own site tools travel the same way, one chain per site and tool
+name (`skink.kind` `site_tool`, `skink.tool` its name). They run with the
+user's sign-in, so they come back only into an empty store, from the user's
+own backup; any other import refuses them."""
 
 from __future__ import annotations
 
@@ -19,15 +24,18 @@ import json
 from datetime import datetime, timezone
 from typing import Any
 
-from skink_memory.agent_maps import MAX_BODY_CHARS, AgentMapStore, valid_origin
+from skink_memory.agent_maps import AgentMapStore, SiteToolStore, valid_origin, valid_tool_name
 from skink_memory.provenance import validate_map_provenance
 
 KIND = "agent_map"
 MEDIA_TYPE = "application/json"
 
 
+TOOL_KIND = SiteToolStore.KIND
+
+
 def is_map_object(obj: Any) -> bool:
-    return isinstance(obj, dict) and obj.get("skink.kind") == KIND
+    return isinstance(obj, dict) and obj.get("skink.kind") in (KIND, TOOL_KIND)
 
 
 def import_envelope(obj: dict[str, Any], local_origin: str, now: datetime) -> dict[str, Any]:
@@ -46,11 +54,11 @@ def export_maps(store: AgentMapStore, local_origin: str, protocol_version: str) 
     for record in store.records():
         origins = {r["id"]: (r.get("imported") or {}).get("origin", local_origin) for r in record["revisions"]}
         for revision in record["revisions"]:
-            objects.append(_export_revision(record, revision, origins, local_origin, protocol_version))
+            objects.append(_export_revision(store, record, revision, origins, local_origin, protocol_version))
     return objects
 
 
-def _export_revision(record, revision, origins, local_origin, protocol_version) -> dict[str, Any]:
+def _export_revision(store, record, revision, origins, local_origin, protocol_version) -> dict[str, Any]:
     body = json.dumps(revision["body"], ensure_ascii=False)
     imported = revision.get("imported")
     if imported is not None:
@@ -78,8 +86,10 @@ def _export_revision(record, revision, origins, local_origin, protocol_version) 
         if target_origin != local_origin:
             link["origin"] = target_origin
         obj["links"] = [link]
-    obj["skink.kind"] = KIND
+    obj["skink.kind"] = store.KIND
     obj["skink.origin"] = record["origin"]
+    if "name" in record:
+        obj["skink.tool"] = record["name"]
     obj["skink.map_identifier"] = record["identifier"]
     obj["skink.provenance"] = revision["provenance"]
     return obj
@@ -90,6 +100,7 @@ def import_maps(
     bundle_origin: str | None,
     store: AgentMapStore,
     *,
+    tool_store: SiteToolStore,
     local_origin: str,
     restoring_into_empty_store: bool,
     now: datetime,
@@ -102,14 +113,20 @@ def import_maps(
         parsed = _parse(obj, bundle_origin)
         if isinstance(parsed, str):
             receipt[index] = {**_entry(obj, bundle_origin), "outcome": "rejected", "reason": parsed}
+        elif parsed.kind == TOOL_KIND and not restoring_into_empty_store:
+            receipt[index] = {
+                **parsed.entry,
+                "outcome": "rejected",
+                "reason": "a site's own tools travel only in your own backup, into an empty store",
+            }
         else:
             parsed.index = index
             groups.setdefault(parsed.map_identifier, []).append(parsed)
 
-    maps_per_site: dict[str, int] = {}
+    maps_per_site: dict[tuple, int] = {}
     for group in groups.values():
-        for site in {r.site for r in group}:
-            maps_per_site[site] = maps_per_site.get(site, 0) + 1
+        for key in {r.key for r in group}:
+            maps_per_site[key] = maps_per_site.get(key, 0) + 1
 
     for group in groups.values():
         reason = _group_problem(group, maps_per_site)
@@ -120,14 +137,18 @@ def import_maps(
             for r in group:
                 receipt[r.index] = {**r.entry, "outcome": "rejected", "reason": reason}
             continue
-        for r, outcome in _import_chain(chain, store, local_origin, restoring_into_empty_store, now):
+        target = tool_store if chain[0].kind == TOOL_KIND else store
+        for r, outcome in _import_chain(chain, target, local_origin, restoring_into_empty_store, now):
             receipt[r.index] = {**r.entry, **outcome}
     return receipt
 
 
 class _Revision:
-    def __init__(self, obj, origin, site, map_identifier, body, supersedes):
+    def __init__(self, obj, origin, site, map_identifier, body, supersedes, kind=KIND, name=None):
         self.obj = obj
+        self.kind = kind
+        self.name = name
+        self.key = (kind, site, name)
         self.origin = origin
         self.site = site
         self.map_identifier = map_identifier
@@ -135,11 +156,21 @@ class _Revision:
         self.supersedes = supersedes
         self.id = obj["identifier"]
         self.index = -1
-        self.entry = {"identifier": self.id, "origin": origin, "kind": KIND, "site": site}
+        self.entry = {
+            "identifier": self.id,
+            "origin": origin,
+            "kind": kind,
+            "site": site,
+            **({"tool": name} if name is not None else {}),
+        }
 
 
 def _entry(obj: dict[str, Any], bundle_origin: str | None) -> dict[str, Any]:
-    return {"identifier": obj.get("identifier"), "origin": obj.get("origin", bundle_origin), "kind": KIND}
+    return {
+        "identifier": obj.get("identifier"),
+        "origin": obj.get("origin", bundle_origin),
+        "kind": obj.get("skink.kind", KIND),
+    }
 
 
 def _parse(obj: dict[str, Any], bundle_origin: str | None) -> _Revision | str:
@@ -154,14 +185,19 @@ def _parse(obj: dict[str, Any], bundle_origin: str | None) -> _Revision | str:
     site = obj.get("skink.origin")
     if not isinstance(site, str) or not valid_origin(site):
         return "`skink.origin` must be a bare http(s) origin, such as https://example.com"
+    kind = obj.get("skink.kind", KIND)
+    name = obj.get("skink.tool") if kind == TOOL_KIND else None
+    if kind == TOOL_KIND and not valid_tool_name(name):
+        return "`skink.tool` must be a tool's name: lowercase letters, digits and underscores"
+    limit = (SiteToolStore if kind == TOOL_KIND else AgentMapStore).MAX_BODY
     map_identifier = obj.get("skink.map_identifier")
     if not isinstance(map_identifier, str) or not map_identifier:
         return "`skink.map_identifier` must be a string"
     raw_body = obj.get("body")
     if not isinstance(raw_body, str):
         return "`body` must be the map as a JSON string"
-    if len(raw_body) > MAX_BODY_CHARS:
-        return f"body is {len(raw_body)} characters; a map's limit is {MAX_BODY_CHARS}"
+    if len(raw_body) > limit:
+        return f"body is {len(raw_body)} characters; the limit is {limit}"
     try:
         body = json.loads(raw_body)
     except json.JSONDecodeError:
@@ -177,14 +213,14 @@ def _parse(obj: dict[str, Any], bundle_origin: str | None) -> _Revision | str:
     supersedes = [l["target"] for l in links if l.get("rel") == "supersedes"]
     if len(supersedes) > 1:
         return "a map revision supersedes at most one other"
-    return _Revision(obj, origin, site, map_identifier, body, supersedes[0] if supersedes else None)
+    return _Revision(obj, origin, site, map_identifier, body, supersedes[0] if supersedes else None, kind, name)
 
 
-def _group_problem(group: list[_Revision], maps_per_site: dict[str, int]) -> str | None:
-    sites = {r.site for r in group}
-    if len(sites) > 1:
+def _group_problem(group: list[_Revision], maps_per_site: dict[tuple, int]) -> str | None:
+    keys = {r.key for r in group}
+    if len(keys) > 1:
         return "one map identifier names more than one site"
-    if maps_per_site[next(iter(sites))] > 1:
+    if maps_per_site[next(iter(keys))] > 1:
         return "the bundle has more than one map for this site"
     return None
 
@@ -213,8 +249,8 @@ def _chain(group: list[_Revision]) -> list[_Revision] | None:
 
 
 def _import_chain(chain, store, local_origin, restoring_into_empty_store, now):
-    site, map_identifier = chain[0].site, chain[0].map_identifier
-    existing = store.record(site)
+    site, name, map_identifier = chain[0].site, chain[0].name, chain[0].map_identifier
+    existing = store.record(site, name)
     if existing is not None:
         here = {r["id"] for r in existing["revisions"]} if existing["identifier"] == map_identifier else set()
         return [
@@ -234,7 +270,7 @@ def _import_chain(chain, store, local_origin, restoring_into_empty_store, now):
             body = r.body
         else:
             provenance = {"source": "community", "chat_id": "import", "at": _iso(now)}
-            body = _as_community(r.body, now)
+            body = _as_community(r.body, now)  # never a tool: refused above
         revisions.append(
             {
                 "id": r.id,
@@ -246,7 +282,14 @@ def _import_chain(chain, store, local_origin, restoring_into_empty_store, now):
                 "imported": {"origin": r.origin, "object": import_envelope(r.obj, local_origin, now)},
             }
         )
-    store.restore({"identifier": map_identifier, "origin": site, "revisions": revisions})
+    store.restore(
+        {
+            "identifier": map_identifier,
+            "origin": site,
+            **({"name": name} if name is not None else {}),
+            "revisions": revisions,
+        }
+    )
     return [(r, {"outcome": "accepted"}) for r in chain]
 
 
