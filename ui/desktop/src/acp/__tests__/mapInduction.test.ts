@@ -152,7 +152,12 @@ describe('learning a map from what ran in a turn', () => {
     const search = async (query: string) => {
       induction.startMapTurn('s1', createUserMessage(`find ${query}`));
       induction.traceOpen('s1', `${SHOP}/`, 'The Shop', 200);
-      induction.traceAction('s1', SHOP, { do: 'type', role: 'searchbox', name: 'Search', text: query });
+      induction.traceAction('s1', SHOP, {
+        do: 'type',
+        role: 'searchbox',
+        name: 'Search',
+        text: query,
+      });
       induction.traceAction('s1', SHOP, { do: 'click', role: 'button', name: 'Go' });
       return induction.learnMapsAfterTurn('s1');
     };
@@ -160,13 +165,19 @@ describe('learning a map from what ran in a turn', () => {
     expect(first[0].repeated).toBeUndefined();
     const second = await search('dune');
     expect(second[0].repeated).toHaveLength(1);
-    expect(await search('emma')).toEqual([{ origin: SHOP, sections: 1, workflows: 1 }]);
+    // Until a distill turn completes for it, each later run offers it again,
+    // so one that was missed (the user was quick with the next message) isn't lost.
+    expect((await search('emma'))[0].repeated).toEqual(second[0].repeated);
+    const { markDistilled } = await import('../agentMaps');
+    markDistilled(SHOP, second[0].repeated![0]);
+    expect(await search('ulysses')).toEqual([{ origin: SHOP, sections: 1, workflows: 1 }]);
 
     // The count is kept with the map, so a restart doesn't make a later run look like the second.
     const reloaded = await load();
     const workflow = reloaded.maps.mapFor(SHOP)!.workflows[0];
     expect(workflow.id).toBe(second[0].repeated![0]);
-    expect(workflow['x-skink']?.runs).toBe(3);
+    expect(workflow['x-skink']?.runs).toBe(4);
+    expect(workflow['x-skink']?.distilled).toBe(true);
   });
 
   it('learns each site the turn used separately, and a repeat of the same steps replaces itself', async () => {

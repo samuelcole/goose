@@ -141,7 +141,9 @@ describe('distilling a repeated task into a tool or guide topic', () => {
       const text = maps.renderMap(SHOP, true)!;
       expect(text).toMatch(/your tool search_catalog does this in one call/i);
       // Before the steps, so the agent reads it first.
-      expect(text.indexOf('search_catalog does this')).toBeLessThan(text.indexOf('click button "Go"'));
+      expect(text.indexOf('search_catalog does this')).toBeLessThan(
+        text.indexOf('click button "Go"')
+      );
 
       // The link is kept with the map, and when the app learns the same steps again.
       maps.saveLearned(SHOP, { workflows: [WORKFLOW] });
@@ -167,5 +169,56 @@ describe('distilling a repeated task into a tool or guide topic', () => {
       await maps.saveSiteTool(SHOP, { name: 'search_catalog', remove: true });
       expect(maps.renderMap(SHOP, true)!).not.toMatch(/search_catalog does this/);
     });
+  });
+
+  it('marks a workflow distilled only when its hidden turn completed', async () => {
+    const { maps, distill } = await load();
+    maps.saveLearned(SHOP, {
+      workflows: [
+        {
+          id: 'learned-abc',
+          title: 'Reach it',
+          steps: [{ section: 'home', action: { do: 'open', url: '/' } }],
+        },
+      ],
+    });
+    const repeated = [{ origin: SHOP, sections: 1, workflows: 1, repeated: ['learned-abc'] }];
+    submitHiddenTurn.mockResolvedValueOnce({ status: 'failed' });
+    await distill.distillAfterTurn('s1', repeated);
+    expect(maps.mapFor(SHOP)!.workflows[0]['x-skink']?.distilled).toBeUndefined();
+    await distill.distillAfterTurn('s1', repeated);
+    expect(maps.mapFor(SHOP)!.workflows[0]['x-skink']?.distilled).toBe(true);
+  });
+
+  it("doesn't link a tool the hidden turn fixed that was already there for something else", async () => {
+    const { maps, distill } = await load();
+    maps.saveLearned(SHOP, {
+      workflows: [
+        {
+          id: 'learned-abc',
+          title: 'Reach it',
+          steps: [{ section: 'home', action: { do: 'open', url: '/' } }],
+        },
+      ],
+    });
+    const other = {
+      name: 'order_status',
+      description: 'Looks up an order.',
+      inputSchema: { type: 'object', properties: { id: { type: 'string' } } },
+      code: "return (await fetch('/api/orders/' + input.id)).json();",
+    };
+    await maps.saveSiteTool(SHOP, other);
+    await new Promise((r) => setTimeout(r, 5));
+    submitHiddenTurn.mockImplementation(async () => {
+      await maps.saveSiteTool(SHOP, {
+        ...other,
+        code: "return (await fetch('/api/v2/orders/' + input.id)).json();",
+      });
+      return { status: 'completed', text: '' };
+    });
+    await distill.distillAfterTurn('s1', [
+      { origin: SHOP, sections: 1, workflows: 1, repeated: ['learned-abc'] },
+    ]);
+    expect(maps.mapFor(SHOP)!.workflows[0]['x-skink']?.tool).toBeUndefined();
   });
 });
