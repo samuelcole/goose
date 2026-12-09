@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "예"
   },
+  "acting.yourTool": {
+    "defaultMessage": "에이전트가 이 사이트용으로 만든 도구입니다. 에이전트의 설명:"
+  },
   "agentGrant.always": {
     "defaultMessage": "항상"
   },
@@ -5027,6 +5030,9 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "메시지에서 이미지 제거"
   },
+  "webPane.activityYours": {
+    "defaultMessage": "에이전트: 자체 도구 {tool}"
+  },
   "webPane.address": {
     "defaultMessage": "주소"
   },
@@ -5071,6 +5077,12 @@
   },
   "webPane.reload": {
     "defaultMessage": "새로고침"
+  },
+  "webPane.requestRead": {
+    "defaultMessage": "실행 중: {host}{path} 읽는 중"
+  },
+  "webPane.requestSend": {
+    "defaultMessage": "실행 중: {host}{path}(으)로 보내는 중"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "Ya"
   },
+  "acting.yourTool": {
+    "defaultMessage": "Alat yang dibuat agen Anda untuk situs ini. Dalam kata-katanya:"
+  },
   "agentGrant.always": {
     "defaultMessage": "Selalu"
   },
@@ -5027,6 +5030,9 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Hapus gambar dari pesan"
   },
+  "webPane.activityYours": {
+    "defaultMessage": "Agen: alatnya sendiri {tool}"
+  },
   "webPane.address": {
     "defaultMessage": "Alamat"
   },
@@ -5071,6 +5077,12 @@
   },
   "webPane.reload": {
     "defaultMessage": "Muat ulang"
+  },
+  "webPane.requestRead": {
+    "defaultMessage": "saat berjalan: membaca {host}{path}"
+  },
+  "webPane.requestSend": {
+    "defaultMessage": "saat berjalan: mengirim ke {host}{path}"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

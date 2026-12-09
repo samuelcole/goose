@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "Có"
   },
+  "acting.yourTool": {
+    "defaultMessage": "Một công cụ tác tử của bạn tạo cho trang này. Theo lời của nó:"
+  },
   "agentGrant.always": {
     "defaultMessage": "Luôn luôn"
   },
@@ -5027,6 +5030,9 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Xóa hình ảnh khỏi tin nhắn"
   },
+  "webPane.activityYours": {
+    "defaultMessage": "Tác tử: công cụ riêng {tool}"
+  },
   "webPane.address": {
     "defaultMessage": "Địa chỉ"
   },
@@ -5071,6 +5077,12 @@
   },
   "webPane.reload": {
     "defaultMessage": "Tải lại"
+  },
+  "webPane.requestRead": {
+    "defaultMessage": "trong khi chạy: đang đọc {host}{path}"
+  },
+  "webPane.requestSend": {
+    "defaultMessage": "trong khi chạy: đang gửi đến {host}{path}"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

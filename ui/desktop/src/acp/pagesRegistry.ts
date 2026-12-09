@@ -45,6 +45,8 @@ interface Entry {
   // The site a page's tools belong to. App fragments and the pane's own
   // tools have none: what they're sent isn't sent to a site.
   origin?: string;
+  // The agent's own tools for the site (acp/siteTools.ts), not the site's.
+  yours?: boolean;
 }
 
 interface ExposedTool {
@@ -64,6 +66,8 @@ interface PendingCall {
   fail: (result: PagesToolResult) => void;
   tool: string;
   origin?: string;
+  yours?: boolean;
+  request?: SiteActivityRequest;
 }
 const pendingCalls = new Map<string, PendingCall>();
 
@@ -72,6 +76,16 @@ export interface PageActivity {
   callId: string;
   tool: string;
   origin?: string;
+  // One of the agent's own tools for the site, and the request it made last.
+  yours?: boolean;
+  request?: SiteActivityRequest;
+}
+
+/** A request one of the agent's own site tools made, as the user is shown it. */
+export interface SiteActivityRequest {
+  kind: 'read' | 'send';
+  host: string;
+  path: string;
 }
 
 const NO_ACTIVITY: readonly PageActivity[] = Object.freeze([]);
@@ -109,9 +123,17 @@ function actsInPane(call: PendingCall, sessionId: string): boolean {
 export function getPageActivity(sessionId: string): readonly PageActivity[] {
   let snapshot = activitySnapshots.get(sessionId);
   if (!snapshot) {
+    // A run by name (webpane_tool_run) shows as the tool it runs, under `${callId}#tool`.
     const calls = [...pendingCalls]
       .filter(([, call]) => actsInPane(call, sessionId))
-      .map(([callId, call]) => ({ callId, tool: call.tool, origin: call.origin }));
+      .filter(([callId]) => !pendingCalls.has(`${callId}#tool`))
+      .map(([callId, call]) => ({
+        callId,
+        tool: call.tool,
+        origin: call.origin,
+        ...(call.yours ? { yours: true } : {}),
+        ...(call.request ? { request: call.request } : {}),
+      }));
     snapshot = calls.length > 0 ? calls : NO_ACTIVITY;
     activitySnapshots.set(sessionId, snapshot);
   }
@@ -121,6 +143,14 @@ export function getPageActivity(sessionId: string): readonly PageActivity[] {
 export function subscribeToPageActivity(listener: () => void): () => void {
   activityListeners.add(listener);
   return () => activityListeners.delete(listener);
+}
+
+/** Shows the request a running call of the agent's own site tool just made. */
+export function noteSiteToolRequest(callId: string, request: SiteActivityRequest): void {
+  const call = pendingCalls.get(callId);
+  if (!call?.yours) return;
+  call.request = request;
+  activityChanged(call.sessionId);
 }
 
 /** The user's stop: every call acting in this session's pane is cancelled and fails. */
@@ -214,6 +244,8 @@ function compose(sessionId: string): { ipcTools: PagesIpcTool[] } {
   if (documents) {
     const entries = [...documents.values()].sort((a, b) => b.syncedAt - a.syncedAt);
     for (const entry of entries) {
+      // The agent's own site tools run by name through webpane_tool_run.
+      if (entry.yours) continue;
       for (const tool of entry.tools) {
         const exposedName =
           entry.namespace === null ? tool.name : exposedToolName(entry.namespace, tool.name);
@@ -263,7 +295,8 @@ function setEntry(
   namespace: string | null,
   tools: PageToolDescriptor[],
   handler: ToolHandler,
-  origin?: string
+  origin?: string,
+  yours = false
 ): void {
   const parsed = pageToolsSchema.parse(tools);
   validate(parsed);
@@ -282,6 +315,7 @@ function setEntry(
       handler,
       syncedAt: syncCounter,
       origin,
+      ...(yours ? { yours } : {}),
     });
   }
   pushToolsToMain(sessionId);
@@ -301,6 +335,21 @@ export function setDocumentTools(
   origin?: string
 ): void {
   setEntry(sessionId, documentId, namespace, tools, handler, origin);
+}
+
+/**
+ * The agent's own tools for the site open in the pane (acp/siteTools.ts).
+ * Their calls are always gated as acting, whatever their annotations say.
+ */
+export function setYourSiteTools(
+  sessionId: string,
+  documentId: string,
+  namespace: string,
+  tools: PageToolDescriptor[],
+  handler: ToolHandler,
+  origin: string
+): void {
+  setEntry(sessionId, documentId, namespace, tools, handler, origin, true);
 }
 
 export function removeDocumentTools(sessionId: string, documentId: string): void {
@@ -327,7 +376,8 @@ async function callWithTimeout(
   args: Record<string, unknown>,
   callId: string,
   timeoutMs: number,
-  origin: string | undefined
+  origin: string | undefined,
+  yours = false
 ): Promise<PagesToolResult> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -345,6 +395,7 @@ async function callWithTimeout(
         fail: resolve,
         tool: toolName,
         origin,
+        ...(yours ? { yours } : {}),
       });
     });
     return await Promise.race([handler.call(toolName, args, callId), timeout, withdrawn]);
@@ -366,14 +417,20 @@ async function askBeforeCall(
   origin: string,
   toolName: string,
   annotations: Record<string, unknown> | undefined,
-  args: Record<string, unknown>
+  args: Record<string, unknown>,
+  yours?: { description: string }
 ): Promise<true | PagesToolResult> {
   const asked = askApproval({
     kind: 'actions',
     sessionId,
     origin,
     actions: [
-      { tool: toolName, args, destructive: classifyTool(annotations) === 'destructive' },
+      {
+        tool: toolName,
+        args,
+        destructive: classifyTool(annotations) === 'destructive',
+        ...(yours ? { yours: true, description: yours.description } : {}),
+      },
     ],
   });
   const withdrawn = new Promise<PagesToolResult>((resolve) => {
@@ -414,8 +471,51 @@ export async function handleCall(
       isError: true,
     };
   }
+  return runCall(sessionId, callId, binding, entry, exposed, args);
+}
+
+/**
+ * Runs one of the agent's own tools for the site in the pane by its name, for
+ * webpane_tool_run: through the same gate, receipts and timeout as any call.
+ */
+export async function callYourSiteTool(
+  sessionId: string,
+  callId: string,
+  toolName: string,
+  args: Record<string, unknown>
+): Promise<PagesToolResult> {
+  for (const entry of sessions.get(sessionId)?.values() ?? []) {
+    if (!entry.yours) continue;
+    const descriptor = entry.tools.find((t) => t.name === toolName);
+    if (!descriptor) continue;
+    const exposed: ExposedTool = {
+      exposedName: toolName,
+      documentId: entry.documentId,
+      toolName,
+      descriptor,
+    };
+    return runCall(sessionId, callId, entry.documentId, entry, exposed, args);
+  }
+  return { text: `There's no tool of yours named ${toolName} on this site.`, isError: true };
+}
+
+async function runCall(
+  sessionId: string,
+  callId: string,
+  binding: string,
+  entry: Entry,
+  exposed: ExposedTool,
+  args: Record<string, unknown>
+): Promise<PagesToolResult> {
   if (entry.origin) {
-    const { annotations } = exposed.descriptor;
+    // The agent's own tool never reads only: its code is the agent's, and
+    // the gate is what holds it, so its own claim isn't believed.
+    const annotations = entry.yours
+      ? {
+          readOnlyHint: false,
+          destructiveHint: exposed.descriptor.annotations?.destructiveHint === true,
+        }
+      : exposed.descriptor.annotations;
     const decision = decide(sessionId, entry.origin, exposed.toolName, annotations);
     if (decision.kind === 'refuse') return { text: decision.text, isError: true };
     if (decision.kind === 'ask') {
@@ -427,7 +527,8 @@ export async function handleCall(
         entry.origin,
         exposed.toolName,
         annotations,
-        args
+        args,
+        entry.yours ? { description: exposed.descriptor.description } : undefined
       );
       if (answer !== true) return answer;
     }
@@ -444,7 +545,9 @@ export async function handleCall(
   const timeoutMs =
     exposed.exposedName === 'webpane_open'
       ? OPEN_CALL_TIMEOUT_MS
-      : exposed.exposedName === 'set_site_level' || exposed.exposedName === 'webpane_act'
+      : exposed.exposedName === 'set_site_level' ||
+          exposed.exposedName === 'webpane_act' ||
+          exposed.exposedName === 'webpane_tool_run'
         ? LEVEL_CALL_TIMEOUT_MS
         : CALL_TIMEOUT_MS;
   return callWithTimeout(
@@ -455,7 +558,8 @@ export async function handleCall(
     args,
     callId,
     timeoutMs,
-    entry.origin
+    entry.origin,
+    entry.yours
   );
 }
 

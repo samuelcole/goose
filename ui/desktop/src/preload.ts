@@ -15,11 +15,13 @@ import type {
   DescribedTarget,
 } from './webPaneMain';
 import type { GateAnswer, GateRequest } from './siteRelay';
+import type { SiteToolOutcome, SiteToolRunRequest } from './siteToolsMain';
+import type { SiteRequestRecord } from './siteToolsNet';
 import type { PagesIpcResult, PagesIpcTool } from './acp/pagesIpc';
 import type { Settings, SettingKey } from './utils/settings';
 import { defaultSettings } from './utils/settings';
 import type { OpenExternalUrlResult } from './utils/urlSecurity';
-import type { MapChangeSource, MemoryBridge } from './skink/memory/types';
+import type { MapChangeSource, MemoryBridge, SiteToolRecord } from './skink/memory/types';
 import type { DisclosureIpcBridge } from './skink/memory/disclosureGuard';
 import type { OtariIpcBridge } from './skink/otari/otariMain';
 
@@ -214,6 +216,18 @@ type ElectronAPI = {
     fetchGuide: (origin: string) => Promise<string | null>;
     fetchLlmsTxt: (origin: string) => Promise<string | null>;
     fetchGuidePage: (origin: string, url: string) => Promise<string | null>;
+  };
+  // The agent's own site tools, run by main (src/siteToolsMain.ts).
+  siteTools: {
+    run: (
+      sessionId: string,
+      callId: string,
+      request: SiteToolRunRequest
+    ) => Promise<SiteToolOutcome>;
+    cancel: (sessionId: string, callId: string) => Promise<void>;
+    onRequest: (
+      callback: (sessionId: string, callId: string, entry: SiteRequestRecord) => void
+    ) => () => void;
   };
   // goose reaches a site's own MCP server only through this relay, which
   // forwards without goose's session context (see src/siteRelay.ts).
@@ -440,6 +454,23 @@ const electronAPI: ElectronAPI = {
     fetchLlmsTxt: (origin) => ipcRenderer.invoke('agent-maps:fetch-llms-txt', origin),
     fetchGuidePage: (origin, url) => ipcRenderer.invoke('agent-maps:fetch-guide-page', origin, url),
   },
+  siteTools: {
+    run: (sessionId, callId, request) =>
+      ipcRenderer.invoke('site-tools:run', sessionId, callId, request),
+    cancel: (sessionId, callId) => ipcRenderer.invoke('site-tools:cancel', sessionId, callId),
+    onRequest: (callback) => {
+      const listener = (
+        _event: Electron.IpcRendererEvent,
+        sessionId: string,
+        callId: string,
+        entry: SiteRequestRecord
+      ) => callback(sessionId, callId, entry);
+      ipcRenderer.on('site-tools:request', listener);
+      return () => {
+        ipcRenderer.removeListener('site-tools:request', listener);
+      };
+    },
+  },
   siteRelay: {
     open: (sessionId, url, tools) =>
       ipcRenderer.invoke('site-relay:open', sessionId, url, tools ?? null),
@@ -523,6 +554,12 @@ const electronAPI: ElectronAPI = {
     putMap: (sessionId: string, origin: string, body: unknown, source: MapChangeSource) =>
       ipcRenderer.invoke('skink-memory:put-map', sessionId, origin, body, source),
     deleteMap: (origin: string) => ipcRenderer.invoke('skink-memory:delete-map', origin),
+    getSiteTool: (origin: string, name: string) =>
+      ipcRenderer.invoke('skink-memory:get-site-tool', origin, name),
+    putSiteTool: (sessionId: string, origin: string, name: string, body: SiteToolRecord) =>
+      ipcRenderer.invoke('skink-memory:put-site-tool', sessionId, origin, name, body),
+    deleteSiteTool: (origin: string, name: string) =>
+      ipcRenderer.invoke('skink-memory:delete-site-tool', origin, name),
   },
   memoryAgent: {
     attach: (sessionId: string) => ipcRenderer.invoke('memory-agent:attach', sessionId),

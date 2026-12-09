@@ -65,6 +65,7 @@ import {
   isAuthorizedFileAccessRequest,
   readSelectedRecipe,
 } from './desktopFileAccess';
+import { registerSiteToolsIpc } from './siteToolsMain';
 import { registerWebPaneIpc } from './webPaneMain';
 import {
   isWebLink,
@@ -1958,6 +1959,7 @@ ipcMain.on('react-ready', (event) => {
 });
 
 registerWebPaneIpc();
+registerSiteToolsIpc(() => (getSettings().siteToolRunner === 'sandbox' ? 'sandbox' : 'page'));
 registerDefaultBrowserIpc(ipcMain, app);
 registerAgentGuideIpc();
 registerPagesMcpServer(ipcMain);

@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "हाँ"
   },
+  "acting.yourTool": {
+    "defaultMessage": "आपके एजेंट द्वारा इस साइट के लिए बनाया गया टूल। उसके शब्दों में:"
+  },
   "agentGrant.always": {
     "defaultMessage": "हमेशा"
   },
@@ -5027,6 +5030,9 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "संदेश से छवि हटाएँ"
   },
+  "webPane.activityYours": {
+    "defaultMessage": "एजेंट: उसका अपना टूल {tool}"
+  },
   "webPane.address": {
     "defaultMessage": "पता"
   },
@@ -5071,6 +5077,12 @@
   },
   "webPane.reload": {
     "defaultMessage": "फिर से लोड करें"
+  },
+  "webPane.requestRead": {
+    "defaultMessage": "चलते समय: {host}{path} पढ़ रहा है"
+  },
+  "webPane.requestSend": {
+    "defaultMessage": "चलते समय: {host}{path} को भेज रहा है"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

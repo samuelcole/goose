@@ -39,7 +39,9 @@ function action(overrides: Partial<ObservedAction> = {}): ObservedAction {
 describe('hiddenTurnBlocksForEpisode', () => {
   it('is a single assistant-audience resource block carrying the instructions and the record', async () => {
     const { hiddenTurnBlocksForEpisode } = await import('./learnFromBrowsing');
-    const blocks = hiddenTurnBlocksForEpisode('Date: 2026-12-01\nSites: https://example.com\n- You clicked');
+    const blocks = hiddenTurnBlocksForEpisode(
+      'Date: 2026-12-01\nSites: https://example.com\n- You clicked'
+    );
 
     expect(blocks).toHaveLength(1);
     expect(blocks[0]).toMatchObject({ type: 'resource', annotations: { audience: ['assistant'] } });
@@ -73,7 +75,11 @@ describe('learnFromBrowsingEpisode', () => {
     const { learnFromBrowsingEpisode } = await import('./learnFromBrowsing');
     await learnFromBrowsingEpisode('session-1', [action()]);
 
-    expect(retainObserved).toHaveBeenCalledWith('session-1', 'https://example.com', expect.stringContaining('You clicked'));
+    expect(retainObserved).toHaveBeenCalledWith(
+      'session-1',
+      'https://example.com',
+      expect.stringContaining('You clicked')
+    );
     expect(submitHiddenTurn).toHaveBeenCalledTimes(1);
     expect(retainInferred).toHaveBeenCalledWith(
       'session-1',

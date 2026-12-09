@@ -157,9 +157,7 @@ function renderStep(action: ObservedAction): string {
   const who = action.by === 'user' ? 'You' : 'the agent';
   const target = action.label ? ` "${sanitizePageText(action.label)}"` : '';
   const page = sanitizePageText(action.title || action.url);
-  const fields = action.fields?.length
-    ? ` (${action.fields.map(renderField).join(', ')})`
-    : '';
+  const fields = action.fields?.length ? ` (${action.fields.map(renderField).join(', ')})` : '';
   return `- ${who} ${VERBS[action.kind]}${target} on ${page}${fields}`;
 }
 
@@ -177,7 +175,11 @@ export function buildEpisodeRecord(actions: ObservedAction[]): string {
   if (actions.length === 0) return '';
   const date = new Date(actions[0].at).toISOString().slice(0, 10);
   const sites = Array.from(
-    new Set(actions.map((action) => originOf(action.url)).filter((origin): origin is string => origin != null))
+    new Set(
+      actions
+        .map((action) => originOf(action.url))
+        .filter((origin): origin is string => origin != null)
+    )
   );
 
   const lines = [`Date: ${date}`, `Sites: ${sites.join(', ')}`, ...actions.map(renderStep)];

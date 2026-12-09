@@ -68,6 +68,9 @@
   "acting.yes": {
     "defaultMessage": "Ja"
   },
+  "acting.yourTool": {
+    "defaultMessage": "Een hulpmiddel dat je agent voor deze site heeft gemaakt. In zijn eigen woorden:"
+  },
   "agentGrant.always": {
     "defaultMessage": "Altijd"
   },
@@ -5252,6 +5255,9 @@
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"
   },
+  "webPane.activityYours": {
+    "defaultMessage": "Agent: eigen hulpmiddel {tool}"
+  },
   "webPane.address": {
     "defaultMessage": "Adres"
   },
@@ -5296,6 +5302,12 @@
   },
   "webPane.reload": {
     "defaultMessage": "Opnieuw laden"
+  },
+  "webPane.requestRead": {
+    "defaultMessage": "tijdens het uitvoeren: leest {host}{path}"
+  },
+  "webPane.requestSend": {
+    "defaultMessage": "tijdens het uitvoeren: verstuurt naar {host}{path}"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

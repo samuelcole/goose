@@ -27,6 +27,10 @@ const i18n = defineMessages({
     id: 'acting.destructive',
     defaultMessage: 'May pay, post, send or delete: always asks',
   },
+  yourTool: {
+    id: 'acting.yourTool',
+    defaultMessage: 'A tool your agent made for this site. In its words:',
+  },
   moveUpTitle: {
     id: 'acting.moveUpTitle',
     defaultMessage: 'Your agent wants to do more on {origin}, from “{from}” to “{to}”:',
@@ -79,6 +83,15 @@ export function ApprovalPromptDialog({ sessionId }: { sessionId: string }) {
               {prompt.actions.map((action, index) => (
                 <li key={index} className="rounded-md border border-border-primary p-2">
                   <div className="text-sm font-medium text-text-primary">{action.tool}</div>
+                  {action.yours && (
+                    <div
+                      className="mt-1 text-xs text-text-secondary"
+                      data-testid="acting-your-tool"
+                    >
+                      {intl.formatMessage(i18n.yourTool)}{' '}
+                      <span className="italic text-text-primary">“{action.description}”</span>
+                    </div>
+                  )}
                   {action.destructive && (
                     <div className="text-xs text-amber-600 dark:text-amber-400">
                       {intl.formatMessage(i18n.destructive)}

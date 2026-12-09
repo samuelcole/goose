@@ -119,4 +119,19 @@ export interface MemoryBridge {
     source: MapChangeSource
   ): Promise<boolean>;
   deleteMap(origin: string): Promise<boolean>;
+  // The agent's own site tools: each one's code and input schema is its own
+  // record, by site and name. getSiteTool gives null when there's none.
+  getSiteTool(origin: string, name: string): Promise<SiteToolRecord | null>;
+  putSiteTool(
+    sessionId: string,
+    origin: string,
+    name: string,
+    body: SiteToolRecord
+  ): Promise<boolean>;
+  deleteSiteTool(origin: string, name: string): Promise<boolean>;
+}
+
+export interface SiteToolRecord {
+  code: string;
+  inputSchema: Record<string, unknown>;
 }

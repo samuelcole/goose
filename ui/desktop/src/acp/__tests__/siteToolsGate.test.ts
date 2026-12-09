@@ -1,0 +1,180 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+Object.defineProperty(window, 'electron', {
+  value: {
+    pages: {
+      attach: vi.fn(),
+      setTools: vi.fn().mockResolvedValue(undefined),
+      onCall: () => () => {},
+      onCancel: () => () => {},
+    },
+  },
+  writable: true,
+});
+
+const registry = await import('../pagesRegistry');
+const receipts = await import('../siteReceipts');
+const levels = await import('../siteLevels');
+const gate = await import('../actionGate');
+const { toolDescriptor, parseSiteTool } = await import('../siteTools');
+
+const ORIGIN = 'https://shop.example';
+const MINE = 'site-tools:s1';
+
+function offerMine(annotations: Record<string, unknown>, destructive = false) {
+  const call = vi.fn(async (name: string) => ({ text: `ran ${name}` }));
+  const tool = parseSiteTool(
+    {
+      name: 'find_orders',
+      description: 'Looks up your recent orders on this shop.',
+      code: 'return 1;',
+      destructive,
+    },
+    { source: 'learned', at: 1 }
+  )!;
+  registry.setYourSiteTools(
+    's1',
+    MINE,
+    'shop.example yours',
+    [{ ...toolDescriptor(tool), annotations }],
+    { call, cancel: vi.fn() },
+    ORIGIN
+  );
+  return call;
+}
+
+const callMine = (callId = 'c1') =>
+  registry.callYourSiteTool('s1', callId, 'find_orders', { year: 2026 });
+
+async function nextPrompt() {
+  await vi.waitFor(() => expect(gate.getApprovalPrompt('s1')).not.toBeNull());
+  return gate.getApprovalPrompt('s1')!;
+}
+
+describe("the gate on the agent's own site tools", () => {
+  beforeEach(() => {
+    registry.resetPagesRegistryForTests();
+    receipts.resetSiteReceiptsForTests();
+    levels.resetSiteLevelsForTests();
+    gate.resetActionGateForTests();
+  });
+
+  it('never lets a tool read only, whatever it claims: refused below act_with_ok', async () => {
+    levels.setOverallPrefs({ ceiling: 2 });
+    const call = offerMine({ readOnlyHint: true });
+    const result = await callMine();
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/act_with_ok/);
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("asks at act_with_ok, showing the agent's description and that it's the agent's own", async () => {
+    const call = offerMine({ readOnlyHint: true });
+    const pending = callMine();
+    const prompt = await nextPrompt();
+    expect(prompt.kind).toBe('actions');
+    if (prompt.kind !== 'actions') return;
+    expect(prompt.actions[0]).toMatchObject({
+      tool: 'find_orders',
+      yours: true,
+      description: expect.stringContaining('Looks up your recent orders'),
+      destructive: false,
+    });
+    prompt.answer('yes');
+    expect(await pending).toEqual({ text: 'ran find_orders' });
+    expect(call).toHaveBeenCalledOnce();
+  });
+
+  it('runs on its own at act_on_own, unless it may pay, post, send or delete', async () => {
+    levels.setOverallPrefs({ ceiling: 4 });
+    levels.changeLevel('s1', ORIGIN, 4, 'user');
+    offerMine({ readOnlyHint: true });
+    expect(await callMine()).toEqual({ text: 'ran find_orders' });
+
+    registry.resetPagesRegistryForTests();
+    offerMine({ destructiveHint: true }, true);
+    const pending = callMine('c2');
+    const prompt = await nextPrompt();
+    expect(prompt.kind === 'actions' && prompt.actions[0].destructive).toBe(true);
+    prompt.answer('no');
+    expect((await pending).isError).toBe(true);
+  });
+
+  it('shows the request a running tool makes beside the pane, as its own', async () => {
+    levels.setOverallPrefs({ ceiling: 4 });
+    levels.changeLevel('s1', ORIGIN, 4, 'user');
+    let finish: (value: { text: string }) => void = () => {};
+    registry.setYourSiteTools(
+      's1',
+      MINE,
+      'shop.example yours',
+      [{ name: 'find_orders', description: 'd', annotations: {} }],
+      { call: () => new Promise((resolve) => (finish = resolve)), cancel: vi.fn() },
+      ORIGIN
+    );
+    const pending = callMine('c9');
+    await vi.waitFor(() => expect(registry.getPageActivity('s1')).toHaveLength(1));
+    registry.noteSiteToolRequest('c9', { kind: 'read', host: 'api.shop.example', path: '/v1' });
+    expect(registry.getPageActivity('s1')[0]).toMatchObject({
+      tool: 'find_orders',
+      yours: true,
+      request: { kind: 'read', host: 'api.shop.example', path: '/v1' },
+    });
+    finish({ text: 'done' });
+    await pending;
+  });
+
+  it('never offers your tools to the model as tools of their own: they run by name, still through the gate', async () => {
+    const call = offerMine({});
+    const pushed = (window.electron.pages.setTools as ReturnType<typeof vi.fn>).mock.calls.at(-1)!;
+    expect(JSON.stringify(pushed[1])).not.toMatch(/find_orders/);
+
+    const pending = registry.callYourSiteTool('s1', 'c9', 'find_orders', { year: 2026 });
+    const prompt = await nextPrompt();
+    expect(prompt.kind === 'actions' && prompt.actions[0]).toMatchObject({
+      tool: 'find_orders',
+      yours: true,
+      description: 'Looks up your recent orders on this shop.',
+    });
+    prompt.answer('yes');
+    expect((await pending).text).toBe('ran find_orders');
+    expect(call).toHaveBeenCalledWith('find_orders', { year: 2026 }, 'c9');
+
+    const unknown = await registry.callYourSiteTool('s1', 'c10', 'nope', {});
+    expect(unknown.isError).toBe(true);
+  });
+
+  it('shows a run by name beside the pane as the tool itself, not as two actions', async () => {
+    levels.setOverallPrefs({ ceiling: 4 });
+    levels.changeLevel('s1', ORIGIN, 4, 'user');
+    const call = vi.fn(() => new Promise<{ text: string }>(() => {}));
+    registry.setYourSiteTools(
+      's1',
+      MINE,
+      'shop.example yours',
+      [{ name: 'find_orders', description: 'Looks up orders.', annotations: {} }],
+      { call, cancel: vi.fn() },
+      ORIGIN
+    );
+    registry.setPaneTools(
+      's1',
+      [{ name: 'webpane_tool_run', description: 'run', inputSchema: { type: 'object' } }],
+      {
+        call: (_name, args, callId) =>
+          registry.callYourSiteTool('s1', `${callId}#tool`, String(args.name), {}),
+        cancel: vi.fn(),
+      }
+    );
+    void registry.handleCall(
+      's1',
+      'c1',
+      'webpane_tool_run',
+      { name: 'find_orders' },
+      '__pane__:s1'
+    );
+    await vi.waitFor(() => expect(call).toHaveBeenCalled());
+    const activity = registry.getPageActivity('s1');
+    expect(activity).toHaveLength(1);
+    expect(activity[0]).toMatchObject({ tool: 'find_orders', yours: true });
+  });
+});

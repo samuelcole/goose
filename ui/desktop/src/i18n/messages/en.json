@@ -68,6 +68,9 @@
   "acting.yes": {
     "defaultMessage": "Yes"
   },
+  "acting.yourTool": {
+    "defaultMessage": "A tool your agent made for this site. In its words:"
+  },
   "agentGrant.always": {
     "defaultMessage": "Always"
   },
@@ -5252,6 +5255,9 @@
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"
   },
+  "webPane.activityYours": {
+    "defaultMessage": "Agent: its own tool {tool}"
+  },
   "webPane.address": {
     "defaultMessage": "Address"
   },
@@ -5296,6 +5302,12 @@
   },
   "webPane.reload": {
     "defaultMessage": "Reload"
+  },
+  "webPane.requestRead": {
+    "defaultMessage": "while it runs: reading {host}{path}"
+  },
+  "webPane.requestSend": {
+    "defaultMessage": "while it runs: sending to {host}{path}"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

@@ -190,7 +190,7 @@ describe('createBrowsingEpisodeTracker: idle close and deferral', () => {
     expect(tracker.closeNowForTests('s1')).toHaveLength(2);
   });
 
-  it("a user navigate does not start or extend the idle timer until the episode already has a qualifying action", async () => {
+  it('a user navigate does not start or extend the idle timer until the episode already has a qualifying action', async () => {
     installSettings({ backend: 'milamem', mode: 'turn' });
     const timers = fakeTimers();
     const tracker = createBrowsingEpisodeTracker({
@@ -282,7 +282,7 @@ describe('buildEpisodeRecord', () => {
     expect(record).toContain('Password: (not kept)');
   });
 
-  it('reads a takeover as a correction: the agent\'s step is kept beside the user\'s', () => {
+  it("reads a takeover as a correction: the agent's step is kept beside the user's", () => {
     const record = buildEpisodeRecord([
       action({ by: 'agent', kind: 'choose', label: 'Blue', at: 0 }),
       action({ by: 'user', kind: 'choose', label: 'Red', at: 1 }),
@@ -298,7 +298,7 @@ describe('buildEpisodeRecord', () => {
     expect(buildEpisodeRecord([])).toBe('');
   });
 
-  it("strips a planted <skink-learned> tag, any case or spacing, and stray angle brackets from page-derived text", () => {
+  it('strips a planted <skink-learned> tag, any case or spacing, and stray angle brackets from page-derived text', () => {
     const record = buildEpisodeRecord([
       action({
         kind: 'click',
@@ -317,7 +317,10 @@ describe('buildEpisodeRecord', () => {
 describe('episodeMainSite', () => {
   it("is the origin of the episode's first action", () => {
     expect(
-      episodeMainSite([action({ url: 'https://shop.example/a' }), action({ url: 'https://other.example/b' })])
+      episodeMainSite([
+        action({ url: 'https://shop.example/a' }),
+        action({ url: 'https://other.example/b' }),
+      ])
     ).toBe('https://shop.example');
   });
 

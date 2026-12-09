@@ -122,7 +122,15 @@ const ALL_TOOLS = [
     description: 'Consolidate memories',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
-  ...['map_get', 'map_put', 'map_delete', 'map_list'].map((name) => ({
+  ...[
+    'map_get',
+    'map_put',
+    'map_delete',
+    'map_list',
+    'site_tool_get',
+    'site_tool_put',
+    'site_tool_delete',
+  ].map((name) => ({
     name,
     description: name,
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
@@ -130,6 +138,8 @@ const ALL_TOOLS = [
 ];
 
 const maps = new Map();
+const siteTools = new Map();
+const toolKey = (args) => `${args.origin}#${args.name}`;
 
 const server = new Server(
   { name: 'fake-skink-memory', version: '0.0.0' },
@@ -174,6 +184,23 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   }
   if (name === 'map_delete') {
     const deleted = maps.delete(args.origin);
+    return { content: [{ type: 'text', text: 'ok' }], structuredContent: { deleted } };
+  }
+
+  if (name === 'site_tool_put') {
+    const provenance = _meta?.['skink/provenance'];
+    appendLog({ tool: 'site_tool_put', arguments: args, provenance });
+    siteTools.set(toolKey(args), { origin: args.origin, name: args.name, body: args.body });
+    return { content: [{ type: 'text', text: 'ok' }], structuredContent: { stored: true } };
+  }
+  if (name === 'site_tool_get') {
+    return {
+      content: [{ type: 'text', text: 'ok' }],
+      structuredContent: { tool: siteTools.get(toolKey(args)) ?? null },
+    };
+  }
+  if (name === 'site_tool_delete') {
+    const deleted = siteTools.delete(toolKey(args));
     return { content: [{ type: 'text', text: 'ok' }], structuredContent: { deleted } };
   }
 

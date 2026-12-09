@@ -23,6 +23,16 @@
 // change is written back as a new revision. A site's own guide isn't about
 // the user and is shown whatever the memory setting.
 
+import {
+  MAX_SITE_TOOLS,
+  parseSiteTool,
+  parseToolEntry,
+  personalInTool,
+  renderToolIndex,
+  type SiteTool,
+  type SiteToolEntry,
+  toolEntry,
+} from './siteTools';
 import { getMemoryBridge, getSessionMemorySettings } from '../skink/memory/memoryBridge';
 import type { MapChangeSource } from '../skink/memory/types';
 import { generalizeMap, NO_TERMS, wordsOf, type PersonalTerms } from './mapPrivacy';
@@ -114,7 +124,9 @@ export interface AgentMap {
   site?: { name?: string; description?: string };
   sections: MapSection[];
   workflows: MapWorkflow[];
-  'x-skink'?: { guide?: MapGuide };
+  // The agent's own tools for the site (siteTools.ts): kept only in the
+  // user's own store, never read from a shared map or a site's guide.
+  'x-skink'?: { guide?: MapGuide; tools?: SiteToolEntry[] };
 }
 
 // What the agent sends to webpane_map_save, before checking.
@@ -235,7 +247,12 @@ function keptTopics(value: unknown, dropped?: string[]): GuideTopic[] | undefine
 }
 
 function isEmpty(map: AgentMap): boolean {
-  return map.sections.length === 0 && map.workflows.length === 0 && !map['x-skink']?.guide;
+  return (
+    map.sections.length === 0 &&
+    map.workflows.length === 0 &&
+    !map['x-skink']?.guide &&
+    !map['x-skink']?.tools?.length
+  );
 }
 
 function list(value: unknown, dropped?: string[], what = 'a list item'): string[] | undefined {
@@ -440,8 +457,16 @@ function parseMap(
   const site = m.site as Record<string, unknown> | undefined;
   const name = text(site?.name, MAX_TITLE, dropped, "the site's name");
   const description = text(site?.description, MAX_TEXT, dropped, "the site's description");
-  const rawGuide = (m['x-skink'] as { guide?: Record<string, unknown> } | undefined)?.guide;
+  const extras = m['x-skink'] as { guide?: Record<string, unknown>; tools?: unknown } | undefined;
+  const rawGuide = extras?.guide;
   const guide = mode === 'own' ? undefined : guideText(rawGuide?.text, MAX_GUIDE_CHARS, dropped);
+  const tools =
+    mode === 'stored' && Array.isArray(extras?.tools)
+      ? extras.tools
+          .slice(0, MAX_SITE_TOOLS)
+          .map((t) => parseToolEntry(t, storedProvenance(t) ?? provenance))
+          .filter((t): t is SiteToolEntry => !!t)
+      : [];
   const topics = guide ? keptTopics(rawGuide?.topics, dropped) : undefined;
   return {
     version: 1,
@@ -450,14 +475,19 @@ function parseMap(
       : {}),
     sections,
     workflows,
-    ...(guide
+    ...(guide || tools.length > 0
       ? {
           'x-skink': {
-            guide: {
-              text: guide,
-              ...(topics ? { topics } : {}),
-              ...((mode === 'stored' ? storedProvenance(rawGuide) : undefined) ?? provenance),
-            },
+            ...(guide
+              ? {
+                  guide: {
+                    text: guide,
+                    ...(topics ? { topics } : {}),
+                    ...((mode === 'stored' ? storedProvenance(rawGuide) : undefined) ?? provenance),
+                  },
+                }
+              : {}),
+            ...(tools.length > 0 ? { tools } : {}),
           },
         }
       : {}),
@@ -646,11 +676,23 @@ function byId<T extends { id: string }>(
   return [...existing.filter((e) => !ids.has(e.id) && !remove.has(e.id)), ...incoming].slice(-max);
 }
 
-// A guide is replaced whole: `null` clears it, `undefined` keeps the current one.
+function withExtras(
+  map: AgentMap,
+  extras: { guide?: MapGuide; tools?: SiteToolEntry[] }
+): AgentMap {
+  const { 'x-skink': _previous, ...rest } = map;
+  const kept = {
+    ...(extras.guide ? { guide: extras.guide } : {}),
+    ...(extras.tools?.length ? { tools: extras.tools } : {}),
+  };
+  return Object.keys(kept).length > 0 ? { ...rest, 'x-skink': kept } : rest;
+}
+
+// A guide is replaced whole: `null` clears it, `undefined` keeps the current
+// one. The site's tools stay as they are.
 function withGuide(map: AgentMap, guide: MapGuide | null | undefined): AgentMap {
   if (guide === undefined) return map;
-  const { 'x-skink': _previous, ...rest } = map;
-  return guide ? { ...rest, 'x-skink': { guide } } : rest;
+  return withExtras(map, { tools: map['x-skink']?.tools, ...(guide ? { guide } : {}) });
 }
 
 /** The agent's own save, for the site open in its pane. */
@@ -763,6 +805,80 @@ export function saveLearned(
   };
 }
 
+// Each tool's code and input schema, by site and name, as loaded this run.
+const toolBodies = new Map<string, { code: string; inputSchema: Record<string, unknown> }>();
+const bodyKey = (origin: string, name: string) => `${origin}\0${name}`;
+
+/**
+ * The agent's own save of a tool for the site open in its pane, or its
+ * removal by name. A tool with the same name is replaced. Its code and
+ * input schema are written to their own record first, so the map never lists
+ * a tool the store didn't keep.
+ */
+export async function saveSiteTool(
+  origin: string,
+  input: Record<string, unknown>,
+  sessionId?: string
+): Promise<{ saved?: SiteTool; removed?: boolean; problems: string[] }> {
+  if (!loaded) return { problems: [NOT_LOADED] };
+  const bridge = getMemoryBridge();
+  if (!bridge) return { problems: ["Skink's memory isn't reachable"] };
+  const tools = stored.get(origin)?.['x-skink']?.tools ?? [];
+  if (input.remove === true) {
+    const name = typeof input.name === 'string' ? input.name : '';
+    if (!tools.some((t) => t.name === name))
+      return { problems: [`there's no saved tool named ${name}`] };
+    await bridge.deleteSiteTool(origin, name);
+    toolBodies.delete(bodyKey(origin, name));
+    const current = stored.get(origin) ?? { version: 1 as const, sections: [], workflows: [] };
+    const kept = (current['x-skink']?.tools ?? []).filter((t) => t.name !== name);
+    const next = withExtras(current, { guide: current['x-skink']?.guide, tools: kept });
+    if (isEmpty(next)) stored.delete(origin);
+    else stored.set(origin, next);
+    persist(origin, sessionId, 'agent_saved');
+    return { removed: true, problems: [] };
+  }
+  const problems: string[] = [];
+  const tool = parseSiteTool(input, { source: 'learned', at: Date.now() }, problems);
+  if (!tool) return { problems };
+  const personalProblem = personalInTool(tool, termsFor(sessionId).typed);
+  if (personalProblem) return { problems: [personalProblem] };
+  const body = { code: tool.code, inputSchema: tool.inputSchema };
+  if (tools.length >= MAX_SITE_TOOLS && !tools.some((t) => t.name === tool.name)) {
+    return {
+      problems: [
+        `a site keeps at most ${MAX_SITE_TOOLS} tools: remove one you no longer need first, or replace one by saving under its name`,
+      ],
+    };
+  }
+  const withTool = (map: AgentMap) =>
+    withExtras(map, {
+      guide: map['x-skink']?.guide,
+      tools: [
+        ...(map['x-skink']?.tools ?? []).filter((t) => t.name !== tool.name),
+        toolEntry(tool),
+      ],
+    });
+  const empty = { version: 1 as const, sections: [], workflows: [] };
+  // Refused before anything is written, so no record is left that the map doesn't list.
+  if (storedLength(withTool(stored.get(origin) ?? empty)) > MAX_MAP_BODY_CHARS) {
+    return {
+      problems: [
+        `the site's map would be too big to keep with ${tool.name}: remove a tool you no longer need, or shorten its description`,
+      ],
+    };
+  }
+  if (!(await bridge.putSiteTool(sessionId ?? 'app', origin, tool.name, body))) {
+    return { problems: ["the memory server didn't keep it; nothing was saved"] };
+  }
+  toolBodies.set(bodyKey(origin, tool.name), body);
+  // Read again: the map may have changed while the record was written.
+  const next = withTool(stored.get(origin) ?? empty);
+  stored.set(origin, next);
+  persist(origin, sessionId, 'agent_saved');
+  return { saved: tool, problems: [] };
+}
+
 // An upper bound on json.dumps's length: it escapes every non-ASCII character
 // (\uXXXX, or two for astral ones) and puts a space after each comma and colon.
 function storedLength(map: AgentMap): number {
@@ -775,6 +891,51 @@ function storedLength(map: AgentMap): number {
     else if (char === ',' || char === ':') extra += 1;
   }
   return json.length + extra;
+}
+
+/**
+ * How a run of one of the agent's own tools went. A failure counts toward
+ * the tool's entry in the index; a run that works clears it. Only a change is
+ * written, so a tool that keeps working adds no revisions.
+ */
+export function noteSiteToolRun(
+  origin: string,
+  name: string,
+  ok: boolean,
+  sessionId?: string
+): void {
+  if (!loaded) return;
+  const current = stored.get(origin);
+  const tools = current?.['x-skink']?.tools;
+  const entry = tools?.find((t) => t.name === name);
+  if (!current || !tools || !entry) return;
+  const failures = ok ? 0 : (entry.failures ?? 0) + 1;
+  if (failures === (entry.failures ?? 0)) return;
+  const { failures: _f, failedAt: _a, ...rest } = entry;
+  const next = tools.map((t) =>
+    t.name === name ? { ...rest, ...(failures ? { failures, failedAt: Date.now() } : {}) } : t
+  );
+  stored.set(origin, withExtras(current, { guide: current['x-skink']?.guide, tools: next }));
+  persist(origin, sessionId, 'agent_saved');
+}
+
+/** The agent's own tools for a site, as the map lists them. */
+export function siteToolsFor(origin: string): SiteToolEntry[] {
+  return stored.get(origin)?.['x-skink']?.tools ?? [];
+}
+
+/** One of the agent's own tools for a site in full, its code and schema loaded from its record. */
+export async function loadSiteTool(origin: string, name: string): Promise<SiteTool | undefined> {
+  const entry = siteToolsFor(origin).find((t) => t.name === name);
+  if (!entry) return undefined;
+  const key = bodyKey(origin, name);
+  let body = toolBodies.get(key);
+  if (!body) {
+    body = (await getMemoryBridge()?.getSiteTool(origin, name)) ?? undefined;
+    if (!body) return undefined;
+    toolBodies.set(key, body);
+  }
+  return { ...entry, ...body };
 }
 
 export function mapFor(origin: string): AgentMap | undefined {
@@ -1040,7 +1201,8 @@ export function publisherTextFor(origin: string, sessionId?: string): string | u
 export function renderMap(
   origin: string,
   includeLearned: boolean,
-  sessionId?: string
+  sessionId?: string,
+  siteToolNames: readonly string[] = []
 ): string | undefined {
   const maps = mapsFor(origin, includeLearned);
   const publisherText = publisherTextFor(origin, sessionId);
@@ -1097,7 +1259,13 @@ export function renderMap(
       );
   }
   if (maps.length === 0 && guides.length === 0) return undefined;
-  return [mapText(origin, includeLearned, maps), ...guides].join('\n');
+  const toolIndex = renderToolIndex(
+    includeLearned ? (stored.get(origin)?.['x-skink']?.tools ?? []) : [],
+    siteToolNames
+  );
+  return [mapText(origin, includeLearned, maps), ...guides, ...(toolIndex ? [toolIndex] : [])].join(
+    '\n'
+  );
 }
 
 const mapIntro = (origin: string) =>
@@ -1227,6 +1395,7 @@ export function sectionAt(
 
 export function resetAgentMapsForTests(): void {
   stored = new Map();
+  toolBodies.clear();
   loaded = false;
   loading = null;
   publisherGuides.clear();

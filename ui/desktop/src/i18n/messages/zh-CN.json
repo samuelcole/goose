@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "是"
   },
+  "acting.yourTool": {
+    "defaultMessage": "你的智能体为此网站制作的工具。用它的话说："
+  },
   "agentGrant.always": {
     "defaultMessage": "始终允许"
   },
@@ -5027,6 +5030,9 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "从消息中移除图片"
   },
+  "webPane.activityYours": {
+    "defaultMessage": "智能体：自己的工具 {tool}"
+  },
   "webPane.address": {
     "defaultMessage": "地址"
   },
@@ -5071,6 +5077,12 @@
   },
   "webPane.reload": {
     "defaultMessage": "重新加载"
+  },
+  "webPane.requestRead": {
+    "defaultMessage": "运行期间：正在读取 {host}{path}"
+  },
+  "webPane.requestSend": {
+    "defaultMessage": "运行期间：正在发送到 {host}{path}"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

@@ -34,6 +34,27 @@ describe('acting controls', () => {
     expect(screen.queryByTestId('acting-approval')).not.toBeInTheDocument();
   });
 
+  it("shows the agent's own words for one of its own tools, marked as the agent's", async () => {
+    gate.askApproval({
+      kind: 'actions',
+      sessionId: 's1',
+      origin: ORIGIN,
+      actions: [
+        {
+          tool: 'find_orders',
+          args: { year: 2026 },
+          destructive: false,
+          yours: true,
+          description: 'Looks up your recent orders. Changes nothing.',
+        },
+      ],
+    });
+    render(<ApprovalPromptDialog sessionId="s1" />, { wrapper: IntlTestWrapper });
+    expect(screen.getByTestId('acting-your-tool')).toHaveTextContent(
+      'A tool your agent made for this site. In its words: “Looks up your recent orders. Changes nothing.”'
+    );
+  });
+
   it("shows a level request's reason", async () => {
     levels.setOverallPrefs({ ceiling: 4 });
     const pending = gate.requestLevel('s1', ORIGIN, 4, 'forty holds to place');

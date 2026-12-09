@@ -46,6 +46,9 @@ describe('a duplicate submit of the same typed text', () => {
       listMaps: vi.fn().mockResolvedValue(null),
       putMap: vi.fn().mockResolvedValue(false),
       deleteMap: vi.fn().mockResolvedValue(false),
+      getSiteTool: vi.fn().mockResolvedValue(null),
+      putSiteTool: vi.fn().mockResolvedValue(false),
+      deleteSiteTool: vi.fn().mockResolvedValue(false),
       recallForTurn: vi.fn().mockResolvedValue([
         {
           content: 'I read best in the evening.',

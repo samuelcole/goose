@@ -383,6 +383,26 @@ async function withAgentActing<T>(pane: Pane, run: () => Promise<T>): Promise<T>
   }
 }
 
+/** The address of the page in a chat's pane, if there's one. */
+export function panePageUrl(owner: WebContents, sessionId: string): string | undefined {
+  const page = panes.get(paneKey(owner, sessionId))?.page;
+  return page && !page.isDestroyed() ? page.getURL() : undefined;
+}
+
+/**
+ * Runs `run` against the page in a chat's pane, counted as the agent's doing,
+ * for the agent's own site tools (siteToolsMain.ts). Undefined when there's no pane.
+ */
+export async function withPanePage<T>(
+  owner: WebContents,
+  sessionId: string,
+  run: (page: WebContents) => Promise<T>
+): Promise<T | undefined> {
+  const pane = panes.get(paneKey(owner, sessionId));
+  if (!pane || pane.page.isDestroyed()) return undefined;
+  return withAgentActing(pane, () => run(pane.page));
+}
+
 // A page tool call that never resolves must not keep the agent-acting count
 // up forever: the attribution ends exactly once, on whichever comes first of
 // the page's result, a 'web-pane:cancel-tool' for this callId, or this cap.
