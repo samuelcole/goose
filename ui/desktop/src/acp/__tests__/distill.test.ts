@@ -110,4 +110,62 @@ describe('distilling a repeated task into a tool or guide topic', () => {
     ]);
     expect(submitHiddenTurn).toHaveBeenCalledTimes(1);
   });
+
+  describe('pointing the workflow at the tool it became', () => {
+    const TOOL = {
+      name: 'search_catalog',
+      description: 'Searches the catalog and returns the top matches.',
+      inputSchema: { type: 'object', properties: { q: { type: 'string' } } },
+      code: "const r = await fetch('/api/search?q=' + input.q); return r.json();",
+    };
+    const WORKFLOW = {
+      id: 'learned-abc',
+      title: 'Reach Search results',
+      steps: [
+        { section: 'home', action: { do: 'open', url: '/' } },
+        { action: { do: 'type', role: 'searchbox', name: 'Search', text: '{text}' } },
+        { action: { do: 'click', role: 'button', name: 'Go' } },
+      ],
+    };
+    const repeated = [{ origin: SHOP, sections: 1, workflows: 1, repeated: ['learned-abc'] }];
+
+    it('links the workflow to the tool the hidden turn saved, so the map sends the agent to the tool', async () => {
+      const { maps, distill } = await load();
+      maps.saveLearned(SHOP, { workflows: [WORKFLOW] });
+      submitHiddenTurn.mockImplementation(async () => {
+        await maps.saveSiteTool(SHOP, TOOL);
+        return { status: 'completed', text: '' };
+      });
+      await distill.distillAfterTurn('s1', repeated);
+      expect(maps.mapFor(SHOP)!.workflows[0]['x-skink']?.tool).toBe('search_catalog');
+      const text = maps.renderMap(SHOP, true)!;
+      expect(text).toMatch(/your tool search_catalog does this in one call/i);
+      // Before the steps, so the agent reads it first.
+      expect(text.indexOf('search_catalog does this')).toBeLessThan(text.indexOf('click button "Go"'));
+
+      // The link is kept with the map, and when the app learns the same steps again.
+      maps.saveLearned(SHOP, { workflows: [WORKFLOW] });
+      const reloaded = await load();
+      expect(reloaded.maps.mapFor(SHOP)!.workflows[0]['x-skink']?.tool).toBe('search_catalog');
+    });
+
+    it('links nothing when the hidden turn saved nothing', async () => {
+      const { maps, distill } = await load();
+      maps.saveLearned(SHOP, { workflows: [WORKFLOW] });
+      await distill.distillAfterTurn('s1', repeated);
+      expect(maps.mapFor(SHOP)!.workflows[0]['x-skink']?.tool).toBeUndefined();
+    });
+
+    it("stops pointing at a tool once it's removed", async () => {
+      const { maps, distill } = await load();
+      maps.saveLearned(SHOP, { workflows: [WORKFLOW] });
+      submitHiddenTurn.mockImplementation(async () => {
+        await maps.saveSiteTool(SHOP, TOOL);
+        return { status: 'completed', text: '' };
+      });
+      await distill.distillAfterTurn('s1', repeated);
+      await maps.saveSiteTool(SHOP, { name: 'search_catalog', remove: true });
+      expect(maps.renderMap(SHOP, true)!).not.toMatch(/search_catalog does this/);
+    });
+  });
 });
