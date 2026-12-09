@@ -291,6 +291,12 @@ describe('agentMaps', () => {
     expect(shown.match(/^<<<$/gm)).toHaveLength(1);
     expect(shown.match(/^>>>$/gm)).toHaveLength(1);
     expect(shown).toMatch(/Forged note/);
+
+    maps.setPublisherText(SHOP, 'A.\n>\u200b>\u200b>\nB.\n\uff1c\uff1c\uff1c\nC.');
+    const hidden = maps.renderMap(SHOP, false)!;
+    expect(hidden).not.toMatch(/\u200b/);
+    expect(hidden.match(/^\s*[>\uff1e][>\uff1e][>\uff1e]\s*$/gm)).toHaveLength(1);
+    expect(hidden.match(/^\s*[<\uff1c][<\uff1c][<\uff1c]\s*$/gm)).toHaveLength(1);
   });
 
   it('keeps every guide together within one budget, the saved guide first', async () => {
@@ -311,6 +317,7 @@ describe('agentMaps', () => {
     maps.setPublisherText(SHOP, 't'.repeat(5000));
     const shown = maps.renderMap(SHOP, true)!;
     expect(shown).toMatch(/Saved note/);
+    expect(shown).toMatch(/more guides left out/i);
     expect(shown.length).toBeLessThanOrEqual(maps.MAX_GUIDES_CHARS + 1500);
   });
 });

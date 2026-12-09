@@ -647,13 +647,16 @@ function mapsFor(origin: string, includeLearned: boolean): AgentMap[] {
 }
 
 // A guide's own <<< and >>> lines would let it close its frame and forge
-// another guide's, so runs of three or more are broken up.
+// another guide's. Invisible characters are dropped, and runs of three or
+// more brackets or lookalikes are broken up.
+const BRACKET_RUN = /[<>\uff1c\uff1e\u2039\u203a\u02c2\u02c3\u276e\u276f\u3008\u3009]{3,}/g;
+
 function renderGuide(text: string, source: MapSource, budget: number): string {
   const limit = Math.min(MAX_GUIDE_CHARS, budget);
   const cut = text.length > limit;
-  const body = (cut ? text.slice(0, limit) : text).replace(/[<>]{3,}/g, (run) =>
-    run.split('').join(' ')
-  );
+  const body = (cut ? text.slice(0, limit) : text)
+    .replace(/\p{Cf}/gu, '')
+    .replace(BRACKET_RUN, (run) => run.split('').join(' '));
   const header =
     source === 'publisher'
       ? `Guide from ${AUTHORS[source]}. It's the site's to keep: never copy it into a saved guide.`
@@ -676,7 +679,10 @@ export function renderMap(origin: string, includeLearned: boolean): string | und
   let budget = MAX_GUIDES_CHARS;
   const guides: string[] = [];
   for (const { text, source } of sources) {
-    if (budget <= 0) break;
+    if (budget <= 0) {
+      guides.push('[More guides left out.]');
+      break;
+    }
     guides.push(renderGuide(text, source, budget));
     budget -= Math.min(text.length, MAX_GUIDE_CHARS);
   }
