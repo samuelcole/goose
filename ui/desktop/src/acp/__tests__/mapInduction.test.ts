@@ -147,6 +147,28 @@ describe('learning a map from what ran in a turn', () => {
     expect(ids.size).toBe(300);
   });
 
+  it('counts the turns a learned workflow worked in, and reports the second as repeated', async () => {
+    const { induction } = await load();
+    const search = async (query: string) => {
+      induction.startMapTurn('s1', createUserMessage(`find ${query}`));
+      induction.traceOpen('s1', `${SHOP}/`, 'The Shop', 200);
+      induction.traceAction('s1', SHOP, { do: 'type', role: 'searchbox', name: 'Search', text: query });
+      induction.traceAction('s1', SHOP, { do: 'click', role: 'button', name: 'Go' });
+      return induction.learnMapsAfterTurn('s1');
+    };
+    const first = await search('piranesi');
+    expect(first[0].repeated).toBeUndefined();
+    const second = await search('dune');
+    expect(second[0].repeated).toHaveLength(1);
+    expect(await search('emma')).toEqual([{ origin: SHOP, sections: 1, workflows: 1 }]);
+
+    // The count is kept with the map, so a restart doesn't make a later run look like the second.
+    const reloaded = await load();
+    const workflow = reloaded.maps.mapFor(SHOP)!.workflows[0];
+    expect(workflow.id).toBe(second[0].repeated![0]);
+    expect(workflow['x-skink']?.runs).toBe(3);
+  });
+
   it('learns each site the turn used separately, and a repeat of the same steps replaces itself', async () => {
     const { maps, induction } = await load();
     for (let i = 0; i < 2; i++) {
