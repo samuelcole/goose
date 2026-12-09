@@ -69,7 +69,7 @@ describe("learning how a site works from the user's own browsing", () => {
     ]);
     expect(JSON.stringify(map)).not.toMatch(/dracula/i);
     expect(map.workflows[0]['x-skink']?.browsed).toBe(true);
-    expect(maps.renderMap(SHOP, true)).toMatch(/from your own browsing/);
+    expect(maps.renderMap(SHOP, true)).toMatch(/from the user's own browsing/);
   });
 
   it("counts the user's run and the agent's run of the same steps as one workflow, so the second is a repeat", async () => {

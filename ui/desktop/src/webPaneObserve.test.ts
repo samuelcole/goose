@@ -184,7 +184,7 @@ describe('fieldFromElement', () => {
     expect(field.value).toBe('Small: unchecked');
   });
 
-  it('uses the chosen option\'s text for a select', () => {
+  it("uses the chosen option's text for a select", () => {
     document.body.innerHTML =
       '<select name="size"><option value="s">Small</option><option value="m" selected>Medium</option></select>';
     const field = fieldFromElement(document.querySelector('select')!)!;
@@ -214,10 +214,9 @@ describe('collectFormFields', () => {
   });
 
   it('caps the number of fields per submit at 30', () => {
-    const inputs = Array.from(
-      { length: 40 },
-      (_, i) => `<input name="f${i}" value="v${i}">`
-    ).join('');
+    const inputs = Array.from({ length: 40 }, (_, i) => `<input name="f${i}" value="v${i}">`).join(
+      ''
+    );
     document.body.innerHTML = `<form>${inputs}</form>`;
     const form = document.querySelector('form')!;
     expect(collectFormFields(form)).toHaveLength(MAX_FIELDS);
@@ -317,7 +316,8 @@ describe("an element's role, so a step the user took can be replayed by role and
 
   it("keeps a click's role only when it's one main knows", () => {
     expect(sanitizeIncomingPayload({ kind: 'click', label: 'A', role: 'link' })?.role).toBe('link');
-    expect(sanitizeIncomingPayload({ kind: 'click', label: 'A', role: '<b>' })?.role).toBeUndefined();
+    expect(
+      sanitizeIncomingPayload({ kind: 'click', label: 'A', role: '<b>' })?.role
+    ).toBeUndefined();
   });
 });
-

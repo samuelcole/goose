@@ -11,7 +11,9 @@ const getSnapshot = vi.fn();
 vi.mock('../../acp/chatSessionStore', () => ({
   acpChatSessionStore: { getSnapshot },
 }));
-const learnMapsFromBrowsing = vi.fn(async (_sessionId: string, _actions: unknown) => [] as unknown[]);
+const learnMapsFromBrowsing = vi.fn(
+  async (_sessionId: string, _actions: unknown) => [] as unknown[]
+);
 vi.mock('../../acp/mapInduction', () => ({ learnMapsFromBrowsing }));
 const distillAfterTurn = vi.fn(async (_sessionId: string, _learned: unknown) => {});
 vi.mock('../../acp/distill', () => ({ distillAfterTurn }));
@@ -164,7 +166,10 @@ describe("learning how the site works from the user's episode", () => {
   });
 
   it('learns the map from the episode, then lets a repeated workflow be distilled after the memory turn', async () => {
-    installBridge({ retainObserved: vi.fn(), retainInferred: vi.fn() });
+    installBridge({
+      retainObserved: vi.fn().mockResolvedValue(undefined),
+      retainInferred: vi.fn().mockResolvedValue(undefined),
+    });
     const learned = [{ origin: 'https://example.com', sections: 1, workflows: 1, repeated: ['w'] }];
     learnMapsFromBrowsing.mockResolvedValue(learned);
     const order: string[] = [];
@@ -193,4 +198,3 @@ describe("learning how the site works from the user's episode", () => {
     expect(distillAfterTurn).not.toHaveBeenCalled();
   });
 });
-
