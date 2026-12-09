@@ -57,17 +57,61 @@ async def test_an_oversized_tool_and_one_without_provenance_are_refused(tmp_path
         assert bare.isError
 
 
-def test_tools_travel_only_in_your_own_backup(tmp_path):
-    source, restored, shared_into = tmp_path / "a", tmp_path / "b", tmp_path / "c"
-    provenance = META[PROVENANCE_META_KEY]
-    SiteToolStore(source).put(SHOP, _tool("return 2;"), provenance, name="search_catalog")
+def _indexed(store_dir, *tools):
+    entries = [{"name": name, "description": f"{name} on the shop"} for name in tools]
+    body = {"version": 1, "sections": [], "workflows": [], "x-skink": {"tools": entries}}
+    AgentMapStore(store_dir).put(SHOP, body, META[PROVENANCE_META_KEY])
+
+
+def test_restoring_a_backup_brings_its_tools_back(tmp_path):
+    source, restored = tmp_path / "a", tmp_path / "b"
+    SiteToolStore(source).put(SHOP, _tool("return 2;"), META[PROVENANCE_META_KEY], name="search_catalog")
+    _indexed(source, "search_catalog")
 
     import_bundle(export_bundle(source), restored, embedding=EMBEDDING)
     assert SiteToolStore(restored).get(SHOP, "search_catalog")["body"]["code"] == "return 2;"
+    assert AgentMapStore(restored).get(SHOP)["body"]["x-skink"]["tools"][0]["name"] == "search_catalog"
 
-    AgentMapStore(shared_into).put(NEWS, {"version": 1, "sections": [], "workflows": []}, {**provenance, "source": "app_learned"})
-    receipt = import_bundle(export_bundle(source), shared_into, embedding=EMBEDDING)
-    assert SiteToolStore(shared_into).get(SHOP, "search_catalog") is None
-    tool_entries = [e for e in receipt if e.get("kind") == "site_tool"]
-    assert tool_entries and all(e["outcome"] == "rejected" for e in tool_entries)
-    assert "your own backup" in tool_entries[0]["reason"]
+
+def test_importing_into_a_store_with_its_own_maps_merges_the_tools_in(tmp_path):
+    source, into = tmp_path / "a", tmp_path / "b"
+    provenance = META[PROVENANCE_META_KEY]
+    for name, code in (("search_catalog", "return 2;"), ("find_orders", "return 3;")):
+        SiteToolStore(source).put(SHOP, _tool(code), provenance, name=name)
+    _indexed(source, "search_catalog", "find_orders")
+
+    mine = {
+        "version": 1,
+        "sections": [{"id": "events", "title": "Events"}],
+        "workflows": [],
+        "x-skink": {"tools": [{"name": "find_orders", "description": "my own"}]},
+    }
+    AgentMapStore(into).put(SHOP, mine, provenance)
+    SiteToolStore(into).put(SHOP, _tool("return 'mine';"), provenance, name="find_orders")
+    AgentMapStore(into).put(NEWS, {"version": 1, "sections": [], "workflows": []}, provenance)
+
+    receipt = import_bundle(export_bundle(source), into, embedding=EMBEDDING)
+
+    assert SiteToolStore(into).get(SHOP, "search_catalog")["body"]["code"] == "return 2;"
+    assert SiteToolStore(into).get(SHOP, "find_orders")["body"]["code"] == "return 'mine';"
+    shop = AgentMapStore(into).get(SHOP)["body"]
+    assert shop["sections"] == mine["sections"]
+    assert shop["x-skink"]["tools"] == [
+        {"name": "find_orders", "description": "my own"},
+        {"name": "search_catalog", "description": "search_catalog on the shop"},
+    ]
+    outcomes = {e["tool"]: e["outcome"] for e in receipt if e.get("kind") == "site_tool"}
+    assert outcomes == {"search_catalog": "accepted", "find_orders": "conflict"}
+
+
+def test_a_merged_tool_needs_its_listing_from_the_same_bundle(tmp_path):
+    source, into = tmp_path / "a", tmp_path / "b"
+    SiteToolStore(source).put(SHOP, _tool(), META[PROVENANCE_META_KEY], name="search_catalog")
+    AgentMapStore(into).put(NEWS, {"version": 1, "sections": [], "workflows": []}, META[PROVENANCE_META_KEY])
+
+    receipt = import_bundle(export_bundle(source), into, embedding=EMBEDDING)
+
+    assert SiteToolStore(into).get(SHOP, "search_catalog") is None
+    [entry] = [e for e in receipt if e.get("kind") == "site_tool"]
+    assert entry["outcome"] == "rejected"
+    assert "lists" in entry["reason"]

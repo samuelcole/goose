@@ -13,9 +13,13 @@ too, because the app tells the agent who wrote each entry from there. An
 import never touches a site that already has a map here.
 
 The agent's own site tools travel the same way, one chain per site and tool
-name (`skink.kind` `site_tool`, `skink.tool` its name). They run with the
-user's sign-in, so they come back only into an empty store, from the user's
-own backup; any other import refuses them."""
+name (`skink.kind` `site_tool`, `skink.tool` its name). They're the agent's
+procedural memory and the bundle is the user's own, so they come back as the
+user's: restored whole into an empty store, and merged into one that already
+has maps (maintainer's decision, 2026-12-09). A merged tool is listed in the
+site's map here, under the name and description the bundle's map gave it; a
+tool the bundle doesn't list is refused, since the agent would never see it.
+A tool this store already has by that name is kept, like a map."""
 
 from __future__ import annotations
 
@@ -113,12 +117,6 @@ def import_maps(
         parsed = _parse(obj, bundle_origin)
         if isinstance(parsed, str):
             receipt[index] = {**_entry(obj, bundle_origin), "outcome": "rejected", "reason": parsed}
-        elif parsed.kind == TOOL_KIND and not restoring_into_empty_store:
-            receipt[index] = {
-                **parsed.entry,
-                "outcome": "rejected",
-                "reason": "a site's own tools travel only in your own backup, into an empty store",
-            }
         else:
             parsed.index = index
             groups.setdefault(parsed.map_identifier, []).append(parsed)
@@ -128,6 +126,7 @@ def import_maps(
         for key in {r.key for r in group}:
             maps_per_site[key] = maps_per_site.get(key, 0) + 1
 
+    chains = []
     for group in groups.values():
         reason = _group_problem(group, maps_per_site)
         chain = _chain(group) if reason is None else None
@@ -137,10 +136,61 @@ def import_maps(
             for r in group:
                 receipt[r.index] = {**r.entry, "outcome": "rejected", "reason": reason}
             continue
-        target = tool_store if chain[0].kind == TOOL_KIND else store
-        for r, outcome in _import_chain(chain, target, local_origin, restoring_into_empty_store, now):
+        chains.append(chain)
+
+    listings = _tool_listings([c for c in chains if c[0].kind == KIND])
+    # Maps first, so a tool merged into a site whose map arrives in the same
+    # bundle is listed in that map.
+    for chain in sorted(chains, key=lambda c: c[0].kind == TOOL_KIND):
+        if chain[0].kind == TOOL_KIND and not restoring_into_empty_store:
+            outcomes = _merge_tool(chain, store, tool_store, listings, local_origin, now)
+        else:
+            target = tool_store if chain[0].kind == TOOL_KIND else store
+            outcomes = _import_chain(chain, target, local_origin, restoring_into_empty_store, now)
+        for r, outcome in outcomes:
             receipt[r.index] = {**r.entry, **outcome}
     return receipt
+
+
+def _tool_listings(map_chains) -> dict[tuple[str, str], dict[str, str]]:
+    """Each tool's name and description, as the bundle's newest map for its
+    site lists it."""
+    listings: dict[tuple[str, str], dict[str, str]] = {}
+    for chain in map_chains:
+        ext = chain[-1].body.get("x-skink")
+        tools = ext.get("tools") if isinstance(ext, dict) else None
+        for entry in tools if isinstance(tools, list) else []:
+            if isinstance(entry, dict) and isinstance(entry.get("name"), str):
+                description = entry.get("description")
+                listings[(chain[0].site, entry["name"])] = {
+                    "name": entry["name"],
+                    "description": description if isinstance(description, str) else "",
+                }
+    return listings
+
+
+def _merge_tool(chain, store, tool_store, listings, local_origin, now):
+    site, name = chain[0].site, chain[0].name
+    listing = listings.get((site, name))
+    if listing is None:
+        reason = "the bundle's map for this site never lists this tool, so the agent couldn't find it"
+        return [(r, {"outcome": "rejected", "reason": reason}) for r in chain]
+    if tool_store.record(site, name) is not None:
+        return _import_chain(chain, tool_store, local_origin, True, now)
+    if any(r.origin == local_origin for r in chain):
+        return [(r, {"outcome": "rejected", "reason": "claims to come from this store, which never made it"}) for r in chain]
+    current = store.get(site)
+    body = copy.deepcopy(current["body"]) if current else {"version": 1, "sections": [], "workflows": []}
+    ext = body.setdefault("x-skink", {})
+    tools = [t for t in ext.get("tools", []) if isinstance(t, dict) and t.get("name") != name]
+    ext["tools"] = [*tools, listing]
+    if len(json.dumps(body)) > AgentMapStore.MAX_BODY:
+        reason = "listing it would make this site's map here too big to keep"
+        return [(r, {"outcome": "rejected", "reason": reason}) for r in chain]
+    outcomes = _import_chain(chain, tool_store, local_origin, True, now)
+    if all(o["outcome"] == "accepted" for _, o in outcomes):
+        store.put(site, body, {"source": "agent_saved", "chat_id": "import", "at": _iso(now)})
+    return outcomes
 
 
 class _Revision:
@@ -270,7 +320,7 @@ def _import_chain(chain, store, local_origin, restoring_into_empty_store, now):
             body = r.body
         else:
             provenance = {"source": "community", "chat_id": "import", "at": _iso(now)}
-            body = _as_community(r.body, now)  # never a tool: refused above
+            body = _as_community(r.body, now)  # never a tool: those go through _merge_tool
         revisions.append(
             {
                 "id": r.id,
@@ -295,9 +345,9 @@ def _import_chain(chain, store, local_origin, restoring_into_empty_store, now):
 
 def _as_community(body: dict[str, Any], now: datetime) -> dict[str, Any]:
     """Relabels every entry and the site's guide as a shared map's, and drops
-    the marks of what was seen and the agent's own site tools, as the app does
-    when it imports someone else's map: tools run with the user's sign-in, so
-    only the user's own agent's are kept."""
+    the marks of what was seen. Its tool listing is dropped too: each tool the
+    bundle carries is listed again as _merge_tool takes it in, so the map never
+    lists a tool this store doesn't have."""
     body = copy.deepcopy(body)
     label = {"source": "community", "at": int(now.timestamp() * 1000)}
     for key in ("sections", "workflows"):
