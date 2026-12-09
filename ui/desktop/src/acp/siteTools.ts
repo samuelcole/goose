@@ -16,7 +16,7 @@ export const MAX_SITE_TOOLS = 12;
 export const MAX_TOOL_CODE_CHARS = 8000;
 export const MAX_TOOL_DESCRIPTION_CHARS = 600;
 export const MAX_TOOL_SCHEMA_CHARS = 4000;
-const NAME = /^[a-z][a-z0-9_]{0,47}$/;
+export const TOOL_NAME = /^[a-z][a-z0-9_]{0,47}$/;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 
 export interface SiteTool extends Provenance {
@@ -55,7 +55,7 @@ export function parseToolEntry(value: unknown, provenance: Provenance): SiteTool
   const name = typeof value.name === 'string' ? value.name : '';
   const description =
     typeof value.description === 'string' ? value.description.replace(/\s+/g, ' ').trim() : '';
-  if (!NAME.test(name) || !description || description.length > MAX_TOOL_DESCRIPTION_CHARS)
+  if (!TOOL_NAME.test(name) || !description || description.length > MAX_TOOL_DESCRIPTION_CHARS)
     return undefined;
   const failures =
     Number.isInteger(value.failures) && (value.failures as number) > 0
@@ -85,7 +85,7 @@ export function parseSiteTool(
     return undefined;
   }
   const name = typeof value.name === 'string' ? value.name.trim() : '';
-  if (!NAME.test(name)) {
+  if (!TOOL_NAME.test(name)) {
     problems.push(
       'its name must be lowercase letters, digits and underscores, starting with a letter, at most 48 characters'
     );

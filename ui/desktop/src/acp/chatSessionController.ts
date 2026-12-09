@@ -27,6 +27,7 @@ import { cancelAcpPermissionRequestsForSession } from './permissionRequests';
 import { acpCancelPrompt, acpPromptHiddenTurn, acpPromptSession } from './prompt';
 import { discardPendingTurn, retainAfterSuccessfulTurn } from '../skink/memory/turnMemory';
 import { discardMapTurn, learnMapsAfterTurn, startMapTurn } from './mapInduction';
+import { distillAfterTurn } from './distill';
 import {
   acpForkSession,
   acpLoadSession,
@@ -200,7 +201,9 @@ async function submitMessage(
     }
     if (acpChatSessionActions.finishPromptAttemptIfCurrent(sessionId, promptAttemptId)) {
       retainAfterSuccessfulTurn(sessionId, userMessage);
-      void learnMapsAfterTurn(sessionId);
+      void learnMapsAfterTurn(sessionId)
+        .then((learned) => distillAfterTurn(sessionId, learned))
+        .catch((error) => console.warn('Failed to distill the finished turn:', error));
       void options.onFinish({ status: 'completed' });
     }
   } catch (error) {

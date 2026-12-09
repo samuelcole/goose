@@ -128,6 +128,23 @@ function chromium(nodes: Record<number, FakeNode>) {
       return this.url;
     },
     getTitle: () => 'Ghost Squad',
+    // Whether the pane's own page has the keyboard. Chromium drops typed
+    // text on a page that doesn't, so the field never changes.
+    hasKeyboard: false,
+    id: 7,
+    hostWebContents: {
+      // The app's window, where the pane is a <webview> holding the page.
+      executeJavaScript: async (code: string) => {
+        if (code.includes('getWebContentsId() === 7')) {
+          sent.push({ method: 'pane.focus' });
+          page.hasKeyboard = true;
+        } else if (code.includes('ReturnFocus')) {
+          sent.push({ method: 'host.focus' });
+          page.hasKeyboard = false;
+        }
+        return true;
+      },
+    },
   };
   return page;
 }
@@ -210,6 +227,55 @@ describe('acting on the page, in main', () => {
     expect(mouse[1].params).toMatchObject({ x: 60, y: 40, button: 'left', clickCount: 1 });
   });
 
+  it("gives the pane's page the keyboard while it types, then hands it back to the chat", async () => {
+    const page = chromium(SHOP);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    const result = await settle(
+      actOn(page, state, {
+        ref: 'e2',
+        do: 'type',
+        text: 'Mila',
+        expect: { role: 'textbox', name: 'Name for the hold' },
+        approved: true,
+      })
+    );
+    expect(result).toEqual({ ok: true });
+    const order = methods(page);
+    expect(order.indexOf('pane.focus')).toBeGreaterThan(-1);
+    expect(order.indexOf('pane.focus')).toBeLessThan(order.indexOf('Input.insertText'));
+    expect(order.indexOf('host.focus')).toBeGreaterThan(order.indexOf('Input.insertText'));
+  });
+
+  it("asks the app's window to focus the pane itself, since the page can't tell it lacks the keyboard", async () => {
+    const page = chromium(SHOP);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    const scripts: string[] = [];
+    const run = page.hostWebContents.executeJavaScript;
+    page.hostWebContents.executeJavaScript = async (code: string) => {
+      scripts.push(code);
+      return run(code);
+    };
+    await settle(
+      actOn(page, state, {
+        ref: 'e2',
+        do: 'type',
+        text: 'Mila',
+        expect: { role: 'textbox', name: 'Name for the hold' },
+        approved: true,
+      })
+    );
+    expect(scripts[0]).toContain('getWebContentsId() === 7');
+    expect(scripts[0]).toContain('pane.focus()');
+    // What had the keyboard gets it back, unless it was the pane itself.
+    expect(scripts[0]).toContain('document.activeElement === pane ? undefined');
+    expect(scripts[1]).toContain('el.focus()');
+    // Kept per pane, so two panes typing at once each hand back their own.
+    expect(scripts[0]).toContain('__skinkReturnFocus[7]');
+    expect(scripts[1]).toContain('__skinkReturnFocus[7]');
+  });
+
   it('types by focusing the field, selecting what was there, and inserting the text', async () => {
     const page = chromium(SHOP);
     const state = newInspectState();
@@ -276,7 +342,12 @@ describe('acting on the page, in main', () => {
     await snapshotPage(page, state, 10_000);
     expect(
       await settle(
-        actOn(page, state, { ref: 'e3', do: 'click', expect: { role: 'button', name: 'Confirm' }, approved: true })
+        actOn(page, state, {
+          ref: 'e3',
+          do: 'click',
+          expect: { role: 'button', name: 'Confirm' },
+          approved: true,
+        })
       )
     ).toEqual({ ok: false, reason: 'disabled' });
     expect(
@@ -318,7 +389,12 @@ describe('acting on the page, in main', () => {
         actOn(
           page,
           state,
-          { ref: 'e1', do: 'click', expect: { role: 'link', name: 'Hold for pickup' }, approved: true },
+          {
+            ref: 'e1',
+            do: 'click',
+            expect: { role: 'link', name: 'Hold for pickup' },
+            approved: true,
+          },
           'https://other.example'
         )
       )
@@ -442,12 +518,14 @@ describe('acting on the page, in main', () => {
       expect: expect_,
       approved: false,
     });
-    expect(asActRequest({ ref: 'e1', do: 'click', expect: expect_, approved: 'yes' })).toMatchObject(
-      { approved: false }
+    expect(
+      asActRequest({ ref: 'e1', do: 'click', expect: expect_, approved: 'yes' })
+    ).toMatchObject({ approved: false });
+    expect(asActRequest({ ref: 'e1', do: 'click', expect: expect_, approved: true })).toMatchObject(
+      {
+        approved: true,
+      }
     );
-    expect(asActRequest({ ref: 'e1', do: 'click', expect: expect_, approved: true })).toMatchObject({
-      approved: true,
-    });
     expect(asActRequest({ ref: 'e1', do: 'type', expect: expect_ })).toBeNull();
     expect(asActRequest({ ref: 'e1', do: 'submit', expect: expect_ })).toBeNull();
     expect(asActRequest({ ref: 'e1', do: 'click' })).toBeNull();
@@ -469,7 +547,9 @@ describe('what makes a click always ask, read from the page', () => {
   function asksFromSource(html: string, selector: string): boolean {
     document.body.innerHTML = html;
     const element = document.querySelector(selector);
-    const fn = new Function(`return (${clickAlwaysAsks.toString()})`)() as (this: Element) => boolean;
+    const fn = new Function(`return (${clickAlwaysAsks.toString()})`)() as (
+      this: Element
+    ) => boolean;
     return fn.call(element!);
   }
 
@@ -482,15 +562,12 @@ describe('what makes a click always ask, read from the page', () => {
     expect(asks(`${form}<button>Go</button></form>`, 'button')).toBe(true);
     expect(asks(`${form}<input type="submit" value="Go"></form>`, 'input[type=submit]')).toBe(true);
     expect(asks(`${form}<input type="image" alt="Go"></form>`, 'input[type=image]')).toBe(true);
-    expect(
-      asks(
-        '<form id="f" method="post"></form><button form="f">Go</button>',
-        'button'
-      )
-    ).toBe(true);
-    expect(
-      asks('<form method="get"><button formmethod="post">Go</button></form>', 'button')
-    ).toBe(true);
+    expect(asks('<form id="f" method="post"></form><button form="f">Go</button>', 'button')).toBe(
+      true
+    );
+    expect(asks('<form method="get"><button formmethod="post">Go</button></form>', 'button')).toBe(
+      true
+    );
   });
 
   it('asks the same on a page in another language', () => {
@@ -557,11 +634,14 @@ describe('what makes a click always ask, read from the page', () => {
   });
 
   it("leaves a search or filter form's submit to the agent's judgment", () => {
-    expect(asks('<form action="/search"><input name="q"><button>Search</button></form>', 'button')).toBe(
-      false
-    );
     expect(
-      asks('<form method="GET"><select name="sort"></select><input type="submit"></form>', 'input[type=submit]')
+      asks('<form action="/search"><input name="q"><button>Search</button></form>', 'button')
+    ).toBe(false);
+    expect(
+      asks(
+        '<form method="GET"><select name="sort"></select><input type="submit"></form>',
+        'input[type=submit]'
+      )
     ).toBe(false);
     expect(asks('<form method="dialog"><button>Close</button></form>', 'button')).toBe(false);
     expect(asks('<form method="post"><button type="button">More</button></form>', 'button')).toBe(
@@ -571,9 +651,9 @@ describe('what makes a click always ask, read from the page', () => {
   });
 
   it('works when sent to the page as source', () => {
-    expect(
-      asksFromSource('<form method="post"><button>Envoyer</button></form>', 'button')
-    ).toBe(true);
+    expect(asksFromSource('<form method="post"><button>Envoyer</button></form>', 'button')).toBe(
+      true
+    );
     expect(asksFromSource('<a href="/x">x</a>', 'a')).toBe(false);
   });
 });

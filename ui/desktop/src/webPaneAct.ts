@@ -35,13 +35,7 @@ export interface ActRequest {
 }
 
 export type ActSkip =
-  | 'stale'
-  | 'changed'
-  | 'disabled'
-  | 'not_text'
-  | 'covered'
-  | 'unfocused'
-  | 'now_asks';
+  'stale' | 'changed' | 'disabled' | 'not_text' | 'covered' | 'unfocused' | 'now_asks';
 export type ActResult = { ok: true } | { ok: false; reason: ActSkip };
 
 // Long enough to see the highlight land before the page reacts.
@@ -103,7 +97,10 @@ export function clickAlwaysAsks(this: Element): boolean {
           token.startsWith('cc-') || token === 'current-password' || token === 'new-password'
       );
   for (const field of fields) {
-    if (field.tagName.toLowerCase() === 'input' && (field as HTMLInputElement).type === 'password') {
+    if (
+      field.tagName.toLowerCase() === 'input' &&
+      (field as HTMLInputElement).type === 'password'
+    ) {
       return true;
     }
     if (sensitiveAutocomplete(field.getAttribute('autocomplete') ?? '')) return true;
@@ -269,7 +266,38 @@ async function click(target: InspectTarget, backendNodeId: number): Promise<ActS
   return null;
 }
 
+// The pane's page, as main holds it: a <webview> guest inside the app's window.
+export interface PaneTarget extends InspectTarget {
+  id: number;
+  hostWebContents: { executeJavaScript(code: string): Promise<unknown> } | null;
+}
+
+// Neither the guest's own focus() nor its isFocused() reflects the app's
+// window: focusing the <webview> element there is what moves the keyboard.
+const focusPaneScript = (id: number) =>
+  `(() => { const pane = [...document.querySelectorAll('webview')].find((w) => w.getWebContentsId() === ${id}); if (!pane) return false; window.__skinkReturnFocus ??= {}; window.__skinkReturnFocus[${id}] = document.activeElement === pane ? undefined : document.activeElement; pane.focus(); return true; })()`;
+const returnFocusScript = (id: number) =>
+  `(() => { const el = window.__skinkReturnFocus?.[${id}]; if (window.__skinkReturnFocus) delete window.__skinkReturnFocus[${id}]; if (el && el.isConnected) el.focus(); })()`;
+
 async function type(
+  target: PaneTarget,
+  backendNodeId: number,
+  text: string
+): Promise<ActSkip | null> {
+  // Chromium drops typed text on a page without the keyboard, and while the
+  // agent works the keyboard is usually in the chat. The page gets it for
+  // the typing, and the chat gets it back after, so what the user types
+  // next doesn't land in the page.
+  const host = target.hostWebContents;
+  await host?.executeJavaScript(focusPaneScript(target.id));
+  try {
+    return await typeFocused(target, backendNodeId, text);
+  } finally {
+    await host?.executeJavaScript(returnFocusScript(target.id));
+  }
+}
+
+async function typeFocused(
   target: InspectTarget,
   backendNodeId: number,
   text: string
@@ -293,7 +321,7 @@ async function type(
 }
 
 export async function actOn(
-  target: InspectTarget,
+  target: PaneTarget,
   state: InspectState,
   request: ActRequest,
   origin?: string

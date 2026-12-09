@@ -9,6 +9,8 @@ import {
   type AcpChatSessionSnapshot,
 } from '../chatSessionStore';
 import { acpCancelPrompt, acpPromptHiddenTurn, acpPromptSession } from '../prompt';
+import { learnMapsAfterTurn } from '../mapInduction';
+import { distillAfterTurn } from '../distill';
 import {
   acpLoadSession,
   acpTruncateSessionConversation,
@@ -56,6 +58,15 @@ vi.mock('../prompt', () => ({
   acpCancelPrompt: vi.fn(),
   acpPromptSession: vi.fn(),
   acpPromptHiddenTurn: vi.fn(),
+}));
+
+vi.mock('../mapInduction', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../mapInduction')>()),
+  learnMapsAfterTurn: vi.fn(async () => []),
+}));
+
+vi.mock('../distill', () => ({
+  distillAfterTurn: vi.fn(async () => {}),
 }));
 
 const SESSION_ID = 'session-1';
@@ -611,5 +622,40 @@ describe('acpChatSessionController.updateMessage', () => {
       SESSION_ID,
       'attempt-1'
     );
+  });
+});
+
+describe('distilling after a finished turn', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(acpChatSessionStore.getSnapshot).mockReturnValue(undefined);
+    vi.mocked(acpChatSessionActions.clearPromptCancellation).mockReturnValue(undefined);
+  });
+
+  it('hands what the turn learned to the distill step once the turn succeeds', async () => {
+    const learned = [{ origin: 'https://shop.example', sections: 1, workflows: 1, repeated: ['learned-abc'] }];
+    vi.mocked(learnMapsAfterTurn).mockResolvedValueOnce(learned);
+    vi.mocked(acpChatSessionActions.finishPromptAttemptIfCurrent).mockReturnValue(true);
+    vi.mocked(acpPromptSession).mockResolvedValueOnce({ stopReason: 'end_turn' } as never);
+
+    await acpChatSessionController.submitMessage(SESSION_ID, userMessage(), {
+      getCurrentSnapshot: () => snapshotWithActivePrompt(null),
+      onFinish: vi.fn(),
+    });
+
+    await vi.waitFor(() => expect(distillAfterTurn).toHaveBeenCalledWith(SESSION_ID, learned));
+  });
+
+  it('distills nothing after a failed turn', async () => {
+    vi.mocked(acpChatSessionActions.finishPromptAttemptIfCurrent).mockReturnValue(true);
+    vi.mocked(acpPromptSession).mockRejectedValueOnce(new Error('Session not found'));
+
+    await acpChatSessionController.submitMessage(SESSION_ID, userMessage(), {
+      getCurrentSnapshot: () => snapshotWithActivePrompt(null),
+      onFinish: vi.fn(),
+    });
+
+    expect(learnMapsAfterTurn).not.toHaveBeenCalled();
+    expect(distillAfterTurn).not.toHaveBeenCalled();
   });
 });
