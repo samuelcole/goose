@@ -204,4 +204,3 @@ describe("the line naming a site's own tools", () => {
     expect(maps.renderMap(SHOP, true)).toContain('- find_orders(query, limit?): Looks up');
   });
 });
-
