@@ -109,7 +109,13 @@ export interface MapWorkflow {
   // runs: how many finished turns the app has learned this workflow from.
   // tool: the agent's own tool for the site that does the same in one call.
   // distilled: a distill turn (distill.ts) has completed for it.
-  'x-skink'?: Provenance & { runs?: number; tool?: string; distilled?: boolean };
+  // browsed: learned at least once from the user's own browsing.
+  'x-skink'?: Provenance & {
+    runs?: number;
+    tool?: string;
+    distilled?: boolean;
+    browsed?: boolean;
+  };
 }
 
 export interface GuideTopic {
@@ -430,8 +436,9 @@ function parseWorkflow(
   const w = value as Record<string, unknown>;
   const provenance = provenanceOf(w, fallback, mode);
   const stored = w['x-skink'] as
-    { runs?: unknown; tool?: unknown; distilled?: unknown } | undefined;
+    { runs?: unknown; tool?: unknown; distilled?: unknown; browsed?: unknown } | undefined;
   const distilled = mode === 'stored' && stored?.distilled === true;
+  const browsed = mode === 'stored' && stored?.browsed === true;
   const runs =
     mode === 'stored' && Number.isInteger(stored?.runs) && (stored!.runs as number) > 0
       ? (stored!.runs as number)
@@ -458,6 +465,7 @@ function parseWorkflow(
           ...(runs ? { runs } : {}),
           ...(tool ? { tool } : {}),
           ...(distilled ? { distilled } : {}),
+          ...(browsed ? { browsed } : {}),
         },
       }
     : undefined;
@@ -759,7 +767,8 @@ export function saveLearned(
   origin: string,
   input: LearnedInput,
   sessionId?: string,
-  source: MapChangeSource = 'app_learned'
+  source: MapChangeSource = 'app_learned',
+  { browsed = false }: { browsed?: boolean } = {}
 ): {
   saved: { sections: number; workflows: number; guide: boolean; topics: number };
   dropped: string[];
@@ -842,6 +851,7 @@ export function saveLearned(
         runs,
         ...(tool ? { tool } : {}),
         ...(distilled ? { distilled } : {}),
+        ...(browsed || before?.['x-skink']?.browsed ? { browsed: true } : {}),
       };
       // Offered again on each later run until a distill turn completes for
       // it, so one that couldn't run (the user had already sent the next
@@ -1366,7 +1376,11 @@ function sectionLine(s: MapSection): string {
 }
 
 const workflowTitle = (w: MapWorkflow) =>
-  `- Workflow ${w.id} "${w.title}" (from ${AUTHORS[w['x-skink']?.source ?? 'learned']})`;
+  `- Workflow ${w.id} "${w.title}" (from ${
+    w['x-skink']?.browsed
+      ? "the user's own browsing: they did these steps by hand"
+      : AUTHORS[w['x-skink']?.source ?? 'learned']
+  })`;
 
 // A workflow distilled into a tool (distill.ts) points at it while it exists.
 function workflowTool(origin: string, w: MapWorkflow): string | undefined {

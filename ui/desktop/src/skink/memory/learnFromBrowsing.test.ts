@@ -11,6 +11,12 @@ const getSnapshot = vi.fn();
 vi.mock('../../acp/chatSessionStore', () => ({
   acpChatSessionStore: { getSnapshot },
 }));
+const learnMapsFromBrowsing = vi.fn(
+  async (_sessionId: string, _actions: unknown) => [] as unknown[]
+);
+vi.mock('../../acp/mapInduction', () => ({ learnMapsFromBrowsing }));
+const distillAfterTurn = vi.fn(async (_sessionId: string, _learned: unknown) => {});
+vi.mock('../../acp/distill', () => ({ distillAfterTurn }));
 
 function installBridge(bridge: Partial<MemoryBridge>, settings?: MemorySettings): void {
   Object.defineProperty(window, 'electron', {
@@ -149,5 +155,46 @@ describe('learnFromBrowsingEpisode', () => {
 
     expect(retainObserved).not.toHaveBeenCalled();
     expect(submitHiddenTurn).not.toHaveBeenCalled();
+  });
+});
+
+describe("learning how the site works from the user's episode", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetMemoryBridgeForTests();
+    getSnapshot.mockReturnValue({});
+  });
+
+  it('learns the map from the episode, then lets a repeated workflow be distilled after the memory turn', async () => {
+    installBridge({
+      retainObserved: vi.fn().mockResolvedValue(undefined),
+      retainInferred: vi.fn().mockResolvedValue(undefined),
+    });
+    const learned = [{ origin: 'https://example.com', sections: 1, workflows: 1, repeated: ['w'] }];
+    learnMapsFromBrowsing.mockResolvedValue(learned);
+    const order: string[] = [];
+    submitHiddenTurn.mockImplementation(async () => {
+      order.push('memory turn');
+      return { status: 'completed', text: '' };
+    });
+    distillAfterTurn.mockImplementation(async () => {
+      order.push('distill');
+    });
+    const actions = [action()];
+
+    const { learnFromBrowsingEpisode } = await import('./learnFromBrowsing');
+    await learnFromBrowsingEpisode('session-1', actions);
+
+    expect(learnMapsFromBrowsing).toHaveBeenCalledWith('session-1', actions);
+    expect(distillAfterTurn).toHaveBeenCalledWith('session-1', learned);
+    expect(order).toEqual(['memory turn', 'distill']);
+  });
+
+  it('learns no map while memory is off', async () => {
+    installBridge({}, { backend: 'off', mode: 'turn' } as MemorySettings);
+    const { learnFromBrowsingEpisode } = await import('./learnFromBrowsing');
+    await learnFromBrowsingEpisode('session-1', [action()]);
+    expect(learnMapsFromBrowsing).not.toHaveBeenCalled();
+    expect(distillAfterTurn).not.toHaveBeenCalled();
   });
 });

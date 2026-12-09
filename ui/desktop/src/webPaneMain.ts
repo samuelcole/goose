@@ -910,6 +910,8 @@ export function registerWebPaneIpc(): void {
       title: titleWithoutAddressSecrets(page.getTitle(), page.getURL()),
       label: payload.label,
       fields: payload.fields,
+      ...(payload.role ? { role: payload.role } : {}),
+      ...(payload.submitter ? { submitter: payload.submitter } : {}),
     });
   });
 

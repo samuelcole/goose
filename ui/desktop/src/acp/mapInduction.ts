@@ -15,6 +15,7 @@ import {
   saveLearned,
 } from './agentMaps';
 import { isBotCheck } from './botCheck';
+import type { ObservedAction } from '../webPaneObserve';
 
 type Entry =
   | { origin: string; do: 'open'; path: string; title: string }
@@ -110,6 +111,15 @@ function sameEntry(a: Entry, b: Entry): boolean {
   );
 }
 
+// The heading above a step is a hint the agent may or may not pass, and the
+// user's own steps never carry one, so it isn't part of what makes two runs
+// the same workflow.
+function withoutHeading<T extends { action: Record<string, unknown> }>(step: T): T {
+  if (!('under' in step.action)) return step;
+  const { under: _under, ...action } = step.action;
+  return { ...step, action };
+}
+
 function hash(text: string): string {
   let h = 5381;
   for (let i = 0; i < text.length; i++) h = (h * 33) ^ text.charCodeAt(i);
@@ -140,6 +150,121 @@ export async function learnMapsAfterTurn(sessionId: string): Promise<LearnedSite
   const trace = traces.get(sessionId) ?? [];
   traces.delete(sessionId);
   if (trace.length === 0 || !(await learnedMapsOn(sessionId))) return [];
+  return learnTrace(sessionId, trace, false);
+}
+
+// The first navigation soon after the user's click or submit is what that
+// click or submit did, as with the agent's own clicks: it isn't a step.
+const CAUSED_BY_ACTION_MS = 10_000;
+const TYPED_ROLES = new Set(['textbox', 'searchbox']);
+// A field changed without a submit is a step only when it's set by a click.
+// A text field's change is typing, learned from the form it's submitted in.
+const TOGGLED_ROLES = new Set(['checkbox', 'radio']);
+
+/**
+ * The user's own steps in a closed browsing episode, as the agent's would be
+ * traced: an address they went to is an open, a click names its role and
+ * label, and a form they submitted is each text field typed into, then its
+ * button. Steps the agent took in the episode were learned with its turn.
+ * Where the user took over from the agent, their first step's page is where
+ * the workflow starts.
+ */
+function traceOfEpisode(sessionId: string, actions: ObservedAction[]): Entry[] {
+  const trace: Entry[] = [];
+  const opened = new Set<string>();
+  let lastActedAt = -Infinity;
+  let awaitingNavigation = false;
+  const at = (url: string) => {
+    try {
+      const parsed = new URL(url);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const open = (url: URL, title: string) => {
+    if (isBotCheck(url.href, title)) return;
+    noteActionRan(sessionId, url.origin, { do: 'open', url: url.href });
+    opened.add(url.origin);
+    trace.push({ origin: url.origin, do: 'open', path: url.pathname || '/', title });
+  };
+  const act = (origin: string, entry: { do: 'click' | 'type'; role: string; name: string }) => {
+    noteActionRan(sessionId, origin, entry);
+    trace.push({ origin, ...entry });
+  };
+  for (const action of actions) {
+    if (action.by !== 'user' || trace.length >= MAX_ENTRIES) continue;
+    const url = at(action.url);
+    if (!url) continue;
+    if (action.kind === 'navigate') {
+      const caused = awaitingNavigation && action.at - lastActedAt <= CAUSED_BY_ACTION_MS;
+      awaitingNavigation = false;
+      if (!caused) open(url, action.title);
+      continue;
+    }
+    const toggled = action.kind === 'choose' ? action.fields?.[0] : undefined;
+    if (action.kind === 'choose' && !(toggled?.role && TOGGLED_ROLES.has(toggled.role))) continue;
+    if (!opened.has(url.origin)) open(url, action.title);
+    if (!opened.has(url.origin)) continue;
+    lastActedAt = action.at;
+    awaitingNavigation = true;
+    if (toggled) {
+      if (!toggled.secret && toggled.label) {
+        act(url.origin, { do: 'click', role: toggled.role!, name: toggled.label });
+      }
+      continue;
+    }
+    if (action.kind === 'click') {
+      if (action.role && action.label) {
+        act(url.origin, { do: 'click', role: action.role, name: action.label });
+      }
+      continue;
+    }
+    // Clicking a submit button, or pressing Enter in its form, fires a
+    // click on it just before the submit: that click is this step.
+    const last = trace.at(-1);
+    if (
+      action.submitter &&
+      last &&
+      last.do === 'click' &&
+      last.origin === url.origin &&
+      last.role === action.submitter.role &&
+      last.name === action.submitter.label
+    ) {
+      trace.pop();
+    }
+    for (const field of action.fields ?? []) {
+      if (field.secret || !field.role || !TYPED_ROLES.has(field.role) || !field.label) continue;
+      if (!field.value) continue;
+      notePersonalText(sessionId, field.value, 'typed');
+      act(url.origin, { do: 'type', role: field.role, name: field.label });
+    }
+    if (action.submitter) {
+      act(url.origin, {
+        do: 'click',
+        role: action.submitter.role,
+        name: action.submitter.label,
+      });
+    }
+  }
+  return trace;
+}
+
+/** Learns a site's map from what the user did there by hand, as from an agent's turn. */
+export async function learnMapsFromBrowsing(
+  sessionId: string,
+  actions: ObservedAction[]
+): Promise<LearnedSite[]> {
+  if (!(await learnedMapsOn(sessionId))) return [];
+  const trace = traceOfEpisode(sessionId, actions);
+  return trace.length === 0 ? [] : learnTrace(sessionId, trace, true);
+}
+
+async function learnTrace(
+  sessionId: string,
+  trace: Entry[],
+  browsed: boolean
+): Promise<LearnedSite[]> {
   const learned: LearnedSite[] = [];
   for (const origin of new Set(trace.map((entry) => entry.origin))) {
     const entries = trace
@@ -183,7 +308,7 @@ export async function learnMapsAfterTurn(sessionId: string): Promise<LearnedSite
       steps.length >= 3
         ? [
             {
-              id: `learned-${hash(JSON.stringify(steps))}`,
+              id: `learned-${hash(JSON.stringify(steps.map(withoutHeading)))}`,
               title: lastTitle ? `Reach ${lastTitle}` : 'Steps that worked on this site',
               steps,
             },
@@ -192,7 +317,9 @@ export async function learnMapsAfterTurn(sessionId: string): Promise<LearnedSite
     const input = { sections, workflows };
     const recall = getDisclosureBridge();
     if (recall && (await recall.containsRecalled(sessionId, JSON.stringify(input)))) continue;
-    const { saved, repeated } = saveLearned(origin, input, sessionId);
+    const { saved, repeated } = saveLearned(origin, input, sessionId, 'app_learned', {
+      browsed,
+    });
     if (saved.sections + saved.workflows > 0)
       learned.push({
         origin,

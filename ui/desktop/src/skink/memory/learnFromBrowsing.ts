@@ -3,6 +3,8 @@
 import type { ContentBlock } from '@agentclientprotocol/sdk/unstable';
 import { acpChatSessionController } from '../../acp/chatSessionController';
 import { acpChatSessionStore } from '../../acp/chatSessionStore';
+import { distillAfterTurn } from '../../acp/distill';
+import { learnMapsFromBrowsing } from '../../acp/mapInduction';
 import {
   buildEpisodeRecord,
   createBrowsingEpisodeTracker,
@@ -46,6 +48,9 @@ export async function learnFromBrowsingEpisode(
   if (settings.backend !== 'milamem') return;
   if (!acpChatSessionStore.getSnapshot(sessionId)) return;
 
+  // How the site works, as the agent learns it from its own turns.
+  const learnedMaps = await learnMapsFromBrowsing(sessionId, actions).catch(() => []);
+
   const record = buildEpisodeRecord(actions);
   const site = episodeMainSite(actions);
   if (!record || !site) return;
@@ -62,11 +67,14 @@ export async function learnFromBrowsingEpisode(
   if (outcome.status !== 'completed') return;
 
   const learned = extractSkinkLearned(outcome.text);
-  if (!learned || !bridge) return;
-
-  await bridge
-    .retainInferred(sessionId, site, `Skink's guess from your browsing: ${learned}`)
-    .catch(() => {});
+  if (learned && bridge) {
+    await bridge
+      .retainInferred(sessionId, site, `Skink's guess from your browsing: ${learned}`)
+      .catch(() => {});
+  }
+  // A workflow the user has now done twice, by hand or with the agent, is
+  // offered to the agent to turn into a site tool, as after its own turn.
+  await distillAfterTurn(sessionId, learnedMaps);
 }
 
 function isPromptRunning(sessionId: string): boolean {

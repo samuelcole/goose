@@ -7,6 +7,7 @@ import {
   clickLabel,
   clickTarget,
   collectFormFields,
+  elementRole,
   fieldFromElement,
   toObservedField,
 } from './webPaneObserve';
@@ -93,10 +94,15 @@ if (process.isMainFrame) {
       const label = clampLabel(
         form.getAttribute('name') || (submitter ? clickLabel(submitter) : '')
       );
+      const submitterRole = submitter ? elementRole(submitter) : undefined;
+      const submitterLabel = submitter ? clampLabel(clickLabel(submitter)) : '';
       ipcRenderer.send('web-pane-page:observed', documentId, {
         kind: 'submit',
         label: label || undefined,
         fields,
+        ...(submitterRole && submitterLabel
+          ? { submitter: { label: submitterLabel, role: submitterRole } }
+          : {}),
       });
     },
     true
@@ -132,6 +138,7 @@ if (process.isMainFrame) {
       ipcRenderer.send('web-pane-page:observed', documentId, {
         kind: 'click',
         label: label || undefined,
+        role: elementRole(el),
       });
     },
     true

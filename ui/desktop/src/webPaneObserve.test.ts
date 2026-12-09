@@ -9,6 +9,7 @@ import {
   clickTarget,
   collapseWhitespace,
   collectFormFields,
+  elementRole,
   fieldFromElement,
   isSecretField,
   looksLikeCardNumber,
@@ -183,7 +184,7 @@ describe('fieldFromElement', () => {
     expect(field.value).toBe('Small: unchecked');
   });
 
-  it('uses the chosen option\'s text for a select', () => {
+  it("uses the chosen option's text for a select", () => {
     document.body.innerHTML =
       '<select name="size"><option value="s">Small</option><option value="m" selected>Medium</option></select>';
     const field = fieldFromElement(document.querySelector('select')!)!;
@@ -213,10 +214,9 @@ describe('collectFormFields', () => {
   });
 
   it('caps the number of fields per submit at 30', () => {
-    const inputs = Array.from(
-      { length: 40 },
-      (_, i) => `<input name="f${i}" value="v${i}">`
-    ).join('');
+    const inputs = Array.from({ length: 40 }, (_, i) => `<input name="f${i}" value="v${i}">`).join(
+      ''
+    );
     document.body.innerHTML = `<form>${inputs}</form>`;
     const form = document.querySelector('form')!;
     expect(collectFormFields(form)).toHaveLength(MAX_FIELDS);
@@ -271,5 +271,65 @@ describe('sanitizeIncomingPayload', () => {
       fields: [{ label: 'Card number', value: '4111111111111111', secret: true }],
     });
     expect(payload?.fields?.[0]).toEqual({ label: 'Card number', value: '', secret: true });
+  });
+});
+
+describe("an element's role, so a step the user took can be replayed by role and name", () => {
+  it('uses the implied role of links, buttons and fields', () => {
+    document.body.innerHTML = `
+      <a href="/x">Link</a><button>Btn</button><input type="submit" value="Go">
+      <input type="search" name="q"><input type="text" name="t"><textarea name="a"></textarea>
+      <select name="s"></select><input type="checkbox" name="c"><a>No href</a>`;
+    const roles = [...document.body.children].map((el) => elementRole(el) ?? null);
+    expect(roles).toEqual([
+      'link',
+      'button',
+      'button',
+      'searchbox',
+      'textbox',
+      'textbox',
+      'combobox',
+      'checkbox',
+      null,
+    ]);
+  });
+
+  it('prefers an explicit role it knows, and ignores one it does not', () => {
+    document.body.innerHTML = '<div role="tab">A</div><a href="/" role="presentation">B</a>';
+    const [tab, link] = [...document.body.children];
+    expect(elementRole(tab)).toBe('tab');
+    expect(elementRole(link)).toBe('link');
+  });
+
+  it("gives a field its role, and keeps it through main's re-check", () => {
+    document.body.innerHTML = '<input type="search" name="q" aria-label="Search books">';
+    const field = toObservedField(fieldFromElement(document.querySelector('input')!)!);
+    expect(field).toMatchObject({ label: 'Search books', role: 'searchbox' });
+    const payload = sanitizeIncomingPayload({
+      kind: 'submit',
+      fields: [field, { label: 'Odd', value: 'v', role: 'alert' }],
+      submitter: { label: 'Go', role: 'button' },
+    });
+    expect(payload?.fields?.map((f) => f.role)).toEqual(['searchbox', undefined]);
+    expect(payload?.submitter).toEqual({ label: 'Go', role: 'button' });
+  });
+
+  it("keeps a click's role only when it's one main knows", () => {
+    expect(sanitizeIncomingPayload({ kind: 'click', label: 'A', role: 'link' })?.role).toBe('link');
+    expect(
+      sanitizeIncomingPayload({ kind: 'click', label: 'A', role: '<b>' })?.role
+    ).toBeUndefined();
+  });
+});
+
+describe("a control's name, as the accessibility tree the agent reads names it", () => {
+  it('names an icon-only button by its image text, and a control by aria-labelledby', () => {
+    document.body.innerHTML = `
+      <button id="close"><img src="x.svg" alt="Close"></button>
+      <span id="lbl">Next page</span><a href="/2" id="next" aria-labelledby="lbl">→</a>
+      <button id="titled" title="Share"></button>`;
+    expect(clickLabel(document.getElementById('close')!)).toBe('Close');
+    expect(clickLabel(document.getElementById('next')!)).toBe('Next page');
+    expect(clickLabel(document.getElementById('titled')!)).toBe('Share');
   });
 });
