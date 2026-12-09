@@ -298,7 +298,7 @@ describe("the agent's own site tools in the web pane", () => {
       grants.getGrantPrompt()!.answer('always');
     }
     const opened = await callPaneTool('webpane_open', { url: `${SHOP}/` });
-    expect(opened.text).toMatch(/webpane_tool_run[\s\S]*find_orders: Looks up your recent orders/);
+    expect(opened.text).toMatch(/webpane_tool_run[\s\S]*find_orders\(year\?\): Looks up your recent orders/);
     expect(opened.text).not.toMatch(/api\/orders/);
 
     run.mockResolvedValue({ ok: true, runner: 'page', value: '{"orders":[]}', requests: [] });
@@ -358,7 +358,7 @@ describe("the agent's own site tools in the web pane", () => {
     const runIt = () => callPaneTool('webpane_tool_run', { name: 'find_orders', input: {} });
     run.mockResolvedValueOnce({ ok: false, error: 'boom', runner: 'page', requests: [] });
     await runIt();
-    expect(maps.renderMap(SHOP, true)).toMatch(/find_orders: [^\n]*failed its last run/);
+    expect(maps.renderMap(SHOP, true)).toMatch(/find_orders\(year\?\): [^\n]*failed its last run/);
     run.mockResolvedValueOnce({
       ok: true,
       value: '{"error":"HTTP 404"}',

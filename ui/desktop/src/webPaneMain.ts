@@ -567,6 +567,26 @@ function guardNavigation(guest: WebContents): void {
   });
 }
 
+// A just-attached <webview> is still loading its own about:blank. Called
+// then, loadURL settles when that load stops, before the real page commits,
+// so the open would report about:blank. Wait for it, but not forever.
+const INITIAL_LOAD_WAIT_MS = 5000;
+
+function afterInitialLoad(page: WebContents): Promise<void> {
+  if (!page.isLoading() || !['', 'about:blank'].includes(page.getURL())) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      page.off('did-stop-loading', done);
+      resolve();
+    };
+    const timer = setTimeout(done, INITIAL_LOAD_WAIT_MS);
+    page.on('did-stop-loading', done);
+  });
+}
+
 // The renderer names the guest it placed; main takes it only if it attached
 // with pinned settings, belongs to that renderer and isn't already a pane.
 function adoptGuest(owner: WebContents, guestId: number): WebContents {
@@ -660,19 +680,20 @@ export function registerWebPaneIpc(): void {
     });
   });
 
-  const paneToLoad = (
+  const paneToLoad = async (
     event: IpcMainInvokeEvent,
     sessionId: string,
     guestId: number,
     url: string
-  ): Pane => {
+  ): Promise<Pane> => {
     if (!isWebUrl(url)) {
       throw new Error('Only http and https URLs can be opened in the web pane');
     }
-    return (
+    const pane =
       paneFor(event, sessionId) ??
-      createPane(event.sender, sessionId, adoptGuest(event.sender, guestId))
-    );
+      createPane(event.sender, sessionId, adoptGuest(event.sender, guestId));
+    await afterInitialLoad(pane.page);
+    return pane;
   };
   const loaded = (pane: Pane) => ({
     url: pane.page.getURL(),
@@ -683,7 +704,7 @@ export function registerWebPaneIpc(): void {
   ipcMain.handle(
     'web-pane:open',
     async (event, sessionId: string, guestId: number, url: string) => {
-      const pane = paneToLoad(event, sessionId, guestId, url);
+      const pane = await paneToLoad(event, sessionId, guestId, url);
       await withAgentActing(pane, () => pane.page.loadURL(url));
       return loaded(pane);
     }
@@ -693,7 +714,7 @@ export function registerWebPaneIpc(): void {
   // renderer calls this only from the user's input, never from an agent tool,
   // so what it loads is recorded as the user's.
   ipcMain.handle('web-pane:go', async (event, sessionId: string, guestId: number, url: string) => {
-    const pane = paneToLoad(event, sessionId, guestId, url);
+    const pane = await paneToLoad(event, sessionId, guestId, url);
     await pane.page.loadURL(url);
     return loaded(pane);
   });

@@ -180,4 +180,27 @@ describe("the line naming a site's own tools", () => {
     expect(line).not.toMatch(/SYSTEM|ignore|\u200b|nnnn/);
     expect(preferSiteTools(['bad name'])).toBeUndefined();
   });
+
+  it("lists each tool's inputs in the map, so the first call doesn't guess them, and keeps them across a reload", async () => {
+    installFakeMapMemory();
+    let maps = await load();
+    await maps.learnedMapsOn('s1');
+    await maps.saveSiteTool(
+      SHOP,
+      {
+        ...TOOL,
+        inputSchema: {
+          type: 'object',
+          properties: { query: { type: 'string' }, limit: { type: 'number' }, 'bad name!': {} },
+          required: ['query'],
+        },
+      },
+      's1'
+    );
+    expect(maps.renderMap(SHOP, true)).toContain('- find_orders(query, limit?): Looks up');
+
+    maps = await load();
+    await maps.learnedMapsOn('s1');
+    expect(maps.renderMap(SHOP, true)).toContain('- find_orders(query, limit?): Looks up');
+  });
 });
