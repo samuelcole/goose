@@ -11,6 +11,7 @@ const { listeners, windows, pane } = vi.hoisted(() => {
     webContentsId?: number;
     statusCode?: number;
     error?: string;
+    resourceType?: string;
   };
   const listeners: { completed?: (d: Details) => void; error?: (d: Details) => void } = {};
   const windows: Array<{ partition: string; loaded?: string; destroyed: boolean }> = [];
@@ -130,6 +131,30 @@ describe('running a site tool', () => {
       statusCode: 200,
     });
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("records what a tool's script can send, not the page's own images, styles and scripts", async () => {
+    nextRun = async (contents) => {
+      for (const [resourceType, url] of [
+        ['image', 'https://www.shop.example/cover.jpg'],
+        ['stylesheet', 'https://www.shop.example/site.css'],
+        ['script', 'https://www.shop.example/app.js'],
+        ['xhr', 'https://www.shop.example/api/search?q=whales'],
+      ]) {
+        listeners.completed!({
+          url,
+          method: 'GET',
+          webContentsId: contents.id,
+          statusCode: 200,
+          resourceType,
+        });
+      }
+      return { ok: true, value: '1' };
+    };
+    const outcome = await runSiteTool(owner, 's1', 'c5', request, 'sandbox');
+    expect(outcome.requests.map((r) => r.url)).toEqual([
+      'https://www.shop.example/api/search?q=whales',
+    ]);
   });
 
   it("refuses to run for a site the pane isn't showing", async () => {

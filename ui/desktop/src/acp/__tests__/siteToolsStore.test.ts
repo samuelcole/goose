@@ -71,6 +71,25 @@ describe("the agent's own site tools, kept with the site's map", () => {
     expect(maps.siteToolsFor(SHOP)).toEqual([]);
   });
 
+  it('matches what the user typed as whole words, so "sea" never refuses "search"', async () => {
+    installFakeMapMemory();
+    const maps = await load();
+    await maps.learnedMapsOn('s1');
+    maps.notePersonalText('s1', 'sea', 'typed');
+    const search = maps.saveSiteTool(
+      SHOP,
+      { ...TOOL, code: "return fetch('/search?q=' + encodeURIComponent(input.words));" },
+      's1'
+    );
+    expect(search.problems).toEqual([]);
+    const hardcoded = maps.saveSiteTool(
+      SHOP,
+      { ...TOOL, name: 'sea_books', code: "return fetch('/search?q=sea');" },
+      's1'
+    );
+    expect(hardcoded.problems.join()).toMatch(/typed/);
+  });
+
   it('keeps nothing while memory is off', async () => {
     installFakeMapMemory('off');
     const maps = await load();

@@ -97,8 +97,13 @@ export function personalInTool(tool: SiteTool, typed: readonly string[]): string
   if (EMAIL.test(where)) {
     return `${tool.name} contains an email address. Take it as an input instead, so the tool holds nothing about the user`;
   }
-  const lower = where.toLowerCase();
-  if (typed.some((value) => value.length >= 3 && lower.includes(value.toLowerCase()))) {
+  // Whole words only: the user typing "sea" mustn't refuse code that says "search".
+  const holds = (value: string) =>
+    new RegExp(
+      `(?<![\\p{L}\\p{N}])${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`,
+      'iu'
+    ).test(where);
+  if (typed.some((value) => value.length >= 3 && holds(value))) {
     return `${tool.name} contains something the user typed. Take it as an input instead, so the tool holds nothing about the user`;
   }
   return undefined;

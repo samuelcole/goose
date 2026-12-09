@@ -34,6 +34,15 @@ export interface SiteToolOutcome {
 const RUN_TIMEOUT_MS = 30_000;
 const TOOL_WORLD_ID = 1014;
 const MAX_RECORDED_REQUESTS = 100;
+const PAGE_RESOURCES = new Set([
+  'image',
+  'stylesheet',
+  'script',
+  'font',
+  'media',
+  'object',
+  'cspReport',
+]);
 
 interface ActiveRun {
   owner: WebContents;
@@ -61,16 +70,23 @@ function watchRequests(): void {
   if (watching) return;
   watching = true;
   const { webRequest } = session.fromPartition(WEB_PANE_PARTITION);
-  const runFor = (id: number | undefined) => (id === undefined ? undefined : watched.get(id));
+  // What a tool's script can send: fetch and XHR, navigations, beacons and
+  // sockets. The page's own images, styles and scripts would bury them.
+  const runFor = (details: { webContentsId?: number; resourceType?: string; url: string }) =>
+    details.webContentsId === undefined ||
+    PAGE_RESOURCES.has(details.resourceType ?? '') ||
+    !/^(https?|wss?):/i.test(details.url)
+      ? undefined
+      : watched.get(details.webContentsId);
   webRequest.onCompleted((details) => {
-    const run = runFor(details.webContentsId);
-    if (run && /^https?:/i.test(details.url)) {
+    const run = runFor(details);
+    if (run) {
       record(run, { method: details.method, url: details.url, status: details.statusCode });
     }
   });
   webRequest.onErrorOccurred((details) => {
-    const run = runFor(details.webContentsId);
-    if (run && /^https?:/i.test(details.url)) {
+    const run = runFor(details);
+    if (run) {
       record(run, { method: details.method, url: details.url, failed: details.error });
     }
   });
