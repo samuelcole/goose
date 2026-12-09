@@ -76,14 +76,12 @@ describe('acpPromptSession with Skink memory recall', () => {
 
   it('sends no memory blocks for a fragment-appended (non-typed) message', async () => {
     const settings: MemorySettings = { backend: 'milamem', mode: 'turn' };
-    const recallForTurn = vi
-      .fn()
-      .mockResolvedValue([
-        {
-          content: 'should not appear',
-          provenance: { source: 'user_turn', chat_id: 'c', at: 't', site: null, fragment: null },
-        },
-      ]);
+    const recallForTurn = vi.fn().mockResolvedValue([
+      {
+        content: 'should not appear',
+        provenance: { source: 'user_turn', chat_id: 'c', at: 't', site: null, fragment: null },
+      },
+    ]);
     installBridge({
       getSettings: vi.fn().mockResolvedValue(settings),
       recallForTurn,

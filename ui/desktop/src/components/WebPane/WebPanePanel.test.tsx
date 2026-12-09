@@ -152,13 +152,7 @@ describe('WebPanePanel', () => {
     );
     render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
     act(() => {
-      void registry.handleCall(
-        's1',
-        'call-9',
-        'tale_fyi_yours__find_passages',
-        {},
-        'site-tools:s1'
-      );
+      void registry.callYourSiteTool('s1', 'call-9', 'find_passages', {});
     });
     const label = await screen.findByTestId('web-pane-activity-label');
     expect(label).toHaveTextContent('Agent: its own tool find_passages');

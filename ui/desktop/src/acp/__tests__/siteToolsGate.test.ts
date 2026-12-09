@@ -44,7 +44,7 @@ function offerMine(annotations: Record<string, unknown>, destructive = false) {
 }
 
 const callMine = (callId = 'c1') =>
-  registry.handleCall('s1', callId, 'shop_example_yours__find_orders', { year: 2026 }, MINE);
+  registry.callYourSiteTool('s1', callId, 'find_orders', { year: 2026 });
 
 async function nextPrompt() {
   await vi.waitFor(() => expect(gate.getApprovalPrompt('s1')).not.toBeNull());
@@ -122,5 +122,25 @@ describe("the gate on the agent's own site tools", () => {
     });
     finish({ text: 'done' });
     await pending;
+  });
+
+  it('never offers your tools to the model as tools of their own: they run by name, still through the gate', async () => {
+    const call = offerMine({});
+    const pushed = (window.electron.pages.setTools as ReturnType<typeof vi.fn>).mock.calls.at(-1)!;
+    expect(JSON.stringify(pushed[1])).not.toMatch(/find_orders/);
+
+    const pending = registry.callYourSiteTool('s1', 'c9', 'find_orders', { year: 2026 });
+    const prompt = await nextPrompt();
+    expect(prompt.kind === 'actions' && prompt.actions[0]).toMatchObject({
+      tool: 'find_orders',
+      yours: true,
+      description: 'Looks up your recent orders on this shop.',
+    });
+    prompt.answer('yes');
+    expect((await pending).text).toBe('ran find_orders');
+    expect(call).toHaveBeenCalledWith('find_orders', { year: 2026 }, 'c9');
+
+    const unknown = await registry.callYourSiteTool('s1', 'c10', 'nope', {});
+    expect(unknown.isError).toBe(true);
   });
 });

@@ -1,16 +1,18 @@
 // The agent's own site tools in the web pane (distro/web-panes.md, "Your own
-// site tools"): offered while the pane shows their site, saved with
-// webpane_tool_save, and run by main (siteToolsMain.ts). Each request a tool
+// site tools"): listed in the site's map while the pane shows their site,
+// saved with webpane_tool_save, run by name with webpane_tool_run through the
+// gate, and run by main (siteToolsMain.ts). Each request a tool
 // makes shows beside the pane, and a tool can point the pane at the page its
 // answer came from, so the user sees it rather than being told.
 import {
+  callYourSiteTool,
   noteSiteToolRequest,
   type PagesToolResult,
   removeDocumentTools,
   setYourSiteTools,
   type ToolHandler,
 } from './pagesRegistry';
-import { learnedMapsOn, saveSiteTool, siteToolsFor } from './agentMaps';
+import { learnedMapsOn, loadSiteTool, saveSiteTool, siteToolsFor } from './agentMaps';
 import { activityRequest, readOutcome, toolDescriptor } from './siteTools';
 
 const documentIdFor = (sessionId: string) => `site-tools:${sessionId}`;
@@ -81,7 +83,7 @@ function requestLine(entry: { method: string; url: string; status?: number; fail
 function handlerFor(sessionId: string, origin: string, host: SiteToolsPaneHost): ToolHandler {
   return {
     call: async (name, args, callId): Promise<PagesToolResult> => {
-      const tool = siteToolsFor(origin).find((t) => t.name === name);
+      const tool = await loadSiteTool(origin, name);
       if (!tool) return { text: `There's no saved tool named ${name} any more.`, isError: true };
       const outcome = await window.electron.siteTools.run(sessionId, callId, {
         origin,
@@ -141,20 +143,72 @@ export async function saveSiteToolTool(
   if (!(await learnedMapsOn(sessionId))) {
     return { text: "Nothing saved: your own tools are kept only while Skink's memory is on." };
   }
-  const { saved, removed, problems } = saveSiteTool(origin, args, sessionId);
+  const { saved, removed, problems } = await saveSiteTool(origin, args, sessionId);
   await offerSiteTools(sessionId, host);
   if (removed) return { text: `Removed ${String(args.name)} from your tools for ${origin}.` };
   if (!saved) return { text: `Nothing saved: ${problems.join('; ')}.`, isError: true };
   const shadowed = host.pageToolNames(sessionId).includes(saved.name);
   return {
     text: [
-      `Saved ${saved.name} to your tools for ${origin}. It's offered on this site from your next step, as ${saved.name} under "yours".`,
+      `Saved ${saved.name} to your tools for ${origin}. Run it with webpane_tool_run({name: "${saved.name}", input}); later chats see it in the site's map.`,
       'Each call asks the user first, or runs on its own only where they let you act on your own.',
       ...(shadowed
         ? [`The site offers its own ${saved.name}, which is used instead while it does.`]
         : []),
     ].join(' '),
   };
+}
+
+function originShown(sessionId: string, host: SiteToolsPaneHost) {
+  return originOf(host.currentUrl(sessionId));
+}
+
+function noSuchTool(origin: string, name: string): PagesToolResult {
+  const names = siteToolsFor(origin).map((t) => t.name);
+  return {
+    text: `There's no tool of yours named ${name} for ${origin}.${names.length ? ` Yours here: ${names.join(', ')}.` : ''}`,
+    isError: true,
+  };
+}
+
+/** webpane_tool_run: runs one of the agent's own tools for the site in the pane, by name, through the gate. */
+export async function runSiteToolTool(
+  sessionId: string,
+  args: Record<string, unknown>,
+  callId: string,
+  host: SiteToolsPaneHost
+): Promise<PagesToolResult> {
+  const origin = originShown(sessionId, host);
+  if (!origin) return { text: 'Open the site in the web pane first.', isError: true };
+  const name = typeof args.name === 'string' ? args.name : '';
+  if (!siteToolsFor(origin).some((t) => t.name === name)) return noSuchTool(origin, name);
+  if (host.pageToolNames(sessionId).includes(name)) {
+    return {
+      text: `The site offers its own ${name}; use that one instead of yours.`,
+      isError: true,
+    };
+  }
+  await offerSiteTools(sessionId, host);
+  const input =
+    typeof args.input === 'object' && args.input !== null && !Array.isArray(args.input)
+      ? (args.input as Record<string, unknown>)
+      : {};
+  return callYourSiteTool(sessionId, `${callId}#tool`, name, input);
+}
+
+/** webpane_tool_read: one of the agent's own tools for the site in the pane, with its input schema and code. */
+export async function readSiteToolTool(
+  sessionId: string,
+  args: Record<string, unknown>,
+  host: SiteToolsPaneHost
+): Promise<PagesToolResult> {
+  const origin = originShown(sessionId, host);
+  if (!origin) return { text: 'Open the site in the web pane first.', isError: true };
+  const name = typeof args.name === 'string' ? args.name : '';
+  const tool = await loadSiteTool(origin, name);
+  if (!tool) return noSuchTool(origin, name);
+  const { description, destructive, inputSchema, code } = tool;
+  return { text: JSON.stringify({ name, description, destructive, inputSchema, code }) };
 }
 
 export function resetSiteToolsPaneForTests(): void {

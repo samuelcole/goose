@@ -242,6 +242,8 @@ function compose(sessionId: string): { ipcTools: PagesIpcTool[] } {
   if (documents) {
     const entries = [...documents.values()].sort((a, b) => b.syncedAt - a.syncedAt);
     for (const entry of entries) {
+      // The agent's own site tools run by name through webpane_tool_run.
+      if (entry.yours) continue;
       for (const tool of entry.tools) {
         const exposedName =
           entry.namespace === null ? tool.name : exposedToolName(entry.namespace, tool.name);
@@ -467,6 +469,42 @@ export async function handleCall(
       isError: true,
     };
   }
+  return runCall(sessionId, callId, binding, entry, exposed, args);
+}
+
+/**
+ * Runs one of the agent's own tools for the site in the pane by its name, for
+ * webpane_tool_run: through the same gate, receipts and timeout as any call.
+ */
+export async function callYourSiteTool(
+  sessionId: string,
+  callId: string,
+  toolName: string,
+  args: Record<string, unknown>
+): Promise<PagesToolResult> {
+  for (const entry of sessions.get(sessionId)?.values() ?? []) {
+    if (!entry.yours) continue;
+    const descriptor = entry.tools.find((t) => t.name === toolName);
+    if (!descriptor) continue;
+    const exposed: ExposedTool = {
+      exposedName: toolName,
+      documentId: entry.documentId,
+      toolName,
+      descriptor,
+    };
+    return runCall(sessionId, callId, entry.documentId, entry, exposed, args);
+  }
+  return { text: `There's no tool of yours named ${toolName} on this site.`, isError: true };
+}
+
+async function runCall(
+  sessionId: string,
+  callId: string,
+  binding: string,
+  entry: Entry,
+  exposed: ExposedTool,
+  args: Record<string, unknown>
+): Promise<PagesToolResult> {
   if (entry.origin) {
     // The agent's own tool never reads only: its code is the agent's, and
     // the gate is what holds it, so its own claim isn't believed.
@@ -505,7 +543,9 @@ export async function handleCall(
   const timeoutMs =
     exposed.exposedName === 'webpane_open'
       ? OPEN_CALL_TIMEOUT_MS
-      : exposed.exposedName === 'set_site_level' || exposed.exposedName === 'webpane_act'
+      : exposed.exposedName === 'set_site_level' ||
+          exposed.exposedName === 'webpane_act' ||
+          exposed.exposedName === 'webpane_tool_run'
         ? LEVEL_CALL_TIMEOUT_MS
         : CALL_TIMEOUT_MS;
   return callWithTimeout(

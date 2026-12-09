@@ -22,7 +22,7 @@ describe("the agent's own site tools, kept with the site's map", () => {
     let maps = await load();
     await maps.learnedMapsOn('s1');
     maps.saveLearned(SHOP, { guide: 'Orders live under /account.' }, 's1');
-    const saved = maps.saveSiteTool(SHOP, TOOL, 's1');
+    const saved = await maps.saveSiteTool(SHOP, TOOL, 's1');
     expect(saved.problems).toEqual([]);
     expect(saved.saved?.name).toBe('find_orders');
     maps.saveLearned(SHOP, { guide: 'Orders live under /account/orders.' }, 's1');
@@ -43,18 +43,22 @@ describe("the agent's own site tools, kept with the site's map", () => {
     installFakeMapMemory();
     const maps = await load();
     await maps.learnedMapsOn('s1');
-    maps.saveSiteTool(SHOP, TOOL, 's1');
-    maps.saveSiteTool(SHOP, { ...TOOL, description: 'Newer words.' }, 's1');
+    await maps.saveSiteTool(SHOP, TOOL, 's1');
+    await maps.saveSiteTool(SHOP, { ...TOOL, description: 'Newer words.' }, 's1');
     expect(maps.siteToolsFor(SHOP).map((t) => t.description)).toEqual(['Newer words.']);
-    expect(maps.saveSiteTool(SHOP, { name: 'find_orders', remove: true }, 's1').removed).toBe(true);
+    expect(
+      (await maps.saveSiteTool(SHOP, { name: 'find_orders', remove: true }, 's1')).removed
+    ).toBe(true);
     expect(maps.siteToolsFor(SHOP)).toEqual([]);
     expect(maps.mapFor(SHOP)).toBeUndefined();
-    for (let i = 0; i < 12; i++) maps.saveSiteTool(SHOP, { ...TOOL, name: `t${i}` }, 's1');
-    const thirteenth = maps.saveSiteTool(SHOP, { ...TOOL, name: 't12' }, 's1');
+    for (let i = 0; i < 12; i++) await maps.saveSiteTool(SHOP, { ...TOOL, name: `t${i}` }, 's1');
+    const thirteenth = await maps.saveSiteTool(SHOP, { ...TOOL, name: 't12' }, 's1');
     expect(thirteenth.saved).toBeUndefined();
     expect(thirteenth.problems.join()).toMatch(/12 tools.*remove/);
     expect(maps.siteToolsFor(SHOP).map((t) => t.name)).toContain('t0');
-    expect(maps.saveSiteTool(SHOP, { ...TOOL, name: 't0', description: 'Replaced.' }, 's1').saved).toBeTruthy();
+    expect(
+      (await maps.saveSiteTool(SHOP, { ...TOOL, name: 't0', description: 'Replaced.' }, 's1')).saved
+    ).toBeTruthy();
   });
 
   it("refuses a tool that holds the user's own values, and says how to fix it", async () => {
@@ -62,7 +66,7 @@ describe("the agent's own site tools, kept with the site's map", () => {
     const maps = await load();
     await maps.learnedMapsOn('s1');
     maps.notePersonalText('s1', 'Hatchet Jones', 'typed');
-    const typed = maps.saveSiteTool(
+    const typed = await maps.saveSiteTool(
       SHOP,
       { ...TOOL, code: "return fetch('/api/search?q=Hatchet Jones');" },
       's1'
@@ -70,7 +74,11 @@ describe("the agent's own site tools, kept with the site's map", () => {
     expect(typed.saved).toBeUndefined();
     expect(typed.problems.join()).toMatch(/typed.*input instead/);
     expect(typed.problems.join()).not.toContain('Hatchet');
-    const email = maps.saveSiteTool(SHOP, { ...TOOL, code: "return 'me@home.example';" }, 's1');
+    const email = await maps.saveSiteTool(
+      SHOP,
+      { ...TOOL, code: "return 'me@home.example';" },
+      's1'
+    );
     expect(email.problems.join()).toMatch(/email/);
     expect(maps.siteToolsFor(SHOP)).toEqual([]);
   });
@@ -80,13 +88,13 @@ describe("the agent's own site tools, kept with the site's map", () => {
     const maps = await load();
     await maps.learnedMapsOn('s1');
     maps.notePersonalText('s1', 'sea', 'typed');
-    const search = maps.saveSiteTool(
+    const search = await maps.saveSiteTool(
       SHOP,
       { ...TOOL, code: "return fetch('/search?q=' + encodeURIComponent(input.words));" },
       's1'
     );
     expect(search.problems).toEqual([]);
-    const hardcoded = maps.saveSiteTool(
+    const hardcoded = await maps.saveSiteTool(
       SHOP,
       { ...TOOL, name: 'sea_books', code: "return fetch('/search?q=sea');" },
       's1'
@@ -94,25 +102,22 @@ describe("the agent's own site tools, kept with the site's map", () => {
     expect(hardcoded.problems.join()).toMatch(/typed/);
   });
 
-  it("refuses a tool that would make the site's map too big for the memory server, and says what to do", async () => {
-    installFakeMapMemory();
+  it("refuses a tool the memory server didn't keep, rather than listing one that's gone after a restart", async () => {
+    const fake = installFakeMapMemory();
+    fake.memory.putSiteTool.mockResolvedValueOnce(false);
     const maps = await load();
     await maps.learnedMapsOn('s1');
-    const big = (i: number) => ({ ...TOOL, name: `t${i}`, code: `return ${'1+'.repeat(3900)}1;` });
-    let refused: { saved?: unknown; problems: string[] } | undefined;
-    for (let i = 0; i < 12 && !refused; i++) {
-      const result = maps.saveSiteTool(SHOP, big(i), 's1');
-      if (!result.saved) refused = result;
-    }
-    expect(refused?.problems.join()).toMatch(/too big.*remove/i);
-    expect(JSON.stringify(maps.mapFor(SHOP)).length).toBeLessThanOrEqual(64_000);
+    const result = await maps.saveSiteTool(SHOP, TOOL, 's1');
+    expect(result.saved).toBeUndefined();
+    expect(result.problems.join()).toMatch(/didn't keep it/);
+    expect(maps.siteToolsFor(SHOP)).toEqual([]);
   });
 
   it('keeps nothing while memory is off', async () => {
     installFakeMapMemory('off');
     const maps = await load();
     expect(await maps.learnedMapsOn('s1')).toBe(false);
-    const result = maps.saveSiteTool(SHOP, TOOL, 's1');
+    const result = await maps.saveSiteTool(SHOP, TOOL, 's1');
     expect(result.saved).toBeUndefined();
     expect(result.problems.join()).toMatch(/memory/);
   });
@@ -121,7 +126,7 @@ describe("the agent's own site tools, kept with the site's map", () => {
     installFakeMapMemory();
     const maps = await load();
     await maps.learnedMapsOn('s1');
-    maps.saveSiteTool(SHOP, TOOL, 's1');
+    await maps.saveSiteTool(SHOP, TOOL, 's1');
     const shared = JSON.stringify({
       version: 1,
       sections: [{ id: 'a', title: 'A', url: '/a' }],

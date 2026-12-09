@@ -852,6 +852,24 @@ describe('agent maps in the memory server', () => {
     expect(await host.listMaps()).toEqual({});
   });
 
+  it("stores one of the agent's own site tools as its own record, with main-built provenance", async () => {
+    const storageDir = makeTmpDir();
+    const logPath = path.join(storageDir, 'tools.log');
+    const { host } = makeHost({
+      storageDir,
+      env: { ...process.env, SKINK_MEMORY_COMMAND: fakeServerCommand(['--log', logPath]) },
+    });
+    await host.start();
+    const tool = { code: 'return 1;', inputSchema: { type: 'object' } };
+    expect(await host.putSiteTool('session-9', SHOP, 'search_catalog', tool)).toBe(true);
+    const [entry] = readLogLines(logPath);
+    expect(entry.arguments).toEqual({ origin: SHOP, name: 'search_catalog', body: tool });
+    expect(entry.provenance).toMatchObject({ source: 'agent_saved', chat_id: 'session-9' });
+    expect(await host.getSiteTool(SHOP, 'search_catalog')).toEqual(tool);
+    expect(await host.deleteSiteTool(SHOP, 'search_catalog')).toBe(true);
+    expect(await host.getSiteTool(SHOP, 'search_catalog')).toBeNull();
+  });
+
   it('refuses a source the app may not claim, without reaching the server', async () => {
     const storageDir = makeTmpDir();
     const logPath = path.join(storageDir, 'maps.log');

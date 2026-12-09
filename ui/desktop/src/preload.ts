@@ -21,7 +21,7 @@ import type { PagesIpcResult, PagesIpcTool } from './acp/pagesIpc';
 import type { Settings, SettingKey } from './utils/settings';
 import { defaultSettings } from './utils/settings';
 import type { OpenExternalUrlResult } from './utils/urlSecurity';
-import type { MapChangeSource, MemoryBridge } from './skink/memory/types';
+import type { MapChangeSource, MemoryBridge, SiteToolRecord } from './skink/memory/types';
 import type { DisclosureIpcBridge } from './skink/memory/disclosureGuard';
 import type { OtariIpcBridge } from './skink/otari/otariMain';
 
@@ -552,6 +552,12 @@ const electronAPI: ElectronAPI = {
     putMap: (sessionId: string, origin: string, body: unknown, source: MapChangeSource) =>
       ipcRenderer.invoke('skink-memory:put-map', sessionId, origin, body, source),
     deleteMap: (origin: string) => ipcRenderer.invoke('skink-memory:delete-map', origin),
+    getSiteTool: (origin: string, name: string) =>
+      ipcRenderer.invoke('skink-memory:get-site-tool', origin, name),
+    putSiteTool: (sessionId: string, origin: string, name: string, body: SiteToolRecord) =>
+      ipcRenderer.invoke('skink-memory:put-site-tool', sessionId, origin, name, body),
+    deleteSiteTool: (origin: string, name: string) =>
+      ipcRenderer.invoke('skink-memory:delete-site-tool', origin, name),
   },
   memoryAgent: {
     attach: (sessionId: string) => ipcRenderer.invoke('memory-agent:attach', sessionId),

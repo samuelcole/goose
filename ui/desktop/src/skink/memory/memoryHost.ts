@@ -22,6 +22,7 @@ import {
   type RecallLimits,
   MAP_CHANGE_SOURCES,
   type MapChangeSource,
+  type SiteToolRecord,
   type MemoryBackend,
   type MemoryMode,
   type MemoryProvenance,
@@ -33,7 +34,15 @@ import {
 
 const REQUIRED_TOOLS = ['retain', 'recall', 'delete', 'consolidate'] as const;
 // Optional in the contract: without all four, the app keeps no agent maps.
-const MAP_TOOLS = ['map_get', 'map_put', 'map_delete', 'map_list'] as const;
+const MAP_TOOLS = [
+  'map_get',
+  'map_put',
+  'map_delete',
+  'map_list',
+  'site_tool_get',
+  'site_tool_put',
+  'site_tool_delete',
+] as const;
 const EMBEDDING_MODEL = 'st:all-MiniLM-L6-v2';
 
 // uv run --frozen syncs torch/transformers etc. on a cold machine before the
@@ -92,6 +101,9 @@ export interface MemoryHost {
     source: MapChangeSource
   ) => Promise<boolean>;
   deleteMap: (origin: string) => Promise<boolean>;
+  getSiteTool: (origin: string, name: string) => Promise<SiteToolRecord | null>;
+  putSiteTool: (sessionId: string, origin: string, name: string, body: unknown) => Promise<boolean>;
+  deleteSiteTool: (origin: string, name: string) => Promise<boolean>;
   getSettings: () => Promise<MemorySettings>;
   getStatus: () => Promise<MemoryServerStatus>;
   /** Starts or stops the server to match the current memory setting. */
@@ -325,7 +337,6 @@ function forwardStderr(transport: StdioClientTransport, logger: MemoryHostLogger
   });
 }
 
-
 export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
   const logger = options.logger ?? defaultLogger;
   const env = options.env ?? process.env;
@@ -557,7 +568,13 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
 
   async function retainUserTurn(sessionId: string, text: string): Promise<void> {
     await retain(
-      { source: 'user_turn', chat_id: sessionId, at: new Date().toISOString(), site: null, fragment: null },
+      {
+        source: 'user_turn',
+        chat_id: sessionId,
+        at: new Date().toISOString(),
+        site: null,
+        fragment: null,
+      },
       text
     );
   }
@@ -570,14 +587,26 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
    */
   async function retainObserved(sessionId: string, site: string, text: string): Promise<void> {
     await retain(
-      { source: 'observed', chat_id: sessionId, at: new Date().toISOString(), site, fragment: null },
+      {
+        source: 'observed',
+        chat_id: sessionId,
+        at: new Date().toISOString(),
+        site,
+        fragment: null,
+      },
       text
     );
   }
 
   async function retainInferred(sessionId: string, site: string, text: string): Promise<void> {
     await retain(
-      { source: 'inferred', chat_id: sessionId, at: new Date().toISOString(), site, fragment: null },
+      {
+        source: 'inferred',
+        chat_id: sessionId,
+        at: new Date().toISOString(),
+        site,
+        fragment: null,
+      },
       text
     );
   }
@@ -653,6 +682,46 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     return result?.deleted === true;
   }
 
+  async function getSiteTool(origin: string, name: string): Promise<SiteToolRecord | null> {
+    const activeClient = mapClient();
+    if (!activeClient) return null;
+    const result = await callMapTool(activeClient, 'site_tool_get', { origin, name });
+    const tool = result?.tool;
+    if (!isPlainObject(tool) || !isPlainObject(tool.body)) return null;
+    const { code, inputSchema } = tool.body;
+    return typeof code === 'string' && isPlainObject(inputSchema) ? { code, inputSchema } : null;
+  }
+
+  async function putSiteTool(
+    sessionId: string,
+    origin: string,
+    name: string,
+    body: unknown
+  ): Promise<boolean> {
+    if (!isPlainObject(body)) return false;
+    const activeClient = mapClient();
+    if (!activeClient) return false;
+    const provenance = {
+      source: 'agent_saved',
+      chat_id: sessionId,
+      at: new Date().toISOString(),
+    };
+    const result = await callMapTool(
+      activeClient,
+      'site_tool_put',
+      { origin, name, body },
+      { 'skink/provenance': provenance }
+    );
+    return result !== null;
+  }
+
+  async function deleteSiteTool(origin: string, name: string): Promise<boolean> {
+    const activeClient = mapClient();
+    if (!activeClient) return false;
+    const result = await callMapTool(activeClient, 'site_tool_delete', { origin, name });
+    return result?.deleted === true;
+  }
+
   /** Call after the memory setting changes: starts the server for 'milamem' and stops it otherwise. */
   async function applySettings(): Promise<void> {
     const { backend } = resolveMemorySettings(options.readMemorySettings());
@@ -697,6 +766,9 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     listMaps,
     putMap,
     deleteMap,
+    getSiteTool,
+    putSiteTool,
+    deleteSiteTool,
     getSettings,
     applySettings,
     stop,
@@ -716,14 +788,11 @@ export function registerMemoryIpc(
   runtime?: MemoryRuntime
 ): void {
   ipcMain.handle('skink-memory:get-settings', () => host.getSettings());
-  ipcMain.handle(
-    'skink-memory:get-state',
-    async (): Promise<MemoryState> => ({
-      enabled: (await host.getSettings()).backend === 'milamem',
-      server: await host.getStatus(),
-      install: runtime ? runtime.status() : null,
-    })
-  );
+  ipcMain.handle('skink-memory:get-state', async (): Promise<MemoryState> => ({
+    enabled: (await host.getSettings()).backend === 'milamem',
+    server: await host.getStatus(),
+    install: runtime ? runtime.status() : null,
+  }));
   ipcMain.handle('skink-memory:retry-install', async () => {
     if ((await host.getSettings()).backend === 'milamem') runtime?.retry();
   });
@@ -758,4 +827,15 @@ export function registerMemoryIpc(
     const [, origin] = args as [unknown, string];
     return host.deleteMap(String(origin));
   });
+  ipcMain.handle('skink-memory:get-site-tool', (_event, origin: unknown, name: unknown) =>
+    host.getSiteTool(String(origin), String(name))
+  );
+  ipcMain.handle(
+    'skink-memory:put-site-tool',
+    (_event, sessionId: unknown, origin: unknown, name: unknown, body: unknown) =>
+      host.putSiteTool(String(sessionId), String(origin), String(name), body)
+  );
+  ipcMain.handle('skink-memory:delete-site-tool', (_event, origin: unknown, name: unknown) =>
+    host.deleteSiteTool(String(origin), String(name))
+  );
 }

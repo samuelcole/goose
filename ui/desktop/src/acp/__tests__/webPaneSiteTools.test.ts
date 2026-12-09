@@ -5,11 +5,16 @@ import { installFakeMapMemory } from './fakeMapMemory';
 const setPaneTools = vi.fn();
 const setYourSiteTools = vi.fn();
 const removeDocumentTools = vi.fn();
+const callYourSiteTool = vi.fn(
+  async (_s: string, callId: string, name: string, args: Record<string, unknown>) =>
+    (setYourSiteTools.mock.calls.at(-1)![4] as Offered[4]).call(name, args, callId)
+);
 vi.mock('../pagesRegistry', () => ({
   setDocumentTools: vi.fn(),
   removeDocumentTools,
   setPaneTools,
   setYourSiteTools,
+  callYourSiteTool,
   noteSiteToolRequest: vi.fn(),
   wirePagesRegistry: vi.fn(),
 }));
@@ -254,5 +259,80 @@ describe("the agent's own site tools in the web pane", () => {
     const saved = await callPaneTool('webpane_tool_save', TOOL);
     expect(saved.text).toMatch(/Nothing saved/);
     expect(setYourSiteTools).not.toHaveBeenCalled();
+  });
+
+  it("keeps a tool's code and input schema in its own record, and only its name and description in the map", async () => {
+    const fake = installFakeMapMemory();
+    (await import('../../skink/memory/memoryBridge')).resetMemoryBridgeForTests();
+    maps.resetAgentMapsForTests();
+    await maps.loadMaps();
+    await openShop();
+    await callPaneTool('webpane_tool_save', TOOL);
+    const index = maps.mapFor(SHOP)?.['x-skink']?.tools;
+    expect(index).toEqual([
+      expect.objectContaining({
+        name: 'find_orders',
+        description: TOOL.description,
+        destructive: false,
+      }),
+    ]);
+    expect(JSON.stringify(index)).not.toMatch(/api\/orders/);
+    expect(fake.siteTools.get(`${SHOP}#find_orders`)).toEqual({
+      code: TOOL.code,
+      inputSchema: TOOL.inputSchema,
+    });
+
+    await callPaneTool('webpane_tool_save', { name: 'find_orders', remove: true });
+    expect(maps.mapFor(SHOP)?.['x-skink']?.tools ?? []).toEqual([]);
+    expect(fake.siteTools.has(`${SHOP}#find_orders`)).toBe(false);
+  });
+
+  it("lists your tools in the site's map for a later chat, and runs one by name through webpane_tool_run", async () => {
+    await openShop();
+    await callPaneTool('webpane_tool_save', TOOL);
+    await webPane.attachPagesSession('s2');
+    if (!grants.hasGrant('s2', SHOP)) {
+      grants.requestGrant('s2', SHOP);
+      grants.getGrantPrompt()!.answer('always');
+    }
+    const opened = await callPaneTool('webpane_open', { url: `${SHOP}/` });
+    expect(opened.text).toMatch(/webpane_tool_run[\s\S]*find_orders: Looks up your recent orders/);
+    expect(opened.text).not.toMatch(/api\/orders/);
+
+    run.mockResolvedValue({ ok: true, runner: 'page', value: '{"orders":[]}', requests: [] });
+    const result = await callPaneTool('webpane_tool_run', {
+      name: 'find_orders',
+      input: { year: 2026 },
+    });
+    expect(callYourSiteTool).toHaveBeenCalledWith(
+      's2',
+      expect.stringContaining('call-1'),
+      'find_orders',
+      { year: 2026 }
+    );
+    expect(run).toHaveBeenCalledWith('s2', expect.any(String), {
+      origin: SHOP,
+      code: TOOL.code,
+      input: { year: 2026 },
+    });
+    expect(result.isError).toBeFalsy();
+
+    const missing = await callPaneTool('webpane_tool_run', { name: 'nope', input: {} });
+    expect(missing.isError).toBe(true);
+    expect(missing.text).toMatch(/find_orders/);
+  });
+
+  it("shows a tool's input schema and code to the agent with webpane_tool_read", async () => {
+    await openShop();
+    await callPaneTool('webpane_tool_save', TOOL);
+    const read = await callPaneTool('webpane_tool_read', { name: 'find_orders' });
+    expect(read.isError).toBeFalsy();
+    const parsed = JSON.parse(read.text);
+    expect(parsed).toMatchObject({
+      name: 'find_orders',
+      description: TOOL.description,
+      inputSchema: TOOL.inputSchema,
+      code: TOOL.code,
+    });
   });
 });
