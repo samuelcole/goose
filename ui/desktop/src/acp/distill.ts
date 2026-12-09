@@ -8,7 +8,7 @@
 // maps are kept, since learnMapsAfterTurn reports nothing otherwise.
 import type { ContentBlock } from '@agentclientprotocol/sdk/unstable';
 import { acpChatSessionController } from './chatSessionController';
-import { mapFor, mapWorkflow, siteToolsFor } from './agentMaps';
+import { linkWorkflowTool, mapFor, mapWorkflow, siteToolsFor } from './agentMaps';
 import type { LearnedSite } from './mapInduction';
 
 const DISTILL_RESOURCE_URI = 'skink-memory://distill';
@@ -65,13 +65,24 @@ export function distillBlocks(origin: string, workflowId: string): ContentBlock[
   ];
 }
 
-/** One hidden turn, for the first workflow the finished turn repeated. */
+const toolVersions = (origin: string) =>
+  new Map(siteToolsFor(origin).map((t) => [t.name, t.at]));
+
+/**
+ * One hidden turn, for the first workflow the finished turn repeated. A tool
+ * it saves is linked to the workflow, so the map sends the next run to the
+ * tool rather than through the steps again.
+ */
 export async function distillAfterTurn(sessionId: string, learned: LearnedSite[]): Promise<void> {
   for (const site of learned) {
     for (const workflowId of site.repeated ?? []) {
       const blocks = distillBlocks(site.origin, workflowId);
       if (!blocks) continue;
-      await acpChatSessionController.submitHiddenTurn(sessionId, blocks);
+      const before = toolVersions(site.origin);
+      const outcome = await acpChatSessionController.submitHiddenTurn(sessionId, blocks);
+      if (outcome.status !== 'completed') return;
+      const saved = siteToolsFor(site.origin).filter((t) => before.get(t.name) !== t.at);
+      if (saved.length === 1) linkWorkflowTool(site.origin, workflowId, saved[0].name);
       return;
     }
   }

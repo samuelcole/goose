@@ -32,6 +32,7 @@ import {
   type SiteTool,
   type SiteToolEntry,
   toolEntry,
+  TOOL_NAME,
 } from './siteTools';
 import { getMemoryBridge, getSessionMemorySettings } from '../skink/memory/memoryBridge';
 import type { MapChangeSource } from '../skink/memory/types';
@@ -106,7 +107,8 @@ export interface MapWorkflow {
   title: string;
   steps: MapStep[];
   // runs: how many finished turns the app has learned this workflow from.
-  'x-skink'?: Provenance & { runs?: number };
+  // tool: the agent's own tool for the site that does the same in one call.
+  'x-skink'?: Provenance & { runs?: number; tool?: string };
 }
 
 export interface GuideTopic {
@@ -426,10 +428,14 @@ function parseWorkflow(
   if (typeof value !== 'object' || value === null) return undefined;
   const w = value as Record<string, unknown>;
   const provenance = provenanceOf(w, fallback, mode);
-  const stored = w['x-skink'] as { runs?: unknown } | undefined;
+  const stored = w['x-skink'] as { runs?: unknown; tool?: unknown } | undefined;
   const runs =
     mode === 'stored' && Number.isInteger(stored?.runs) && (stored!.runs as number) > 0
       ? (stored!.runs as number)
+      : undefined;
+  const tool =
+    mode === 'stored' && typeof stored?.tool === 'string' && TOOL_NAME.test(stored.tool)
+      ? stored.tool
       : undefined;
   const workflowId = id(w.id, dropped, 'a workflow id');
   const where = `workflow ${workflowId ?? ''}`.trim();
@@ -440,7 +446,12 @@ function parseWorkflow(
     .map((step, i) => parseStep(step, origin, mode, dropped, `${where} step ${i + 1}`))
     .filter((step): step is MapStep => !!step);
   return steps.length > 0
-    ? { id: workflowId, title, steps, 'x-skink': runs ? { ...provenance, runs } : provenance }
+    ? {
+        id: workflowId,
+        title,
+        steps,
+        'x-skink': { ...provenance, ...(runs ? { runs } : {}), ...(tool ? { tool } : {}) },
+      }
     : undefined;
 }
 
@@ -817,7 +828,8 @@ export function saveLearned(
     for (const workflow of incoming.workflows) {
       const before = current.workflows.find((w) => w.id === workflow.id);
       const runs = before ? (before['x-skink']?.runs ?? 1) + 1 : 1;
-      workflow['x-skink'] = { ...workflow['x-skink']!, runs };
+      const tool = before?.['x-skink']?.tool;
+      workflow['x-skink'] = { ...workflow['x-skink']!, runs, ...(tool ? { tool } : {}) };
       if (runs === 2) repeated.push(workflow.id);
     }
   }
@@ -1340,8 +1352,32 @@ function sectionLine(s: MapSection): string {
 const workflowTitle = (w: MapWorkflow) =>
   `- Workflow ${w.id} "${w.title}" (from ${AUTHORS[w['x-skink']?.source ?? 'learned']})`;
 
-function workflowLines(w: MapWorkflow): string[] {
-  return [`${workflowTitle(w)}:`, ...w.steps.map((step, i) => renderStep(step, i + 1))];
+// A workflow distilled into a tool (distill.ts) points at it while it exists.
+function workflowTool(origin: string, w: MapWorkflow): string | undefined {
+  const name = w['x-skink']?.tool;
+  return name && siteToolsFor(origin).some((t) => t.name === name) ? name : undefined;
+}
+
+function workflowLines(origin: string, w: MapWorkflow): string[] {
+  const tool = workflowTool(origin, w);
+  return [
+    `${workflowTitle(w)}:`,
+    ...(tool
+      ? [
+          `  Your tool ${tool} does this in one call: run it with webpane_tool_run, and follow these steps only if it fails.`,
+        ]
+      : []),
+    ...w.steps.map((step, i) => renderStep(step, i + 1)),
+  ];
+}
+
+/** Points a learned workflow at the agent's own tool that does the same (distill.ts). */
+export function linkWorkflowTool(origin: string, workflowId: string, tool: string): void {
+  const map = stored.get(origin);
+  const workflow = map?.workflows.find((w) => w.id === workflowId);
+  if (!map || !workflow || !siteToolsFor(origin).some((t) => t.name === tool)) return;
+  workflow['x-skink'] = { ...workflow['x-skink']!, tool };
+  persist(origin, undefined, 'agent_saved');
 }
 
 // The map whole when it fits; otherwise an index of every section and
@@ -1351,7 +1387,11 @@ function mapText(origin: string, includeLearned: boolean, maps = mapsFor(origin,
   const sections = maps.flatMap((m) => m.sections.map(sectionLine));
   const workflows = maps.flatMap((m) => m.workflows);
   if (sections.length === 0 && workflows.length === 0) return mapIntro(origin);
-  const whole = [mapIntro(origin), ...sections, ...workflows.flatMap(workflowLines)].join('\n');
+  const whole = [
+    mapIntro(origin),
+    ...sections,
+    ...workflows.flatMap((w) => workflowLines(origin, w)),
+  ].join('\n');
   if (whole.length <= MAX_RENDERED_CHARS) return whole;
   const parts = mapIndexParts(sections, workflows);
   const intro = `${mapIntro(origin)}\nThe map is too long to show whole, so this is its index. Load a workflow's steps with webpane_guide_read({workflow}) when a task needs them.`;
@@ -1423,7 +1463,7 @@ export function mapWorkflow(
     m.workflows.filter((w) => w.id === id)
   );
   if (found.length === 0) return undefined;
-  return [mapIntro(origin), ...found.flatMap(workflowLines)].join('\n');
+  return [mapIntro(origin), ...found.flatMap((w) => workflowLines(origin, w))].join('\n');
 }
 
 /** The section whose address matches a path, for a short reminder on each snapshot. */
