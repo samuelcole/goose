@@ -406,6 +406,39 @@ describe('agent maps in the web pane', () => {
     expect((await callPaneTool('webpane_guide_read', { topic: 'buying' })).isError).toBe(true);
   });
 
+  it("loads a long map's workflow by id and its index by part through webpane_guide_read", async () => {
+    await openShop();
+    maps.saveLearned(SHOP, {
+      sections: Array.from({ length: 40 }, (_, i) => ({
+        id: `section-${i}`,
+        title: `Section title number ${i}`,
+        url: `/a/fairly/long/path/to/section/${i}`,
+        summary: `A summary of section ${i} that runs on for a while, as real summaries do, naming what the section holds and how to use it.`,
+      })),
+      workflows: [
+        {
+          id: 'buy',
+          title: 'Buy a book',
+          steps: [{ action: { do: 'click', role: 'button', name: 'Add to basket' } }],
+        },
+      ],
+    });
+    maps.setPublisherGuide(SHOP, {
+      sections: maps.mapFor(SHOP)!.sections.map((x) => ({ ...x, id: `pub-${x.id}` })),
+      workflows: [],
+    } as never);
+    const shown = maps.renderMap(SHOP, true)!;
+    expect(shown).toMatch(/The map's index is in \d parts/);
+    const flow = await callPaneTool('webpane_guide_read', { workflow: 'buy' });
+    expect(flow.isError).toBeFalsy();
+    expect(flow.text).toMatch(/Add to basket/);
+    const part = await callPaneTool('webpane_guide_read', { part: 2 });
+    expect(part.isError).toBeFalsy();
+    expect(part.text).toMatch(/part 2 of \d/);
+    expect((await callPaneTool('webpane_guide_read', { workflow: 'nope' })).isError).toBe(true);
+    expect((await callPaneTool('webpane_guide_read', { part: 9 })).isError).toBe(true);
+  });
+
   it('refuses topics without a guide to index them', async () => {
     await openShop();
     const saved = await callPaneTool('webpane_map_save', {
