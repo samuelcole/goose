@@ -214,6 +214,7 @@ type ElectronAPI = {
   agentMaps: {
     fetchGuide: (origin: string) => Promise<string | null>;
     fetchLlmsTxt: (origin: string) => Promise<string | null>;
+    fetchGuidePage: (origin: string, url: string) => Promise<string | null>;
   };
   // The agent's own site tools, run by main (src/siteToolsMain.ts).
   siteTools: {
@@ -449,6 +450,7 @@ const electronAPI: ElectronAPI = {
   agentMaps: {
     fetchGuide: (origin) => ipcRenderer.invoke('agent-maps:fetch-guide', origin),
     fetchLlmsTxt: (origin) => ipcRenderer.invoke('agent-maps:fetch-llms-txt', origin),
+    fetchGuidePage: (origin, url) => ipcRenderer.invoke('agent-maps:fetch-guide-page', origin, url),
   },
   siteTools: {
     run: (sessionId, callId, request) =>

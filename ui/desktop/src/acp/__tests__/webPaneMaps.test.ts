@@ -41,6 +41,7 @@ const electronWebPane = {
 };
 const fetchGuide = vi.fn(async (_origin: string): Promise<string | null> => null);
 const fetchLlmsTxt = vi.fn(async (_origin: string): Promise<string | null> => null);
+const fetchGuidePage = vi.fn(async (_origin: string, _url: string): Promise<string | null> => null);
 Object.defineProperty(window, 'electron', {
   value: {
     webPane: electronWebPane,
@@ -59,7 +60,7 @@ Object.defineProperty(window, 'electron', {
       onGate: vi.fn(() => () => {}),
       onGateWithdraw: vi.fn(() => () => {}),
     },
-    agentMaps: { fetchGuide, fetchLlmsTxt },
+    agentMaps: { fetchGuide, fetchLlmsTxt, fetchGuidePage },
   },
   writable: true,
 });
@@ -338,5 +339,79 @@ describe('agent maps in the web pane', () => {
     }
     const next = await callPaneTool('webpane_open', { url: `${SHOP}/` });
     expect(next.text).toMatch(/magnifier icon/);
+  });
+  it("keeps the agent's guide as a small index, and loads a topic only when asked", async () => {
+    await openShop();
+    const saved = await callPaneTool('webpane_map_save', {
+      guide: 'A bookshop. Buying and selling work differently.',
+      topics: [
+        {
+          name: 'selling',
+          text: 'List a book at /sell. Write to help@shop.example with questions.',
+        },
+        { name: 'buying', text: 'Holds are under each book.' },
+      ],
+    });
+    expect(saved.isError).toBeFalsy();
+    expect(saved.text).toMatch(/2 topic/);
+
+    await webPane.attachPagesSession('s2');
+    if (!grants.hasGrant('s2', SHOP)) {
+      grants.requestGrant('s2', SHOP);
+      grants.getGrantPrompt()!.answer('always');
+    }
+    const next = await callPaneTool('webpane_open', { url: `${SHOP}/` });
+    expect(next.text).toMatch(/Buying and selling work differently/);
+    expect(next.text).toMatch(
+      /webpane_guide_read[\s\S]*selling[\s\S]*buying|webpane_guide_read[\s\S]*buying[\s\S]*selling/
+    );
+    expect(next.text).not.toMatch(/List a book at/);
+
+    const topic = await callPaneTool('webpane_guide_read', { topic: 'selling' });
+    expect(topic.isError).toBeFalsy();
+    expect(topic.text).toMatch(/List a book at \/sell/);
+    expect(topic.text).toMatch(/\{email\}/);
+    expect(topic.text).not.toMatch(/help@shop/);
+
+    await callPaneTool('webpane_map_save', { topics: [{ name: 'buying', text: '' }] });
+    expect(maps.mapFor(SHOP)?.['x-skink']?.guide?.topics?.map((t) => t.name)).toEqual(['selling']);
+    expect((await callPaneTool('webpane_guide_read', { topic: 'buying' })).isError).toBe(true);
+  });
+
+  it('refuses topics without a guide to index them', async () => {
+    await openShop();
+    const saved = await callPaneTool('webpane_map_save', {
+      topics: [{ name: 'selling', text: 'List a book at /sell.' }],
+    });
+    expect(saved.text).toMatch(/index/i);
+    expect(maps.mapFor(SHOP)?.['x-skink']?.guide).toBeUndefined();
+  });
+
+  it("loads a page the site's llms.txt links to on the same site, and only there", async () => {
+    fetchLlmsTxt.mockResolvedValue(
+      '# Shop\n> A bookshop.\n\n## Docs\n- [Selling](/docs/selling.md): how to sell\n- [Partner](https://other.example/x.md): elsewhere'
+    );
+    fetchGuidePage.mockResolvedValue('# Selling\nList a book at /sell.');
+    const opened = await openShop();
+    expect(opened.text).toMatch(/webpane_guide_read/);
+    const page = await callPaneTool('webpane_guide_read', { link: '/docs/selling.md' });
+    expect(fetchGuidePage).toHaveBeenCalledWith(SHOP, `${SHOP}/docs/selling.md`);
+    expect(page.isError).toBeFalsy();
+    expect(page.text).toMatch(/publisher[\s\S]*<<<[\s\S]*List a book at \/sell[\s\S]*>>>/);
+
+    const elsewhere = await callPaneTool('webpane_guide_read', {
+      link: 'https://other.example/x.md',
+    });
+    expect(elsewhere.isError).toBe(true);
+    expect(elsewhere.text).toMatch(/this site/);
+    expect(fetchGuidePage).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps every link of a long llms.txt in view, rather than cutting them off', async () => {
+    fetchLlmsTxt.mockResolvedValue(
+      `# Shop\n> ${'A very long introduction. '.repeat(250)}\n\n## Docs\n- [Selling](/docs/selling.md): how to sell`
+    );
+    const opened = await openShop();
+    expect(opened.text).toMatch(/\[Selling\]\(\/docs\/selling\.md\)/);
   });
 });

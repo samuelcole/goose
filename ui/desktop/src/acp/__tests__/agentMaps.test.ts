@@ -43,7 +43,7 @@ describe('agentMaps', () => {
         },
       ],
     });
-    expect(result.saved).toEqual({ sections: 1, workflows: 1, guide: false });
+    expect(result.saved).toEqual({ sections: 1, workflows: 1, guide: false, topics: 0 });
 
     maps = await load();
     const map = maps.mapFor(SHOP);

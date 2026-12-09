@@ -80,6 +80,7 @@ describe('agent maps kept in the memory server', () => {
       sections: 0,
       workflows: 0,
       guide: false,
+      topics: 0,
     });
     expect(memory.putMap).not.toHaveBeenCalled();
 
