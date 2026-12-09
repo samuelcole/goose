@@ -91,6 +91,46 @@ describe("learning how a site works from the user's own browsing", () => {
     expect(byHand.repeated).toHaveLength(1);
   });
 
+  it("doesn't learn the submit button twice when clicking it, or pressing Enter, fires a click before the submit", async () => {
+    const { maps, induction } = await load();
+    const [home, submit, ...rest] = searchByHand('Dracula');
+    const pressedGo: ObservedAction = {
+      kind: 'click',
+      by: 'user',
+      at: submit.at - 5,
+      url: submit.url,
+      title: submit.title,
+      label: 'Go',
+      role: 'button',
+    };
+    await induction.learnMapsFromBrowsing('s1', [home, pressedGo, submit, ...rest]);
+    expect(maps.mapFor(SHOP)!.workflows[0].steps.map((s) => s['x-skink']?.action)).toEqual([
+      { do: 'open', url: '/' },
+      { do: 'type', role: 'searchbox', name: 'Search books', text: '{text}' },
+      { do: 'click', role: 'button', name: 'Go' },
+      { do: 'click', role: 'link', name: '{link}' },
+    ]);
+  });
+
+  it('matches a step the agent took under a heading to the same step done by hand', async () => {
+    const { induction } = await load();
+    induction.startMapTurn('s1', createUserMessage('Find Emma on the shop'));
+    induction.traceOpen('s1', `${SHOP}/`, 'The Shop', 200);
+    induction.traceAction('s1', SHOP, {
+      do: 'type',
+      role: 'searchbox',
+      name: 'Search books',
+      under: 'Search',
+      text: 'Emma',
+    });
+    induction.traceAction('s1', SHOP, { do: 'click', role: 'button', name: 'Go', under: 'Search' });
+    induction.traceAction('s1', SHOP, { do: 'click', role: 'link', name: 'Emma by Jane Austen' });
+    await induction.learnMapsAfterTurn('s1');
+
+    const [byHand] = await induction.learnMapsFromBrowsing('s1', searchByHand('Dracula'));
+    expect(byHand.repeated).toHaveLength(1);
+  });
+
   it("learns the steps the user took over, from the page they were on, and not the agent's", async () => {
     const { maps, induction } = await load();
     clock += 60_000;

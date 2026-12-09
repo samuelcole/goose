@@ -321,3 +321,16 @@ describe("an element's role, so a step the user took can be replayed by role and
     ).toBeUndefined();
   });
 });
+
+describe("a control's name, as the accessibility tree the agent reads names it", () => {
+  it('names an icon-only button by its image text, and a control by aria-labelledby', () => {
+    document.body.innerHTML = `
+      <button id="close"><img src="x.svg" alt="Close"></button>
+      <span id="lbl">Next page</span><a href="/2" id="next" aria-labelledby="lbl">→</a>
+      <button id="titled" title="Share"></button>`;
+    expect(clickLabel(document.getElementById('close')!)).toBe('Close');
+    expect(clickLabel(document.getElementById('next')!)).toBe('Next page');
+    expect(clickLabel(document.getElementById('titled')!)).toBe('Share');
+  });
+});
+
