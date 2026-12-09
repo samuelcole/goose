@@ -5079,10 +5079,10 @@
     "defaultMessage": "Muat semula"
   },
   "webPane.requestRead": {
-    "defaultMessage": "membaca {host}{path}"
+    "defaultMessage": "semasa berjalan: membaca {host}{path}"
   },
   "webPane.requestSend": {
-    "defaultMessage": "menghantar ke {host}{path}"
+    "defaultMessage": "semasa berjalan: menghantar ke {host}{path}"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

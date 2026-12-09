@@ -5079,10 +5079,10 @@
     "defaultMessage": "फिर से लोड करें"
   },
   "webPane.requestRead": {
-    "defaultMessage": "{host}{path} पढ़ रहा है"
+    "defaultMessage": "चलते समय: {host}{path} पढ़ रहा है"
   },
   "webPane.requestSend": {
-    "defaultMessage": "{host}{path} को भेज रहा है"
+    "defaultMessage": "चलते समय: {host}{path} को भेज रहा है"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

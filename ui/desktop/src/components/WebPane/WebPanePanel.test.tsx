@@ -163,11 +163,11 @@ describe('WebPanePanel', () => {
         path: '/search',
       })
     );
-    expect(label).toHaveTextContent('reading api.tale.fyi/search');
+    expect(label).toHaveTextContent('while it runs: reading api.tale.fyi/search');
     act(() =>
       registry.noteSiteToolRequest('call-9', { kind: 'send', host: 'other.example', path: '/x' })
     );
-    expect(label).toHaveTextContent('sending to other.example/x');
+    expect(label).toHaveTextContent('while it runs: sending to other.example/x');
     levels.resetSiteLevelsForTests();
   });
 

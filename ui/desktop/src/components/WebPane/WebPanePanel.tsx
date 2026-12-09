@@ -44,8 +44,11 @@ const i18n = defineMessages({
   activity: { id: 'webPane.activity', defaultMessage: 'Agent: {tool}' },
   activityMore: { id: 'webPane.activityMore', defaultMessage: 'Agent: {tool} and {count} more' },
   activityYours: { id: 'webPane.activityYours', defaultMessage: 'Agent: its own tool {tool}' },
-  requestRead: { id: 'webPane.requestRead', defaultMessage: 'reading {host}{path}' },
-  requestSend: { id: 'webPane.requestSend', defaultMessage: 'sending to {host}{path}' },
+  requestRead: { id: 'webPane.requestRead', defaultMessage: 'while it runs: reading {host}{path}' },
+  requestSend: {
+    id: 'webPane.requestSend',
+    defaultMessage: 'while it runs: sending to {host}{path}',
+  },
   stop: { id: 'webPane.stop', defaultMessage: 'Stop the agent' },
   address: { id: 'webPane.address', defaultMessage: 'Address' },
   loading: { id: 'webPane.loading', defaultMessage: 'Loading the page' },
@@ -222,7 +225,8 @@ function AgentActivity({ sessionId, onStop }: { sessionId: string; onStop: () =>
       : latest.yours
         ? intl.formatMessage(i18n.activityYours, { tool: latest.tool })
         : intl.formatMessage(i18n.activity, { tool: latest.tool });
-  // Each request one of the agent's own tools makes, as it makes it.
+  // Each request the page makes while one of the agent's own tools runs: the
+  // tool's, and any of the page's own that land at the same moment.
   const request = latest.request
     ? intl.formatMessage(latest.request.kind === 'send' ? i18n.requestSend : i18n.requestRead, {
         host: latest.request.host,

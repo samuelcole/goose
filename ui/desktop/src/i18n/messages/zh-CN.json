@@ -5079,10 +5079,10 @@
     "defaultMessage": "重新加载"
   },
   "webPane.requestRead": {
-    "defaultMessage": "正在读取 {host}{path}"
+    "defaultMessage": "运行期间：正在读取 {host}{path}"
   },
   "webPane.requestSend": {
-    "defaultMessage": "正在发送到 {host}{path}"
+    "defaultMessage": "运行期间：正在发送到 {host}{path}"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

@@ -5079,10 +5079,10 @@
     "defaultMessage": "새로고침"
   },
   "webPane.requestRead": {
-    "defaultMessage": "{host}{path} 읽는 중"
+    "defaultMessage": "실행 중: {host}{path} 읽는 중"
   },
   "webPane.requestSend": {
-    "defaultMessage": "{host}{path}(으)로 보내는 중"
+    "defaultMessage": "실행 중: {host}{path}(으)로 보내는 중"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

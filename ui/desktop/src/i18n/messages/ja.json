@@ -5079,10 +5079,10 @@
     "defaultMessage": "再読み込み"
   },
   "webPane.requestRead": {
-    "defaultMessage": "{host}{path} を読み込み中"
+    "defaultMessage": "実行中: {host}{path} を読み込み中"
   },
   "webPane.requestSend": {
-    "defaultMessage": "{host}{path} に送信中"
+    "defaultMessage": "実行中: {host}{path} に送信中"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

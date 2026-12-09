@@ -5079,10 +5079,10 @@
     "defaultMessage": "Recargar"
   },
   "webPane.requestRead": {
-    "defaultMessage": "leyendo {host}{path}"
+    "defaultMessage": "mientras se ejecuta: leyendo {host}{path}"
   },
   "webPane.requestSend": {
-    "defaultMessage": "enviando a {host}{path}"
+    "defaultMessage": "mientras se ejecuta: enviando a {host}{path}"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

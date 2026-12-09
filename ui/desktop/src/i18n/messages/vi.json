@@ -5079,10 +5079,10 @@
     "defaultMessage": "Tải lại"
   },
   "webPane.requestRead": {
-    "defaultMessage": "đang đọc {host}{path}"
+    "defaultMessage": "trong khi chạy: đang đọc {host}{path}"
   },
   "webPane.requestSend": {
-    "defaultMessage": "đang gửi đến {host}{path}"
+    "defaultMessage": "trong khi chạy: đang gửi đến {host}{path}"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

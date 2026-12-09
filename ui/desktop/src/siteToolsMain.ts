@@ -66,15 +66,33 @@ function record(run: ActiveRun, entry: SiteRequestRecord): void {
   }
 }
 
+// A tool's script runs in the page's top frame. What the page's iframes load
+// and send, such as its ads bidding, would read as the tool's own requests.
+function inFrame(details: { resourceType?: string; frame?: { parent: unknown } | null }): boolean {
+  if (details.resourceType === 'subFrame') return true;
+  try {
+    return Boolean(details.frame?.parent);
+  } catch {
+    // The frame is already gone; count the request rather than lose it.
+    return false;
+  }
+}
+
 function watchRequests(): void {
   if (watching) return;
   watching = true;
   const { webRequest } = session.fromPartition(WEB_PANE_PARTITION);
   // What a tool's script can send: fetch and XHR, navigations, beacons and
   // sockets. The page's own images, styles and scripts would bury them.
-  const runFor = (details: { webContentsId?: number; resourceType?: string; url: string }) =>
+  const runFor = (details: {
+    webContentsId?: number;
+    resourceType?: string;
+    url: string;
+    frame?: { parent: unknown } | null;
+  }) =>
     details.webContentsId === undefined ||
     PAGE_RESOURCES.has(details.resourceType ?? '') ||
+    inFrame(details) ||
     !/^(https?|wss?):/i.test(details.url)
       ? undefined
       : watched.get(details.webContentsId);

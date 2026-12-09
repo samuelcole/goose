@@ -12,6 +12,7 @@ const { listeners, windows, pane } = vi.hoisted(() => {
     statusCode?: number;
     error?: string;
     resourceType?: string;
+    frame?: { parent: unknown } | null;
   };
   const listeners: { completed?: (d: Details) => void; error?: (d: Details) => void } = {};
   const windows: Array<{ partition: string; loaded?: string; destroyed: boolean }> = [];
@@ -152,6 +153,31 @@ describe('running a site tool', () => {
       return { ok: true, value: '1' };
     };
     const outcome = await runSiteTool(owner, 's1', 'c5', request, 'sandbox');
+    expect(outcome.requests.map((r) => r.url)).toEqual([
+      'https://www.shop.example/api/search?q=whales',
+    ]);
+  });
+
+  it("leaves out what the page's iframes load and send while a tool runs, such as its ads", async () => {
+    const subframe = { parent: {} };
+    nextRun = async (contents) => {
+      for (const [resourceType, url, frame] of [
+        ['subFrame', 'https://ads.example/safeframe/container.html', subframe],
+        ['xhr', 'https://bids.example/header/auction', subframe],
+        ['xhr', 'https://www.shop.example/api/search?q=whales', { parent: null }],
+      ] as const) {
+        listeners.completed!({
+          url,
+          method: 'POST',
+          webContentsId: contents.id,
+          statusCode: 200,
+          resourceType,
+          frame,
+        });
+      }
+      return { ok: true, value: '1' };
+    };
+    const outcome = await runSiteTool(owner, 's1', 'c6', request, 'page');
     expect(outcome.requests.map((r) => r.url)).toEqual([
       'https://www.shop.example/api/search?q=whales',
     ]);

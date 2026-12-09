@@ -5304,10 +5304,10 @@
     "defaultMessage": "Opnieuw laden"
   },
   "webPane.requestRead": {
-    "defaultMessage": "leest {host}{path}"
+    "defaultMessage": "tijdens het uitvoeren: leest {host}{path}"
   },
   "webPane.requestSend": {
-    "defaultMessage": "verstuurt naar {host}{path}"
+    "defaultMessage": "tijdens het uitvoeren: verstuurt naar {host}{path}"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

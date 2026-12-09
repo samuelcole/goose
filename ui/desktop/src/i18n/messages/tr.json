@@ -5079,10 +5079,10 @@
     "defaultMessage": "Yeniden yükle"
   },
   "webPane.requestRead": {
-    "defaultMessage": "{host}{path} okunuyor"
+    "defaultMessage": "çalışırken: {host}{path} okunuyor"
   },
   "webPane.requestSend": {
-    "defaultMessage": "{host}{path} adresine gönderiliyor"
+    "defaultMessage": "çalışırken: {host}{path} adresine gönderiliyor"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

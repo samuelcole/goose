@@ -5304,10 +5304,10 @@
     "defaultMessage": "Reload"
   },
   "webPane.requestRead": {
-    "defaultMessage": "reading {host}{path}"
+    "defaultMessage": "while it runs: reading {host}{path}"
   },
   "webPane.requestSend": {
-    "defaultMessage": "sending to {host}{path}"
+    "defaultMessage": "while it runs: sending to {host}{path}"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"
