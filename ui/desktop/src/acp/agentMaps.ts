@@ -598,18 +598,29 @@ export function saveLearned(
   const current = stored.get(origin) ?? { version: 1 as const, sections: [], workflows: [] };
   const guideChange = typeof input.guide === 'string';
   const topicChanges = guideTopics(input.topics);
+  let savedTopics = 0;
   const guide = guideChange ? guideText(input.guide) : current['x-skink']?.guide?.text;
   let topics = guideChange && !guide ? [] : (current['x-skink']?.guide?.topics ?? []);
   if (topicChanges.length > 0 && !guide) {
     dropped.push('topics need a guide to index them: save a short guide that names them too');
   } else {
+    // Removals first, so a save can make room for what it adds.
+    const removing = new Set(topicChanges.filter((c) => !c.text).map((c) => c.name));
+    topics = topics.filter((t) => !removing.has(t.name));
     for (const change of topicChanges) {
-      topics = topics.filter((t) => t.name !== change.name);
-      if (change.text) topics.push({ name: change.name, text: change.text });
-    }
-    if (topics.length > MAX_GUIDE_TOPICS) {
-      dropped.push(`a guide keeps at most ${MAX_GUIDE_TOPICS} topics`);
-      topics = topics.slice(0, MAX_GUIDE_TOPICS);
+      if (!change.text) continue;
+      const replacing = topics.some((t) => t.name === change.name);
+      if (!replacing && topics.length >= MAX_GUIDE_TOPICS) {
+        dropped.push(
+          `${change.name}: a guide keeps at most ${MAX_GUIDE_TOPICS} topics, so remove one you no longer need first`
+        );
+        continue;
+      }
+      topics = [
+        ...topics.filter((t) => t.name !== change.name),
+        { name: change.name, text: change.text },
+      ];
+      savedTopics++;
     }
   }
   const guideTouched = guideChange || (topicChanges.length > 0 && !!guide);
@@ -660,7 +671,7 @@ export function saveLearned(
       sections: incoming.sections.length,
       workflows: incoming.workflows.length,
       guide: guideChange && !!incoming['x-skink']?.guide,
-      topics: topicChanges.filter((t) => t.text).length,
+      topics: savedTopics,
     },
     dropped,
     generalized,
@@ -881,7 +892,7 @@ function condensed(text: string, limit: number): string {
   const lines = text.split('\n');
   const index = lines
     .filter((l) => /^\s*(#|>|[-*] \[)/.test(l))
-    .map((l) => (/^\s*>/.test(l) && l.length > 300 ? `${l.slice(0, 300)}…` : l));
+    .map((l) => (/^\s*>/.test(l) && l.length > 300 && !hasLinks(l) ? `${l.slice(0, 300)}…` : l));
   return index.join('\n').length < limit ? index.join('\n') : text;
 }
 

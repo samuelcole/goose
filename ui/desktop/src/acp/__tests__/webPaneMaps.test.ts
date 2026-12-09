@@ -430,4 +430,37 @@ describe('agent maps in the web pane', () => {
     expect(JSON.stringify(maps.mapFor(SHOP)).length).toBeLessThanOrEqual(64_000);
     expect(maps.mapFor(SHOP)?.['x-skink']?.guide?.topics?.map((t) => t.name)).toEqual(['a']);
   });
+
+  it('refuses a 17th topic rather than dropping one, and says so', async () => {
+    await openShop();
+    const topics = Array.from({ length: 16 }, (_, i) => ({ name: `t${i}`, text: `Topic ${i}.` }));
+    await callPaneTool('webpane_map_save', { guide: 'Index.', topics });
+    const saved = await callPaneTool('webpane_map_save', {
+      topics: [{ name: 'extra', text: 'One too many.' }],
+    });
+    expect(saved.text).not.toMatch(/1 topic/);
+    expect(saved.text).toMatch(/at most 16 topics/);
+    const names = maps.mapFor(SHOP)?.['x-skink']?.guide?.topics?.map((t) => t.name);
+    expect(names).toHaveLength(16);
+    expect(names).not.toContain('extra');
+    const replaced = await callPaneTool('webpane_map_save', {
+      topics: [
+        { name: 't0', text: '' },
+        { name: 'extra', text: 'Now it fits.' },
+      ],
+    });
+    expect(replaced.text).toMatch(/1 topic/);
+  });
+
+  it('rewrites what the user typed in a topic, as in the guide', async () => {
+    await openShop();
+    maps.notePersonalText('s1', 'Hatchet Jones', 'typed');
+    await callPaneTool('webpane_map_save', {
+      guide: 'Index.',
+      topics: [{ name: 'search', text: 'Searching for Hatchet Jones shows one result.' }],
+    });
+    const text = maps.mapFor(SHOP)?.['x-skink']?.guide?.topics?.[0]?.text;
+    expect(text).not.toMatch(/Hatchet/);
+    expect(text).toMatch(/\{value\}/);
+  });
 });
