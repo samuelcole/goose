@@ -111,6 +111,15 @@ function sameEntry(a: Entry, b: Entry): boolean {
   );
 }
 
+// The heading above a step is a hint the agent may or may not pass, and the
+// user's own steps never carry one, so it isn't part of what makes two runs
+// the same workflow.
+function withoutHeading<T extends { action: Record<string, unknown> }>(step: T): T {
+  if (!('under' in step.action)) return step;
+  const { under: _under, ...action } = step.action;
+  return { ...step, action };
+}
+
 function hash(text: string): string {
   let h = 5381;
   for (let i = 0; i < text.length; i++) h = (h * 33) ^ text.charCodeAt(i);
@@ -211,6 +220,19 @@ function traceOfEpisode(sessionId: string, actions: ObservedAction[]): Entry[] {
       }
       continue;
     }
+    // Clicking a submit button, or pressing Enter in its form, fires a
+    // click on it just before the submit: that click is this step.
+    const last = trace.at(-1);
+    if (
+      action.submitter &&
+      last &&
+      last.do === 'click' &&
+      last.origin === url.origin &&
+      last.role === action.submitter.role &&
+      last.name === action.submitter.label
+    ) {
+      trace.pop();
+    }
     for (const field of action.fields ?? []) {
       if (field.secret || !field.role || !TYPED_ROLES.has(field.role) || !field.label) continue;
       if (!field.value) continue;
@@ -286,7 +308,7 @@ async function learnTrace(
       steps.length >= 3
         ? [
             {
-              id: `learned-${hash(JSON.stringify(steps))}`,
+              id: `learned-${hash(JSON.stringify(steps.map(withoutHeading)))}`,
               title: lastTitle ? `Reach ${lastTitle}` : 'Steps that worked on this site',
               steps,
             },

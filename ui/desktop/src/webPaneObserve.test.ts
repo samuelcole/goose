@@ -333,4 +333,3 @@ describe("a control's name, as the accessibility tree the agent reads names it",
     expect(clickLabel(document.getElementById('titled')!)).toBe('Share');
   });
 });
-

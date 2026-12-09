@@ -275,15 +275,34 @@ export function clickTarget(el: Element): Element | null {
   return el.closest(CLICK_SELECTOR);
 }
 
+// Text as the accessibility tree reads it: an image counts by its alt text.
+function visibleText(node: Node): string {
+  if (node.nodeType === 3) return node.textContent ?? '';
+  if (node.nodeType !== 1) return '';
+  const el = node as Element;
+  if (el.tagName.toLowerCase() === 'img') return ` ${el.getAttribute('alt') ?? ''} `;
+  return Array.from(el.childNodes).map(visibleText).join('');
+}
+
+// Close to the accessible name the agent sees for the same control
+// (webPaneInspect.ts), so a step the user took and one the agent took match.
 export function clickLabel(el: Element): string {
   const tag = el.tagName.toLowerCase();
   if (tag === 'input') {
     const value = (el as unknown as { value: string }).value;
     if (value) return value;
   }
+  const labelledBy = (el.getAttribute('aria-labelledby') ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((id) => el.ownerDocument?.getElementById(id)?.textContent ?? '')
+    .join(' ');
+  if (collapseWhitespace(labelledBy)) return collapseWhitespace(labelledBy);
   const ariaLabel = el.getAttribute('aria-label');
   if (ariaLabel) return ariaLabel;
-  return el.textContent ?? '';
+  const text = collapseWhitespace(visibleText(el));
+  if (text) return text;
+  return el.getAttribute('title') ?? '';
 }
 
 // --- Main-side re-validation of whatever the preload sends over ipc. ---
