@@ -162,9 +162,14 @@ export function toolDescriptor(tool: SiteToolEntry): PageToolDescriptor {
 }
 
 /** The tool index for a site's map, as the agent sees it. */
+// A site names its tools, and a name reaches the agent as plain text, so
+// only plain identifiers are named, as for a page's WebMCP tools.
+const SITE_TOOL_NAME = /^[A-Za-z0-9_.-]{1,128}$/;
+
 export function preferSiteTools(siteToolNames: readonly string[]): string | undefined {
-  return siteToolNames.length > 0
-    ? `This site offers its own tools: ${siteToolNames.join(', ')}. Prefer them: the site keeps them working. Use yours only for what they don't do.`
+  const names = [...new Set(siteToolNames.filter((n) => SITE_TOOL_NAME.test(n)))];
+  return names.length > 0
+    ? `This site offers its own tools: ${names.join(', ')}. Prefer them: the site keeps them working. Use yours only for what they don't do.`
     : undefined;
 }
 
