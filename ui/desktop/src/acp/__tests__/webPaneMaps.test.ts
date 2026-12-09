@@ -414,4 +414,20 @@ describe('agent maps in the web pane', () => {
     const opened = await openShop();
     expect(opened.text).toMatch(/\[Selling\]\(\/docs\/selling\.md\)/);
   });
+
+  it("refuses topics that would make the site's map too big for the memory server, keeping what was saved", async () => {
+    await openShop();
+    await callPaneTool('webpane_map_save', {
+      guide: 'Index.',
+      topics: [{ name: 'a', text: 'Kept.' }],
+    });
+    const topics = Array.from({ length: 16 }, (_, i) => ({
+      name: `t${i}`,
+      text: 'x'.repeat(7900),
+    }));
+    const saved = await callPaneTool('webpane_map_save', { topics });
+    expect(saved.text).toMatch(/too big/);
+    expect(JSON.stringify(maps.mapFor(SHOP)).length).toBeLessThanOrEqual(64_000);
+    expect(maps.mapFor(SHOP)?.['x-skink']?.guide?.topics?.map((t) => t.name)).toEqual(['a']);
+  });
 });

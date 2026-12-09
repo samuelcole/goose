@@ -642,6 +642,16 @@ export function saveLearned(
     },
     guideTouched ? (incoming['x-skink']?.guide ?? null) : undefined
   );
+  // Refused here, with a reason, rather than kept until the store turns it down.
+  if (storedLength(next) > MAX_MAP_BODY_CHARS) {
+    return {
+      saved: { sections: 0, workflows: 0, guide: false, topics: 0 },
+      dropped: [
+        "nothing was saved: the site's map would be too big to keep. Shorten or remove topics you no longer need",
+      ],
+      generalized,
+    };
+  }
   if (isEmpty(next)) stored.delete(origin);
   else stored.set(origin, next);
   persist(origin, sessionId, source);
