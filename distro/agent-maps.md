@@ -25,6 +25,7 @@ A publisher's guide in the plain #340 shape works as it is.
 - **The site's own guide.** When the pane first reaches a site, main fetches `/.well-known/agent-guide.json` and `/llms.txt` from it (`ui/desktop/src/agentGuideMain.ts`). Each request sends no cookies, follows no redirects, gives up after 4 seconds and reads at most 64 KB. `llms.txt` counts only when it's served as plain text or markdown, since a site without one usually answers every address with its HTML app. Both are kept for the app's run and never stored. The agent sees `llms.txt` as the publisher's guide, cut to 4,000 characters. `<link rel="agent-guide">` isn't read yet.
 - **Delivery.** `webpane_open` and `webpane_snapshot` carry the map (`acp/webPane.ts`):
   - It comes in full the first time a chat meets a site, guides included, then as one line naming the section the page is in.
+  - Guides share 6,000 characters, on top of the map's own 6,000. The saved guide comes first, so a long site guide can't crowd it out. Each guide is fenced by `<<<` and `>>>` lines, and runs of those in a guide's text are broken up, so a guide can't close its fence and pose as another.
   - Each entry says who wrote it: the publisher's own guide, a shared map, or what was saved on earlier visits. That last label also warns that a learned entry can repeat what a page said.
   - If the site's guide hasn't arrived yet (the agent waits at most 2 seconds), the full map is shown again on the next read rather than lost.
   - The map is framed as untrusted hints that never grant permission, and it tells the agent that the live page wins.
@@ -46,7 +47,7 @@ A publisher's guide in the plain #340 shape works as it is.
 - **Carry personal context.** What a save keeps is limited:
   - Addresses are kept as paths on the map's own site. Queries and fragments are removed, and an address on another site drops the entry.
   - Typed values are kept only as `{placeholders}`.
-  - Addresses in a guide keep only `{placeholder}` query values, as in `/search?q={term}`. Other values become `{value}`, and fragments are removed.
+  - Addresses in a guide, with a scheme, as a bare host such as `shop.example/track` or as a path, keep only `{placeholder}` query values, as in `/search?q={term}`. Other values become `{value}`, fragments are removed, and their paths get the same checks as a map's.
   - Every map that reaches the store passes a leak check (`acp/mapPrivacy.ts`), whoever wrote it: learned, the agent's own save, or imported.
     - Path segments that look like an id (an email, four or more digits, a UUID, a long hex or token) become `{id}`, and so does any word with four or more digits in a name or title, such as "Order 88123".
     - What the user typed in the chat's pages is replaced wherever it appears.

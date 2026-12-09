@@ -147,13 +147,15 @@ describe('what a learned map keeps about the user', () => {
           'Results are at /search/site/piranesi, and events at /events.',
           'Orders: /account/orders/88123 or https://shop.example/track?n=Z99&email=jane@example.com#top',
           'Search with /search?q={term}&page=2.',
+          'Status at shop.example/status?token=abcxyz or track.example.co.uk/t/piranesi.',
           'Your saved author is Susanna Clarke.',
         ].join('\n'),
       },
       's1'
     );
     const text = maps.mapFor(SHOP)!['x-skink']!.guide!.text;
-    expect(text).not.toMatch(/88123|Z99|jane@example|#top|Susanna|piranesi/i);
+    expect(text).not.toMatch(/88123|Z99|jane@example|#top|Susanna|piranesi|abcxyz/i);
+    expect(text).toMatch(/shop\.example\/status\?token=\{value\}/);
     expect(text).toMatch(/\/search\/site\/\{value\}, and events at \/events\./);
     expect(text).toMatch(/\/search\?q=\{term\}&page=\{value\}/);
     expect(text).toMatch(/https:\/\/shop\.example\/track\?n=\{value\}&email=\{value\}/);

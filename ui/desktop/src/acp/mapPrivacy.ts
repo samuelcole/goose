@@ -48,11 +48,18 @@ function looksLikeId(segment: string): boolean {
 }
 
 const PLACEHOLDER_SEGMENT = /^(\{[\w -]+\}|:[\w]+|\*.*)$/;
-const ADDRESS_WITH_QUERY =
-  /(https?:\/\/[^\s()<>"'?#]+|(?<![\p{L}\p{N}/])\/[^\s()<>"'?#]*)([?#][^\s()<>"']*)/gu;
+// An address in prose: with a scheme, a bare host such as shop.example/path,
+// or a path on its own.
+const HOST = String.raw`(?:https?:\/\/[^\s/()<>"'?#]+|(?<![\p{L}\p{N}.@-])(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?=\/))`;
+const ADDRESS_WITH_QUERY = new RegExp(
+  String.raw`(${HOST}[^\s()<>"'?#]*|(?<![\p{L}\p{N}/])\/[^\s()<>"'?#]*)([?#][^\s()<>"']*)`,
+  'gu'
+);
 
-const ADDRESS =
-  /(https?:\/\/[^\s/()<>"'?#]+)(\/[^\s()<>"'?#]*)|(?<![\p{L}\p{N}/:])(\/[^\s()<>"'?#]*)/gu;
+const ADDRESS = new RegExp(
+  String.raw`(${HOST})(\/[^\s()<>"'?#]*)|(?<![\p{L}\p{N}/:])(\/[^\s()<>"'?#]*)`,
+  'gu'
+);
 
 function placeholderQueries(text: string): string {
   return text.replace(ADDRESS_WITH_QUERY, (_match, address: string, tail: string) => {
