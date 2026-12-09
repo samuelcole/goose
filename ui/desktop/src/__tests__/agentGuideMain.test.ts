@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fetchAgentGuide, fetchGuidePage, fetchLlmsTxt, MAX_GUIDE_BYTES } from '../agentGuideMain';
+import {
+  fetchAgentGuide,
+  fetchGuidePage,
+  fetchLlmsTxt,
+  MAX_GUIDE_BYTES,
+  MAX_SITE_TEXT_BYTES,
+} from '../agentGuideMain';
 
 function response(body: string, init: { status?: number; type?: string } = {}) {
   return new Response(body, {
@@ -81,9 +87,14 @@ describe('fetchLlmsTxt', () => {
     expect(
       await fetchLlmsTxt('https://a.example', async () => response('', { status: 404 }))
     ).toBeNull();
+    const long = `# Docs\n${'- [Page](/p.md): about it\n'.repeat(8000)}`;
+    expect(long.length).toBeGreaterThan(MAX_GUIDE_BYTES);
+    expect(
+      await fetchLlmsTxt('https://a.example', async () => response(long, { type: 'text/plain' }))
+    ).toBe(long);
     expect(
       await fetchLlmsTxt('https://a.example', async () =>
-        response('x'.repeat(MAX_GUIDE_BYTES + 1), { type: 'text/plain' })
+        response('x'.repeat(MAX_SITE_TEXT_BYTES + 1), { type: 'text/plain' })
       )
     ).toBeNull();
     expect(await fetchLlmsTxt('https://shop.example/page', vi.fn())).toBeNull();

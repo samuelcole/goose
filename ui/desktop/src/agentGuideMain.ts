@@ -8,6 +8,9 @@
 import { ipcMain } from 'electron';
 
 export const MAX_GUIDE_BYTES = 64 * 1024;
+// llms.txt and the pages it links to are read whole, and split for the agent
+// rather than cut (acp/agentMaps.ts splitGuide). Big docs sites' run past 64 KB.
+export const MAX_SITE_TEXT_BYTES = 1024 * 1024;
 const TIMEOUT_MS = 4000;
 
 type FetchLike = (url: string, init: Parameters<typeof fetch>[1]) => Promise<Response>;
@@ -19,7 +22,8 @@ async function fetchSiteFile(
   path: string,
   accept: string,
   typeOk: RegExp,
-  fetchImpl: FetchLike
+  fetchImpl: FetchLike,
+  maxBytes = MAX_GUIDE_BYTES
 ): Promise<string | null> {
   let parsed: URL;
   try {
@@ -37,7 +41,7 @@ async function fetchSiteFile(
     });
     if (!response.ok) return null;
     if (!typeOk.test(response.headers.get('content-type') ?? '')) return null;
-    if (Number(response.headers.get('content-length') ?? 0) > MAX_GUIDE_BYTES) return null;
+    if (Number(response.headers.get('content-length') ?? 0) > maxBytes) return null;
     // Stop reading at the cap rather than buffering whatever the site sends.
     const reader = response.body?.getReader();
     if (!reader) return null;
@@ -47,7 +51,7 @@ async function fetchSiteFile(
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > MAX_GUIDE_BYTES) {
+      if (size > maxBytes) {
         await reader.cancel();
         return null;
       }
@@ -75,7 +79,8 @@ export function fetchLlmsTxt(origin: string, fetchImpl: FetchLike = fetch) {
     '/llms.txt',
     'text/markdown, text/plain',
     /^\s*text\/(plain|markdown|x-markdown)\b/i,
-    fetchImpl
+    fetchImpl,
+    MAX_SITE_TEXT_BYTES
   );
 }
 
@@ -93,7 +98,8 @@ export function fetchGuidePage(origin: string, url: string, fetchImpl: FetchLike
     `${target.pathname}${target.search}`,
     'text/markdown, text/plain',
     /^\s*text\/(plain|markdown|x-markdown)\b/i,
-    fetchImpl
+    fetchImpl,
+    MAX_SITE_TEXT_BYTES
   );
 }
 

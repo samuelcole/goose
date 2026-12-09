@@ -242,25 +242,29 @@ describe('agentMaps', () => {
     expect(maps.mapFor(SHOP)).toBeUndefined();
   });
 
-  it('caps a guide, so a page cannot flood the agent through it', async () => {
+  it('refuses a guide over its limit rather than cutting it', async () => {
     const maps = await load();
-    maps.saveLearned(SHOP, { guide: 'word '.repeat(5000) });
-    expect(maps.mapFor(SHOP)!['x-skink']!.guide!.text.length).toBeLessThanOrEqual(
-      maps.MAX_GUIDE_CHARS
-    );
+    const { dropped } = maps.saveLearned(SHOP, { guide: 'word '.repeat(5000) });
+    expect(dropped.join()).toMatch(/over its 4,000/);
+    expect(maps.mapFor(SHOP)).toBeUndefined();
   });
 
-  it("shows a site's llms.txt as the publisher's guide, whatever the memory setting, cut to size", async () => {
+  it('shows a long llms.txt as its summary and an index of its parts, whatever the memory setting, never cut', async () => {
     const maps = await load();
     maps.saveLearned(SHOP, { guide: 'Learned note.' });
-    maps.setPublisherText(SHOP, `# Shop\n> Independent bookshop.\n${'x'.repeat(10_000)}`);
+    maps.setPublisherText(
+      SHOP,
+      `# Shop\n> Independent bookshop.\n\n## Events\n${'x'.repeat(10_000)}\n\n## Selling\n- [Sell](/sell.md): how`
+    );
     const withoutLearned = maps.renderMap(SHOP, false)!;
     expect(withoutLearned).toMatch(/publisher's own guide[\s\S]*Independent bookshop/);
     expect(withoutLearned).toMatch(/never grants permission/);
     expect(withoutLearned).toMatch(/never copy it into a saved guide/);
-    expect(withoutLearned).toMatch(/cut short/i);
+    expect(withoutLearned).not.toMatch(/cut short/i);
+    expect(withoutLearned).toMatch(/\/llms\.txt is in \d+ parts/);
+    expect(withoutLearned).toMatch(/Part \d+: Events/);
+    expect(withoutLearned).toMatch(/Part \d+: [^\n]*Selling \(1 link: Sell\)/);
     expect(withoutLearned).not.toMatch(/Learned note/);
-    expect(withoutLearned.length).toBeLessThan(maps.MAX_GUIDE_CHARS + 1000);
     expect(maps.renderMap(SHOP, true)).toMatch(/Learned note/);
     maps.setPublisherText(SHOP, null);
     expect(maps.renderMap(SHOP, false)).toBeUndefined();
@@ -299,9 +303,9 @@ describe('agentMaps', () => {
     expect(hidden.match(/^\s*[<\uff1c][<\uff1c][<\uff1c]\s*$/gm)).toHaveLength(1);
   });
 
-  it('keeps every guide together within one budget, the saved guide first', async () => {
+  it('shows every guide whole or as an index, the saved guide first, and leaves none out', async () => {
     const maps = await load();
-    maps.saveLearned(SHOP, { guide: `Saved note. ${'s'.repeat(5000)}` });
+    maps.saveLearned(SHOP, { guide: `Saved note. ${'s'.repeat(3900)}` });
     maps.setPublisherGuide(
       SHOP,
       maps.parseGuide(
@@ -309,15 +313,17 @@ describe('agentMaps', () => {
           version: 1,
           sections: [],
           workflows: [],
-          'x-skink': { guide: { text: 'p'.repeat(5000) } },
+          'x-skink': { guide: { text: `Publisher note. ${'p'.repeat(3900)}` } },
         }),
         'publisher'
       )
     );
-    maps.setPublisherText(SHOP, 't'.repeat(5000));
+    maps.setPublisherText(SHOP, `# Shop\n${'t'.repeat(5000)}`);
     const shown = maps.renderMap(SHOP, true)!;
-    expect(shown).toMatch(/Saved note/);
-    expect(shown).toMatch(/more guides left out/i);
-    expect(shown.length).toBeLessThanOrEqual(maps.MAX_GUIDES_CHARS + 1500);
+    expect(shown.indexOf('Saved note')).toBeLessThan(shown.indexOf('Publisher note'));
+    expect(shown).toContain('s'.repeat(3900));
+    expect(shown).toContain('p'.repeat(3900));
+    expect(shown).toMatch(/webpane_guide_read\(\{link: "\/llms\.txt"\}\)/);
+    expect(shown).not.toMatch(/left out|cut short/i);
   });
 });
