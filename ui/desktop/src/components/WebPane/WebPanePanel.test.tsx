@@ -138,6 +138,45 @@ describe('WebPanePanel', () => {
     expect(screen.getByText('Agent: point_at')).toHaveAttribute('title', 'Agent: point_at');
   });
 
+  it("shows each request one of the agent's own tools makes, and when one is blocked", async () => {
+    const levels = await import('../../acp/siteLevels');
+    levels.setOverallPrefs({ ceiling: 4 });
+    levels.changeLevel('s1', 'https://tale.fyi', 4, 'user');
+    registry.setYourSiteTools(
+      's1',
+      'site-tools:s1',
+      'tale.fyi yours',
+      [{ name: 'find_passages', description: 'finds passages', annotations: {} }],
+      { call: () => new Promise<{ text: string }>(() => {}), cancel: () => {} },
+      'https://tale.fyi'
+    );
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    act(() => {
+      void registry.handleCall(
+        's1',
+        'call-9',
+        'tale_fyi_yours__find_passages',
+        {},
+        'site-tools:s1'
+      );
+    });
+    const label = await screen.findByTestId('web-pane-activity-label');
+    expect(label).toHaveTextContent('Agent: its own tool find_passages');
+    act(() =>
+      registry.noteSiteToolRequest('call-9', {
+        kind: 'read',
+        host: 'api.tale.fyi',
+        path: '/search',
+      })
+    );
+    expect(label).toHaveTextContent('reading api.tale.fyi/search');
+    act(() =>
+      registry.noteSiteToolRequest('call-9', { kind: 'blocked', host: 'evil.example', path: '/x' })
+    );
+    expect(label).toHaveTextContent('blocked evil.example: another site');
+    levels.resetSiteLevelsForTests();
+  });
+
   it('stop ends the turn first, then the page call in flight, and the activity clears', async () => {
     const stopOrder: string[] = [];
     const onStop = vi.fn(() => stopOrder.push('turn'));

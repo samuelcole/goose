@@ -37,6 +37,7 @@ A publisher's guide in the plain #340 shape works as it is.
   - A step is marked `seen` only when the same open, click or type ran in that chat. A click is matched by role and name on the site, not by page, so two same-named buttons on different pages count as one.
   - A save replaces entries with the same id and can remove wrong ones.
   - The agent writes the site's guide here too, at most 4,000 characters. A save replaces the whole guide, and an empty one removes it. Nothing learns a guide after the turn: the app has no prose to learn from without a model call.
+- **The agent's own tools** are kept in the same record, under `x-skink.tools`, and saved with `webpane_tool_save` ([web-panes.md](web-panes.md#your-own-site-tools)). Saving a guide or entries keeps them. A shared map never brings any.
 - **A learned map is personal.** What the app learns from your browsing is treated like a memory: it stays on your machine, it's yours to see and delete (SKK-49), and it's never shared as it is. The maintainer decided this on 2026-12-06.
 - **Community maps are made on purpose.** A shared map comes from a separate, deliberate process of writing and reviewing a map for a site, not from passively learned ones. That process isn't designed yet. `exportMap` and `importMap` move a map as JSON for it, and for experiments. An imported map is marked `community`, and its `seen` marks are dropped. There's no UI for either. Learned maps also travel, as yours, in a whole-store memory export ([CONTRACT.md](memory/CONTRACT.md#exporting-and-importing-a-whole-store)).
 

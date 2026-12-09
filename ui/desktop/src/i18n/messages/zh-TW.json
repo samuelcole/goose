@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "是"
   },
+  "acting.yourTool": {
+    "defaultMessage": "你的代理為此網站製作的工具。用它的話說："
+  },
   "agentGrant.always": {
     "defaultMessage": "一律允許"
   },
@@ -5027,6 +5030,9 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "從訊息中移除圖片"
   },
+  "webPane.activityYours": {
+    "defaultMessage": "代理：自己的工具 {tool}"
+  },
   "webPane.address": {
     "defaultMessage": "位址"
   },
@@ -5071,6 +5077,15 @@
   },
   "webPane.reload": {
     "defaultMessage": "重新載入"
+  },
+  "webPane.requestBlocked": {
+    "defaultMessage": "已封鎖 {host}：其他網站"
+  },
+  "webPane.requestRead": {
+    "defaultMessage": "正在讀取 {host}{path}"
+  },
+  "webPane.requestSend": {
+    "defaultMessage": "正在傳送到 {host}{path}"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

@@ -52,8 +52,7 @@ export interface SiteRequest {
 }
 
 export type SiteResponse =
-  | { status: number; contentType: string; text: string }
-  | { error: string; status?: number };
+  { status: number; contentType: string; text: string } | { error: string; status?: number };
 
 export interface SiteRequestRecord {
   method: string;
@@ -150,7 +149,10 @@ export async function siteFetch(
     if (response.status >= 300 && response.status < 400 && location) {
       await response.body?.cancel().catch(() => {});
       url = webUrl(location, url)?.href ?? location;
-      if (response.status === 303 || ((response.status === 301 || response.status === 302) && method === 'POST')) {
+      if (
+        response.status === 303 ||
+        ((response.status === 301 || response.status === 302) && method === 'POST')
+      ) {
         method = 'GET';
         body = undefined;
       }
@@ -163,7 +165,11 @@ export async function siteFetch(
         error: `The answer from ${site} was too large (over ${MAX_SITE_RESPONSE_BYTES / 1024} KB).`,
       };
     }
-    return { status: response.status, contentType: response.headers.get('content-type') ?? '', text };
+    return {
+      status: response.status,
+      contentType: response.headers.get('content-type') ?? '',
+      text,
+    };
   }
   return { error: `${site} redirected too many times.` };
 }

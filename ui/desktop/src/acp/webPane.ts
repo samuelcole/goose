@@ -44,6 +44,13 @@ import {
 } from './actionGate';
 import { asksBeforeRaising, ceilingFor, currentLevel } from './siteLevels';
 import { wireSiteServerGate } from './siteServerGate';
+import {
+  offerSiteTools,
+  resetSiteToolsPaneForTests,
+  saveSiteToolTool,
+  withdrawSiteTools,
+  type SiteToolsPaneHost,
+} from './siteToolsPane';
 import { extensionKeyFor } from './extensionKey';
 import { recordObservedAction } from '../skink/memory/learnFromBrowsing';
 
@@ -325,7 +332,25 @@ function detachSiteServerInBackground(sessionId: string): void {
 // A grant covers both the page's tools and its site's server, and can change
 // at any time (a fresh answer, or a revocation): this brings both in line
 // with the current answer for the document's origin, live.
+// The agent's own tools for the site in the pane, kept out of the way of the
+// site's own tools of the same name (siteToolsPane.ts).
+const siteToolsHost: SiteToolsPaneHost = {
+  currentUrl: (sessionId) => panes.get(sessionId)?.url,
+  pageToolNames: (sessionId) => documents.get(sessionId)?.offered?.map((t) => t.name) ?? [],
+  show: async (sessionId, url) => {
+    const guestId = await guestFor(sessionId);
+    if (guestId !== null) await window.electron.webPane.open(sessionId, guestId, url);
+  },
+};
+
+function offerSiteToolsInBackground(sessionId: string): void {
+  offerSiteTools(sessionId, siteToolsHost).catch((error: unknown) => {
+    console.error('[webPane] Failed to offer your own site tools:', error);
+  });
+}
+
 function reconcileDocument(sessionId: string): void {
+  offerSiteToolsInBackground(sessionId);
   const doc = documents.get(sessionId);
   if (!doc) return;
   const granted = hasGrant(sessionId, doc.origin);
@@ -482,6 +507,7 @@ function handleEvent(event: WebPaneEvent): void {
       const origin = parseWebUrl(event.url)?.origin;
       if (siteServers.get(sessionId)?.origin !== origin) detachSiteServerInBackground(sessionId);
       if (origin) void loadGuide(origin);
+      offerSiteToolsInBackground(sessionId);
       break;
     }
     case 'document': {
@@ -542,6 +568,7 @@ function handleEvent(event: WebPaneEvent): void {
     case 'closed': {
       const doc = documents.get(sessionId);
       if (doc) withdrawDocument(sessionId, doc.documentId);
+      withdrawSiteTools(sessionId);
       withdrawAgentPrompts(sessionId);
       endPromptSessions(sessionId);
       documents.delete(sessionId);
@@ -722,6 +749,27 @@ const PANE_TOOLS: PageToolDescriptor[] = [
             "Your own markdown notes on how the site works, replacing the guide saved on earlier visits. Never a copy of the site's own guide. At most 4000 characters.",
         },
       },
+    },
+  },
+  {
+    name: 'webpane_tool_save',
+    description:
+      "Save a tool of your own for the site open in the pane: a WebMCP tool with a JavaScript body, so later you can do in one call what took many steps. Write one when the site offers no tool for something you'll do again, such as finding orders or searching its catalog, best built on the site's own JSON endpoints you saw its pages use. `code` is the body of an async function of `input`: use fetch with addresses on this site (paths like /api/... are fine) and DOMParser for HTML, don't rely on the page's own document, and return JSON data. Return an object with `show` set to a path on this site to open the page the answer is on, so the user sees it. The tool runs with the user's sign-in and reaches only this site's own domain; anything else is blocked. Every call counts as acting: it asks the user first, or runs on its own only where they let you act on your own. Set destructive to true if it can pay, post, send or delete. `description` is what the user reads when asked: say in plain words what it does and whether it changes anything. Never put anything about the user in a tool: take names, search terms and other values as inputs. Send a name with remove: true to delete one. A site's own tool of the same name is used instead.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'lowercase_with_underscores, at most 48 characters.' },
+        description: {
+          type: 'string',
+          description:
+            'What it does, in plain words for the user, and whether it changes anything.',
+        },
+        inputSchema: { type: 'object', description: 'A JSON Schema object for its input.' },
+        code: { type: 'string', description: 'The body of an async function of `input`.' },
+        destructive: { type: 'boolean', description: 'True if it can pay, post, send or delete.' },
+        remove: { type: 'boolean', description: 'Delete the tool with this name.' },
+      },
+      required: ['name'],
     },
   },
   {
@@ -1325,6 +1373,8 @@ function paneToolHandler(sessionId: string): ToolHandler {
         if (name === 'set_site_level')
           return await setSiteLevelTool(sessionId, args, callId, calls);
         if (name === 'webpane_map_save') return saveMapTool(sessionId, args);
+        if (name === 'webpane_tool_save')
+          return await saveSiteToolTool(sessionId, args, siteToolsHost);
         if (name === 'webpane_close') return await closeWebPaneTool(sessionId);
         return { text: `Unknown pane tool: ${name}`, isError: true };
       } finally {
@@ -1431,4 +1481,5 @@ export function resetWebPaneForTests(): void {
   guideLoads.clear();
   guidesSettled.clear();
   mapsShown.clear();
+  resetSiteToolsPaneForTests();
 }

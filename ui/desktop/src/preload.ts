@@ -217,7 +217,11 @@ type ElectronAPI = {
   };
   // The agent's own site tools, run by main (src/siteToolsMain.ts).
   siteTools: {
-    run: (sessionId: string, callId: string, request: SiteToolRunRequest) => Promise<SiteToolOutcome>;
+    run: (
+      sessionId: string,
+      callId: string,
+      request: SiteToolRunRequest
+    ) => Promise<SiteToolOutcome>;
     cancel: (sessionId: string, callId: string) => Promise<void>;
     onRequest: (
       callback: (sessionId: string, callId: string, entry: SiteRequestRecord) => void

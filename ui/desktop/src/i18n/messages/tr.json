@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "Evet"
   },
+  "acting.yourTool": {
+    "defaultMessage": "Ajanınızın bu site için yaptığı bir araç. Kendi sözleriyle:"
+  },
   "agentGrant.always": {
     "defaultMessage": "Her zaman"
   },
@@ -5027,6 +5030,9 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Görseli mesajdan kaldır"
   },
+  "webPane.activityYours": {
+    "defaultMessage": "Ajan: kendi aracı {tool}"
+  },
   "webPane.address": {
     "defaultMessage": "Adres"
   },
@@ -5071,6 +5077,15 @@
   },
   "webPane.reload": {
     "defaultMessage": "Yeniden yükle"
+  },
+  "webPane.requestBlocked": {
+    "defaultMessage": "{host} engellendi: başka bir site"
+  },
+  "webPane.requestRead": {
+    "defaultMessage": "{host}{path} okunuyor"
+  },
+  "webPane.requestSend": {
+    "defaultMessage": "{host}{path} adresine gönderiliyor"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

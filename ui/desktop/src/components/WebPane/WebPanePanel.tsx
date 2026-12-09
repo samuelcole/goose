@@ -43,6 +43,13 @@ const i18n = defineMessages({
   revoke: { id: 'webPane.revoke', defaultMessage: 'Revoke access' },
   activity: { id: 'webPane.activity', defaultMessage: 'Agent: {tool}' },
   activityMore: { id: 'webPane.activityMore', defaultMessage: 'Agent: {tool} and {count} more' },
+  activityYours: { id: 'webPane.activityYours', defaultMessage: 'Agent: its own tool {tool}' },
+  requestRead: { id: 'webPane.requestRead', defaultMessage: 'reading {host}{path}' },
+  requestSend: { id: 'webPane.requestSend', defaultMessage: 'sending to {host}{path}' },
+  requestBlocked: {
+    id: 'webPane.requestBlocked',
+    defaultMessage: 'blocked {host}: another site',
+  },
   stop: { id: 'webPane.stop', defaultMessage: 'Stop the agent' },
   address: { id: 'webPane.address', defaultMessage: 'Address' },
   loading: { id: 'webPane.loading', defaultMessage: 'Loading the page' },
@@ -213,10 +220,24 @@ function AgentActivity({ sessionId, onStop }: { sessionId: string; onStop: () =>
   const activity = usePageActivity(sessionId);
   if (activity.length === 0) return null;
   const latest = activity[activity.length - 1];
-  const label =
-    activity.length === 1
-      ? intl.formatMessage(i18n.activity, { tool: latest.tool })
-      : intl.formatMessage(i18n.activityMore, { tool: latest.tool, count: activity.length - 1 });
+  const base =
+    activity.length > 1
+      ? intl.formatMessage(i18n.activityMore, { tool: latest.tool, count: activity.length - 1 })
+      : latest.yours
+        ? intl.formatMessage(i18n.activityYours, { tool: latest.tool })
+        : intl.formatMessage(i18n.activity, { tool: latest.tool });
+  // Each request one of the agent's own tools makes, as it makes it.
+  const request = latest.request
+    ? intl.formatMessage(
+        latest.request.kind === 'blocked'
+          ? i18n.requestBlocked
+          : latest.request.kind === 'send'
+            ? i18n.requestSend
+            : i18n.requestRead,
+        { host: latest.request.host, path: latest.request.path }
+      )
+    : undefined;
+  const label = request ? `${base} · ${request}` : base;
   // Cancel the turn before failing the page calls, so the agent doesn't see a
   // failed call and act again before the cancellation reaches it.
   const stop = () => {
@@ -230,7 +251,7 @@ function AgentActivity({ sessionId, onStop }: { sessionId: string; onStop: () =>
       data-testid="web-pane-activity"
     >
       <span className="size-2 shrink-0 animate-pulse rounded-full bg-blue-500" />
-      <span className="max-w-[16rem] truncate" title={label}>
+      <span className="max-w-[16rem] truncate" title={label} data-testid="web-pane-activity-label">
         {label}
       </span>
       <button

@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "Oui"
   },
+  "acting.yourTool": {
+    "defaultMessage": "Un outil que votre agent a créé pour ce site. Dans ses mots :"
+  },
   "agentGrant.always": {
     "defaultMessage": "Toujours"
   },
@@ -5027,6 +5030,9 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Supprimer l'image du message"
   },
+  "webPane.activityYours": {
+    "defaultMessage": "Agent : son propre outil {tool}"
+  },
   "webPane.address": {
     "defaultMessage": "Adresse"
   },
@@ -5071,6 +5077,15 @@
   },
   "webPane.reload": {
     "defaultMessage": "Recharger"
+  },
+  "webPane.requestBlocked": {
+    "defaultMessage": "{host} bloqué : un autre site"
+  },
+  "webPane.requestRead": {
+    "defaultMessage": "lecture de {host}{path}"
+  },
+  "webPane.requestSend": {
+    "defaultMessage": "envoi à {host}{path}"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

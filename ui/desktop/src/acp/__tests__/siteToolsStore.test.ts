@@ -27,7 +27,9 @@ describe("the agent's own site tools, kept with the site's map", () => {
     expect(saved.saved?.name).toBe('find_orders');
     maps.saveLearned(SHOP, { guide: 'Orders live under /account/orders.' }, 's1');
     await vi.waitFor(() =>
-      expect((server.get(SHOP) as { 'x-skink'?: { tools?: unknown[] } })['x-skink']?.tools).toHaveLength(1)
+      expect(
+        (server.get(SHOP) as { 'x-skink'?: { tools?: unknown[] } })['x-skink']?.tools
+      ).toHaveLength(1)
     );
 
     maps = await load();

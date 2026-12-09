@@ -282,7 +282,10 @@ export async function runSiteTool(
   const timedOut = new Promise<ScriptResult>((resolve) => {
     timer = setTimeout(() => {
       run.cancel();
-      resolve({ ok: false, error: `The tool didn't finish within ${RUN_TIMEOUT_MS / 1000} seconds.` });
+      resolve({
+        ok: false,
+        error: `The tool didn't finish within ${RUN_TIMEOUT_MS / 1000} seconds.`,
+      });
     }, RUN_TIMEOUT_MS);
   });
   try {

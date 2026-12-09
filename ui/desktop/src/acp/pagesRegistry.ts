@@ -471,7 +471,10 @@ export async function handleCall(
     // The agent's own tool never reads only: its code is the agent's, and
     // the gate is what holds it, so its own claim isn't believed.
     const annotations = entry.yours
-      ? { readOnlyHint: false, destructiveHint: exposed.descriptor.annotations?.destructiveHint === true }
+      ? {
+          readOnlyHint: false,
+          destructiveHint: exposed.descriptor.annotations?.destructiveHint === true,
+        }
       : exposed.descriptor.annotations;
     const decision = decide(sessionId, entry.origin, exposed.toolName, annotations);
     if (decision.kind === 'refuse') return { text: decision.text, isError: true };

@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "はい"
   },
+  "acting.yourTool": {
+    "defaultMessage": "エージェントがこのサイト用に作ったツールです。エージェントの説明:"
+  },
   "agentGrant.always": {
     "defaultMessage": "常に許可"
   },
@@ -5027,6 +5030,9 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "メッセージから画像を削除"
   },
+  "webPane.activityYours": {
+    "defaultMessage": "エージェント: 自作ツール {tool}"
+  },
   "webPane.address": {
     "defaultMessage": "アドレス"
   },
@@ -5071,6 +5077,15 @@
   },
   "webPane.reload": {
     "defaultMessage": "再読み込み"
+  },
+  "webPane.requestBlocked": {
+    "defaultMessage": "{host} をブロック: 別のサイト"
+  },
+  "webPane.requestRead": {
+    "defaultMessage": "{host}{path} を読み込み中"
+  },
+  "webPane.requestSend": {
+    "defaultMessage": "{host}{path} に送信中"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"

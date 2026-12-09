@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "Да"
   },
+  "acting.yourTool": {
+    "defaultMessage": "Инструмент, который ваш агент создал для этого сайта. Его словами:"
+  },
   "agentGrant.always": {
     "defaultMessage": "Всегда"
   },
@@ -5027,6 +5030,9 @@
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Удалить изображение из сообщения"
   },
+  "webPane.activityYours": {
+    "defaultMessage": "Агент: свой инструмент {tool}"
+  },
   "webPane.address": {
     "defaultMessage": "Адрес"
   },
@@ -5071,6 +5077,15 @@
   },
   "webPane.reload": {
     "defaultMessage": "Обновить"
+  },
+  "webPane.requestBlocked": {
+    "defaultMessage": "{host} заблокирован: другой сайт"
+  },
+  "webPane.requestRead": {
+    "defaultMessage": "читает {host}{path}"
+  },
+  "webPane.requestSend": {
+    "defaultMessage": "отправляет на {host}{path}"
   },
   "webPane.revoke": {
     "defaultMessage": "Revoke access"
