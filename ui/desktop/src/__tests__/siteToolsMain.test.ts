@@ -157,6 +157,42 @@ describe('running a site tool', () => {
     ]);
   });
 
+  it('runs two calls on the same page one after the other, so each records only its own requests', async () => {
+    let releaseFirst: () => void = () => {};
+    const report = (url: string) =>
+      listeners.completed!({ url, method: 'GET', webContentsId: 77, statusCode: 200 });
+    nextRun = async () => {
+      report('https://www.shop.example/first-a');
+      await new Promise<void>((resolve) => (releaseFirst = resolve));
+      report('https://www.shop.example/first-b');
+      return { ok: true, value: '"first"' };
+    };
+    const first = runSiteTool(owner, 's1', 'one', request, 'page');
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    nextRun = async () => {
+      report('https://www.shop.example/second');
+      return { ok: true, value: '"second"' };
+    };
+    const second = runSiteTool(owner, 's1', 'two', request, 'page');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    releaseFirst();
+    const [a, b] = await Promise.all([first, second]);
+    expect(a.requests.map((r) => r.url)).toEqual([
+      'https://www.shop.example/first-a',
+      'https://www.shop.example/first-b',
+    ]);
+    expect(b.requests.map((r) => r.url)).toEqual(['https://www.shop.example/second']);
+  });
+
+  it('rejects a malformed call', async () => {
+    expect(
+      (await runSiteTool(owner, 's1', 'x', { origin: SHOP, code: 1, input: {} }, 'page')).error
+    ).toMatch(/Not a site tool call/);
+    expect(
+      (await runSiteTool(owner, 's1', 'x', { origin: SHOP, code: '', input: [] }, 'page')).error
+    ).toMatch(/Not a site tool call/);
+  });
+
   it("refuses to run for a site the pane isn't showing", async () => {
     pane.url = 'https://elsewhere.example/';
     const outcome = await runSiteTool(owner, 's1', 'c3', request, 'sandbox');

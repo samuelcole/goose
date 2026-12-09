@@ -94,17 +94,30 @@ function watchRequests(): void {
 
 type ScriptResult = { ok: boolean; value?: string; error?: string };
 
-async function runIn(run: ActiveRun, page: WebContents, script: string): Promise<ScriptResult> {
-  watched.set(page.id, run);
-  try {
-    return (await page.executeJavaScriptInIsolatedWorld(
-      TOOL_WORLD_ID,
-      [{ code: script }],
-      true
-    )) as ScriptResult;
-  } finally {
-    watched.delete(page.id);
-  }
+// One tool at a time per page: a page's requests can't be told apart by
+// call, so two at once would each show the other's.
+const pageQueues = new Map<number, Promise<unknown>>();
+
+function runIn(run: ActiveRun, page: WebContents, script: string): Promise<ScriptResult> {
+  const id = page.id;
+  const turn = (pageQueues.get(id) ?? Promise.resolve()).then(async () => {
+    watched.set(id, run);
+    try {
+      return (await page.executeJavaScriptInIsolatedWorld(
+        TOOL_WORLD_ID,
+        [{ code: script }],
+        true
+      )) as ScriptResult;
+    } finally {
+      watched.delete(id);
+    }
+  });
+  const settled = turn.catch(() => {});
+  pageQueues.set(id, settled);
+  void settled.then(() => {
+    if (pageQueues.get(id) === settled) pageQueues.delete(id);
+  });
+  return turn;
 }
 
 async function runInSandbox(run: ActiveRun, url: string, script: string): Promise<ScriptResult> {
