@@ -91,16 +91,19 @@ const siteServers = new Map<
   string,
   { origin: string; key: string; url: string; tools: string[] | null }
 >();
-// A site's own guides (agent-guide.json and llms.txt) are fetched once per
-// run, when the pane first reaches it.
+// A site's own guides (agent-guide.json and llms.txt) are fetched again by
+// each chat that reaches the site, so an updated or new one is seen without a
+// restart, and a failed fetch is tried again by the next chat. Main asks with
+// the site's ETag, so an unchanged file costs a "not modified" reply.
 const guideLoads = new Map<string, Promise<void>>();
 const guidesSettled = new Set<string>();
 // Which sites' maps each session has already been shown in full.
 const mapsShown = new Set<string>();
 const GUIDE_WAIT_MS = 2000;
 
-function loadGuide(origin: string): Promise<void> {
-  let load = guideLoads.get(origin);
+function loadGuide(origin: string, sessionId: string): Promise<void> {
+  const key = `${sessionId}\0${origin}`;
+  let load = guideLoads.get(key);
   if (!load) {
     load = (async () => {
       const { fetchGuide, fetchLlmsTxt } = window.electron.agentMaps ?? {};
@@ -109,10 +112,10 @@ function loadGuide(origin: string): Promise<void> {
         fetchLlmsTxt ? fetchLlmsTxt(origin).catch(() => null) : null,
       ]);
       setPublisherGuide(origin, json ? parseGuide(json, 'publisher', origin) : null);
-      setPublisherText(origin, llmsTxt);
-      guidesSettled.add(origin);
+      setPublisherText(origin, llmsTxt, sessionId);
+      guidesSettled.add(key);
     })();
-    guideLoads.set(origin, load);
+    guideLoads.set(key, load);
   }
   return load;
 }
@@ -123,17 +126,17 @@ async function mapNote(sessionId: string, url: string): Promise<string | undefin
   const parsed = parseWebUrl(url);
   if (!parsed) return undefined;
   await Promise.race([
-    loadGuide(parsed.origin),
+    loadGuide(parsed.origin, sessionId),
     new Promise((resolve) => setTimeout(resolve, GUIDE_WAIT_MS)),
   ]);
   const includeLearned = await learnedMapsOn(sessionId);
   const key = `${sessionId}\0${parsed.origin}`;
-  const full = renderMap(parsed.origin, includeLearned);
+  const full = renderMap(parsed.origin, includeLearned, sessionId);
   if (!full) return undefined;
   if (!mapsShown.has(key)) {
     // A guide still on its way when this was shown gets the full map shown
     // again on the next read, rather than never.
-    if (guidesSettled.has(parsed.origin)) mapsShown.add(key);
+    if (guidesSettled.has(key)) mapsShown.add(key);
     return full;
   }
   const section = sectionAt(parsed.origin, parsed.pathname, includeLearned);
@@ -486,7 +489,7 @@ function handleEvent(event: WebPaneEvent): void {
       }
       const origin = parseWebUrl(event.url)?.origin;
       if (siteServers.get(sessionId)?.origin !== origin) detachSiteServerInBackground(sessionId);
-      if (origin) void loadGuide(origin);
+      if (origin) void loadGuide(origin, sessionId);
       break;
     }
     case 'document': {
@@ -1347,7 +1350,7 @@ async function saveMapTool(
   }
   // What the site publishes about itself decides which of the user's words stay.
   await Promise.race([
-    Promise.all([loadGuide(origin), noteNavigation(sessionId)]),
+    Promise.all([loadGuide(origin, sessionId), noteNavigation(sessionId)]),
     new Promise((resolve) => setTimeout(resolve, GUIDE_WAIT_MS)),
   ]);
   const { saved, dropped } = saveLearned(origin, args, sessionId, 'agent_saved');
@@ -1390,7 +1393,7 @@ async function readGuideTool(
   const link = `${target.pathname}${target.search}`;
   const page =
     link === '/llms.txt'
-      ? (publisherTextFor(origin) ??
+      ? (publisherTextFor(origin, sessionId) ??
         (await window.electron.agentMaps?.fetchLlmsTxt?.(origin).catch(() => null)))
       : await window.electron.agentMaps?.fetchGuidePage?.(origin, target.href);
   if (!page) {

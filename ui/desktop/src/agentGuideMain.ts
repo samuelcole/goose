@@ -13,6 +13,21 @@ export const MAX_GUIDE_BYTES = 64 * 1024;
 export const MAX_SITE_TEXT_BYTES = 1024 * 1024;
 const TIMEOUT_MS = 4000;
 
+// Each file's last copy and ETag, so asking again costs a "not modified"
+// reply when it hasn't changed.
+const copies = new Map<string, { etag: string; text: string }>();
+const MAX_COPIES = 200;
+
+function keepCopy(url: string, etag: string | null, text: string): void {
+  if (!etag) return;
+  copies.delete(url);
+  copies.set(url, { etag, text });
+  for (const oldest of copies.keys()) {
+    if (copies.size <= MAX_COPIES) break;
+    copies.delete(oldest);
+  }
+}
+
 type FetchLike = (url: string, init: Parameters<typeof fetch>[1]) => Promise<Response>;
 
 // A site without the file usually answers every path with its HTML app, so
@@ -33,12 +48,15 @@ async function fetchSiteFile(
   }
   if (!['http:', 'https:'].includes(parsed.protocol) || parsed.origin !== origin) return null;
   try {
-    const response = await fetchImpl(`${origin}${path}`, {
+    const url = `${origin}${path}`;
+    const copy = copies.get(url);
+    const response = await fetchImpl(url, {
       credentials: 'omit',
       redirect: 'error',
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: { accept },
+      headers: { accept, ...(copy ? { 'if-none-match': copy.etag } : {}) },
     });
+    if (response.status === 304 && copy) return copy.text;
     if (!response.ok) return null;
     if (!typeOk.test(response.headers.get('content-type') ?? '')) return null;
     if (Number(response.headers.get('content-length') ?? 0) > maxBytes) return null;
@@ -57,7 +75,9 @@ async function fetchSiteFile(
       }
       chunks.push(value);
     }
-    return new TextDecoder().decode(Buffer.concat(chunks));
+    const text = new TextDecoder().decode(Buffer.concat(chunks));
+    keepCopy(url, response.headers.get('etag'), text);
+    return text;
   } catch {
     return null;
   }

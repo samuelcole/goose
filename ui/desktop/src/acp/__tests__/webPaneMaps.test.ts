@@ -324,6 +324,26 @@ describe('agent maps in the web pane', () => {
     expect(fetchLlmsTxt).toHaveBeenCalledTimes(1);
   });
 
+  it("asks for the site's llms.txt again in each new chat, and each chat keeps the copy it started with", async () => {
+    fetchLlmsTxt.mockResolvedValue('# Shop\n> Version one.');
+    expect((await openShop()).text).toMatch(/Version one/);
+    fetchLlmsTxt.mockResolvedValue('# Shop\n> Version two.');
+    await webPane.attachPagesSession('s2');
+    const handlerFor = (id: string) =>
+      setPaneTools.mock.calls.filter((c) => c[0] === id).at(-1)![2] as {
+        call: (n: string, a: Record<string, unknown>, c: string) => Promise<{ text: string }>;
+      };
+    if (!grants.hasGrant('s2', SHOP)) {
+      grants.requestGrant('s2', SHOP);
+      grants.getGrantPrompt()!.answer('always');
+    }
+    const second = await handlerFor('s2').call('webpane_open', { url: `${SHOP}/` }, 'c2');
+    expect(second.text).toMatch(/Version two/);
+    expect(fetchLlmsTxt).toHaveBeenCalledTimes(2);
+    const first = await handlerFor('s1').call('webpane_guide_read', { link: '/llms.txt' }, 'c3');
+    expect(first.text).toMatch(/Version one/);
+  });
+
   it("saves the agent's guide for the site open in the pane, and shows it to the next chat", async () => {
     await openShop();
     const saved = await callPaneTool('webpane_map_save', {

@@ -101,6 +101,22 @@ describe('fetchLlmsTxt', () => {
   });
 });
 
+describe('refetching', () => {
+  it("asks again with the site's ETag, and keeps its copy when the site says it hasn't changed", async () => {
+    const fetchImpl = vi.fn(async (_url: string, init: Parameters<typeof fetch>[1]) => {
+      const sent = new Headers(init?.headers).get('if-none-match');
+      if (sent === '"v1"') return new Response(null, { status: 304 });
+      return new Response('# Docs\n> Version one.', {
+        headers: { 'content-type': 'text/markdown', etag: '"v1"' },
+      });
+    });
+    expect(await fetchLlmsTxt('https://etag.example', fetchImpl)).toBe('# Docs\n> Version one.');
+    expect(await fetchLlmsTxt('https://etag.example', fetchImpl)).toBe('# Docs\n> Version one.');
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(new Headers(fetchImpl.mock.calls[1][1]?.headers).get('if-none-match')).toBe('"v1"');
+  });
+});
+
 describe('fetchGuidePage', () => {
   it("loads a text page on the site's own origin, without cookies or redirects, and nothing elsewhere", async () => {
     const fetchImpl = vi.fn(async () => response('# Selling', { type: 'text/markdown' }));
