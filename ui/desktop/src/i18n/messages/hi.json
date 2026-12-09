@@ -5078,9 +5078,6 @@
   "webPane.reload": {
     "defaultMessage": "फिर से लोड करें"
   },
-  "webPane.requestBlocked": {
-    "defaultMessage": "{host} रोका गया: दूसरी साइट"
-  },
   "webPane.requestRead": {
     "defaultMessage": "{host}{path} पढ़ रहा है"
   },

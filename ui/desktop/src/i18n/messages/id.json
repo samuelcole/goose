@@ -5078,9 +5078,6 @@
   "webPane.reload": {
     "defaultMessage": "Muat ulang"
   },
-  "webPane.requestBlocked": {
-    "defaultMessage": "{host} diblokir: situs lain"
-  },
   "webPane.requestRead": {
     "defaultMessage": "membaca {host}{path}"
   },

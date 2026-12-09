@@ -5078,9 +5078,6 @@
   "webPane.reload": {
     "defaultMessage": "重新載入"
   },
-  "webPane.requestBlocked": {
-    "defaultMessage": "已封鎖 {host}：其他網站"
-  },
   "webPane.requestRead": {
     "defaultMessage": "正在讀取 {host}{path}"
   },

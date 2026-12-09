@@ -138,7 +138,7 @@ describe('WebPanePanel', () => {
     expect(screen.getByText('Agent: point_at')).toHaveAttribute('title', 'Agent: point_at');
   });
 
-  it("shows each request one of the agent's own tools makes, and when one is blocked", async () => {
+  it("shows each request one of the agent's own tools makes", async () => {
     const levels = await import('../../acp/siteLevels');
     levels.setOverallPrefs({ ceiling: 4 });
     levels.changeLevel('s1', 'https://tale.fyi', 4, 'user');
@@ -171,9 +171,9 @@ describe('WebPanePanel', () => {
     );
     expect(label).toHaveTextContent('reading api.tale.fyi/search');
     act(() =>
-      registry.noteSiteToolRequest('call-9', { kind: 'blocked', host: 'evil.example', path: '/x' })
+      registry.noteSiteToolRequest('call-9', { kind: 'send', host: 'other.example', path: '/x' })
     );
-    expect(label).toHaveTextContent('blocked evil.example: another site');
+    expect(label).toHaveTextContent('sending to other.example/x');
     levels.resetSiteLevelsForTests();
   });
 

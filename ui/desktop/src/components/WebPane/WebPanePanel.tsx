@@ -46,10 +46,6 @@ const i18n = defineMessages({
   activityYours: { id: 'webPane.activityYours', defaultMessage: 'Agent: its own tool {tool}' },
   requestRead: { id: 'webPane.requestRead', defaultMessage: 'reading {host}{path}' },
   requestSend: { id: 'webPane.requestSend', defaultMessage: 'sending to {host}{path}' },
-  requestBlocked: {
-    id: 'webPane.requestBlocked',
-    defaultMessage: 'blocked {host}: another site',
-  },
   stop: { id: 'webPane.stop', defaultMessage: 'Stop the agent' },
   address: { id: 'webPane.address', defaultMessage: 'Address' },
   loading: { id: 'webPane.loading', defaultMessage: 'Loading the page' },
@@ -228,14 +224,10 @@ function AgentActivity({ sessionId, onStop }: { sessionId: string; onStop: () =>
         : intl.formatMessage(i18n.activity, { tool: latest.tool });
   // Each request one of the agent's own tools makes, as it makes it.
   const request = latest.request
-    ? intl.formatMessage(
-        latest.request.kind === 'blocked'
-          ? i18n.requestBlocked
-          : latest.request.kind === 'send'
-            ? i18n.requestSend
-            : i18n.requestRead,
-        { host: latest.request.host, path: latest.request.path }
-      )
+    ? intl.formatMessage(latest.request.kind === 'send' ? i18n.requestSend : i18n.requestRead, {
+        host: latest.request.host,
+        path: latest.request.path,
+      })
     : undefined;
   const label = request ? `${base} · ${request}` : base;
   // Cancel the turn before failing the page calls, so the agent doesn't see a

@@ -83,7 +83,7 @@ export interface PageActivity {
 
 /** A request one of the agent's own site tools made, as the user is shown it. */
 export interface SiteActivityRequest {
-  kind: 'read' | 'send' | 'blocked';
+  kind: 'read' | 'send';
   host: string;
   path: string;
 }

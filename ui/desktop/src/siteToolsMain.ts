@@ -1,25 +1,18 @@
 // Runs the agent's own site tools (distro/web-panes.md, "Your own site
 // tools"). The renderer decides whether a call may run (the acting-level
-// gate); this decides where it runs and what it can reach. Two runners, so
-// they can be compared:
+// gate); this decides where. A tool runs like the site's own scripts: in the
+// pane's session, with the user's sign-in, and the browser's CORS is its only
+// cross-origin rule (the maintainer's call). Two runners, so they can be
+// compared:
 //
-// - 'sandbox': a hidden window of its own, at the site's address, where every
-//   request goes through siteFetch (siteToolsNet.ts), sent with the pane's
-//   cookies only if it stays on the tool's site. Its proxy is a closed port,
-//   so anything that isn't intercepted (WebRTC, DNS prefetch) goes nowhere.
-// - 'page': in the pane's own page, in an isolated world, so the user watches
-//   it work. While it runs, the pane's requests that leave the site are
-//   cancelled. Weaker by design: what the tool leaves in the page outlives
-//   the run, and the page's own scripts can carry it off later.
-import { BrowserWindow, ipcMain, session, type Session, type WebContents } from 'electron';
-import {
-  MAX_TOOL_RESULT_CHARS,
-  sameSite,
-  siteFetch,
-  siteName,
-  toolScript,
-  type SiteRequestRecord,
-} from './siteToolsNet';
+// - 'sandbox': a hidden copy of the page the pane shows, so the user's page
+//   isn't touched while it works.
+// - 'page': the pane's own page, so the user watches it work.
+//
+// Either way the tool runs in an isolated world, apart from the page's own
+// scripts, and every request made while it runs is recorded and shown.
+import { BrowserWindow, ipcMain, session, type WebContents } from 'electron';
+import { MAX_TOOL_RESULT_CHARS, toolScript, type SiteRequestRecord } from './siteToolsNet';
 import { WEB_PANE_PARTITION, panePageUrl, withPanePage } from './webPaneMain';
 
 export type SiteToolRunner = 'sandbox' | 'page';
@@ -40,22 +33,21 @@ export interface SiteToolOutcome {
 
 const RUN_TIMEOUT_MS = 30_000;
 const TOOL_WORLD_ID = 1014;
-const BOOT_PATH = '/.well-known/skink-site-tool';
-const DEAD_PROXY = 'http://127.0.0.1:9';
-const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
 const MAX_RECORDED_REQUESTS = 100;
 
 interface ActiveRun {
   owner: WebContents;
   sessionId: string;
   callId: string;
-  origin: string;
   requests: SiteRequestRecord[];
   cancel: () => void;
 }
 
 const runs = new Map<string, ActiveRun>();
 const runKey = (sessionId: string, callId: string) => `${sessionId}\0${callId}`;
+// The pages a tool is running in, by their webContents id.
+const watched = new Map<number, ActiveRun>();
+let watching = false;
 
 function record(run: ActiveRun, entry: SiteRequestRecord): void {
   if (run.requests.length >= MAX_RECORDED_REQUESTS) return;
@@ -65,165 +57,73 @@ function record(run: ActiveRun, entry: SiteRequestRecord): void {
   }
 }
 
-function runsFor(origin: string): ActiveRun[] {
-  return [...runs.values()].filter((run) => run.origin === origin);
-}
-
-function corsHeaders(request: Request, siteOrigin: string): Record<string, string> {
-  const from = request.headers.get('origin');
-  if (!from || !sameSite(from, siteOrigin)) return {};
-  return {
-    'access-control-allow-origin': from,
-    'access-control-allow-credentials': 'true',
-    'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, HEAD',
-    'access-control-allow-headers': request.headers.get('access-control-request-headers') ?? '*',
-    vary: 'origin',
-  };
-}
-
-async function answerSandboxRequest(siteOrigin: string, request: Request): Promise<Response> {
-  const url = new URL(request.url);
-  if (url.origin === siteOrigin && url.pathname === BOOT_PATH) {
-    return new Response('<!doctype html><title>site tool</title>', {
-      headers: { 'content-type': 'text/html' },
-    });
-  }
-  const cors = corsHeaders(request, siteOrigin);
-  if (request.method === 'OPTIONS' && sameSite(request.url, siteOrigin)) {
-    return new Response(null, { status: 204, headers: cors });
-  }
-  const active = runsFor(siteOrigin);
-  const paneSession = session.fromPartition(WEB_PANE_PARTITION);
-  const result = await siteFetch(
-    siteOrigin,
-    {
-      url: request.url,
-      method: request.method,
-      headers: Object.fromEntries(request.headers),
-      body:
-        request.method === 'GET' || request.method === 'HEAD' ? undefined : await request.text(),
-    },
-    (target, init) => paneSession.fetch(target, init),
-    (entry) => active.forEach((run) => record(run, entry))
-  );
-  if ('error' in result) {
-    return new Response(result.error, {
-      status: result.status ? 502 : 403,
-      headers: { 'content-type': 'text/plain', ...cors },
-    });
-  }
-  return new Response(NULL_BODY_STATUSES.has(result.status) ? null : result.text, {
-    status: result.status,
-    headers: { 'content-type': result.contentType, ...cors },
+function watchRequests(): void {
+  if (watching) return;
+  watching = true;
+  const { webRequest } = session.fromPartition(WEB_PANE_PARTITION);
+  const runFor = (id: number | undefined) => (id === undefined ? undefined : watched.get(id));
+  webRequest.onCompleted((details) => {
+    const run = runFor(details.webContentsId);
+    if (run && /^https?:/i.test(details.url)) {
+      record(run, { method: details.method, url: details.url, status: details.statusCode });
+    }
   });
-}
-
-const sandboxes = new Map<string, Promise<Session>>();
-
-// One in-memory session per site, so its interceptor knows the site it holds
-// requests to. It never has cookies of its own: the pane's are added by
-// siteFetch, on the host's side.
-function sandboxSession(siteOrigin: string): Promise<Session> {
-  let ready = sandboxes.get(siteOrigin);
-  if (!ready) {
-    ready = (async () => {
-      const ses = session.fromPartition(`skink-site-tool:${siteOrigin}`);
-      await ses.setProxy({ proxyRules: DEAD_PROXY, proxyBypassRules: '' });
-      ses.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-      ses.setPermissionCheckHandler(() => false);
-      const answer = (request: Request) => answerSandboxRequest(siteOrigin, request);
-      ses.protocol.handle('https', answer);
-      ses.protocol.handle('http', answer);
-      ses.protocol.handle('file', () => new Response(null, { status: 403 }));
-      ses.webRequest.onBeforeRequest((details, callback) => {
-        callback({ cancel: !/^(https?|data|blob):/i.test(details.url) });
-      });
-      return ses;
-    })();
-    sandboxes.set(siteOrigin, ready);
-  }
-  return ready;
+  webRequest.onErrorOccurred((details) => {
+    const run = runFor(details.webContentsId);
+    if (run && /^https?:/i.test(details.url)) {
+      record(run, { method: details.method, url: details.url, failed: details.error });
+    }
+  });
 }
 
 type ScriptResult = { ok: boolean; value?: string; error?: string };
 
-async function runInSandbox(run: ActiveRun, script: string): Promise<ScriptResult> {
-  const ses = await sandboxSession(run.origin);
+async function runIn(run: ActiveRun, page: WebContents, script: string): Promise<ScriptResult> {
+  watched.set(page.id, run);
+  try {
+    return (await page.executeJavaScriptInIsolatedWorld(
+      TOOL_WORLD_ID,
+      [{ code: script }],
+      true
+    )) as ScriptResult;
+  } finally {
+    watched.delete(page.id);
+  }
+}
+
+async function runInSandbox(run: ActiveRun, url: string, script: string): Promise<ScriptResult> {
   const win = new BrowserWindow({
     show: false,
     webPreferences: {
-      session: ses,
+      partition: WEB_PANE_PARTITION,
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
       webviewTag: false,
       spellcheck: false,
-      images: false,
       backgroundThrottling: false,
     },
   });
   const contents = win.webContents;
   contents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  contents.on('will-navigate', (event) => event.preventDefault());
-  contents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
   run.cancel = () => {
     if (!win.isDestroyed()) win.destroy();
   };
   try {
-    await contents.loadURL(new URL(BOOT_PATH, run.origin).href);
-    return (await contents.executeJavaScript(script, true)) as ScriptResult;
+    await contents.loadURL(url);
+    return await runIn(run, contents, script);
   } finally {
     run.cancel();
   }
 }
 
-// The pane's requests, held to the site while a tool runs in its page.
-const pageGuards = new Map<number, ActiveRun>();
-let pageGuardInstalled = false;
-
-function installPageGuard(): void {
-  if (pageGuardInstalled) return;
-  pageGuardInstalled = true;
-  session.fromPartition(WEB_PANE_PARTITION).webRequest.onBeforeRequest((details, callback) => {
-    if (pageGuards.size === 0) return callback({});
-    // A request with no page behind it (a service worker's) is held to every
-    // running tool's site, since it can't be told apart.
-    const guards =
-      details.webContentsId !== undefined
-        ? [pageGuards.get(details.webContentsId)].filter((g): g is ActiveRun => !!g)
-        : [...pageGuards.values()];
-    if (guards.length === 0 || !/^(https?|wss?):/i.test(details.url)) return callback({});
-    const asWeb = details.url.replace(/^ws/i, 'http');
-    const outside = guards.find((run) => !sameSite(asWeb, run.origin));
-    if (!outside) {
-      for (const run of guards) record(run, { method: details.method, url: details.url });
-      return callback({});
-    }
-    record(outside, {
-      method: details.method,
-      url: details.url,
-      blocked: `Blocked: this tool may only reach ${siteName(outside.origin)}.`,
-    });
-    callback({ cancel: true });
-  });
-}
-
 async function runInPage(run: ActiveRun, script: string): Promise<ScriptResult> {
-  const result = await withPanePage(run.owner, run.sessionId, async (page) => {
-    pageGuards.set(page.id, run);
-    // A run that's stopped reloads the page, which ends whatever it left running.
+  const result = await withPanePage(run.owner, run.sessionId, (page) => {
+    // A stopped run reloads the page, which ends whatever it left running.
     run.cancel = () => {
       if (!page.isDestroyed()) page.reload();
     };
-    try {
-      return (await page.executeJavaScriptInIsolatedWorld(
-        TOOL_WORLD_ID,
-        [{ code: script }],
-        true
-      )) as ScriptResult;
-    } finally {
-      pageGuards.delete(page.id);
-    }
+    return runIn(run, page, script);
   });
   return result ?? { ok: false, error: 'The web pane closed.' };
 }
@@ -259,7 +159,8 @@ export async function runSiteTool(
     return { ok: false, error: 'Not a site tool call.', runner, requests: [] };
   }
   // A tool runs only for the site on screen, whichever runner it uses.
-  if (originOf(panePageUrl(owner, sessionId)) !== request.origin) {
+  const pageUrl = panePageUrl(owner, sessionId);
+  if (!pageUrl || originOf(pageUrl) !== request.origin) {
     return {
       ok: false,
       error: `The web pane isn't showing ${request.origin} any more.`,
@@ -267,14 +168,8 @@ export async function runSiteTool(
       requests: [],
     };
   }
-  const run: ActiveRun = {
-    owner,
-    sessionId,
-    callId,
-    origin: request.origin,
-    requests: [],
-    cancel: () => {},
-  };
+  watchRequests();
+  const run: ActiveRun = { owner, sessionId, callId, requests: [], cancel: () => {} };
   const key = runKey(sessionId, callId);
   runs.set(key, run);
   const script = toolScript(request.code, request.input);
@@ -290,7 +185,7 @@ export async function runSiteTool(
   });
   try {
     const result = await Promise.race([
-      (runner === 'page' ? runInPage(run, script) : runInSandbox(run, script)).catch(
+      (runner === 'page' ? runInPage(run, script) : runInSandbox(run, pageUrl, script)).catch(
         (error: unknown): ScriptResult => ({
           ok: false,
           error: error instanceof Error ? error.message : String(error),
@@ -314,7 +209,6 @@ export async function runSiteTool(
 }
 
 export function registerSiteToolsIpc(runner: () => SiteToolRunner): void {
-  installPageGuard();
   ipcMain.handle('site-tools:run', (event, sessionId: string, callId: string, request: unknown) =>
     runSiteTool(event.sender, String(sessionId), String(callId), request, runner())
   );

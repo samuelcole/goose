@@ -5078,9 +5078,6 @@
   "webPane.reload": {
     "defaultMessage": "Обновить"
   },
-  "webPane.requestBlocked": {
-    "defaultMessage": "{host} заблокирован: другой сайт"
-  },
   "webPane.requestRead": {
     "defaultMessage": "читает {host}{path}"
   },

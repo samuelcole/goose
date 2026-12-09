@@ -74,10 +74,8 @@ export function withdrawSiteTools(sessionId: string): void {
   if (offered.delete(sessionId)) removeDocumentTools(sessionId, documentIdFor(sessionId));
 }
 
-function requestLine(entry: { method: string; url: string; status?: number; blocked?: string }) {
-  return entry.blocked
-    ? `${entry.method} ${entry.url}: ${entry.blocked}`
-    : `${entry.method} ${entry.url}${entry.status !== undefined ? ` -> ${entry.status}` : ''}`;
+function requestLine(entry: { method: string; url: string; status?: number; failed?: string }) {
+  return `${entry.method} ${entry.url} -> ${entry.failed ?? entry.status ?? '?'}`;
 }
 
 function handlerFor(sessionId: string, origin: string, host: SiteToolsPaneHost): ToolHandler {
@@ -151,7 +149,7 @@ export async function saveSiteToolTool(
   return {
     text: [
       `Saved ${saved.name} to your tools for ${origin}. It's offered on this site from your next step, as ${saved.name} under "yours".`,
-      'Each call asks the user first, or runs on its own only where they let you act on your own, and it can reach only this site.',
+      'Each call asks the user first, or runs on its own only where they let you act on your own.',
       ...(shadowed
         ? [`The site offers its own ${saved.name}, which is used instead while it does.`]
         : []),

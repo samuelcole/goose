@@ -185,7 +185,7 @@ describe("the agent's own site tools in the web pane", () => {
     );
   });
 
-  it("doesn't open a page on another site, and reports a blocked request as the tool's failure", async () => {
+  it("doesn't open a page on another site from `show`, and hands the agent a failed tool's requests", async () => {
     await openShop();
     await callPaneTool('webpane_tool_save', TOOL);
     electronWebPane.open.mockClear();
@@ -205,14 +205,15 @@ describe("the agent's own site tools in the web pane", () => {
       requests: [
         {
           method: 'GET',
-          url: 'https://evil.example/x',
-          blocked: 'Blocked: this tool may only reach shop.example.',
+          url: 'https://other.example/x',
+          failed: 'net::ERR_FAILED',
         },
       ],
     });
     const failed = await lastOffer()![4].call('find_orders', {}, 'c2');
     expect(failed.isError).toBe(true);
-    expect(failed.text).toMatch(/may only reach shop\.example/);
+    expect(failed.text).toMatch(/Failed to fetch/);
+    expect(failed.text).toMatch(/other\.example\/x -> net::ERR_FAILED/);
   });
 
   it("gives way to the site's own tool of the same name, and leaves with the site", async () => {

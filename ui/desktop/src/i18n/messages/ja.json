@@ -5078,9 +5078,6 @@
   "webPane.reload": {
     "defaultMessage": "再読み込み"
   },
-  "webPane.requestBlocked": {
-    "defaultMessage": "{host} をブロック: 別のサイト"
-  },
   "webPane.requestRead": {
     "defaultMessage": "{host}{path} を読み込み中"
   },

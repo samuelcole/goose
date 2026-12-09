@@ -5303,9 +5303,6 @@
   "webPane.reload": {
     "defaultMessage": "Reload"
   },
-  "webPane.requestBlocked": {
-    "defaultMessage": "blocked {host}: another site"
-  },
   "webPane.requestRead": {
     "defaultMessage": "reading {host}{path}"
   },

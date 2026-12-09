@@ -5078,9 +5078,6 @@
   "webPane.reload": {
     "defaultMessage": "Tải lại"
   },
-  "webPane.requestBlocked": {
-    "defaultMessage": "Đã chặn {host}: trang khác"
-  },
   "webPane.requestRead": {
     "defaultMessage": "đang đọc {host}{path}"
   },

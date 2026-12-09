@@ -5078,9 +5078,6 @@
   "webPane.reload": {
     "defaultMessage": "새로고침"
   },
-  "webPane.requestBlocked": {
-    "defaultMessage": "{host} 차단됨: 다른 사이트"
-  },
   "webPane.requestRead": {
     "defaultMessage": "{host}{path} 읽는 중"
   },

@@ -5078,9 +5078,6 @@
   "webPane.reload": {
     "defaultMessage": "Neu laden"
   },
-  "webPane.requestBlocked": {
-    "defaultMessage": "{host} blockiert: andere Website"
-  },
   "webPane.requestRead": {
     "defaultMessage": "liest {host}{path}"
   },

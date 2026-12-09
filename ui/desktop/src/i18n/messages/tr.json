@@ -5078,9 +5078,6 @@
   "webPane.reload": {
     "defaultMessage": "Yeniden yükle"
   },
-  "webPane.requestBlocked": {
-    "defaultMessage": "{host} engellendi: başka bir site"
-  },
   "webPane.requestRead": {
     "defaultMessage": "{host}{path} okunuyor"
   },
