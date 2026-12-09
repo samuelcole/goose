@@ -211,12 +211,55 @@ describe('agentMaps', () => {
   it('caps what one map can hold, so a page cannot flood the agent through it', async () => {
     const maps = await load();
     maps.saveLearned(SHOP, {
-      sections: Array.from({ length: 500 }, (_, i) => ({ id: `s${i}`, title: 'x'.repeat(5000) })),
+      sections: Array.from({ length: 500 }, (_, i) => ({ id: `s${i}`, title: 'x'.repeat(100) })),
     });
     const map = maps.mapFor(SHOP)!;
     expect(map.sections.length).toBeLessThanOrEqual(maps.MAX_SECTIONS);
-    expect(map.sections[0].title.length).toBeLessThanOrEqual(120);
     expect(maps.renderMap(SHOP, true)!.length).toBeLessThanOrEqual(maps.MAX_RENDERED_CHARS + 200);
+  });
+
+  it('refuses a field over its limit, with the reason, rather than cutting it', async () => {
+    const maps = await load();
+    const { dropped } = maps.saveLearned(SHOP, {
+      sections: [
+        { id: 'events', title: 'Events', summary: `Readings and signings. ${'y'.repeat(500)}` },
+        { id: 'long', title: 't'.repeat(200) },
+      ],
+      workflows: [
+        {
+          id: 'find',
+          title: 'Find a book',
+          steps: [{ action: { do: 'open', url: '/search' }, expect: 'e'.repeat(450) }],
+        },
+      ],
+    });
+    const map = maps.mapFor(SHOP)!;
+    expect(map.sections.map((s) => s.id)).toEqual(['events']);
+    expect(map.sections[0].summary).toBeUndefined();
+    expect(map.workflows[0].steps[0]['x-skink']?.expect).toBeUndefined();
+    expect(JSON.stringify(map)).not.toMatch(/yyyy|tttt|eeee/);
+    expect(dropped).toEqual([
+      'section events: its summary is 523 characters, over the 400 it may have, so it was left out: shorten it',
+      'section long: its title is 200 characters, over the 120 it may have, so it was left out: shorten it',
+      'workflow find step 1: its expect is 450 characters, over the 400 it may have, so it was left out: shorten it',
+    ]);
+  });
+
+  it("refuses a site's published field over its limit rather than cutting it", async () => {
+    const maps = await load();
+    const guide = maps.parseGuide(
+      JSON.stringify({
+        version: 1,
+        site: { name: 'Shop', description: `An independent bookshop. ${'d'.repeat(500)}` },
+        sections: [{ id: 'events', title: 'Events', summary: 's'.repeat(401) }],
+        workflows: [],
+      }),
+      'publisher',
+      SHOP
+    )!;
+    expect(guide.site).toEqual({ name: 'Shop' });
+    expect(guide.sections[0]).toMatchObject({ id: 'events', title: 'Events' });
+    expect(guide.sections[0].summary).toBeUndefined();
   });
 
   it('keeps a markdown guide for a site beside its map, and a save replaces it whole', async () => {
