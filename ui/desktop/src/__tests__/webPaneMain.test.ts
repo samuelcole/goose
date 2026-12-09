@@ -36,6 +36,14 @@ const { FakeWebContents, guests, appHooks } = vi.hoisted(() => {
       return this.on(event, wrapper);
     }
 
+    off(event: string, fn: (...args: unknown[]) => void): this {
+      this.listeners.set(
+        event,
+        (this.listeners.get(event) ?? []).filter((f) => f !== fn)
+      );
+      return this;
+    }
+
     emit(event: string, ...args: unknown[]): boolean {
       for (const fn of [...(this.listeners.get(event) ?? [])]) fn(...args);
       return true;
@@ -59,6 +67,7 @@ const { FakeWebContents, guests, appHooks } = vi.hoisted(() => {
     close = vi.fn();
     reload = vi.fn();
     getZoomFactor = () => 1;
+    isLoading = () => false;
 
     setUrl(url: string, title = this.title) {
       this.url = url;
@@ -847,5 +856,78 @@ describe('webPaneMain LanguageModel relay', () => {
       })
     ).resolves.toMatchObject({ error: { code: 'ERR_QUOTA_EXCEEDED' } });
     expect(relayed()).toHaveLength(0);
+  });
+});
+
+describe('the first open of a fresh pane', () => {
+  const sessionId = 's1';
+  const url = 'https://shop.example/';
+
+  // A just-attached <webview> is still loading its own about:blank. Electron's
+  // loadURL, called then, settles when that load stops, before the real page
+  // commits (reproduced against Electron itself: every time within ~30ms of
+  // the attach).
+  function freshGuest(owner: FakeWebContentsInstance) {
+    const page = new FakeWebContents();
+    page.hostWebContents = owner;
+    guests.set(page.id, page);
+    let initialLoad = true;
+    page.url = '';
+    page.isLoading = () => initialLoad;
+    const finishInitialLoad = () => {
+      if (!initialLoad) return;
+      initialLoad = false;
+      page.setUrl('about:blank');
+      page.emit('did-stop-loading');
+    };
+    page.loadURL = vi.fn(async (target: string) => {
+      const commit = () => {
+        page.setUrl(target, 'Shop');
+        page.emit('did-navigate', {}, target, 200);
+      };
+      if (initialLoad) {
+        finishInitialLoad();
+        setTimeout(commit, 5);
+        return;
+      }
+      commit();
+    });
+    appHooks.webContentsCreated?.({}, owner);
+    owner.emit(
+      'will-attach-webview',
+      { preventDefault: vi.fn() },
+      {},
+      { src: 'about:blank', partition: 'persist:goose-web' }
+    );
+    owner.emit('did-attach-webview', {}, page);
+    return { page, finishInitialLoad };
+  }
+
+  beforeEach(() => {
+    guests.clear();
+    registerWebPaneIpc();
+  });
+
+  it("reports the page it opened, not the pane's own blank page still loading", async () => {
+    const owner = new FakeWebContents();
+    const { page, finishInitialLoad } = freshGuest(owner);
+    const opening = invoke('web-pane:open', { sender: owner }, sessionId, page.id, url);
+    setTimeout(finishInitialLoad, 10);
+    expect(await opening).toMatchObject({ url, title: 'Shop' });
+  });
+
+  it("still opens the page if the pane's blank page never reports it stopped", async () => {
+    vi.useFakeTimers();
+    try {
+      const owner = new FakeWebContents();
+      const { page } = freshGuest(owner);
+      page.isLoading = () => true;
+      page.loadURL = vi.fn(async (target: string) => page.setUrl(target, 'Shop'));
+      const opening = invoke('web-pane:open', { sender: owner }, sessionId, page.id, url);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await opening).toMatchObject({ url });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
