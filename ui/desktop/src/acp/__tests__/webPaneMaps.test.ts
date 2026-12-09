@@ -31,6 +31,7 @@ const electronWebPane = {
   cancelTool: vi.fn(),
   read: vi.fn(),
   snapshot: vi.fn(),
+  navigation: vi.fn(async (): Promise<{ url: string; text: string } | null> => null),
   point: vi.fn(),
   targets: vi.fn(),
   act: vi.fn(),
@@ -40,6 +41,8 @@ const electronWebPane = {
   }),
 };
 const fetchGuide = vi.fn(async (_origin: string): Promise<string | null> => null);
+const fetchLlmsTxt = vi.fn(async (_origin: string): Promise<string | null> => null);
+const fetchGuidePage = vi.fn(async (_origin: string, _url: string): Promise<string | null> => null);
 Object.defineProperty(window, 'electron', {
   value: {
     webPane: electronWebPane,
@@ -58,7 +61,7 @@ Object.defineProperty(window, 'electron', {
       onGate: vi.fn(() => () => {}),
       onGateWithdraw: vi.fn(() => () => {}),
     },
-    agentMaps: { fetchGuide },
+    agentMaps: { fetchGuide, fetchLlmsTxt, fetchGuidePage },
   },
   writable: true,
 });
@@ -111,6 +114,7 @@ describe('agent maps in the web pane', () => {
     hostAttaches = true;
     vi.clearAllMocks();
     fetchGuide.mockResolvedValue(null);
+    fetchLlmsTxt.mockResolvedValue(null);
     await webPane.attachPagesSession('s1');
   });
 
@@ -304,7 +308,344 @@ describe('agent maps in the web pane', () => {
   });
 
   it('checks everything in a map save for recalled memory, since maps can be shared', () => {
-    const args = { sections: [{ id: 'a', title: 'A', summary: 'something' }] };
+    const args = {
+      sections: [{ id: 'a', title: 'A', summary: 'something' }],
+      guide: 'something',
+    };
     expect(pageBoundArguments('webpane_map_save', args)).toBe(args);
+  });
+
+  it("fetches the site's llms.txt once with its guide, and shows it as the publisher's", async () => {
+    fetchLlmsTxt.mockResolvedValue('# Shop\n> An independent bookshop. Events are at /events.');
+    const result = await openShop();
+    expect(fetchLlmsTxt).toHaveBeenCalledWith(SHOP);
+    expect(result.text).toMatch(/publisher's own guide[\s\S]*Events are at \/events/);
+    await openShop('/events');
+    expect(fetchLlmsTxt).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for the site's llms.txt again in each new chat, and each chat keeps the copy it started with", async () => {
+    fetchLlmsTxt.mockResolvedValue('# Shop\n> Version one.');
+    expect((await openShop()).text).toMatch(/Version one/);
+    fetchLlmsTxt.mockResolvedValue('# Shop\n> Version two.');
+    await webPane.attachPagesSession('s2');
+    const handlerFor = (id: string) =>
+      setPaneTools.mock.calls.filter((c) => c[0] === id).at(-1)![2] as {
+        call: (n: string, a: Record<string, unknown>, c: string) => Promise<{ text: string }>;
+      };
+    if (!grants.hasGrant('s2', SHOP)) {
+      grants.requestGrant('s2', SHOP);
+      grants.getGrantPrompt()!.answer('always');
+    }
+    const second = await handlerFor('s2').call('webpane_open', { url: `${SHOP}/` }, 'c2');
+    expect(second.text).toMatch(/Version two/);
+    expect(fetchLlmsTxt).toHaveBeenCalledTimes(2);
+    const first = await handlerFor('s1').call('webpane_guide_read', { link: '/llms.txt' }, 'c3');
+    expect(first.text).toMatch(/Version one/);
+  });
+
+  it("saves the agent's guide for the site open in the pane, and shows it to the next chat", async () => {
+    await openShop();
+    const saved = await callPaneTool('webpane_map_save', {
+      guide: 'Search is under the magnifier icon.',
+    });
+    expect(saved.isError).toBeFalsy();
+    expect(saved.text).toMatch(/guide/);
+    expect(maps.mapFor(SHOP)?.['x-skink']?.guide?.text).toBe('Search is under the magnifier icon.');
+
+    await webPane.attachPagesSession('s2');
+    if (!grants.hasGrant('s2', SHOP)) {
+      grants.requestGrant('s2', SHOP);
+      grants.getGrantPrompt()!.answer('always');
+    }
+    const next = await callPaneTool('webpane_open', { url: `${SHOP}/` });
+    expect(next.text).toMatch(/magnifier icon/);
+  });
+  it("keeps the agent's guide as a small index, and loads a topic only when asked", async () => {
+    await openShop();
+    const saved = await callPaneTool('webpane_map_save', {
+      guide: 'A bookshop. Buying and selling work differently.',
+      topics: [
+        {
+          name: 'selling',
+          title: 'A topic',
+          description: 'What it covers.',
+          text: 'List a book at /sell. Write to help@shop.example with questions.',
+        },
+        {
+          name: 'buying',
+          title: 'A topic',
+          description: 'What it covers.',
+          text: 'Holds are under each book.',
+        },
+      ],
+    });
+    expect(saved.isError).toBeFalsy();
+    expect(saved.text).toMatch(/2 topic/);
+
+    await webPane.attachPagesSession('s2');
+    if (!grants.hasGrant('s2', SHOP)) {
+      grants.requestGrant('s2', SHOP);
+      grants.getGrantPrompt()!.answer('always');
+    }
+    const next = await callPaneTool('webpane_open', { url: `${SHOP}/` });
+    expect(next.text).toMatch(/Buying and selling work differently/);
+    expect(next.text).toMatch(
+      /webpane_guide_read[\s\S]*selling[\s\S]*buying|webpane_guide_read[\s\S]*buying[\s\S]*selling/
+    );
+    expect(next.text).not.toMatch(/List a book at/);
+
+    const topic = await callPaneTool('webpane_guide_read', { topic: 'selling' });
+    expect(topic.isError).toBeFalsy();
+    expect(topic.text).toMatch(/List a book at \/sell/);
+    expect(topic.text).toMatch(/\{email\}/);
+    expect(topic.text).not.toMatch(/help@shop/);
+
+    await callPaneTool('webpane_map_save', { topics: [{ name: 'buying', text: '' }] });
+    expect(maps.mapFor(SHOP)?.['x-skink']?.guide?.topics?.map((t) => t.name)).toEqual(['selling']);
+    expect((await callPaneTool('webpane_guide_read', { topic: 'buying' })).isError).toBe(true);
+  });
+
+  it("loads a long map's workflow by id and its index by part through webpane_guide_read", async () => {
+    await openShop();
+    maps.saveLearned(SHOP, {
+      sections: Array.from({ length: 40 }, (_, i) => ({
+        id: `section-${i}`,
+        title: `Section title number ${i}`,
+        url: `/a/fairly/long/path/to/section/${i}`,
+        summary: `A summary of section ${i} that runs on for a while, as real summaries do, naming what the section holds and how to use it.`,
+      })),
+      workflows: [
+        {
+          id: 'buy',
+          title: 'Buy a book',
+          steps: [{ action: { do: 'click', role: 'button', name: 'Add to basket' } }],
+        },
+      ],
+    });
+    maps.setPublisherGuide(SHOP, {
+      sections: maps.mapFor(SHOP)!.sections.map((x) => ({ ...x, id: `pub-${x.id}` })),
+      workflows: [],
+    } as never);
+    const shown = maps.renderMap(SHOP, true)!;
+    expect(shown).toMatch(/The map's index is in \d parts/);
+    const flow = await callPaneTool('webpane_guide_read', { workflow: 'buy' });
+    expect(flow.isError).toBeFalsy();
+    expect(flow.text).toMatch(/Add to basket/);
+    const part = await callPaneTool('webpane_guide_read', { part: 2 });
+    expect(part.isError).toBeFalsy();
+    expect(part.text).toMatch(/part 2 of \d/);
+    expect((await callPaneTool('webpane_guide_read', { workflow: 'nope' })).isError).toBe(true);
+    expect((await callPaneTool('webpane_guide_read', { part: 9 })).isError).toBe(true);
+  });
+
+  it('refuses topics without a guide to index them', async () => {
+    await openShop();
+    const saved = await callPaneTool('webpane_map_save', {
+      topics: [
+        {
+          name: 'selling',
+          title: 'A topic',
+          description: 'What it covers.',
+          text: 'List a book at /sell.',
+        },
+      ],
+    });
+    expect(saved.text).toMatch(/index/i);
+    expect(maps.mapFor(SHOP)?.['x-skink']?.guide).toBeUndefined();
+  });
+
+  it("loads a page the site's llms.txt links to on the same site, and only there", async () => {
+    fetchLlmsTxt.mockResolvedValue(
+      '# Shop\n> A bookshop.\n\n## Docs\n- [Selling](/docs/selling.md): how to sell\n- [Partner](https://other.example/x.md): elsewhere'
+    );
+    fetchGuidePage.mockResolvedValue('# Selling\nList a book at /sell.');
+    const opened = await openShop();
+    expect(opened.text).toMatch(/webpane_guide_read/);
+    const page = await callPaneTool('webpane_guide_read', { link: '/docs/selling.md' });
+    expect(fetchGuidePage).toHaveBeenCalledWith(SHOP, `${SHOP}/docs/selling.md`);
+    expect(page.isError).toBeFalsy();
+    expect(page.text).toMatch(/publisher[\s\S]*<<<[\s\S]*List a book at \/sell[\s\S]*>>>/);
+
+    const elsewhere = await callPaneTool('webpane_guide_read', {
+      link: 'https://other.example/x.md',
+    });
+    expect(elsewhere.isError).toBe(true);
+    expect(elsewhere.text).toMatch(/this site/);
+    expect(fetchGuidePage).toHaveBeenCalledTimes(1);
+  });
+
+  it('splits a long llms.txt into parts it describes in an index, and loads each part whole', async () => {
+    const links = (prefix: string, n: number) =>
+      Array.from(
+        { length: n },
+        (_, i) =>
+          `- [${prefix} ${i}](/docs/${prefix.toLowerCase()}-${i}.md): ${'about it '.repeat(6)}`
+      ).join('\n');
+    const llms = `# Shop\n> A bookshop.\n\n## Buying\n${links('Buy', 120)}\n\n## Selling\n${links('Sell', 120)}\n- [Last selling link](/docs/last.md): the end`;
+    fetchLlmsTxt.mockResolvedValue(llms);
+    fetchGuidePage.mockResolvedValue(null);
+    const opened = await openShop();
+    expect(opened.text).not.toMatch(/cut short/i);
+    expect(opened.text).toMatch(/Part 1: [^\n]*Buying[^\n]*links[^\n]*Buy 0/);
+    expect(opened.text).toMatch(/Part \d+: [^\n]*Selling/);
+    const index = await callPaneTool('webpane_guide_read', { link: '/llms.txt' });
+    const count = Number(index.text.match(/in (\d+) parts/)![1]);
+    let all = '';
+    for (let part = 1; part <= count; part++) {
+      const read = await callPaneTool('webpane_guide_read', { link: '/llms.txt', part });
+      expect(read.isError).toBeFalsy();
+      expect(read.text).toMatch(new RegExp(`Part ${part} of ${count}`));
+      all += read.text;
+    }
+    for (const line of llms.split('\n').filter((l) => l.startsWith('- ['))) {
+      expect(all).toContain(line);
+    }
+    expect(fetchGuidePage).not.toHaveBeenCalled();
+  });
+
+  it('splits a long linked page the same way, and keeps every line', async () => {
+    fetchLlmsTxt.mockResolvedValue('# Shop\n- [Selling](/docs/selling.md): how to sell');
+    const page = Array.from({ length: 900 }, (_, i) => `Line ${i} of the selling guide.`).join(
+      '\n'
+    );
+    fetchGuidePage.mockResolvedValue(page);
+    await openShop();
+    const index = await callPaneTool('webpane_guide_read', { link: '/docs/selling.md' });
+    expect(index.text).toMatch(/in 4 parts/);
+    expect(index.text).toMatch(/Part 1: starts "Line 0 of the selling guide\./);
+    const last = await callPaneTool('webpane_guide_read', { link: '/docs/selling.md', part: 4 });
+    expect(last.text).toContain('Line 899 of the selling guide.');
+    const beyond = await callPaneTool('webpane_guide_read', { link: '/docs/selling.md', part: 5 });
+    expect(beyond.isError).toBe(true);
+  });
+
+  it("refuses topics that would make the site's map too big for the memory server, keeping what was saved", async () => {
+    await openShop();
+    await callPaneTool('webpane_map_save', {
+      guide: 'Index.',
+      topics: [{ name: 'a', title: 'A topic', description: 'What it covers.', text: 'Kept.' }],
+    });
+    const topics = Array.from({ length: 16 }, (_, i) => ({
+      name: `t${i}`,
+      title: 'A topic',
+      description: 'What it covers.',
+      text: 'x'.repeat(7900),
+    }));
+    const saved = await callPaneTool('webpane_map_save', { topics });
+    expect(saved.text).toMatch(/too big/);
+    expect(JSON.stringify(maps.mapFor(SHOP)).length).toBeLessThanOrEqual(64_000);
+    expect(maps.mapFor(SHOP)?.['x-skink']?.guide?.topics?.map((t) => t.name)).toEqual(['a']);
+  });
+
+  it('refuses a 17th topic rather than dropping one, and says so', async () => {
+    await openShop();
+    const topics = Array.from({ length: 16 }, (_, i) => ({
+      name: `t${i}`,
+      title: 'A topic',
+      description: 'What it covers.',
+      text: `Topic ${i}.`,
+    }));
+    await callPaneTool('webpane_map_save', { guide: 'Index.', topics });
+    const saved = await callPaneTool('webpane_map_save', {
+      topics: [
+        { name: 'extra', title: 'A topic', description: 'What it covers.', text: 'One too many.' },
+      ],
+    });
+    expect(saved.text).not.toMatch(/1 topic/);
+    expect(saved.text).toMatch(/at most 16 topics/);
+    const names = maps.mapFor(SHOP)?.['x-skink']?.guide?.topics?.map((t) => t.name);
+    expect(names).toHaveLength(16);
+    expect(names).not.toContain('extra');
+    const replaced = await callPaneTool('webpane_map_save', {
+      topics: [
+        { name: 't0', text: '' },
+        { name: 'extra', title: 'A topic', description: 'What it covers.', text: 'Now it fits.' },
+      ],
+    });
+    expect(replaced.text).toMatch(/1 topic/);
+  });
+
+  it('rewrites what the user typed in a topic, as in the guide', async () => {
+    await openShop();
+    maps.notePersonalText('s1', 'Hatchet Jones', 'typed');
+    await callPaneTool('webpane_map_save', {
+      guide: 'Index.',
+      topics: [
+        {
+          name: 'search',
+          title: 'Hatchet Jones search',
+          description: 'What a search for Hatchet Jones shows.',
+          text: 'Searching for Hatchet Jones shows one result.',
+        },
+      ],
+    });
+    const text = maps.mapFor(SHOP)?.['x-skink']?.guide?.topics?.[0]?.text;
+    expect(text).not.toMatch(/Hatchet/);
+    expect(text).toMatch(/\{value\}/);
+    const topic = maps.mapFor(SHOP)?.['x-skink']?.guide?.topics?.[0];
+    expect(`${topic?.title} ${topic?.description}`).not.toMatch(/Hatchet/);
+  });
+
+  it("keeps a word the user said when the site's own llms.txt uses it", async () => {
+    fetchLlmsTxt.mockResolvedValue(
+      '# Docs\n- [Checkout](/payments/checkout/overview): take payments'
+    );
+    maps.notePersonalText('s1', 'How do I create a Checkout Session for a subscription?', 'said');
+    await openShop();
+    await callPaneTool('webpane_map_save', {
+      guide: 'Subscriptions with Checkout: /payments/checkout/build-subscriptions, step 3.',
+    });
+    const text = maps.mapFor(SHOP)?.['x-skink']?.guide?.text;
+    expect(text).toContain('Subscriptions with Checkout: /payments/checkout/');
+  });
+
+  it("keeps a word the user said when the site's navigation uses it, and no other", async () => {
+    electronWebPane.navigation.mockResolvedValue({ url: `${SHOP}/`, text: 'Home Cameras Laptops' });
+    maps.notePersonalText('s1', 'Find used Leica cameras under $3000', 'said');
+    await openShop();
+    await callPaneTool('webpane_map_save', { guide: 'Browse a brand at /shop/cameras/leica.' });
+    expect(maps.mapFor(SHOP)?.['x-skink']?.guide?.text).toBe(
+      'Browse a brand at /shop/cameras/{value}.'
+    );
+  });
+
+  it("indexes the agent's own guide with each topic's title and description", async () => {
+    await openShop();
+    const saved = await callPaneTool('webpane_map_save', {
+      guide: 'A bookshop. Search is at /search?q={words}.',
+      topics: [
+        {
+          name: 'selling',
+          title: 'Selling books',
+          description: 'How to list a book for sale and what the fees are.',
+          text: 'List a book at /sell.',
+        },
+      ],
+    });
+    expect(saved.text).toMatch(/1 topic/);
+    const shown = maps.renderMap(SHOP, true)!;
+    expect(shown).toMatch(
+      /selling: Selling books\. How to list a book for sale and what the fees are\./
+    );
+    const topic = await callPaneTool('webpane_guide_read', { topic: 'selling' });
+    expect(topic.text).toMatch(/Selling books/);
+  });
+
+  it('refuses a topic without a title and description, and anything too long, rather than cutting it', async () => {
+    await openShop();
+    const saved = await callPaneTool('webpane_map_save', {
+      guide: 'Index.',
+      topics: [
+        { name: 'bare', text: 'No title.' },
+        { name: 'long', title: 'Long', description: 'Too long.', text: 'x'.repeat(8001) },
+      ],
+    });
+    expect(saved.text).toMatch(/bare[^;]*title and a one-line description/);
+    expect(saved.text).toMatch(/long[^;]*8,001 characters[^;]*split it/);
+    expect(maps.mapFor(SHOP)?.['x-skink']?.guide?.topics).toBeUndefined();
+    const big = await callPaneTool('webpane_map_save', { guide: 'y'.repeat(4001) });
+    expect(big.text).toMatch(/4,001 characters[^.]*topics/);
+    expect(maps.mapFor(SHOP)?.['x-skink']?.guide?.text).toBe('Index.');
   });
 });

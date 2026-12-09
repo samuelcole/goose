@@ -1,3 +1,4 @@
+import { MAX_NAVIGATION_CHARS, NAVIGATION_SCRIPT } from './webPaneNavigation';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import {
@@ -186,10 +187,7 @@ function parsePromptMessages(
 function parsePromptRequest(kind: string, payload: object): AgentRequest | null | typeof TOO_LARGE {
   const { sessionId, initialPrompts, messages } = payload as Record<string, unknown>;
   if (kind === 'lm.create') {
-    const parsed = parsePromptMessages(
-      initialPrompts,
-      (m, i) => m.role !== 'system' || i === 0
-    );
+    const parsed = parsePromptMessages(initialPrompts, (m, i) => m.role !== 'system' || i === 0);
     return typeof parsed === 'string' || parsed === null
       ? parsed
       : { kind: 'lm.create', initialPrompts: parsed };
@@ -693,6 +691,20 @@ export function registerWebPaneIpc(): void {
       title: typeof result?.title === 'string' ? result.title : page.getTitle(),
       text: typeof result?.text === 'string' ? result.text : '',
       selection: typeof result?.selection === 'string' ? result.selection : '',
+    };
+  });
+
+  // The text of the page's navigation landmarks, which tells a word the site
+  // uses from one only the user said (acp/agentMaps.ts).
+  ipcMain.handle('web-pane:navigation', async (event, sessionId: string) => {
+    const page = paneFor(event, sessionId)?.page;
+    if (!page) return null;
+    const result = await page.executeJavaScriptInIsolatedWorld(READ_WORLD_ID, [
+      { code: NAVIGATION_SCRIPT },
+    ]);
+    return {
+      url: typeof result?.url === 'string' ? result.url : page.getURL(),
+      text: typeof result?.text === 'string' ? result.text.slice(0, MAX_NAVIGATION_CHARS) : '',
     };
   });
 

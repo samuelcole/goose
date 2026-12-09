@@ -5,6 +5,10 @@
 // and words the user said are replaced where they land below a site's top
 // level, as in /search/site/<term>. A top-level path such as
 // /events is how the site works even if the user said "events", so it stays.
+// So does a word the site publishes itself (acp/agentMaps.ts siteVocabulary),
+// which the caller leaves out of the words the user said.
+// A guide in prose gets the same text checks, and any address in it keeps
+// only {placeholder} query values and loses its fragment.
 // Over-generalizing only makes a map vaguer, so the checks lean that way.
 import type { AgentMap } from './agentMaps';
 
@@ -46,6 +50,36 @@ function looksLikeId(segment: string): boolean {
 }
 
 const PLACEHOLDER_SEGMENT = /^(\{[\w -]+\}|:[\w]+|\*.*)$/;
+// An address in prose: with a scheme, a bare host such as shop.example/path,
+// or a path on its own.
+const HOST = String.raw`(?:https?:\/\/[^\s/()<>"'?#]+|(?<![\p{L}\p{N}.@-])(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?=\/))`;
+const ADDRESS_WITH_QUERY = new RegExp(
+  String.raw`(${HOST}[^\s()<>"'?#]*|(?<![\p{L}\p{N}/])\/[^\s()<>"'?#]*)([?#][^\s()<>"']*)`,
+  'gu'
+);
+
+const ADDRESS = new RegExp(
+  String.raw`(${HOST})(\/[^\s()<>"'?#]*)|(?<![\p{L}\p{N}/:])(\/[^\s()<>"'?#]*)`,
+  'gu'
+);
+
+function placeholderQueries(text: string): string {
+  return text.replace(ADDRESS_WITH_QUERY, (_match, address: string, tail: string) => {
+    const punctuation = tail.match(/[.,;:!]+$/)?.[0] ?? '';
+    const [query] = tail.slice(0, tail.length - punctuation.length).split('#');
+    if (!query.startsWith('?')) return address + punctuation;
+    const params = query
+      .slice(1)
+      .split('&')
+      .filter(Boolean)
+      .map((param) => {
+        const [key, ...value] = param.split('=');
+        const kept = value.join('=');
+        return /^\{[\w -]{1,40}\}$/.test(kept) ? `${key}=${kept}` : `${key}={value}`;
+      });
+    return `${address}${params.length > 0 ? `?${params.join('&')}` : ''}${punctuation}`;
+  });
+}
 
 /** Generalizes a map in place. Returns how many fields changed. */
 export function generalizeMap(map: AgentMap, terms: PersonalTerms): number {
@@ -98,6 +132,24 @@ export function generalizeMap(map: AgentMap, terms: PersonalTerms): number {
     }
   }
 
+  const guide = map['x-skink']?.guide;
+  const proseOf = (g: NonNullable<typeof guide>) => [g, ...(g.topics ?? [])];
+  for (const prose of guide ? proseOf(guide) : []) {
+    prose.text = prose.text.replace(
+      ADDRESS,
+      (
+        _match,
+        host: string | undefined,
+        hostPath: string | undefined,
+        bare: string | undefined
+      ) => {
+        const raw = hostPath ?? bare ?? '';
+        const punctuation = raw.match(/[.,;:!]+$/)?.[0] ?? '';
+        return `${host ?? ''}${path(raw.slice(0, raw.length - punctuation.length))}${punctuation}`;
+      }
+    );
+  }
+
   const replacements: Array<[RegExp, string]> = [
     [/[^\s/@]+@[^\s/@]+\.[a-z]{2,}/gi, '{email}'],
     ...[...ids].map((id): [RegExp, string] => [new RegExp(escapeRegExp(id), 'gi'), '{id}']),
@@ -124,6 +176,15 @@ export function generalizeMap(map: AgentMap, terms: PersonalTerms): number {
     return (result ? result.replace(/[{}]/g, '').toLowerCase() : result) as T;
   };
 
+  for (const prose of guide ? proseOf(guide) : []) {
+    const queries = placeholderQueries(prose.text);
+    if (queries !== prose.text) changed++;
+    prose.text = text(queries);
+  }
+  for (const topic of guide?.topics ?? []) {
+    if (topic.title) topic.title = text(topic.title);
+    if (topic.description) topic.description = text(placeholderQueries(topic.description));
+  }
   if (map.site) {
     map.site.name = text(map.site.name);
     map.site.description = text(map.site.description);

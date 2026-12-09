@@ -411,10 +411,16 @@ describe('acpChatSessionController.submitHiddenTurn', () => {
   });
 
   it('returns the assistant text that arrived during this turn', async () => {
-    const before = { ...snapshotWithActivePrompt(null), messages: [assistantMessage('old', 'stale')] };
+    const before = {
+      ...snapshotWithActivePrompt(null),
+      messages: [assistantMessage('old', 'stale')],
+    };
     const after = {
       ...before,
-      messages: [...before.messages, assistantMessage('new', '<skink-learned>a guess</skink-learned>')],
+      messages: [
+        ...before.messages,
+        assistantMessage('new', '<skink-learned>a guess</skink-learned>'),
+      ],
     };
     vi.mocked(acpChatSessionStore.getSnapshot).mockReturnValueOnce(before).mockReturnValue(after);
     vi.mocked(acpPromptHiddenTurn).mockResolvedValue({ stopReason: 'end_turn' } as never);

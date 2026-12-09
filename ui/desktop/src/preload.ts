@@ -192,6 +192,7 @@ type ElectronAPI = {
     close: (sessionId: string) => Promise<void>;
     read: (sessionId: string, limit: number) => Promise<WebPageReading | null>;
     snapshot: (sessionId: string, limit: number) => Promise<WebPaneSnapshot | null>;
+    navigation: (sessionId: string) => Promise<{ url: string; text: string } | null>;
     point: (sessionId: string, ref: string, origin: string) => Promise<PointResult | null>;
     targets: (sessionId: string, refs: string[]) => Promise<Array<DescribedTarget | null> | null>;
     act: (sessionId: string, origin: string, request: ActRequest) => Promise<ActResult | null>;
@@ -211,6 +212,8 @@ type ElectronAPI = {
   // A site's own guide for agents, fetched by main (src/agentGuideMain.ts).
   agentMaps: {
     fetchGuide: (origin: string) => Promise<string | null>;
+    fetchLlmsTxt: (origin: string) => Promise<string | null>;
+    fetchGuidePage: (origin: string, url: string) => Promise<string | null>;
   };
   // goose reaches a site's own MCP server only through this relay, which
   // forwards without goose's session context (see src/siteRelay.ts).
@@ -412,6 +415,7 @@ const electronAPI: ElectronAPI = {
     close: (sessionId) => ipcRenderer.invoke('web-pane:close', sessionId),
     read: (sessionId, limit) => ipcRenderer.invoke('web-pane:read', sessionId, limit),
     snapshot: (sessionId, limit) => ipcRenderer.invoke('web-pane:snapshot', sessionId, limit),
+    navigation: (sessionId) => ipcRenderer.invoke('web-pane:navigation', sessionId),
     point: (sessionId, ref, origin) => ipcRenderer.invoke('web-pane:point', sessionId, ref, origin),
     targets: (sessionId, refs) => ipcRenderer.invoke('web-pane:targets', sessionId, refs),
     act: (sessionId, origin, request) =>
@@ -433,6 +437,8 @@ const electronAPI: ElectronAPI = {
   },
   agentMaps: {
     fetchGuide: (origin) => ipcRenderer.invoke('agent-maps:fetch-guide', origin),
+    fetchLlmsTxt: (origin) => ipcRenderer.invoke('agent-maps:fetch-llms-txt', origin),
+    fetchGuidePage: (origin, url) => ipcRenderer.invoke('agent-maps:fetch-guide-page', origin, url),
   },
   siteRelay: {
     open: (sessionId, url, tools) =>
