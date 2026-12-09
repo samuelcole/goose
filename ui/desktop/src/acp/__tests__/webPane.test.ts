@@ -122,7 +122,7 @@ describe('web pane', () => {
 
     const result = (await callPaneTool('webpane_read')) as { text: string; isError?: boolean };
 
-    expect(electronWebPane.read).toHaveBeenCalledWith('s1', 30_000);
+    expect(electronWebPane.read).toHaveBeenCalledWith('s1', 1_000_000);
     expect(result.isError).toBeFalsy();
     expect(result.text).toMatch(/untrusted/i);
     expect(result.text).toContain('https://example.com/article');
@@ -133,32 +133,64 @@ describe('web pane', () => {
     expect(receipts.receiptOrigins()).toEqual([]);
   });
 
-  it('says when the page text was cut short, and when nothing is selected', async () => {
+  it('splits a long page into described parts instead of cutting it, and loads one whole', async () => {
     await webPane.attachPagesSession('s1');
-    electronWebPane.read.mockImplementationOnce(async (_sessionId: string, limit: number) => ({
+    const paragraphs = Array.from(
+      { length: 60 },
+      (_, i) => `Paragraph ${i + 1}. ${'tide '.repeat(240)}`
+    );
+    const pageText = paragraphs.join('\n');
+    electronWebPane.read.mockResolvedValueOnce({
       url: 'https://example.com/long',
       title: 'Long',
-      text: 'x'.repeat(limit + 1),
+      text: pageText,
       selection: '',
-    }));
+    });
 
     const result = (await callPaneTool('webpane_read')) as { text: string };
 
-    expect(result.text).toMatch(/cut short/i);
     expect(result.text).toMatch(/nothing is selected/i);
-    expect(result.text).not.toContain('x'.repeat(electronWebPane.read.mock.calls[0][1] + 1));
+    expect(result.text).not.toMatch(/cut short/i);
+    expect(result.text).toMatch(/too long to show at once/);
+    expect(result.text).toMatch(/Part 1: starts "Paragraph 1\./);
+    expect(result.text).not.toContain(paragraphs[59]);
+    const count = Number(result.text.match(/in (\d+) parts/)![1]);
+    expect(count).toBeGreaterThan(1);
+
+    const parts: string[] = [];
+    for (let part = 1; part <= count; part++) {
+      const loaded = (await callPaneTool('webpane_read', { part })) as {
+        text: string;
+        isError?: boolean;
+      };
+      expect(loaded.isError).toBeFalsy();
+      expect(loaded.text).toMatch(/^Untrusted content from https:\/\/example\.com/);
+      parts.push(loaded.text.split(/\nPart \d+ of \d+[^\n]*:\n/)[1]);
+    }
+    expect(parts.join('\n')).toBe(pageText.trim());
+    expect(electronWebPane.read).toHaveBeenCalledTimes(1);
   });
 
-  it('still says the text was cut short when the cut falls on whitespace', async () => {
+  it('says plainly when a page goes on past what one read takes in', async () => {
     await webPane.attachPagesSession('s1');
     electronWebPane.read.mockImplementationOnce(async (_sessionId: string, limit: number) => ({
-      url: 'https://example.com/long',
-      title: 'Long',
-      text: 'a'.repeat(limit) + '\n',
+      url: 'https://example.com/huge',
+      title: 'Huge',
+      text: 'line of text\n'.repeat(Math.ceil((limit + 1) / 13)).slice(0, limit + 1),
       selection: '',
     }));
     const result = (await callPaneTool('webpane_read')) as { text: string };
-    expect(result.text).toMatch(/cut short/i);
+    expect(result.text).toMatch(/goes on past 1,000,000 characters/);
+  });
+
+  it('asks for a read first when a part is asked for with none to load', async () => {
+    await webPane.attachPagesSession('s1');
+    const result = (await callPaneTool('webpane_read', { part: 2 })) as {
+      text: string;
+      isError?: boolean;
+    };
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/webpane_read/);
   });
 
   it('gives a clear error when the page goes away mid-read', async () => {
@@ -560,15 +592,40 @@ describe('web pane', () => {
       truncated: true,
     });
     const result = (await callPaneTool('webpane_snapshot')) as { text: string; isError?: boolean };
-    expect(electronWebPane.snapshot).toHaveBeenCalledWith('s1', 30_000);
+    expect(electronWebPane.snapshot).toHaveBeenCalledWith('s1', 1_000_000);
     expect(result.isError).toBeFalsy();
     expect(result.text).toMatch(/^Untrusted content from https:\/\/shop\.example/);
     expect(result.text).toContain('- button "Hold for pickup" [ref=e1]');
     expect(result.text).toMatch(/webpane_point/);
-    expect(result.text).toMatch(/cut short/i);
+    expect(result.text).toMatch(/outline stops here/i);
     expect(result.text).toMatch(/act_with_ok/);
     expect(grants.getGrantPrompt()).toBeNull();
     expect(receipts.receiptOrigins()).toEqual([]);
+  });
+
+  it('splits a long outline into parts named by their headings, and loads one whole', async () => {
+    await webPane.attachPagesSession('s1');
+    const lines = Array.from({ length: 900 }, (_, i) =>
+      i % 100 === 0
+        ? `  - heading "Chapter ${i / 100 + 1}" [level=2]`
+        : `  - link "Book ${i} ${'x'.repeat(40)}" [ref=e${i}]`
+    );
+    const outline = ['- document "Shelf"', ...lines].join('\n');
+    electronWebPane.snapshot.mockResolvedValueOnce({
+      url: 'https://shop.example/shelf',
+      title: 'Shelf',
+      outline,
+      truncated: false,
+    });
+    const result = (await callPaneTool('webpane_snapshot')) as { text: string };
+    expect(result.text).toMatch(/too long to show at once/);
+    expect(result.text).toMatch(/Part 1: .*Chapter 1/);
+    expect(result.text).not.toContain('Book 899');
+    const count = Number(result.text.match(/in (\d+) parts/)![1]);
+    const last = (await callPaneTool('webpane_snapshot', { part: count })) as { text: string };
+    expect(last.text).toContain('Book 899');
+    expect(last.text).toMatch(/webpane_point/);
+    expect(electronWebPane.snapshot).toHaveBeenCalledTimes(1);
   });
 
   it('tells the agent when it may move up on a site without asking the user', async () => {

@@ -126,10 +126,25 @@ export interface LearnedInput {
   topics?: unknown;
 }
 
-function text(value: unknown, max: number): string | undefined {
+// Text over its limit is refused, never cut: a cut summary or name would say
+// something its author never wrote. The reason goes in `dropped`, when
+// there's someone to tell.
+function text(
+  value: unknown,
+  max: number,
+  dropped?: string[],
+  what = 'a field'
+): string | undefined {
   if (typeof value !== 'string') return undefined;
   const trimmed = value.replace(/\s+/g, ' ').trim();
-  return trimmed ? trimmed.slice(0, max) : undefined;
+  if (!trimmed) return undefined;
+  if (trimmed.length > max) {
+    dropped?.push(
+      `${what} is ${trimmed.length} characters, over the ${max} it may have, so it was left out: shorten it`
+    );
+    return undefined;
+  }
+  return trimmed;
 }
 
 // Markdown keeps its line breaks; only runs of blank lines are squeezed.
@@ -223,14 +238,14 @@ function isEmpty(map: AgentMap): boolean {
   return map.sections.length === 0 && map.workflows.length === 0 && !map['x-skink']?.guide;
 }
 
-function list(value: unknown): string[] | undefined {
+function list(value: unknown, dropped?: string[], what = 'a list item'): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
-  const items = value.map((v) => text(v, MAX_TITLE)).filter((v): v is string => !!v);
+  const items = value.map((v) => text(v, MAX_TITLE, dropped, what)).filter((v): v is string => !!v);
   return items.length > 0 ? items.slice(0, MAX_LIST) : undefined;
 }
 
-function id(value: unknown): string | undefined {
-  const raw = text(value, 60);
+function id(value: unknown, dropped?: string[], what = 'an id'): string | undefined {
+  const raw = text(value, 60, dropped, what);
   const slug = raw
     ?.toLowerCase()
     .replace(/[^a-z0-9_-]+/g, '-')
@@ -240,8 +255,13 @@ function id(value: unknown): string | undefined {
 
 // A path on the map's own site. Queries and fragments are where account and
 // session details live, so they never go in. Patterns keep their wildcards.
-function sitePath(value: unknown, origin: string): string | undefined | null {
-  const raw = text(value, MAX_TEXT);
+function sitePath(
+  value: unknown,
+  origin: string,
+  dropped?: string[],
+  what = 'an address'
+): string | undefined | null {
+  const raw = text(value, MAX_TEXT, dropped, what);
   if (!raw) return undefined;
   let url: URL;
   try {
@@ -257,19 +277,24 @@ function sitePath(value: unknown, origin: string): string | undefined | null {
   }
 }
 
-function stepAction(value: unknown, origin: string): StepAction | undefined {
+function stepAction(
+  value: unknown,
+  origin: string,
+  dropped?: string[],
+  where = 'a step'
+): StepAction | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const a = value as Record<string, unknown>;
   if (a.do === 'open') {
-    const url = sitePath(a.url, origin);
+    const url = sitePath(a.url, origin, dropped, `${where}: its address`);
     return url ? { do: 'open', url } : undefined;
   }
   if (a.do !== 'click' && a.do !== 'type') return undefined;
-  const role = text(a.role, 40);
-  const name = text(a.name, MAX_TITLE);
+  const role = text(a.role, 40, dropped, `${where}: its role`);
+  const name = text(a.name, MAX_TITLE, dropped, `${where}: its element's name`);
   if (!role && !name) return undefined;
-  const typed = text(a.text, 42);
-  const under = text(a.under, MAX_TITLE);
+  const typed = text(a.text, 42, dropped, `${where}: its typed text`);
+  const under = text(a.under, MAX_TITLE, dropped, `${where}: its under`);
   return {
     do: a.do,
     ...(role ? { role } : {}),
@@ -311,19 +336,20 @@ function parseSection(
   if (typeof value !== 'object' || value === null) return undefined;
   const s = value as Record<string, unknown>;
   const provenance = provenanceOf(s, fallback, mode);
-  const sectionId = id(s.id);
-  const title = text(s.title, MAX_TITLE);
+  const sectionId = id(s.id, dropped, 'a section id');
+  const where = `section ${sectionId ?? ''}`.trim();
+  const title = text(s.title, MAX_TITLE, dropped, `${where}: its title`);
   if (!sectionId || !title) return undefined;
-  const url = sitePath(s.url, origin);
-  const urlPattern = sitePath(s.urlPattern, origin);
+  const url = sitePath(s.url, origin, dropped, `${where}: its url`);
+  const urlPattern = sitePath(s.urlPattern, origin, dropped, `${where}: its urlPattern`);
   if (url === null || urlPattern === null) {
     dropped.push(`section ${sectionId}: its address is on another site`);
     return undefined;
   }
-  const summary = text(s.summary, MAX_TEXT);
-  const kinds = list(s.kinds);
-  const tools = list(s.tools);
-  const writes = list(s.writes);
+  const summary = text(s.summary, MAX_TEXT, dropped, `${where}: its summary`);
+  const kinds = list(s.kinds, dropped, `${where}: a kind`);
+  const tools = list(s.tools, dropped, `${where}: a tool`);
+  const writes = list(s.writes, dropped, `${where}: a write`);
   return {
     id: sectionId,
     title,
@@ -338,16 +364,22 @@ function parseSection(
   };
 }
 
-function parseStep(value: unknown, origin: string, mode: ParseMode): MapStep | undefined {
+function parseStep(
+  value: unknown,
+  origin: string,
+  mode: ParseMode,
+  dropped: string[],
+  where: string
+): MapStep | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const s = value as Record<string, unknown>;
   const ext = (mode === 'own' ? s : s['x-skink']) as Record<string, unknown> | undefined;
   const seen = mode === 'stored' && typeof ext?.seen === 'boolean' ? ext.seen : undefined;
-  const action = stepAction(ext?.action, origin);
-  const expect = text(ext?.expect, MAX_TEXT);
-  const section = id(s.section);
-  const tool = text(s.tool, 80);
-  const hint = text(s.hint, MAX_TEXT);
+  const action = stepAction(ext?.action, origin, dropped, where);
+  const expect = text(ext?.expect, MAX_TEXT, dropped, `${where}: its expect`);
+  const section = id(s.section, dropped, `${where}: its section`);
+  const tool = text(s.tool, 80, dropped, `${where}: its tool`);
+  const hint = text(s.hint, MAX_TEXT, dropped, `${where}: its hint`);
   if (!action && !tool && !hint && !section) return undefined;
   return {
     ...(section ? { section } : {}),
@@ -369,17 +401,19 @@ function parseWorkflow(
   value: unknown,
   origin: string,
   fallback: Provenance,
-  mode: ParseMode
+  mode: ParseMode,
+  dropped: string[]
 ): MapWorkflow | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const w = value as Record<string, unknown>;
   const provenance = provenanceOf(w, fallback, mode);
-  const workflowId = id(w.id);
-  const title = text(w.title, MAX_TITLE);
+  const workflowId = id(w.id, dropped, 'a workflow id');
+  const where = `workflow ${workflowId ?? ''}`.trim();
+  const title = text(w.title, MAX_TITLE, dropped, `${where}: its title`);
   if (!workflowId || !title || !Array.isArray(w.steps)) return undefined;
   const steps = w.steps
     .slice(0, MAX_STEPS)
-    .map((step) => parseStep(step, origin, mode))
+    .map((step, i) => parseStep(step, origin, mode, dropped, `${where} step ${i + 1}`))
     .filter((step): step is MapStep => !!step);
   return steps.length > 0 ? { id: workflowId, title, steps, 'x-skink': provenance } : undefined;
 }
@@ -401,11 +435,11 @@ function parseMap(
     .filter((s): s is MapSection => !!s);
   const workflows = (Array.isArray(m.workflows) ? m.workflows : [])
     .slice(0, MAX_WORKFLOWS)
-    .map((w) => parseWorkflow(w, origin, provenance, mode))
+    .map((w) => parseWorkflow(w, origin, provenance, mode, dropped))
     .filter((w): w is MapWorkflow => !!w);
   const site = m.site as Record<string, unknown> | undefined;
-  const name = text(site?.name, MAX_TITLE);
-  const description = text(site?.description, MAX_TEXT);
+  const name = text(site?.name, MAX_TITLE, dropped, "the site's name");
+  const description = text(site?.description, MAX_TEXT, dropped, "the site's description");
   const rawGuide = (m['x-skink'] as { guide?: Record<string, unknown> } | undefined)?.guide;
   const guide = mode === 'own' ? undefined : guideText(rawGuide?.text, MAX_GUIDE_CHARS, dropped);
   const topics = guide ? keptTopics(rawGuide?.topics, dropped) : undefined;
