@@ -271,10 +271,16 @@ async function click(target: InspectTarget, backendNodeId: number): Promise<ActS
 
 // The pane's page, as main holds it: a <webview> guest inside the app's window.
 export interface PaneTarget extends InspectTarget {
-  focus(): void;
-  isFocused(): boolean;
-  hostWebContents: { focus(): void } | null;
+  id: number;
+  hostWebContents: { executeJavaScript(code: string): Promise<unknown> } | null;
 }
+
+// Neither the guest's own focus() nor its isFocused() reflects the app's
+// window: focusing the <webview> element there is what moves the keyboard.
+const focusPaneScript = (id: number) =>
+  `(() => { const pane = [...document.querySelectorAll('webview')].find((w) => w.getWebContentsId() === ${id}); if (!pane) return false; window.__skinkReturnFocus = document.activeElement === pane ? undefined : document.activeElement; pane.focus(); return true; })()`;
+const returnFocusScript =
+  '(() => { const el = window.__skinkReturnFocus; window.__skinkReturnFocus = undefined; if (el && el.isConnected) el.focus(); })()';
 
 async function type(
   target: PaneTarget,
@@ -285,12 +291,12 @@ async function type(
   // agent works the keyboard is usually in the chat. The page gets it for
   // the typing, and the chat gets it back after, so what the user types
   // next doesn't land in the page.
-  const hadKeyboard = target.isFocused();
-  target.focus();
+  const host = target.hostWebContents;
+  await host?.executeJavaScript(focusPaneScript(target.id));
   try {
     return await typeFocused(target, backendNodeId, text);
   } finally {
-    if (!hadKeyboard) target.hostWebContents?.focus();
+    await host?.executeJavaScript(returnFocusScript);
   }
 }
 

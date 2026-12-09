@@ -131,17 +131,18 @@ function chromium(nodes: Record<number, FakeNode>) {
     // Whether the pane's own page has the keyboard. Chromium drops typed
     // text on a page that doesn't, so the field never changes.
     hasKeyboard: false,
-    focus() {
-      sent.push({ method: 'pane.focus' });
-      this.hasKeyboard = true;
-    },
-    isFocused() {
-      return this.hasKeyboard;
-    },
+    id: 7,
     hostWebContents: {
-      focus: () => {
-        sent.push({ method: 'host.focus' });
-        page.hasKeyboard = false;
+      // The app's window, where the pane is a <webview> holding the page.
+      executeJavaScript: async (code: string) => {
+        if (code.includes('getWebContentsId() === 7')) {
+          sent.push({ method: 'pane.focus' });
+          page.hasKeyboard = true;
+        } else if (code.includes('ReturnFocus')) {
+          sent.push({ method: 'host.focus' });
+          page.hasKeyboard = false;
+        }
+        return true;
       },
     },
   };
@@ -246,11 +247,16 @@ describe('acting on the page, in main', () => {
     expect(order.indexOf('host.focus')).toBeGreaterThan(order.indexOf('Input.insertText'));
   });
 
-  it("leaves the keyboard with the pane when the user's focus was already there", async () => {
+  it("asks the app's window to focus the pane itself, since the page can't tell it lacks the keyboard", async () => {
     const page = chromium(SHOP);
-    page.hasKeyboard = true;
     const state = newInspectState();
     await snapshotPage(page, state, 10_000);
+    const scripts: string[] = [];
+    const run = page.hostWebContents.executeJavaScript;
+    page.hostWebContents.executeJavaScript = async (code: string) => {
+      scripts.push(code);
+      return run(code);
+    };
     await settle(
       actOn(page, state, {
         ref: 'e2',
@@ -260,7 +266,11 @@ describe('acting on the page, in main', () => {
         approved: true,
       })
     );
-    expect(methods(page)).not.toContain('host.focus');
+    expect(scripts[0]).toContain('getWebContentsId() === 7');
+    expect(scripts[0]).toContain('pane.focus()');
+    // What had the keyboard gets it back, unless it was the pane itself.
+    expect(scripts[0]).toContain('document.activeElement === pane ? undefined');
+    expect(scripts[1]).toContain('el.focus()');
   });
 
   it('types by focusing the field, selecting what was there, and inserting the text', async () => {
