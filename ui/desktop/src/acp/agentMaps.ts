@@ -895,10 +895,23 @@ export function publisherGuideFor(origin: string): AgentMap | undefined {
 }
 
 /** A site's /llms.txt, kept for the run as the publisher's guide in prose. */
-export function setPublisherText(origin: string, text: string | null): void {
-  const guide = text?.replace(/\r\n?/g, '\n').trim();
+// Each chat keeps the copy of a site's llms.txt it was first shown, so the
+// parts its index numbered stay put if the site changes it meanwhile.
+const chatTexts = new Map<string, string | null>();
+const MAX_CHAT_TEXTS = 100;
+
+export function setPublisherText(origin: string, text: string | null, sessionId?: string): void {
+  const guide = text?.replace(/\r\n?/g, '\n').trim() || null;
   if (guide) publisherTexts.set(origin, guide);
   else publisherTexts.delete(origin);
+  if (!sessionId) return;
+  const key = `${sessionId}\0${origin}`;
+  chatTexts.delete(key);
+  chatTexts.set(key, guide);
+  for (const oldest of chatTexts.keys()) {
+    if (chatTexts.size <= MAX_CHAT_TEXTS) break;
+    chatTexts.delete(oldest);
+  }
 }
 
 export function exportMap(origin: string): string | undefined {
@@ -1118,14 +1131,20 @@ export function renderGuidePage(
 }
 
 /** A site's llms.txt as fetched this run, for loading by link. */
-export function publisherTextFor(origin: string): string | undefined {
+export function publisherTextFor(origin: string, sessionId?: string): string | undefined {
+  const key = `${sessionId}\0${origin}`;
+  if (sessionId && chatTexts.has(key)) return chatTexts.get(key) ?? undefined;
   return publisherTexts.get(origin);
 }
 
 /** The map as the agent sees it: the site's guide, and what's kept here when `includeLearned`. */
-export function renderMap(origin: string, includeLearned: boolean): string | undefined {
+export function renderMap(
+  origin: string,
+  includeLearned: boolean,
+  sessionId?: string
+): string | undefined {
   const maps = mapsFor(origin, includeLearned);
-  const publisherText = publisherTexts.get(origin);
+  const publisherText = publisherTextFor(origin, sessionId);
   // The saved guide comes first, so a long site guide can't crowd it out.
   const sources = [
     ...[...maps].reverse().flatMap((m) => {
@@ -1240,6 +1259,7 @@ export function resetAgentMapsForTests(): void {
   loading = null;
   publisherGuides.clear();
   publisherTexts.clear();
+  chatTexts.clear();
   siteNavigation.clear();
   ran.clear();
   personal.clear();
