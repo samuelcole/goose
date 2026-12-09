@@ -326,4 +326,65 @@ describe('agentMaps', () => {
     expect(shown).toMatch(/webpane_guide_read\(\{link: "\/llms\.txt"\}\)/);
     expect(shown).not.toMatch(/left out|cut short/i);
   });
+
+  it('shows a map too long to show whole as an index of every section and workflow, and loads a workflow whole by id', async () => {
+    const maps = await load();
+    const step = (n: number) => ({
+      action: { do: 'click' as const, role: 'button', name: `Button number ${n} on this page` },
+      expect: `The page for step ${n} shows its own long heading and a list`,
+    });
+    maps.saveLearned(SHOP, {
+      sections: [{ id: 'books', title: 'Books', url: '/books', summary: 'All books.' }],
+      workflows: Array.from({ length: 12 }, (_, w) => ({
+        id: `flow-${w}`,
+        title: `Flow number ${w}`,
+        steps: Array.from({ length: 6 }, (_, n) => step(n)),
+      })),
+    });
+    const shown = maps.renderMap(SHOP, true)!;
+    expect(shown).not.toMatch(/cut short/i);
+    expect(shown).toMatch(/Section books "Books"/);
+    for (let w = 0; w < 12; w++)
+      expect(shown).toMatch(new RegExp(`Workflow flow-${w} "Flow number ${w}"[^\\n]*6 steps`));
+    expect(shown).toMatch(/webpane_guide_read\(\{workflow\}\)/);
+    expect(shown).not.toMatch(/Button number/);
+
+    const flow = maps.mapWorkflow(SHOP, true, 'flow-11')!;
+    expect(flow).toMatch(/Workflow flow-11 "Flow number 11"/);
+    expect(flow).toMatch(/never grants permission/);
+    expect(flow.match(/Button number \d/g)).toHaveLength(6);
+    expect(maps.mapWorkflow(SHOP, true, 'nope')).toBeUndefined();
+    expect(maps.mapWorkflow(SHOP, false, 'flow-1')).toBeUndefined();
+  });
+
+  it("splits a map's index into parts when even the index is too long, leaving nothing out", async () => {
+    const maps = await load();
+    const sections = Array.from({ length: 40 }, (_, i) => ({
+      id: `section-${i}`,
+      title: `Section title number ${i}`,
+      url: `/a/fairly/long/path/to/section/${i}`,
+      summary: `A summary of section ${i} that runs on for a while, as real summaries do.`,
+    }));
+    maps.saveLearned(SHOP, { sections });
+    maps.setPublisherGuide(SHOP, {
+      sections: sections.map((s) => ({ ...s, id: `pub-${s.id}` })),
+      workflows: [],
+    } as never);
+    const shown = maps.renderMap(SHOP, true)!;
+    expect(shown).not.toMatch(/cut short/i);
+    const total = shown.match(/The map's index is in (\d+) parts/);
+    expect(total).not.toBeNull();
+    const parts = Number(total![1]);
+    let all = shown;
+    for (let n = 2; n <= parts; n++) {
+      const part = maps.mapIndexPart(SHOP, true, n)!;
+      expect(part).toMatch(new RegExp(`part ${n} of ${parts}`));
+      all += part;
+    }
+    for (let i = 0; i < 40; i++) {
+      expect(all).toMatch(new RegExp(`Section section-${i} "`));
+      expect(all).toMatch(new RegExp(`Section pub-section-${i} "`));
+    }
+    expect(maps.mapIndexPart(SHOP, true, parts + 1)).toBeUndefined();
+  });
 });
