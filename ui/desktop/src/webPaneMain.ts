@@ -1,3 +1,4 @@
+import { MAX_NAVIGATION_CHARS, NAVIGATION_SCRIPT } from './webPaneNavigation';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import {
@@ -277,19 +278,6 @@ interface Pane {
 // Reading runs in its own isolated world, so a page's scripts can't replace
 // the DOM getters it uses. The text itself is still whatever the page shows.
 const READ_WORLD_ID = 1013;
-const MAX_NAVIGATION_CHARS = 8000;
-const NAVIGATION_SCRIPT = `(() => {
-  const parts = [];
-  let length = 0;
-  for (const el of document.querySelectorAll('nav, [role="navigation"]')) {
-    const text = (el.innerText || '').replace(/\\s+/g, ' ').trim();
-    if (!text) continue;
-    parts.push(text);
-    length += text.length;
-    if (length > ${MAX_NAVIGATION_CHARS}) break;
-  }
-  return { url: location.href, text: parts.join('\\n') };
-})()`;
 const readPageScript = (limit: number) => `(() => {
   const text = document.body ? document.body.innerText : '';
   const selection = String(window.getSelection() ?? '');
