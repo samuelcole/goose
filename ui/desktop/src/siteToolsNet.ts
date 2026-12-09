@@ -70,7 +70,11 @@ const DROPPED_HEADERS = new Set(['cookie', 'cookie2', 'host', 'content-length'])
 function requestHeaders(headers: Record<string, string> | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [name, value] of Object.entries(headers ?? {})) {
-    if (typeof value === 'string' && !DROPPED_HEADERS.has(name.toLowerCase())) out[name] = value;
+    const lower = name.toLowerCase();
+    // sec- and proxy- headers are the browser's own; it sets them again.
+    if (typeof value !== 'string' || DROPPED_HEADERS.has(lower) || /^(sec|proxy)-/.test(lower))
+      continue;
+    out[name] = value;
   }
   return out;
 }

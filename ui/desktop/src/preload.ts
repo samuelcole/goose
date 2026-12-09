@@ -15,6 +15,8 @@ import type {
   DescribedTarget,
 } from './webPaneMain';
 import type { GateAnswer, GateRequest } from './siteRelay';
+import type { SiteToolOutcome, SiteToolRunRequest } from './siteToolsMain';
+import type { SiteRequestRecord } from './siteToolsNet';
 import type { PagesIpcResult, PagesIpcTool } from './acp/pagesIpc';
 import type { Settings, SettingKey } from './utils/settings';
 import { defaultSettings } from './utils/settings';
@@ -212,6 +214,14 @@ type ElectronAPI = {
   agentMaps: {
     fetchGuide: (origin: string) => Promise<string | null>;
     fetchLlmsTxt: (origin: string) => Promise<string | null>;
+  };
+  // The agent's own site tools, run by main (src/siteToolsMain.ts).
+  siteTools: {
+    run: (sessionId: string, callId: string, request: SiteToolRunRequest) => Promise<SiteToolOutcome>;
+    cancel: (sessionId: string, callId: string) => Promise<void>;
+    onRequest: (
+      callback: (sessionId: string, callId: string, entry: SiteRequestRecord) => void
+    ) => () => void;
   };
   // goose reaches a site's own MCP server only through this relay, which
   // forwards without goose's session context (see src/siteRelay.ts).
@@ -435,6 +445,23 @@ const electronAPI: ElectronAPI = {
   agentMaps: {
     fetchGuide: (origin) => ipcRenderer.invoke('agent-maps:fetch-guide', origin),
     fetchLlmsTxt: (origin) => ipcRenderer.invoke('agent-maps:fetch-llms-txt', origin),
+  },
+  siteTools: {
+    run: (sessionId, callId, request) =>
+      ipcRenderer.invoke('site-tools:run', sessionId, callId, request),
+    cancel: (sessionId, callId) => ipcRenderer.invoke('site-tools:cancel', sessionId, callId),
+    onRequest: (callback) => {
+      const listener = (
+        _event: Electron.IpcRendererEvent,
+        sessionId: string,
+        callId: string,
+        entry: SiteRequestRecord
+      ) => callback(sessionId, callId, entry);
+      ipcRenderer.on('site-tools:request', listener);
+      return () => {
+        ipcRenderer.removeListener('site-tools:request', listener);
+      };
+    },
   },
   siteRelay: {
     open: (sessionId, url, tools) =>

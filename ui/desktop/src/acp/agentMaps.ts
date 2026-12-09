@@ -23,6 +23,7 @@
 // change is written back as a new revision. A site's own guide isn't about
 // the user and is shown whatever the memory setting.
 
+import { MAX_SITE_TOOLS, parseSiteTool, personalInTool, type SiteTool } from './siteTools';
 import { getMemoryBridge, getSessionMemorySettings } from '../skink/memory/memoryBridge';
 import type { MapChangeSource } from '../skink/memory/types';
 import { generalizeMap, NO_TERMS, wordsOf, type PersonalTerms } from './mapPrivacy';
@@ -94,7 +95,9 @@ export interface AgentMap {
   site?: { name?: string; description?: string };
   sections: MapSection[];
   workflows: MapWorkflow[];
-  'x-skink'?: { guide?: MapGuide };
+  // The agent's own tools for the site (siteTools.ts): kept only in the
+  // user's own store, never read from a shared map or a site's guide.
+  'x-skink'?: { guide?: MapGuide; tools?: SiteTool[] };
 }
 
 // What the agent sends to webpane_map_save, before checking.
@@ -123,7 +126,12 @@ function guideText(value: unknown): string | undefined {
 }
 
 function isEmpty(map: AgentMap): boolean {
-  return map.sections.length === 0 && map.workflows.length === 0 && !map['x-skink']?.guide;
+  return (
+    map.sections.length === 0 &&
+    map.workflows.length === 0 &&
+    !map['x-skink']?.guide &&
+    !map['x-skink']?.tools?.length
+  );
 }
 
 function list(value: unknown): string[] | undefined {
@@ -309,8 +317,16 @@ function parseMap(
   const site = m.site as Record<string, unknown> | undefined;
   const name = text(site?.name, MAX_TITLE);
   const description = text(site?.description, MAX_TEXT);
-  const rawGuide = (m['x-skink'] as { guide?: Record<string, unknown> } | undefined)?.guide;
+  const extras = m['x-skink'] as { guide?: Record<string, unknown>; tools?: unknown } | undefined;
+  const rawGuide = extras?.guide;
   const guide = mode === 'own' ? undefined : guideText(rawGuide?.text);
+  const tools =
+    mode === 'stored' && Array.isArray(extras?.tools)
+      ? extras.tools
+          .slice(0, MAX_SITE_TOOLS)
+          .map((t) => parseSiteTool(t, storedProvenance(t) ?? provenance))
+          .filter((t): t is SiteTool => !!t)
+      : [];
   return {
     version: 1,
     ...(name || description
@@ -318,13 +334,18 @@ function parseMap(
       : {}),
     sections,
     workflows,
-    ...(guide
+    ...(guide || tools.length > 0
       ? {
           'x-skink': {
-            guide: {
-              text: guide,
-              ...((mode === 'stored' ? storedProvenance(rawGuide) : undefined) ?? provenance),
-            },
+            ...(guide
+              ? {
+                  guide: {
+                    text: guide,
+                    ...((mode === 'stored' ? storedProvenance(rawGuide) : undefined) ?? provenance),
+                  },
+                }
+              : {}),
+            ...(tools.length > 0 ? { tools } : {}),
           },
         }
       : {}),
@@ -483,11 +504,20 @@ function byId<T extends { id: string }>(
   return [...existing.filter((e) => !ids.has(e.id) && !remove.has(e.id)), ...incoming].slice(-max);
 }
 
-// A guide is replaced whole: `null` clears it, `undefined` keeps the current one.
+function withExtras(map: AgentMap, extras: { guide?: MapGuide; tools?: SiteTool[] }): AgentMap {
+  const { 'x-skink': _previous, ...rest } = map;
+  const kept = {
+    ...(extras.guide ? { guide: extras.guide } : {}),
+    ...(extras.tools?.length ? { tools: extras.tools } : {}),
+  };
+  return Object.keys(kept).length > 0 ? { ...rest, 'x-skink': kept } : rest;
+}
+
+// A guide is replaced whole: `null` clears it, `undefined` keeps the current
+// one. The site's tools stay as they are.
 function withGuide(map: AgentMap, guide: MapGuide | null | undefined): AgentMap {
   if (guide === undefined) return map;
-  const { 'x-skink': _previous, ...rest } = map;
-  return guide ? { ...rest, 'x-skink': { guide } } : rest;
+  return withExtras(map, { tools: map['x-skink']?.tools, ...(guide ? { guide } : {}) });
 }
 
 /** The agent's own save, for the site open in its pane. */
@@ -549,6 +579,47 @@ export function saveLearned(
     dropped,
     generalized,
   };
+}
+
+/**
+ * The agent's own save of a tool for the site open in its pane, or its
+ * removal by name. A tool with the same name is replaced.
+ */
+export function saveSiteTool(
+  origin: string,
+  input: Record<string, unknown>,
+  sessionId?: string
+): { saved?: SiteTool; removed?: boolean; problems: string[] } {
+  if (!loaded) return { problems: [NOT_LOADED] };
+  const current = stored.get(origin) ?? { version: 1 as const, sections: [], workflows: [] };
+  const tools = current['x-skink']?.tools ?? [];
+  if (input.remove === true) {
+    const name = typeof input.name === 'string' ? input.name : '';
+    const kept = tools.filter((t) => t.name !== name);
+    if (kept.length === tools.length) return { problems: [`there's no saved tool named ${name}`] };
+    const next = withExtras(current, { guide: current['x-skink']?.guide, tools: kept });
+    if (isEmpty(next)) stored.delete(origin);
+    else stored.set(origin, next);
+    persist(origin, sessionId, 'agent_saved');
+    return { removed: true, problems: [] };
+  }
+  const problems: string[] = [];
+  const tool = parseSiteTool(input, { source: 'learned', at: Date.now() }, problems);
+  if (!tool) return { problems };
+  const personalProblem = personalInTool(tool, termsFor(sessionId).typed);
+  if (personalProblem) return { problems: [personalProblem] };
+  const next = withExtras(current, {
+    guide: current['x-skink']?.guide,
+    tools: [...tools.filter((t) => t.name !== tool.name), tool].slice(-MAX_SITE_TOOLS),
+  });
+  stored.set(origin, next);
+  persist(origin, sessionId, 'agent_saved');
+  return { saved: tool, problems: [] };
+}
+
+/** The agent's own tools for a site, as kept. */
+export function siteToolsFor(origin: string): SiteTool[] {
+  return stored.get(origin)?.['x-skink']?.tools ?? [];
 }
 
 export function mapFor(origin: string): AgentMap | undefined {

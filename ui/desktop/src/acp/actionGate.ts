@@ -20,6 +20,10 @@ export interface ProposedAction {
   tool: string;
   args: Record<string, unknown>;
   destructive: boolean;
+  // One of the agent's own tools for the site, with the agent's own words for
+  // what it does. Shown to the user; never what decides.
+  yours?: boolean;
+  description?: string;
 }
 
 interface PromptBase {
