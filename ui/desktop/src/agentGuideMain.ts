@@ -1,6 +1,6 @@
-// A site's own guide for agents, at /.well-known/agent-guide.json
-// (webmachinelearning/webmcp#340). Fetched once when the web pane first opens
-// a page on a site. Main fetches it because the renderer's origin can't read
+// A site's own guides for agents: /.well-known/agent-guide.json
+// (webmachinelearning/webmcp#340) and /llms.txt (llmstxt.org). Fetched once
+// when the web pane first opens a page on a site. Main fetches it because the renderer's origin can't read
 // another site's files. The request carries no cookies and follows no
 // redirects, so it says nothing about the user beyond what any request does;
 // what it returns is untrusted text, checked in acp/agentMaps.ts.
@@ -11,9 +11,14 @@ const TIMEOUT_MS = 4000;
 
 type FetchLike = (url: string, init: Parameters<typeof fetch>[1]) => Promise<Response>;
 
-export async function fetchAgentGuide(
+// A site without the file usually answers every path with its HTML app, so
+// only the expected type counts as an answer.
+async function fetchSiteFile(
   origin: string,
-  fetchImpl: FetchLike = fetch
+  path: string,
+  accept: string,
+  typeOk: RegExp,
+  fetchImpl: FetchLike
 ): Promise<string | null> {
   let parsed: URL;
   try {
@@ -23,14 +28,14 @@ export async function fetchAgentGuide(
   }
   if (!['http:', 'https:'].includes(parsed.protocol) || parsed.origin !== origin) return null;
   try {
-    const response = await fetchImpl(`${origin}/.well-known/agent-guide.json`, {
+    const response = await fetchImpl(`${origin}${path}`, {
       credentials: 'omit',
       redirect: 'error',
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: { accept: 'application/json' },
+      headers: { accept },
     });
     if (!response.ok) return null;
-    if (!/json/i.test(response.headers.get('content-type') ?? '')) return null;
+    if (!typeOk.test(response.headers.get('content-type') ?? '')) return null;
     if (Number(response.headers.get('content-length') ?? 0) > MAX_GUIDE_BYTES) return null;
     // Stop reading at the cap rather than buffering whatever the site sends.
     const reader = response.body?.getReader();
@@ -53,8 +58,31 @@ export async function fetchAgentGuide(
   }
 }
 
+export function fetchAgentGuide(origin: string, fetchImpl: FetchLike = fetch) {
+  return fetchSiteFile(
+    origin,
+    '/.well-known/agent-guide.json',
+    'application/json',
+    /json/i,
+    fetchImpl
+  );
+}
+
+export function fetchLlmsTxt(origin: string, fetchImpl: FetchLike = fetch) {
+  return fetchSiteFile(
+    origin,
+    '/llms.txt',
+    'text/markdown, text/plain',
+    /^\s*text\/(plain|markdown|x-markdown)\b/i,
+    fetchImpl
+  );
+}
+
 export function registerAgentGuideIpc(): void {
   ipcMain.handle('agent-maps:fetch-guide', (_event, origin: string) =>
     fetchAgentGuide(typeof origin === 'string' ? origin : '')
+  );
+  ipcMain.handle('agent-maps:fetch-llms-txt', (_event, origin: string) =>
+    fetchLlmsTxt(typeof origin === 'string' ? origin : '')
   );
 }

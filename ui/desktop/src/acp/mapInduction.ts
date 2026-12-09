@@ -139,8 +139,9 @@ export async function learnMapsAfterTurn(
     const input = { sections, workflows };
     const recall = getDisclosureBridge();
     if (recall && (await recall.containsRecalled(sessionId, JSON.stringify(input)))) continue;
-    const { saved } = saveLearned(origin, input, sessionId);
-    if (saved.sections + saved.workflows > 0) learned.push({ origin, ...saved });
+    const saved = saveLearned(origin, input, sessionId).saved;
+    if (saved.sections + saved.workflows > 0)
+      learned.push({ origin, sections: saved.sections, workflows: saved.workflows });
   }
   return learned;
 }

@@ -332,8 +332,10 @@ describe('agent maps in the web pane', () => {
     expect(maps.mapFor(SHOP)?.['x-skink']?.guide?.text).toBe('Search is under the magnifier icon.');
 
     await webPane.attachPagesSession('s2');
-    grants.requestGrant('s2', SHOP);
-    grants.getGrantPrompt()!.answer('always');
+    if (!grants.hasGrant('s2', SHOP)) {
+      grants.requestGrant('s2', SHOP);
+      grants.getGrantPrompt()!.answer('always');
+    }
     const next = await callPaneTool('webpane_open', { url: `${SHOP}/` });
     expect(next.text).toMatch(/magnifier icon/);
   });

@@ -76,11 +76,18 @@ describe('agent maps kept in the memory server', () => {
     memory.listMaps.mockResolvedValueOnce(null);
     const { maps } = await load();
     expect(await maps.learnedMapsOn('s1')).toBe(false);
-    expect(maps.saveLearned(SHOP, LEARNED, 's1').saved).toEqual({ sections: 0, workflows: 0 });
+    expect(maps.saveLearned(SHOP, LEARNED, 's1').saved).toEqual({
+      sections: 0,
+      workflows: 0,
+      guide: false,
+    });
     expect(memory.putMap).not.toHaveBeenCalled();
 
     expect(await maps.learnedMapsOn('s1')).toBe(true);
-    expect(maps.saveLearned(SHOP, LEARNED, 's1').saved).toEqual({ sections: 1, workflows: 0 });
+    expect(maps.saveLearned(SHOP, LEARNED, 's1').saved).toMatchObject({
+      sections: 1,
+      workflows: 0,
+    });
   });
 
   it('moves maps kept in local storage into the memory server once, then forgets the local copy', async () => {

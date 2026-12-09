@@ -43,7 +43,7 @@ describe('agentMaps', () => {
         },
       ],
     });
-    expect(result.saved).toEqual({ sections: 1, workflows: 1 });
+    expect(result.saved).toEqual({ sections: 1, workflows: 1, guide: false });
 
     maps = await load();
     const map = maps.mapFor(SHOP);
@@ -276,5 +276,7 @@ describe('agentMaps', () => {
       text: 'Search is under the magnifier.',
       source: 'community',
     });
+    maps = await load();
+    expect(maps.mapFor(SHOP)?.['x-skink']?.guide?.source).toBe('community');
   });
 });

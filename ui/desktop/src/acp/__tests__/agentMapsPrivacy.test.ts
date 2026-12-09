@@ -139,10 +139,12 @@ describe('what a learned map keeps about the user', () => {
   it("checks a guide's text the same way, and keeps only placeholders in its addresses' queries", async () => {
     const maps = await load();
     maps.notePersonalText('s1', 'Susanna Clarke', 'typed');
+    maps.notePersonalText('s1', 'Is Piranesi in stock?', 'said');
     maps.saveLearned(
       SHOP,
       {
         guide: [
+          'Results are at /search/site/piranesi, and events at /events.',
           'Orders: /account/orders/88123 or https://shop.example/track?n=Z99&email=jane@example.com#top',
           'Search with /search?q={term}&page=2.',
           'Your saved author is Susanna Clarke.',
@@ -151,7 +153,8 @@ describe('what a learned map keeps about the user', () => {
       's1'
     );
     const text = maps.mapFor(SHOP)!['x-skink']!.guide!.text;
-    expect(text).not.toMatch(/88123|Z99|jane@example|#top|Susanna/);
+    expect(text).not.toMatch(/88123|Z99|jane@example|#top|Susanna|piranesi/i);
+    expect(text).toMatch(/\/search\/site\/\{value\}, and events at \/events\./);
     expect(text).toMatch(/\/search\?q=\{term\}&page=\{value\}/);
     expect(text).toMatch(/https:\/\/shop\.example\/track\?n=\{value\}&email=\{value\}/);
   });

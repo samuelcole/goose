@@ -72,7 +72,7 @@ describe('fetchLlmsTxt', () => {
     ).toBe('# A');
   });
 
-  it("refuses an HTML page, which is what a site without one serves for every path", async () => {
+  it('refuses an HTML page, which is what a site without one serves for every path', async () => {
     expect(
       await fetchLlmsTxt('https://a.example', async () =>
         response('<!doctype html><title>Shop</title>', { type: 'text/html' })

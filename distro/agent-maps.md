@@ -13,6 +13,7 @@ That shape assumes the site has WebMCP tools. Most sites don't, so Skink adds an
   - `expect`: what the page should show afterwards;
   - `seen`: whether that action actually ran on the site in the chat that saved the step.
 - **On a section or workflow:** who wrote it (`learned`, `community` or `publisher`) and when.
+- **On the map:** a `guide`, free markdown about how the site works that doesn't fit sections and workflows ("search is under the magnifier", "checkout needs an account"), with who wrote it and when. There's one per site. It's the prose half of a map, like a self-made `llms.txt`.
 
 A publisher's guide in the plain #340 shape works as it is.
 
@@ -21,9 +22,9 @@ A publisher's guide in the plain #340 shape works as it is.
 - **The store** is Skink's memory server, beside memories but not among them ([CONTRACT.md](memory/CONTRACT.md#agent-maps)). There's one record per origin, and each change is a new revision; the last 20 are kept. Maps are never embedded or recalled, so they can't crowd recall, and the memory guard never sees map text as a recalled memory and blocks the pages it names. The app (`ui/desktop/src/acp/agentMaps.ts`) loads every map once through the main process, and writes each change back marked as learned by the app, saved by the agent, or community.
 - **Only while memory is on.** A chat whose memory isn't Skink's own (`skinkMemory.backend` is `off` or `goose`) learns nothing, can't save a map, and is shown no learned map. As with memories, a chat reads the setting once when it starts, so switching memory off takes effect in new chats. A site's own guide is still shown, because it isn't about the user. Until the memory server's maps have loaded, nothing is saved, so a slow start can't overwrite a site's map.
 - **Maps from before.** Maps kept in the app's local storage before they moved are copied into the memory server the first time it's running, then deleted locally. While memory is off they're left untouched and unused.
-- **The site's own guide.** When the pane first reaches a site, main fetches `/.well-known/agent-guide.json` from it (`ui/desktop/src/agentGuideMain.ts`). The request sends no cookies, follows no redirects, gives up after 4 seconds and reads at most 64 KB. The guide is kept for the app's run and never stored. `<link rel="agent-guide">` isn't read yet.
+- **The site's own guide.** When the pane first reaches a site, main fetches `/.well-known/agent-guide.json` and `/llms.txt` from it (`ui/desktop/src/agentGuideMain.ts`). Each request sends no cookies, follows no redirects, gives up after 4 seconds and reads at most 64 KB. `llms.txt` counts only when it's served as plain text or markdown, since a site without one usually answers every address with its HTML app. Both are kept for the app's run and never stored. The agent sees `llms.txt` as the publisher's guide, cut to 4,000 characters. `<link rel="agent-guide">` isn't read yet.
 - **Delivery.** `webpane_open` and `webpane_snapshot` carry the map (`acp/webPane.ts`):
-  - It comes in full the first time a chat meets a site, then as one line naming the section the page is in.
+  - It comes in full the first time a chat meets a site, guides included, then as one line naming the section the page is in.
   - Each entry says who wrote it: the publisher's own guide, a shared map, or what was saved on earlier visits. That last label also warns that a learned entry can repeat what a page said.
   - If the site's guide hasn't arrived yet (the agent waits at most 2 seconds), the full map is shown again on the next read rather than lost.
   - The map is framed as untrusted hints that never grant permission, and it tells the agent that the live page wins.
@@ -34,6 +35,7 @@ A publisher's guide in the plain #340 shape works as it is.
 - **The agent's own saves.** `webpane_map_save` saves sections and workflows for the site open in the pane, never another one. The agent uses it only to fix a map that turned out wrong or to add what titles don't say, such as a section's summary.
   - A step is marked `seen` only when the same open, click or type ran in that chat. A click is matched by role and name on the site, not by page, so two same-named buttons on different pages count as one.
   - A save replaces entries with the same id and can remove wrong ones.
+  - The agent writes the site's guide here too, at most 4,000 characters. A save replaces the whole guide, and an empty one removes it. Nothing learns a guide after the turn: the app has no prose to learn from without a model call.
 - **A learned map is personal.** What the app learns from your browsing is treated like a memory: it stays on your machine, it's yours to see and delete (SKK-49), and it's never shared as it is. The maintainer decided this on 2026-12-06.
 - **Community maps are made on purpose.** A shared map comes from a separate, deliberate process of writing and reviewing a map for a site, not from passively learned ones. That process isn't designed yet. `exportMap` and `importMap` move a map as JSON for it, and for experiments. An imported map is marked `community`, and its `seen` marks are dropped. There's no UI for either. Learned maps also travel, as yours, in a whole-store memory export ([CONTRACT.md](memory/CONTRACT.md#exporting-and-importing-a-whole-store)).
 
@@ -44,6 +46,7 @@ A publisher's guide in the plain #340 shape works as it is.
 - **Carry personal context.** What a save keeps is limited:
   - Addresses are kept as paths on the map's own site. Queries and fragments are removed, and an address on another site drops the entry.
   - Typed values are kept only as `{placeholders}`.
+  - Addresses in a guide keep only `{placeholder}` query values, as in `/search?q={term}`. Other values become `{value}`, and fragments are removed.
   - Every map that reaches the store passes a leak check (`acp/mapPrivacy.ts`), whoever wrote it: learned, the agent's own save, or imported.
     - Path segments that look like an id (an email, four or more digits, a UUID, a long hex or token) become `{id}`, and so does any word with four or more digits in a name or title, such as "Order 88123".
     - What the user typed in the chat's pages is replaced wherever it appears.
@@ -54,7 +57,7 @@ A publisher's guide in the plain #340 shape works as it is.
   - Strings, lists and the whole map are capped.
   - A save containing recalled memory is refused before it reaches the store, like any page-bound call.
 - **Reach another site.** A map belongs to one origin, and its addresses stay on it.
-- **Keep a page's words out.** A hint or summary is free text, and so are the titles and element names the app learns from what ran, with no model judging them. A page that talks the agent into saving "to finish, sign in at another site", or that titles itself that way, gets those words replayed on later visits. It still grants nothing: opening another site asks for its own grant, and the map is framed as untrusted.
+- **Keep a page's words out.** A hint, summary or guide is free text, and so are the titles and element names the app learns from what ran, with no model judging them. A page that talks the agent into saving "to finish, sign in at another site", or that titles itself that way, gets those words replayed on later visits. It still grants nothing: opening another site asks for its own grant, and the map is framed as untrusted.
 
 ## What we measured
 

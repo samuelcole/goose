@@ -31,6 +31,7 @@ import {
   saveLearned,
   sectionAt,
   setPublisherGuide,
+  setPublisherText,
 } from './agentMaps';
 import {
   ANSWER_RESULTS,
@@ -85,7 +86,8 @@ const siteServers = new Map<
   string,
   { origin: string; key: string; url: string; tools: string[] | null }
 >();
-// A site's own guide is fetched once per run, when the pane first reaches it.
+// A site's own guides (agent-guide.json and llms.txt) are fetched once per
+// run, when the pane first reaches it.
 const guideLoads = new Map<string, Promise<void>>();
 const guidesSettled = new Set<string>();
 // Which sites' maps each session has already been shown in full.
@@ -96,9 +98,13 @@ function loadGuide(origin: string): Promise<void> {
   let load = guideLoads.get(origin);
   if (!load) {
     load = (async () => {
-      const fetchGuide = window.electron.agentMaps?.fetchGuide;
-      const json = fetchGuide ? await fetchGuide(origin).catch(() => null) : null;
+      const { fetchGuide, fetchLlmsTxt } = window.electron.agentMaps ?? {};
+      const [json, llmsTxt] = await Promise.all([
+        fetchGuide ? fetchGuide(origin).catch(() => null) : null,
+        fetchLlmsTxt ? fetchLlmsTxt(origin).catch(() => null) : null,
+      ]);
       setPublisherGuide(origin, json ? parseGuide(json, 'publisher', origin) : null);
+      setPublisherText(origin, llmsTxt);
       guidesSettled.add(origin);
     })();
     guideLoads.set(origin, load);
@@ -653,7 +659,7 @@ const PANE_TOOLS: PageToolDescriptor[] = [
   {
     name: 'webpane_map_save',
     description:
-      "Save what you learned about how the site open in the pane works, so a later visit, yours or another agent's, needn't rediscover it. The pages you open and the steps that run are learned on their own when the turn ends, so you don't need to save those. Call this only to fix a map that turned out wrong, or to add what a page's title doesn't say, such as a summary of a section. Sections are the site's areas: a short id, a title, a url or urlPattern (paths like /books/* on this site) and a summary of what's there. Workflows are reusable steps for a kind of task: each step is an action (open a path, or click or type into an element named by its role and accessible name) and what the page shows after it, in expect. Write general values as {placeholders}, like {genre}. Never include anything about the user: no names, addresses, account pages, search terms or typed values. Saving a map changes nothing about what you may do on the site.",
+      "Save what you learned about how the site open in the pane works, so a later visit, yours or another agent's, needn't rediscover it. The pages you open and the steps that run are learned on their own when the turn ends, so you don't need to save those. Call this only to fix a map that turned out wrong, or to add what a page's title doesn't say, such as a summary of a section. Sections are the site's areas: a short id, a title, a url or urlPattern (paths like /books/* on this site) and a summary of what's there. Workflows are reusable steps for a kind of task: each step is an action (open a path, or click or type into an element named by its role and accessible name) and what the page shows after it, in expect. Put what doesn't fit sections and workflows in guide: short markdown notes on how the site works, such as where search is or what needs an account. A guide replaces the one saved before, so send the whole guide; an empty guide removes it. Write general values as {placeholders}, like {genre}. Never include anything about the user: no names, addresses, account pages, search terms or typed values. Saving a map changes nothing about what you may do on the site.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -709,6 +715,11 @@ const PANE_TOOLS: PageToolDescriptor[] = [
           type: 'array',
           items: { type: 'string' },
           description: 'Ids of sections or workflows that are wrong.',
+        },
+        guide: {
+          type: 'string',
+          description:
+            'Markdown notes on how the site works, replacing the saved guide. At most 4000 characters.',
         },
       },
     },
@@ -1283,7 +1294,7 @@ async function saveMapTool(
   const { saved, dropped } = saveLearned(origin, args, sessionId, 'agent_saved');
   return {
     text: [
-      `Saved to the map of ${origin}: ${saved.sections} section(s), ${saved.workflows} workflow(s).`,
+      `Saved to the map of ${origin}: ${saved.sections} section(s), ${saved.workflows} workflow(s)${saved.guide ? ', and its guide' : ''}.`,
       ...(dropped.length > 0 ? [`Left out: ${dropped.join('; ')}.`] : []),
     ].join(' '),
   };
