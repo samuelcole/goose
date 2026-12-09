@@ -1959,7 +1959,7 @@ ipcMain.on('react-ready', (event) => {
 });
 
 registerWebPaneIpc();
-registerSiteToolsIpc(() => (getSettings().siteToolRunner === 'page' ? 'page' : 'sandbox'));
+registerSiteToolsIpc(() => (getSettings().siteToolRunner === 'sandbox' ? 'sandbox' : 'page'));
 registerDefaultBrowserIpc(ipcMain, app);
 registerAgentGuideIpc();
 registerPagesMcpServer(ipcMain);

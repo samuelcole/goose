@@ -73,8 +73,8 @@ export interface Settings {
   // ui/desktop/src/skink/memory/memoryHost.ts and distro/memory/CONTRACT.md.
   skinkMemory: MemorySettings;
 
-  // Skink: where the agent's own site tools run, 'sandbox' (the default) or
-  // 'page'. Read by main only. See ui/desktop/src/siteToolsMain.ts.
+  // Skink: where the agent's own site tools run, 'page' (the default) or
+  // 'sandbox'. Read by main only. See ui/desktop/src/siteToolsMain.ts.
   siteToolRunner?: 'sandbox' | 'page';
 }
 

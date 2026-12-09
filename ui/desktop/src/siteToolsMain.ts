@@ -5,9 +5,9 @@
 // cross-origin rule (the maintainer's call). Two runners, so they can be
 // compared:
 //
+// - 'page', the default: the pane's own page, so the user watches it work.
 // - 'sandbox': a hidden copy of the page the pane shows, so the user's page
 //   isn't touched while it works.
-// - 'page': the pane's own page, so the user watches it work.
 //
 // Either way the tool runs in an isolated world, apart from the page's own
 // scripts, and every request made while it runs is recorded and shown.
