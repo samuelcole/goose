@@ -521,8 +521,8 @@ describe('agent maps in the web pane', () => {
       topics: [
         {
           name: 'search',
-          title: 'A topic',
-          description: 'What it covers.',
+          title: 'Hatchet Jones search',
+          description: 'What a search for Hatchet Jones shows.',
           text: 'Searching for Hatchet Jones shows one result.',
         },
       ],
@@ -530,6 +530,8 @@ describe('agent maps in the web pane', () => {
     const text = maps.mapFor(SHOP)?.['x-skink']?.guide?.topics?.[0]?.text;
     expect(text).not.toMatch(/Hatchet/);
     expect(text).toMatch(/\{value\}/);
+    const topic = maps.mapFor(SHOP)?.['x-skink']?.guide?.topics?.[0];
+    expect(`${topic?.title} ${topic?.description}`).not.toMatch(/Hatchet/);
   });
 
   it("keeps a word the user said when the site's own llms.txt uses it", async () => {
