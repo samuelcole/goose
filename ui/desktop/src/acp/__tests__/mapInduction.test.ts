@@ -48,6 +48,7 @@ describe('learning a map from what ran in a turn', () => {
   it('saves the pages the agent opened as sections, and the steps as a workflow it saw work', async () => {
     const { maps, induction } = await load();
     induction.startMapTurn('s1', createUserMessage('What is on this week?'));
+    maps.noteSiteNavigation(SHOP, 'Events This week Author talk');
     induction.traceOpen('s1', `${SHOP}/`, 'The Shop', 200);
     induction.traceOpen('s1', `${SHOP}/events?month=12`, 'Events | The Shop', 200);
     induction.traceAction('s1', SHOP, {
@@ -138,6 +139,7 @@ describe('learning a map from what ran in a turn', () => {
       induction.startMapTurn('s1', createUserMessage('go'));
       induction.traceOpen('s1', `${SHOP}/a/p${i}`, 'A', 200);
       induction.traceOpen('s1', `${SHOP}/b`, 'B', 200);
+      induction.traceAction('s1', SHOP, { do: 'click', role: 'button', name: 'Next' });
       await induction.learnMapsAfterTurn('s1');
       for (const workflow of maps.mapFor(SHOP)!.workflows) ids.add(workflow.id);
     }
@@ -151,10 +153,143 @@ describe('learning a map from what ran in a turn', () => {
       induction.startMapTurn('s1', createUserMessage('compare'));
       induction.traceOpen('s1', `${SHOP}/a`, 'A', 200);
       induction.traceOpen('s1', `${SHOP}/b`, 'B', 200);
+      induction.traceAction('s1', SHOP, { do: 'click', role: 'button', name: 'Next' });
       induction.traceOpen('s1', 'https://other.example/x', 'X', 200);
       await induction.learnMapsAfterTurn('s1');
     }
     expect(maps.mapFor(SHOP)!.workflows).toHaveLength(1);
     expect(maps.mapFor('https://other.example')!.sections.map((s) => s.url)).toEqual(['/x']);
+  });
+
+  it("keeps a page's own content out of the steps it learns, naming only what the site uses for its structure", async () => {
+    const { maps, induction } = await load();
+    induction.startMapTurn('s1', createUserMessage('what is on tomorrow'));
+    maps.noteSiteNavigation(SHOP, 'Home Events Calendar');
+    induction.traceOpen('s1', `${SHOP}/home`, 'Home', 200);
+    induction.traceAction('s1', SHOP, {
+      do: 'click',
+      role: 'button',
+      name: 'Events',
+      under: 'Events',
+    });
+    induction.traceAction('s1', SHOP, {
+      do: 'click',
+      role: 'link',
+      name: 'Open Architecture (v0.4).pdf 1.9 MB',
+      under: 'See you soon - Building the Stack',
+    });
+    induction.traceAction('s1', SHOP, { do: 'click', role: 'link', name: 'Calendar' });
+    await induction.learnMapsAfterTurn('s1');
+    const steps = maps.mapFor(SHOP)!.workflows[0].steps.map((s) => s['x-skink']?.action);
+    expect(steps).toEqual([
+      { do: 'open', url: '/home' },
+      { do: 'click', role: 'button', name: 'Events', under: 'Events' },
+      { do: 'click', role: 'link', name: '{link}', under: '{heading}' },
+      { do: 'click', role: 'link', name: 'Calendar' },
+    ]);
+    expect(JSON.stringify(maps.mapFor(SHOP))).not.toMatch(/Architecture|Building/);
+  });
+
+  it('names a page by its site when the leak check leaves its own title mostly placeholders', async () => {
+    const { maps, induction } = await load();
+    const WIKI = 'https://en.wikipedia.org';
+    induction.startMapTurn('s1', createUserMessage('summarize the history of the internet'));
+    induction.traceOpen(
+      's1',
+      `${WIKI}/wiki/History_of_the_Internet`,
+      'History of the Internet - Wikipedia',
+      200
+    );
+    induction.traceOpen('s1', `${SHOP}/search/site/internet`, 'Search: internet', 200);
+    await induction.learnMapsAfterTurn('s1');
+    expect(maps.mapFor(WIKI)!.sections.map((s) => [s.urlPattern, s.title])).toEqual([
+      ['/wiki/{value}', 'Wikipedia page'],
+    ]);
+    expect(maps.mapFor(SHOP)!.sections[0].title).toBe('Search: {value}');
+  });
+
+  it('starts a learned workflow at a page it opened, and skips one with a single step after it', async () => {
+    const { maps, induction } = await load();
+    induction.startMapTurn('s1', createUserMessage('hi'));
+    induction.traceAction('s1', SHOP, { do: 'click', role: 'button', name: 'Back' });
+    induction.traceOpen('s1', `${SHOP}/home`, 'Home', 200);
+    induction.traceAction('s1', SHOP, { do: 'click', role: 'button', name: 'Events' });
+    induction.traceAction('s1', SHOP, { do: 'click', role: 'button', name: 'More' });
+    induction.traceOpen('s1', 'https://other.example/', 'Other', 200);
+    induction.traceAction('s1', 'https://other.example', {
+      do: 'click',
+      role: 'button',
+      name: 'Overview',
+    });
+    await induction.learnMapsAfterTurn('s1');
+    expect(maps.mapFor(SHOP)!.workflows[0].steps[0]['x-skink']?.action).toEqual({
+      do: 'open',
+      url: '/home',
+    });
+    expect(maps.mapFor(SHOP)!.workflows[0].steps).toHaveLength(3);
+    expect(maps.mapFor('https://other.example')!.workflows).toHaveLength(0);
+  });
+
+  it('drops bot-check pages learned before they were recognized, when maps load', async () => {
+    const fake = installFakeMapMemory();
+    const OR = 'https://openreview.net';
+    const section = (id: string, title: string, url: string) => ({
+      id,
+      title,
+      url,
+      'x-skink': { source: 'learned' },
+    });
+    fake.maps.set(OR, {
+      version: 1,
+      sections: [section('challenge', 'Verifying your browser | OpenReview', '/challenge')],
+      workflows: [],
+    });
+    fake.maps.set(SHOP, {
+      version: 1,
+      sections: [
+        section('home', 'The Shop', '/'),
+        section('papers', 'Just a moment...', '/papers'),
+      ],
+      workflows: [],
+    });
+    const { maps } = await load();
+    expect(maps.mapFor(OR)).toBeUndefined();
+    expect(maps.mapFor(SHOP)!.sections.map((s) => s.id)).toEqual(['home']);
+    await vi.waitFor(() => expect(fake.maps.has(OR)).toBe(false));
+    expect((fake.maps.get(SHOP) as { sections: unknown[] }).sections).toHaveLength(1);
+  });
+
+  it("doesn't keep a name too short to check against the site's words", async () => {
+    const { maps, induction } = await load();
+    induction.startMapTurn('s1', createUserMessage('message my friend'));
+    maps.noteSiteNavigation(SHOP, 'Home Friends Messages');
+    induction.traceOpen('s1', `${SHOP}/friends`, 'Friends', 200);
+    induction.traceAction('s1', SHOP, { do: 'click', role: 'link', name: 'Jo', under: 'To Do' });
+    induction.traceAction('s1', SHOP, { do: 'click', role: 'link', name: 'Messages' });
+    await induction.learnMapsAfterTurn('s1');
+    expect(maps.mapFor(SHOP)!.workflows[0].steps[1]['x-skink']?.action).toEqual({
+      do: 'click',
+      role: 'link',
+      name: '{link}',
+      under: '{heading}',
+    });
+  });
+
+  it('drops bot-check pages from maps moved over from the old local store too', async () => {
+    const fake = installFakeMapMemory();
+    const OR = 'https://openreview.net';
+    localStorage.setItem(
+      'goose.agentMaps',
+      JSON.stringify({
+        [OR]: {
+          version: 1,
+          sections: [{ id: 'challenge', title: 'Verifying your browser', url: '/challenge' }],
+          workflows: [],
+        },
+      })
+    );
+    const { maps } = await load();
+    expect(maps.mapFor(OR)).toBeUndefined();
+    await vi.waitFor(() => expect(fake.maps.has(OR)).toBe(false));
   });
 });

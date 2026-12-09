@@ -145,25 +145,31 @@ describe('agent maps in the web pane', () => {
   });
 
   it('never asks the agent to save a map, and learns the site from what ran once the turn ends', async () => {
+    electronWebPane.navigation.mockResolvedValue({ url: `${SHOP}/`, text: 'Home Fiction Poetry' });
     const opened = await openShop('/staff-picks');
     expect(opened.text).not.toMatch(/No map|webpane_map_save/);
-    electronWebPane.targets.mockResolvedValue([
-      { role: 'link', name: 'Fiction', clickAlwaysAsks: false },
-    ]);
     electronWebPane.act.mockResolvedValue({ ok: true });
     levels.setOriginPrefs(SHOP, { ceiling: 4, askBeforeRaising: false });
     levels.changeLevel('s1', SHOP, 4, 'user');
-    await callPaneTool('webpane_act', {
-      actions: [{ ref: 'e1', do: 'click', why: 'open fiction', effect: 'none' }],
-    });
+    for (const [name, role] of [
+      ['Fiction', 'link'],
+      ['Staff pick: The Remains of the Day', 'link'],
+    ]) {
+      electronWebPane.targets.mockResolvedValueOnce([{ role, name, clickAlwaysAsks: false }]);
+      await callPaneTool('webpane_act', {
+        actions: [{ ref: 'e1', do: 'click', why: 'browse', effect: 'none' }],
+      });
+    }
     expect(maps.mapFor(SHOP)).toBeUndefined();
 
     await induction.learnMapsAfterTurn('s1');
     const map = maps.mapFor(SHOP)!;
     expect(map.sections.map((s) => s.url)).toEqual(['/staff-picks']);
+    // The site's navigation names Fiction; the book is the page's own content.
     expect(map.workflows[0].steps.map((s) => s['x-skink']?.action)).toEqual([
       { do: 'open', url: '/staff-picks' },
       { do: 'click', role: 'link', name: 'Fiction' },
+      { do: 'click', role: 'link', name: '{link}' },
     ]);
   });
 

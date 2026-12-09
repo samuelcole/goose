@@ -82,6 +82,27 @@ function placeholderQueries(text: string): string {
 }
 
 /** Generalizes a map in place. Returns how many fields changed. */
+const TITLE_PARTS = /(\s+[-–—|·•]\s+)/;
+const PLACEHOLDER = /\{[\w -]+\}/g;
+
+// A page title is often "<what's on the page> - <site>". When the leak check
+// leaves a part with more placeholders than words, as in "{value} of the
+// {value} - Wikipedia", that part says nothing, and the title becomes the
+// site's part of it ("Wikipedia page").
+function readableTitle(title: string, fallback: (site: string) => string): string {
+  if (!title.includes('{')) return title;
+  const parts = title.split(TITLE_PARTS).filter((_, i) => i % 2 === 0);
+  const empty = (part: string) =>
+    (part.match(PLACEHOLDER)?.length ?? 0) > wordsOf(part.replace(PLACEHOLDER, ' ')).length;
+  if (!parts.some(empty)) return title;
+  return fallback(
+    parts
+      .filter((part) => !empty(part))
+      .map((part) => part.trim())
+      .join(' · ')
+  );
+}
+
 export function generalizeMap(map: AgentMap, terms: PersonalTerms): number {
   const ids = new Set<string>();
   const words = new Set<string>();
@@ -189,14 +210,23 @@ export function generalizeMap(map: AgentMap, terms: PersonalTerms): number {
     map.site.name = text(map.site.name);
     map.site.description = text(map.site.description);
   }
+  const readable = (title: string, fallback: (site: string) => string): string => {
+    const result = readableTitle(title, fallback);
+    if (result !== title) changed++;
+    return result;
+  };
   for (const section of map.sections) {
     section.id = idText(section.id);
-    section.title = text(section.title);
+    section.title = readable(text(section.title), (site) =>
+      site ? `${site} page` : (section.url ?? section.urlPattern ?? section.id)
+    );
     section.summary = text(section.summary);
   }
   for (const workflow of map.workflows) {
     workflow.id = idText(workflow.id);
-    workflow.title = text(workflow.title);
+    workflow.title = readable(text(workflow.title), (site) =>
+      site ? `Reach a ${site} page` : 'Steps that worked on this site'
+    );
     for (const step of workflow.steps) {
       step.section = idText(step.section);
       step.hint = text(step.hint);
