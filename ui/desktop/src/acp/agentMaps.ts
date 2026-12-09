@@ -36,6 +36,9 @@ export const MAX_WORKFLOWS = 20;
 export const MAX_STEPS = 15;
 export const MAX_RENDERED_CHARS = 6000;
 export const MAX_GUIDE_CHARS = 4000;
+// The memory server refuses a map whose body is longer than this, measured as
+// Python's json.dumps writes it (distro/memory/src/skink_memory/server.py).
+export const MAX_MAP_BODY_CHARS = 64_000;
 // What every guide for one site may add to the map together.
 export const MAX_GUIDES_CHARS = 6000;
 const MAX_TITLE = 120;
@@ -608,13 +611,42 @@ export function saveSiteTool(
   if (!tool) return { problems };
   const personalProblem = personalInTool(tool, termsFor(sessionId).typed);
   if (personalProblem) return { problems: [personalProblem] };
+  if (tools.length >= MAX_SITE_TOOLS && !tools.some((t) => t.name === tool.name)) {
+    return {
+      problems: [
+        `a site keeps at most ${MAX_SITE_TOOLS} tools: remove one you no longer need first, or replace one by saving under its name`,
+      ],
+    };
+  }
   const next = withExtras(current, {
     guide: current['x-skink']?.guide,
-    tools: [...tools.filter((t) => t.name !== tool.name), tool].slice(-MAX_SITE_TOOLS),
+    tools: [...tools.filter((t) => t.name !== tool.name), tool],
   });
+  // Refused here, with a reason, rather than kept until the store turns it down.
+  if (storedLength(next) > MAX_MAP_BODY_CHARS) {
+    return {
+      problems: [
+        `the site's map would be too big to keep with ${tool.name}: remove a tool you no longer need, or make this one shorter`,
+      ],
+    };
+  }
   stored.set(origin, next);
   persist(origin, sessionId, 'agent_saved');
   return { saved: tool, problems: [] };
+}
+
+// An upper bound on json.dumps's length: it escapes every non-ASCII character
+// (\uXXXX, or two for astral ones) and puts a space after each comma and colon.
+function storedLength(map: AgentMap): number {
+  const json = JSON.stringify(map);
+  let extra = 0;
+  for (const char of json) {
+    const code = char.codePointAt(0)!;
+    if (code > 0xffff) extra += 10;
+    else if (code > 0x7f) extra += 5;
+    else if (char === ',' || char === ':') extra += 1;
+  }
+  return json.length + extra;
 }
 
 /** The agent's own tools for a site, as kept. */

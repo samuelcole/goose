@@ -39,7 +39,7 @@ describe("the agent's own site tools, kept with the site's map", () => {
     expect(maps.mapFor(SHOP)?.['x-skink']?.guide?.text).toContain('/account/orders');
   });
 
-  it('replaces a tool by name, removes one, and keeps at most a dozen', async () => {
+  it('replaces a tool by name, removes one, and refuses a 13th rather than dropping one', async () => {
     installFakeMapMemory();
     const maps = await load();
     await maps.learnedMapsOn('s1');
@@ -49,8 +49,12 @@ describe("the agent's own site tools, kept with the site's map", () => {
     expect(maps.saveSiteTool(SHOP, { name: 'find_orders', remove: true }, 's1').removed).toBe(true);
     expect(maps.siteToolsFor(SHOP)).toEqual([]);
     expect(maps.mapFor(SHOP)).toBeUndefined();
-    for (let i = 0; i < 14; i++) maps.saveSiteTool(SHOP, { ...TOOL, name: `t${i}` }, 's1');
-    expect(maps.siteToolsFor(SHOP)).toHaveLength(12);
+    for (let i = 0; i < 12; i++) maps.saveSiteTool(SHOP, { ...TOOL, name: `t${i}` }, 's1');
+    const thirteenth = maps.saveSiteTool(SHOP, { ...TOOL, name: 't12' }, 's1');
+    expect(thirteenth.saved).toBeUndefined();
+    expect(thirteenth.problems.join()).toMatch(/12 tools.*remove/);
+    expect(maps.siteToolsFor(SHOP).map((t) => t.name)).toContain('t0');
+    expect(maps.saveSiteTool(SHOP, { ...TOOL, name: 't0', description: 'Replaced.' }, 's1').saved).toBeTruthy();
   });
 
   it("refuses a tool that holds the user's own values, and says how to fix it", async () => {
@@ -88,6 +92,20 @@ describe("the agent's own site tools, kept with the site's map", () => {
       's1'
     );
     expect(hardcoded.problems.join()).toMatch(/typed/);
+  });
+
+  it("refuses a tool that would make the site's map too big for the memory server, and says what to do", async () => {
+    installFakeMapMemory();
+    const maps = await load();
+    await maps.learnedMapsOn('s1');
+    const big = (i: number) => ({ ...TOOL, name: `t${i}`, code: `return ${'1+'.repeat(3900)}1;` });
+    let refused: { saved?: unknown; problems: string[] } | undefined;
+    for (let i = 0; i < 12 && !refused; i++) {
+      const result = maps.saveSiteTool(SHOP, big(i), 's1');
+      if (!result.saved) refused = result;
+    }
+    expect(refused?.problems.join()).toMatch(/too big.*remove/i);
+    expect(JSON.stringify(maps.mapFor(SHOP)).length).toBeLessThanOrEqual(64_000);
   });
 
   it('keeps nothing while memory is off', async () => {
