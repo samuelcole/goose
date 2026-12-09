@@ -859,6 +859,32 @@ function storedLength(map: AgentMap): number {
   return json.length + extra;
 }
 
+/**
+ * How a run of one of the agent's own tools went. A failure counts toward
+ * the tool's entry in the index; a run that works clears it. Only a change is
+ * written, so a tool that keeps working adds no revisions.
+ */
+export function noteSiteToolRun(
+  origin: string,
+  name: string,
+  ok: boolean,
+  sessionId?: string
+): void {
+  if (!loaded) return;
+  const current = stored.get(origin);
+  const tools = current?.['x-skink']?.tools;
+  const entry = tools?.find((t) => t.name === name);
+  if (!current || !tools || !entry) return;
+  const failures = ok ? 0 : (entry.failures ?? 0) + 1;
+  if (failures === (entry.failures ?? 0)) return;
+  const { failures: _f, failedAt: _a, ...rest } = entry;
+  const next = tools.map((t) =>
+    t.name === name ? { ...rest, ...(failures ? { failures, failedAt: Date.now() } : {}) } : t
+  );
+  stored.set(origin, withExtras(current, { guide: current['x-skink']?.guide, tools: next }));
+  persist(origin, sessionId, 'agent_saved');
+}
+
 /** The agent's own tools for a site, as the map lists them. */
 export function siteToolsFor(origin: string): SiteToolEntry[] {
   return stored.get(origin)?.['x-skink']?.tools ?? [];
@@ -1141,7 +1167,8 @@ export function publisherTextFor(origin: string, sessionId?: string): string | u
 export function renderMap(
   origin: string,
   includeLearned: boolean,
-  sessionId?: string
+  sessionId?: string,
+  siteToolNames: readonly string[] = []
 ): string | undefined {
   const maps = mapsFor(origin, includeLearned);
   const publisherText = publisherTextFor(origin, sessionId);
@@ -1225,9 +1252,10 @@ export function renderMap(
   let out = lines.join('\n');
   if (out.length > MAX_RENDERED_CHARS)
     out = `${out.slice(0, MAX_RENDERED_CHARS)}\n[Map cut short.]`;
-  const toolIndex = includeLearned
-    ? renderToolIndex(stored.get(origin)?.['x-skink']?.tools ?? [])
-    : undefined;
+  const toolIndex = renderToolIndex(
+    includeLearned ? (stored.get(origin)?.['x-skink']?.tools ?? []) : [],
+    siteToolNames
+  );
   return [out, ...guides, ...(toolIndex ? [toolIndex] : [])].join('\n');
 }
 

@@ -12,11 +12,25 @@ import {
   setYourSiteTools,
   type ToolHandler,
 } from './pagesRegistry';
-import { learnedMapsOn, loadSiteTool, saveSiteTool, siteToolsFor } from './agentMaps';
+import {
+  learnedMapsOn,
+  loadSiteTool,
+  noteSiteToolRun,
+  saveSiteTool,
+  siteToolsFor,
+} from './agentMaps';
 import { activityRequest, readOutcome, toolDescriptor } from './siteTools';
 
 const documentIdFor = (sessionId: string) => `site-tools:${sessionId}`;
 const offered = new Map<string, string>();
+// Calls stopped by the user or the agent: their outcome says nothing about the tool.
+const stopped = new Set<string>();
+const PANE_CLOSED = 'The web pane closed.';
+
+const isObjectWithError = (value: unknown) =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as { error?: unknown }).error === 'string';
 let wired = false;
 
 function wire(): void {
@@ -91,6 +105,12 @@ function handlerFor(sessionId: string, origin: string, host: SiteToolsPaneHost):
         input: args,
       });
       const requests = outcome.requests.map(requestLine);
+      // A tool that threw, timed out or returned { error } failed; one that was
+      // stopped, or whose pane closed, says nothing about the tool.
+      if (!stopped.delete(callId) && outcome.error !== PANE_CLOSED) {
+        const parsed = outcome.ok ? readOutcome(outcome.value).value : undefined;
+        noteSiteToolRun(origin, name, outcome.ok && !isObjectWithError(parsed), sessionId);
+      }
       if (!outcome.ok) {
         return {
           text: JSON.stringify({
@@ -127,6 +147,7 @@ function handlerFor(sessionId: string, origin: string, host: SiteToolsPaneHost):
       };
     },
     cancel: (callId) => {
+      stopped.add(callId);
       void window.electron.siteTools.cancel(sessionId, callId);
     },
   };
@@ -213,5 +234,6 @@ export async function readSiteToolTool(
 
 export function resetSiteToolsPaneForTests(): void {
   offered.clear();
+  stopped.clear();
   wired = false;
 }

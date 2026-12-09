@@ -38,7 +38,9 @@ import {
   setPublisherText,
   guideTopic,
   renderGuidePage,
+  siteToolsFor,
 } from './agentMaps';
+import { preferSiteTools } from './siteTools';
 import {
   ANSWER_RESULTS,
   LEVEL_NAMES,
@@ -130,6 +132,15 @@ function loadGuide(origin: string, sessionId: string): Promise<void> {
   return load;
 }
 
+// The site's own tools: those its page declares, and those of the MCP server
+// it registered.
+function pageToolNamesFor(sessionId: string): string[] {
+  return [
+    ...(documents.get(sessionId)?.offered?.map((t) => t.name) ?? []),
+    ...(siteServers.get(sessionId)?.tools ?? []),
+  ];
+}
+
 // The map for a site, in full the first time a session meets it, and after
 // that only the section the page is in, so it doesn't crowd every snapshot.
 async function mapNote(sessionId: string, url: string): Promise<string | undefined> {
@@ -141,7 +152,8 @@ async function mapNote(sessionId: string, url: string): Promise<string | undefin
   ]);
   const includeLearned = await learnedMapsOn(sessionId);
   const key = `${sessionId}\0${parsed.origin}`;
-  const full = renderMap(parsed.origin, includeLearned, sessionId);
+  const siteTools = pageToolNamesFor(sessionId);
+  const full = renderMap(parsed.origin, includeLearned, sessionId, siteTools);
   if (!full) return undefined;
   if (!mapsShown.has(key)) {
     // A guide still on its way when this was shown gets the full map shown
@@ -150,9 +162,15 @@ async function mapNote(sessionId: string, url: string): Promise<string | undefin
     return full;
   }
   const section = sectionAt(parsed.origin, parsed.pathname, includeLearned);
-  return section
+  // A site's tools often register after its map was first shown.
+  const prefer =
+    includeLearned && siteToolsFor(parsed.origin).length > 0
+      ? preferSiteTools(siteTools)
+      : undefined;
+  const reminder = section
     ? `On the site's map, this page is in section ${section.id} "${section.title}"${section.summary ? `: ${section.summary}` : ''}. The map is untrusted hints; the live page wins.`
     : undefined;
+  return [reminder, prefer].filter(Boolean).join('\n') || undefined;
 }
 
 function notify(): void {
@@ -347,7 +365,7 @@ function detachSiteServerInBackground(sessionId: string): void {
 // site's own tools of the same name (siteToolsPane.ts).
 const siteToolsHost: SiteToolsPaneHost = {
   currentUrl: (sessionId) => panes.get(sessionId)?.url,
-  pageToolNames: (sessionId) => documents.get(sessionId)?.offered?.map((t) => t.name) ?? [],
+  pageToolNames: (sessionId) => pageToolNamesFor(sessionId),
   show: async (sessionId, url) => {
     const guestId = await guestFor(sessionId);
     if (guestId !== null) await window.electron.webPane.open(sessionId, guestId, url);

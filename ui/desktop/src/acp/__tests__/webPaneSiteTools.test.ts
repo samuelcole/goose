@@ -351,4 +351,66 @@ describe("the agent's own site tools in the web pane", () => {
     handler.cancel('call-7');
     expect(handleCancel).toHaveBeenCalledWith('s1', 'call-7#tool');
   });
+
+  it('notes in the index when a tool fails, clears it when it works again, and never counts a cancelled run', async () => {
+    await openShop();
+    await callPaneTool('webpane_tool_save', TOOL);
+    const runIt = () => callPaneTool('webpane_tool_run', { name: 'find_orders', input: {} });
+    run.mockResolvedValueOnce({ ok: false, error: 'boom', runner: 'page', requests: [] });
+    await runIt();
+    expect(maps.renderMap(SHOP, true)).toMatch(/find_orders: [^\n]*failed its last run/);
+    run.mockResolvedValueOnce({
+      ok: true,
+      value: '{"error":"HTTP 404"}',
+      runner: 'page',
+      requests: [],
+    });
+    await runIt();
+    expect(maps.renderMap(SHOP, true)).toMatch(/failed its last 2 runs/);
+
+    let release: (v: unknown) => void = () => {};
+    run.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+    const handler = lastOffer()![4] as Offered[4] & { cancel: (c: string) => void };
+    const cancelled = handler.call('find_orders', {}, 'cx');
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(3));
+    handler.cancel('cx');
+    release({ ok: false, error: 'stopped', runner: 'page', requests: [] });
+    await cancelled;
+    expect(maps.renderMap(SHOP, true)).toMatch(/failed its last 2 runs/);
+
+    run.mockResolvedValueOnce({ ok: true, value: '{"orders":[]}', runner: 'page', requests: [] });
+    await runIt();
+    expect(maps.renderMap(SHOP, true)).not.toMatch(/failed/);
+  });
+
+  it("puts the site's own tools first, and tells the agent to prefer them over its own", async () => {
+    await openShop();
+    await callPaneTool('webpane_tool_save', { ...TOOL, name: 'my_search' });
+    const full = maps.renderMap(SHOP, true, 's1', ['search_docs'])!;
+    expect(full).toMatch(/This site offers its own tools: search_docs\. Prefer them/);
+    expect(full.indexOf('search_docs')).toBeLessThan(full.indexOf('my_search'));
+    emit({
+      type: 'document',
+      sessionId: 's1',
+      documentId: 'd1',
+      host: 'shop.example',
+      origin: SHOP,
+    } as WebPaneEvent);
+    emit({
+      type: 'tools',
+      sessionId: 's1',
+      documentId: 'd1',
+      tools: [
+        { name: 'search_docs', description: 'the site', annotations: { readOnlyHint: true } },
+      ],
+    } as WebPaneEvent);
+    electronWebPane.snapshot.mockResolvedValue({
+      url: `${SHOP}/`,
+      title: 'Shop',
+      outline: '',
+      truncated: false,
+    });
+    const later = await callPaneTool('webpane_snapshot');
+    expect(later.text).toMatch(/This site offers its own tools: search_docs\. Prefer them/);
+  });
 });
