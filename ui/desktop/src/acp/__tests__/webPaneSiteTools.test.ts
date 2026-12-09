@@ -5,6 +5,7 @@ import { installFakeMapMemory } from './fakeMapMemory';
 const setPaneTools = vi.fn();
 const setYourSiteTools = vi.fn();
 const removeDocumentTools = vi.fn();
+const handleCancel = vi.fn();
 const callYourSiteTool = vi.fn(
   async (_s: string, callId: string, name: string, args: Record<string, unknown>) =>
     (setYourSiteTools.mock.calls.at(-1)![4] as Offered[4]).call(name, args, callId)
@@ -15,6 +16,7 @@ vi.mock('../pagesRegistry', () => ({
   setPaneTools,
   setYourSiteTools,
   callYourSiteTool,
+  handleCancel,
   noteSiteToolRequest: vi.fn(),
   wirePagesRegistry: vi.fn(),
 }));
@@ -334,5 +336,19 @@ describe("the agent's own site tools in the web pane", () => {
       inputSchema: TOOL.inputSchema,
       code: TOOL.code,
     });
+  });
+
+  it("stops the tool underneath when the agent's run by name is cancelled", async () => {
+    await openShop();
+    await callPaneTool('webpane_tool_save', TOOL);
+    callYourSiteTool.mockImplementationOnce(() => new Promise(() => {}));
+    const handler = setPaneTools.mock.calls.at(-1)![2] as {
+      call: (n: string, a: Record<string, unknown>, c: string) => Promise<unknown>;
+      cancel: (c: string) => void;
+    };
+    void handler.call('webpane_tool_run', { name: 'find_orders', input: {} }, 'call-7');
+    await vi.waitFor(() => expect(callYourSiteTool).toHaveBeenCalled());
+    handler.cancel('call-7');
+    expect(handleCancel).toHaveBeenCalledWith('s1', 'call-7#tool');
   });
 });

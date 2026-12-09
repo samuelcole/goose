@@ -713,26 +713,29 @@ export async function saveSiteTool(
       ],
     };
   }
+  const withTool = (map: AgentMap) =>
+    withExtras(map, {
+      guide: map['x-skink']?.guide,
+      tools: [
+        ...(map['x-skink']?.tools ?? []).filter((t) => t.name !== tool.name),
+        toolEntry(tool),
+      ],
+    });
+  const empty = { version: 1 as const, sections: [], workflows: [] };
+  // Refused before anything is written, so no record is left that the map doesn't list.
+  if (storedLength(withTool(stored.get(origin) ?? empty)) > MAX_MAP_BODY_CHARS) {
+    return {
+      problems: [
+        `the site's map would be too big to keep with ${tool.name}: remove a tool you no longer need, or shorten its description`,
+      ],
+    };
+  }
   if (!(await bridge.putSiteTool(sessionId ?? 'app', origin, tool.name, body))) {
     return { problems: ["the memory server didn't keep it; nothing was saved"] };
   }
   toolBodies.set(bodyKey(origin, tool.name), body);
-  const current = stored.get(origin) ?? { version: 1 as const, sections: [], workflows: [] };
-  const next = withExtras(current, {
-    guide: current['x-skink']?.guide,
-    tools: [
-      ...(current['x-skink']?.tools ?? []).filter((t) => t.name !== tool.name),
-      toolEntry(tool),
-    ],
-  });
-  // Refused here, with a reason, rather than kept until the store turns it down.
-  if (storedLength(next) > MAX_MAP_BODY_CHARS) {
-    return {
-      problems: [
-        `the site's map would be too big to keep with ${tool.name}: remove a tool you no longer need, or make this one shorter`,
-      ],
-    };
-  }
+  // Read again: the map may have changed while the record was written.
+  const next = withTool(stored.get(origin) ?? empty);
   stored.set(origin, next);
   persist(origin, sessionId, 'agent_saved');
   return { saved: tool, problems: [] };

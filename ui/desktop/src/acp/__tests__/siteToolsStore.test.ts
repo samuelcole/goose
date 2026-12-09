@@ -113,6 +113,28 @@ describe("the agent's own site tools, kept with the site's map", () => {
     expect(maps.siteToolsFor(SHOP)).toEqual([]);
   });
 
+  it("refuses a tool that would make the site's map too big before writing its record, so none is left behind", async () => {
+    const fake = installFakeMapMemory();
+    const maps = await load();
+    await maps.learnedMapsOn('s1');
+    const topics = Array.from({ length: 8 }, (_, i) => ({ name: `t${i}`, text: 'x'.repeat(7800) }));
+    const filled = maps.saveLearned(SHOP, { guide: 'Index.', topics }, 's1');
+    expect(filled.dropped).toEqual([]);
+    for (let i = 0; i < 12; i++) {
+      const result = await maps.saveSiteTool(
+        SHOP,
+        { ...TOOL, name: `t${i}`, description: 'd'.repeat(590) },
+        's1'
+      );
+      if (!result.saved) {
+        expect(result.problems.join()).toMatch(/too big/);
+        expect(fake.siteTools.has(`${SHOP}#t${i}`)).toBe(false);
+        return;
+      }
+    }
+    throw new Error('the map never reached its limit');
+  });
+
   it('keeps nothing while memory is off', async () => {
     installFakeMapMemory('off');
     const maps = await load();
