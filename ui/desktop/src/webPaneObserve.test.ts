@@ -9,6 +9,7 @@ import {
   clickTarget,
   collapseWhitespace,
   collectFormFields,
+  elementRole,
   fieldFromElement,
   isSecretField,
   looksLikeCardNumber,
@@ -273,3 +274,50 @@ describe('sanitizeIncomingPayload', () => {
     expect(payload?.fields?.[0]).toEqual({ label: 'Card number', value: '', secret: true });
   });
 });
+
+describe("an element's role, so a step the user took can be replayed by role and name", () => {
+  it('uses the implied role of links, buttons and fields', () => {
+    document.body.innerHTML = `
+      <a href="/x">Link</a><button>Btn</button><input type="submit" value="Go">
+      <input type="search" name="q"><input type="text" name="t"><textarea name="a"></textarea>
+      <select name="s"></select><input type="checkbox" name="c"><a>No href</a>`;
+    const roles = [...document.body.children].map((el) => elementRole(el) ?? null);
+    expect(roles).toEqual([
+      'link',
+      'button',
+      'button',
+      'searchbox',
+      'textbox',
+      'textbox',
+      'combobox',
+      'checkbox',
+      null,
+    ]);
+  });
+
+  it('prefers an explicit role it knows, and ignores one it does not', () => {
+    document.body.innerHTML = '<div role="tab">A</div><a href="/" role="presentation">B</a>';
+    const [tab, link] = [...document.body.children];
+    expect(elementRole(tab)).toBe('tab');
+    expect(elementRole(link)).toBe('link');
+  });
+
+  it("gives a field its role, and keeps it through main's re-check", () => {
+    document.body.innerHTML = '<input type="search" name="q" aria-label="Search books">';
+    const field = toObservedField(fieldFromElement(document.querySelector('input')!)!);
+    expect(field).toMatchObject({ label: 'Search books', role: 'searchbox' });
+    const payload = sanitizeIncomingPayload({
+      kind: 'submit',
+      fields: [field, { label: 'Odd', value: 'v', role: 'alert' }],
+      submitter: { label: 'Go', role: 'button' },
+    });
+    expect(payload?.fields?.map((f) => f.role)).toEqual(['searchbox', undefined]);
+    expect(payload?.submitter).toEqual({ label: 'Go', role: 'button' });
+  });
+
+  it("keeps a click's role only when it's one main knows", () => {
+    expect(sanitizeIncomingPayload({ kind: 'click', label: 'A', role: 'link' })?.role).toBe('link');
+    expect(sanitizeIncomingPayload({ kind: 'click', label: 'A', role: '<b>' })?.role).toBeUndefined();
+  });
+});
+
