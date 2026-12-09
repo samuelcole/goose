@@ -104,7 +104,7 @@ describe('fetchLlmsTxt', () => {
 describe('refetching', () => {
   it("asks again with the site's ETag, and keeps its copy when the site says it hasn't changed", async () => {
     const fetchImpl = vi.fn(async (_url: string, init: Parameters<typeof fetch>[1]) => {
-      const sent = new Headers(init?.headers).get('if-none-match');
+      const sent = (init?.headers as Record<string, string> | undefined)?.['if-none-match'];
       if (sent === '"v1"') return new Response(null, { status: 304 });
       return new Response('# Docs\n> Version one.', {
         headers: { 'content-type': 'text/markdown', etag: '"v1"' },
@@ -113,7 +113,7 @@ describe('refetching', () => {
     expect(await fetchLlmsTxt('https://etag.example', fetchImpl)).toBe('# Docs\n> Version one.');
     expect(await fetchLlmsTxt('https://etag.example', fetchImpl)).toBe('# Docs\n> Version one.');
     expect(fetchImpl).toHaveBeenCalledTimes(2);
-    expect(new Headers(fetchImpl.mock.calls[1][1]?.headers).get('if-none-match')).toBe('"v1"');
+    expect(fetchImpl.mock.calls[1][1]?.headers).toMatchObject({ 'if-none-match': '"v1"' });
   });
 });
 
