@@ -7,7 +7,13 @@
 // {placeholder}, and everything passes the leak check in mapPrivacy.ts.
 import { getTextAndImageContent, type Message } from '../types/message';
 import { getDisclosureBridge } from '../skink/memory/disclosureGuard';
-import { learnedMapsOn, noteActionRan, notePersonalText, saveLearned } from './agentMaps';
+import {
+  inSiteVocabulary,
+  learnedMapsOn,
+  noteActionRan,
+  notePersonalText,
+  saveLearned,
+} from './agentMaps';
 import { isBotCheck } from './botCheck';
 
 type Entry =
@@ -68,6 +74,31 @@ export function discardMapTurn(sessionId: string): void {
   traces.delete(sessionId);
 }
 
+// Controls are named by the site's interface. Anything else (a link, a list
+// item, a cell) is named by the page's content, which on a signed-in page is
+// the user's own: their events, files and orders. Such a name is kept only
+// when the site publishes every word of it, in its navigation or its guides.
+const CONTROL_ROLES = new Set([
+  'button',
+  'tab',
+  'menuitem',
+  'menuitemcheckbox',
+  'menuitemradio',
+  'searchbox',
+  'textbox',
+  'combobox',
+  'checkbox',
+  'radio',
+  'switch',
+  'slider',
+  'spinbutton',
+]);
+
+function stepName(origin: string, role: string, name: string): string {
+  if (CONTROL_ROLES.has(role) || inSiteVocabulary(origin, name)) return name;
+  return /^[a-z]+$/.test(role) ? `{${role}}` : '{item}';
+}
+
 function sectionId(path: string): string {
   return path === '/' ? 'home' : path;
 }
@@ -114,22 +145,36 @@ export async function learnMapsAfterTurn(
       title: open.title || open.path,
       url: open.path,
     }));
-    const steps = entries.map((entry) =>
-      entry.do === 'open'
-        ? { section: sectionId(entry.path), action: { do: 'open', url: entry.path } }
-        : {
-            action: {
-              do: entry.do,
-              role: entry.role,
-              name: entry.name,
-              ...(entry.under ? { under: entry.under } : {}),
-              ...(entry.do === 'type' ? { text: '{text}' } : {}),
-            },
-          }
+    // A workflow starts where the agent opened a page, not with a click left
+    // over from the page before.
+    const walk = entries.slice(
+      Math.max(
+        0,
+        entries.findIndex((entry) => entry.do === 'open')
+      )
     );
+    const steps =
+      walk[0]?.do !== 'open'
+        ? []
+        : walk.map((entry) =>
+            entry.do === 'open'
+              ? { section: sectionId(entry.path), action: { do: 'open', url: entry.path } }
+              : {
+                  action: {
+                    do: entry.do,
+                    role: entry.role,
+                    name: stepName(origin, entry.role, entry.name),
+                    ...(entry.under
+                      ? { under: inSiteVocabulary(origin, entry.under) ? entry.under : '{heading}' }
+                      : {}),
+                    ...(entry.do === 'type' ? { text: '{text}' } : {}),
+                  },
+                }
+          );
     const lastTitle = opens.at(-1)?.title;
+    // One step after the opening page teaches nothing the section doesn't.
     const workflows =
-      steps.length >= 2
+      steps.length >= 3
         ? [
             {
               id: `learned-${hash(JSON.stringify(steps))}`,

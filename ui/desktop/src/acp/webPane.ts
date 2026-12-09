@@ -1492,6 +1492,8 @@ async function openWebPaneTool(
   recordVisits(sessionId, callId, { origin: parsed.origin, url }, page.url);
   if (calls.cancelled.has(callId)) return { text: STOPPED_OPEN, isError: true };
   traceOpen(sessionId, page.url, page.title, page.status);
+  // The site's navigation decides which link names a learned map may keep (mapInduction.ts).
+  void noteNavigation(sessionId);
   await pageSettled(sessionId);
   const result: Record<string, unknown> = { url: page.url, title: page.title };
   if (page.status !== undefined) {

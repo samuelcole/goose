@@ -36,6 +36,7 @@ import {
 import { getMemoryBridge, getSessionMemorySettings } from '../skink/memory/memoryBridge';
 import type { MapChangeSource } from '../skink/memory/types';
 import { generalizeMap, NO_TERMS, wordsOf, type PersonalTerms } from './mapPrivacy';
+import { isBotCheck } from './botCheck';
 
 // Where maps were kept before they moved into the memory server.
 const LEGACY_MAPS_KEY = 'goose.agentMaps';
@@ -540,6 +541,25 @@ async function moveLegacyMaps(): Promise<void> {
   if (allMoved) localStorage.removeItem(LEGACY_MAPS_KEY);
 }
 
+// Bot-check pages learned before they were recognized (botCheck.ts) are
+// removed from the store, along with any workflow that passes through one.
+function dropBotChecks(): void {
+  for (const [origin, map] of stored) {
+    const checks = new Set(
+      map.sections
+        .filter((s) => isBotCheck(`${origin}${s.url ?? s.urlPattern ?? '/'}`, s.title))
+        .map((s) => s.id)
+    );
+    if (checks.size === 0) continue;
+    map.sections = map.sections.filter((s) => !checks.has(s.id));
+    map.workflows = map.workflows.filter(
+      (w) => !w.steps.some((step) => step.section && checks.has(step.section))
+    );
+    if (isEmpty(map)) stored.delete(origin);
+    persist(origin, undefined, 'app_learned');
+  }
+}
+
 /** Loads the memory server's maps once. False while there's no store to read; a later call tries again. */
 export function loadMaps(): Promise<boolean> {
   if (loaded) return Promise.resolve(true);
@@ -548,6 +568,7 @@ export function loadMaps(): Promise<boolean> {
       const raw = await getMemoryBridge()?.listMaps();
       if (!raw) return false;
       stored = parseStored(raw);
+      dropBotChecks();
       await moveLegacyMaps();
       loaded = true;
       return true;
@@ -625,6 +646,12 @@ function siteVocabulary(origin: string): Set<string> {
     for (const word of wordsOf(text ?? '')) words.add(word);
   }
   return words;
+}
+
+/** Whether every word of a name is one the site itself publishes, rather than something only this page says. */
+export function inSiteVocabulary(origin: string, text: string): boolean {
+  const vocabulary = siteVocabulary(origin);
+  return wordsOf(text).every((word) => vocabulary.has(word));
 }
 
 function termsFor(sessionId: string | undefined, origin?: string): PersonalTerms {
