@@ -25,6 +25,7 @@ import {
 import { recordReceipt } from './siteReceipts';
 import { answerPromptRequest, endPromptSessions } from './pagePrompts';
 import { traceAction, traceOpen } from './mapInduction';
+import { BOT_CHECK_NOTE, isBotCheck } from './botCheck';
 import {
   learnedMapsOn,
   parseGuide,
@@ -1043,6 +1044,7 @@ async function readWebPaneTool(
       `Title: ${page.title}`,
       selection ? `Selected text:\n${selection}` : 'Nothing is selected.',
       levelLine(sessionId, origin),
+      ...(isBotCheck(page.url, page.title) ? [BOT_CHECK_NOTE] : []),
       `Page text:\n${body}`,
     ].join('\n\n'),
   };
@@ -1095,6 +1097,7 @@ async function snapshotWebPaneTool(
       `URL: ${snapshot.url}`,
       `Title: ${snapshot.title}`,
       levelLine(sessionId, origin),
+      ...(isBotCheck(snapshot.url, snapshot.title) ? [BOT_CHECK_NOTE] : []),
       'Refs like [ref=e7] name elements on this page until it changes; use them with webpane_point.',
       outline,
       ...(snapshot.truncated
@@ -1490,6 +1493,7 @@ async function openWebPaneTool(
       result.note = `The site answered HTTP ${page.status}, so this URL is probably wrong. Open the site's home page or use its search rather than guessing another path.`;
     }
   }
+  if (isBotCheck(page.url, page.title)) result.note = BOT_CHECK_NOTE;
   const map = await mapNote(sessionId, page.url);
   if (map) result.map = map;
   return { text: JSON.stringify(result) };

@@ -8,6 +8,7 @@
 import { getTextAndImageContent, type Message } from '../types/message';
 import { getDisclosureBridge } from '../skink/memory/disclosureGuard';
 import { learnedMapsOn, noteActionRan, notePersonalText, saveLearned } from './agentMaps';
+import { isBotCheck } from './botCheck';
 
 type Entry =
   | { origin: string; do: 'open'; path: string; title: string }
@@ -35,9 +36,10 @@ export function startMapTurn(sessionId: string, message: Message): void {
   notePersonalText(sessionId, getTextAndImageContent(message).textContent, 'said');
 }
 
-/** A page the agent opened. Pages that answered with an error aren't learned. */
+/** A page the agent opened. Pages that answered with an error, and bot checks, aren't learned. */
 export function traceOpen(sessionId: string, url: string, title: string, status?: number): void {
   if (status !== undefined && status >= 400) return;
+  if (isBotCheck(url, title)) return;
   let parsed: URL;
   try {
     parsed = new URL(url);

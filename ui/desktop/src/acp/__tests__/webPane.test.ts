@@ -740,6 +740,45 @@ describe('web pane', () => {
     );
   });
 
+  it('says a bot check is one the user can solve, rather than calling the address wrong', async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.open.mockResolvedValueOnce({
+      url: 'https://papers.example/sol3/papers.cfm?abstract_id=1',
+      title: 'Just a moment...',
+      status: 403,
+    });
+    const opened = callPaneTool('webpane_open', {
+      url: 'https://papers.example/sol3/papers.cfm?abstract_id=1',
+    });
+    await answerPrompt('session');
+    const result = JSON.parse(((await opened) as { text: string }).text);
+    expect(result.note).toMatch(/bot check/);
+    expect(result.note).toMatch(/ask (them|the user) to solve it/i);
+    expect(result.note).not.toMatch(/probably wrong/);
+
+    electronWebPane.read.mockResolvedValueOnce({
+      url: 'https://papers.example/challenge?redirect=%2Fpdf',
+      title: 'Verifying your browser | Papers',
+      text: 'Verifying you are human. This may take a few seconds.',
+      selection: '',
+    });
+    const read = (await callPaneTool('webpane_read')) as { text: string };
+    expect(read.text).toMatch(/bot check/);
+  });
+
+  it('still calls an ordinary error page a wrong address', async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.open.mockResolvedValueOnce({
+      url: 'https://shop.example/old',
+      title: 'Not found',
+      status: 404,
+    });
+    const opened = callPaneTool('webpane_open', { url: 'https://shop.example/old' });
+    await answerPrompt('session');
+    const result = JSON.parse(((await opened) as { text: string }).text);
+    expect(result.note).toMatch(/probably wrong/);
+  });
+
   it('records no visit when the page fails to load', async () => {
     await webPane.attachPagesSession('s1');
     electronWebPane.open.mockRejectedValueOnce(new Error('net::ERR_NAME_NOT_RESOLVED'));

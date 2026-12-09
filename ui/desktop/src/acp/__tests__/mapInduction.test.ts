@@ -94,6 +94,15 @@ describe('learning a map from what ran in a turn', () => {
     expect(maps.mapFor(SHOP)).toBeUndefined();
   });
 
+  it("doesn't learn a bot check as part of the site", async () => {
+    const { maps, induction } = await load();
+    induction.startMapTurn('s1', createUserMessage('hi'));
+    induction.traceOpen('s1', `${SHOP}/challenge?redirect=%2Fpdf`, 'Verifying your browser', 200);
+    induction.traceOpen('s1', `${SHOP}/papers`, 'Just a moment...', 200);
+    await induction.learnMapsAfterTurn('s1');
+    expect(maps.mapFor(SHOP)).toBeUndefined();
+  });
+
   it('saves one page as a section without a workflow', async () => {
     const { maps, induction } = await load();
     induction.startMapTurn('s1', createUserMessage('hi'));
