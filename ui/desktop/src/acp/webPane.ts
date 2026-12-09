@@ -1442,10 +1442,13 @@ function recordVisits(
   }
 }
 
+const STOPPED_OPEN = 'The user stopped webpane_open before the page opened.';
+
 async function openWebPaneTool(
   sessionId: string,
   args: Record<string, unknown>,
-  callId: string
+  callId: string,
+  calls: PaneCalls
 ): Promise<PagesToolResult> {
   const url = typeof args.url === 'string' ? args.url : '';
   const parsed = parseWebUrl(url);
@@ -1468,6 +1471,13 @@ async function openWebPaneTool(
     if (guestId === null) {
       return { text: 'The web pane was closed before the page opened.', isError: true };
     }
+    if (calls.cancelled.has(callId)) {
+      if (opening && !adopted.has(sessionId) && panes.delete(sessionId)) {
+        guests.delete(sessionId);
+        notify();
+      }
+      return { text: STOPPED_OPEN, isError: true };
+    }
     page = await window.electron.webPane.open(sessionId, guestId, url);
     adopted.add(sessionId);
   } catch (error) {
@@ -1477,7 +1487,10 @@ async function openWebPaneTool(
     }
     return { text: String(error instanceof Error ? error.message : error), isError: true };
   }
+  // The site saw the visit even if the user stopped it mid-load, so the
+  // receipt stays; a stopped open just isn't learned or reported as opened.
   recordVisits(sessionId, callId, { origin: parsed.origin, url }, page.url);
+  if (calls.cancelled.has(callId)) return { text: STOPPED_OPEN, isError: true };
   traceOpen(sessionId, page.url, page.title, page.status);
   await pageSettled(sessionId);
   const result: Record<string, unknown> = { url: page.url, title: page.title };
@@ -1681,7 +1694,7 @@ function paneToolHandler(sessionId: string): ToolHandler {
   return {
     call: async (name, args, callId) => {
       try {
-        if (name === 'webpane_open') return await openWebPaneTool(sessionId, args, callId);
+        if (name === 'webpane_open') return await openWebPaneTool(sessionId, args, callId, calls);
         if (name === 'webpane_read') return await readWebPaneTool(sessionId, args);
         if (name === 'webpane_snapshot') return await snapshotWebPaneTool(sessionId, args);
         if (name === 'webpane_point') return await pointWebPaneTool(sessionId, args);

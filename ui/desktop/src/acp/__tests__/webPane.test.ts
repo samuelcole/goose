@@ -1113,6 +1113,40 @@ describe('web pane', () => {
     expect(grants.hasGrant('s1', 'https://example.com')).toBe(false);
   });
 
+  it('a webpane_open stopped before the page starts loading never opens it', async () => {
+    hostAttaches = false;
+    await webPane.attachPagesSession('s1');
+    const handler = setPaneTools.mock.calls.at(-1)![2] as {
+      call: (name: string, args: Record<string, unknown>, callId: string) => Promise<unknown>;
+      cancel: (callId: string) => void;
+    };
+    const opening = handler.call('webpane_open', { url: 'https://tale.fyi/walden' }, 'call-1');
+    await vi.waitFor(() => expect(webPane.getOpenWebPaneIds()).toEqual(['s1']));
+    handler.cancel('call-1');
+    webPane.noteWebPaneGuest('s1', 42);
+    const result = (await opening) as { isError?: boolean; text: string };
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/stopped/);
+    expect(electronWebPane.open).not.toHaveBeenCalled();
+  });
+
+  it('a webpane_open stopped while the page loads is reported as stopped, not opened', async () => {
+    await webPane.attachPagesSession('s1');
+    const handler = setPaneTools.mock.calls.at(-1)![2] as {
+      call: (name: string, args: Record<string, unknown>, callId: string) => Promise<unknown>;
+      cancel: (callId: string) => void;
+    };
+    let finish!: (page: { url: string; title: string; status: number }) => void;
+    electronWebPane.open.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    const opening = handler.call('webpane_open', { url: 'https://tale.fyi/walden' }, 'call-1');
+    await vi.waitFor(() => expect(electronWebPane.open).toHaveBeenCalled());
+    handler.cancel('call-1');
+    finish({ url: 'https://tale.fyi/walden', title: 'Walden', status: 200 });
+    const result = (await opening) as { isError?: boolean; text: string };
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/stopped/);
+  });
+
   it("tells the agent when the site offers tools that wait for the user's yes", async () => {
     await webPane.attachPagesSession('s1');
     grants.noteUngrantedOffer('s1', 'https://tale.fyi');
