@@ -588,6 +588,8 @@ function handleEvent(event: WebPaneEvent): void {
       break;
     }
     case 'loading': {
+      // A load or reload replaces the page a kept long read was split from.
+      if (event.loading) forgetLongReads(sessionId);
       const pane = panes.get(sessionId);
       if (pane && pane.loading !== event.loading) {
         panes.set(sessionId, { ...pane, loading: event.loading });
@@ -602,6 +604,7 @@ function handleEvent(event: WebPaneEvent): void {
       withdrawAgentPrompts(sessionId, event.documentId);
       return;
     case 'closed': {
+      forgetLongReads(sessionId);
       const doc = documents.get(sessionId);
       if (doc) withdrawDocument(sessionId, doc.documentId);
       withdrawSiteTools(sessionId);
@@ -985,12 +988,18 @@ function untrustedHeader(origin: string): string {
 }
 
 // The long read a part can come from: the last one, while the pane still
-// shows its page. A part of a page the user or agent has since left would
-// answer about the wrong page.
+// shows its page, an anchor jump aside. A part of a page the user or agent
+// has since left, reloaded or closed would answer about the wrong page.
 function keptLongRead(sessionId: string, tool: ReadTool): LongRead | undefined {
   const read = longReads.get(`${sessionId}\0${tool}`);
   const showing = panes.get(sessionId)?.url;
-  return read && (!showing || showing === read.url) ? read : undefined;
+  const page = (url: string) => url.split('#')[0];
+  return read && (!showing || page(showing) === page(read.url)) ? read : undefined;
+}
+
+function forgetLongReads(sessionId: string): void {
+  longReads.delete(`${sessionId}\0webpane_read`);
+  longReads.delete(`${sessionId}\0webpane_snapshot`);
 }
 
 // Some providers fill in every optional argument, so a model may send a part
