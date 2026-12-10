@@ -111,20 +111,21 @@ export function clickAlwaysAsks(this: Element): boolean {
 }
 
 // Runs in the page with `this` as the field, sent as source like
-// clickAlwaysAsks. Checks for select() rather than using instanceof, which
-// fails for a field in a frame with its own globals.
-export function selectFieldContents(this: Element): void {
+// clickAlwaysAsks, and says whether it selected. Checks for select() rather
+// than using instanceof, which fails for a field in a frame with its own globals.
+export function selectFieldContents(this: Element): boolean {
   const field = this as Element & { select?: () => void };
   if (typeof field.select === 'function') {
     field.select();
-    return;
+    return true;
   }
   const selection = field.ownerDocument.defaultView?.getSelection();
-  if (!selection) return;
+  if (!selection) return false;
   const range = field.ownerDocument.createRange();
   range.selectNodeContents(field);
   selection.removeAllRanges();
   selection.addRange(range);
+  return true;
 }
 
 // Asked of the page itself; if it can't be asked, the click asks the user.
@@ -328,10 +329,14 @@ async function typeFocused(
     backendNodeId,
   })) as { object?: { objectId?: string } };
   if (!object?.objectId) return 'stale';
-  await target.debugger.sendCommand('Runtime.callFunctionOn', {
+  // Anything but a plain true, including a throw in the page (which CDP
+  // resolves with), would leave the old contents for the text to join.
+  const { result } = (await target.debugger.sendCommand('Runtime.callFunctionOn', {
     objectId: object.objectId,
     functionDeclaration: selectFieldContents.toString(),
-  });
+    returnByValue: true,
+  })) as { result?: { value?: unknown } };
+  if (result?.value !== true) return 'stale';
   await target.debugger.sendCommand('Input.insertText', { text });
   return null;
 }
