@@ -12,7 +12,7 @@ async function load() {
     sections: [
       { id: 'home', title: 'The Shop', url: '/', 'x-skink': { source: 'learned', at: 1 } },
       {
-        id: '/orders',
+        id: 'orders',
         title: 'Your orders',
         url: '/orders',
         'x-skink': { source: 'learned', at: 2, signedIn: true },
@@ -76,14 +76,14 @@ describe('the user seeing, editing and removing what the agent keeps about a sit
   it('keeps the signed-in mark on what was learned on a signed-in page', async () => {
     const { maps } = await load();
     const map = maps.mapFor(SHOP)!;
-    expect(map.sections.find((s) => s.id === '/orders')?.['x-skink']?.signedIn).toBe(true);
+    expect(map.sections.find((s) => s.id === 'orders')?.['x-skink']?.signedIn).toBe(true);
     expect(map.workflows[0]['x-skink']?.signedIn).toBe(true);
     expect(map.sections[0]['x-skink']?.signedIn).toBeUndefined();
   });
 
   it('removes one section, workflow, guide topic or the guide, saved as an edit by the user', async () => {
     const { maps, fake } = await load();
-    expect(maps.removeMapEntry(SHOP, { kind: 'section', id: '/orders' })).toBe(true);
+    expect(maps.removeMapEntry(SHOP, { kind: 'section', id: 'orders' })).toBe(true);
     expect(lastSource(fake)).toBe('user_edited');
     maps.removeMapEntry(SHOP, { kind: 'workflow', id: 'shared-search' });
     maps.removeMapEntry(SHOP, { kind: 'topic', id: 'returns' });
@@ -111,8 +111,15 @@ describe('the user seeing, editing and removing what the agent keeps about a sit
     expect(workflow['x-skink']?.runs).toBe(2);
     expect(lastSource(fake)).toBe('user_edited');
 
-    maps.editMapEntry(SHOP, { kind: 'section', id: 'home' }, { title: 'Shop home', summary: 'Start here' });
-    expect(maps.mapFor(SHOP)!.sections[0]).toMatchObject({ title: 'Shop home', summary: 'Start here' });
+    maps.editMapEntry(
+      SHOP,
+      { kind: 'section', id: 'home' },
+      { title: 'Shop home', summary: 'Start here' }
+    );
+    expect(maps.mapFor(SHOP)!.sections[0]).toMatchObject({
+      title: 'Shop home',
+      summary: 'Start here',
+    });
     maps.editMapEntry(SHOP, { kind: 'guide', id: 'guide' }, { text: 'Search is at the top.' });
     expect(maps.mapFor(SHOP)!['x-skink']?.guide?.text).toBe('Search is at the top.');
     maps.editMapEntry(SHOP, { kind: 'topic', id: 'returns' }, { text: 'Use the Returns tab.' });
@@ -139,7 +146,7 @@ describe('the user seeing, editing and removing what the agent keeps about a sit
     const review = maps.exportReview(SHOP);
     expect(review.map((e) => [e.kind, e.id, e.signedIn])).toEqual([
       ['section', 'home', false],
-      ['section', '/orders', true],
+      ['section', 'orders', true],
       ['workflow', 'learned-abc', true],
       ['workflow', 'shared-search', false],
       ['guide', 'guide', false],
@@ -147,7 +154,7 @@ describe('the user seeing, editing and removing what the agent keeps about a sit
     ]);
     const json = maps.exportMap(SHOP, {
       omit: [
-        { kind: 'section', id: '/orders' },
+        { kind: 'section', id: 'orders' },
         { kind: 'workflow', id: 'learned-abc' },
       ],
     })!;
