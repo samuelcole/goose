@@ -11,7 +11,7 @@ Skink is a distribution of goose, built in the public fork `samuelcole/goose`. T
 | [finalize](../.agents/skills/finalize/SKILL.md) | A reviewed, verified change with evidence at its exact head, and a PR waiting for the maintainer |
 | [merge](../.agents/skills/merge/SKILL.md) | The approved PR landed on `skink` and reconciled |
 | [sync-upstream](../.agents/skills/sync-upstream/SKILL.md) | Upstream goose merged into `skink`, checked, and pushed |
-| [pre-close](../.agents/skills/pre-close/SKILL.md) | Work preserved, everything left recorded where `/start` finds it, claims released, owned resources stopped |
+| [pre-close](../.agents/skills/pre-close/SKILL.md) | Work preserved, everything left recorded where `/start` finds it, unmerged work merged or explicitly parked by the maintainer, claims released, owned resources stopped |
 
 The rules are stated here once, and the skills point back to them. Worker roles are in [roles](../.agents/roles/README.md), and their harness bindings are in [harness-agents](harness-agents.md).
 
