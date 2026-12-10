@@ -576,7 +576,8 @@ const electronAPI: ElectronAPI = {
       ipcRenderer.invoke('skink-otari:list-models', address, key),
     probeTools: (address: string, key: string, model: string) =>
       ipcRenderer.invoke('skink-otari:probe-tools', address, key, model),
-    saved: (address: string, key: string) => ipcRenderer.invoke('skink-otari:saved', address, key),
+    saved: (address: string, key: string, provider: string) =>
+      ipcRenderer.invoke('skink-otari:saved', address, key, provider),
     keyInfo: (address: string) => ipcRenderer.invoke('skink-otari:key-info', address),
     openManage: (address: string) => ipcRenderer.invoke('skink-otari:open-manage', address),
     disconnect: (address: string) => ipcRenderer.invoke('skink-otari:disconnect', address),
