@@ -174,3 +174,30 @@ describe('the user seeing, editing and removing what the agent keeps about a sit
     expect(imported.sections.every((s) => s['x-skink']?.source === 'community')).toBe(true);
   });
 });
+
+describe('marking what was learned while the site looked signed in', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('marks the sections, workflows and guide saved then, and keeps the mark on a later visit that looks signed out', async () => {
+    const { maps } = await load();
+    const site = 'https://mail.example';
+    const input = {
+      sections: [{ id: 'inbox', title: 'Inbox', url: '/inbox' }],
+      workflows: [
+        {
+          id: 'learned-x',
+          title: 'Reach Inbox',
+          steps: [{ section: 'inbox', action: { do: 'open', url: '/inbox' } }],
+        },
+      ],
+      guide: 'The inbox lists your mail.',
+    };
+    maps.saveLearned(site, input, 's1', 'app_learned', { signedIn: true });
+    maps.saveLearned(site, input, 's1', 'app_learned');
+    const map = maps.mapFor(site)!;
+    expect(map.sections[0]['x-skink']?.signedIn).toBe(true);
+    expect(map.workflows[0]['x-skink']?.signedIn).toBe(true);
+    expect(map['x-skink']?.guide?.signedIn).toBe(true);
+    expect(maps.exportReview(site).every((e) => e.signedIn)).toBe(true);
+  });
+});
