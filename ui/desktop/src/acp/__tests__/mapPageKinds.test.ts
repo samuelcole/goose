@@ -180,3 +180,54 @@ describe('learning what kinds of page a site has, rather than which pages were v
     );
   });
 });
+
+describe('telling a numbered part of an address from an ordinary word', () => {
+  it('keeps words with a digit or two, and hex-looking letters, as they are', async () => {
+    const { pageKind } = await import('../pageKinds');
+    const kind = (path: string) =>
+      pageKind('https://tv.example', path, 'A page', { signedIn: false, siteWords: () => false })
+        .path;
+    expect(kind('/season2/episode10')).toBe('/season2/episode10');
+    expect(kind('/orders2/list')).toBe('/orders2/list');
+    expect(kind('/cafefacefeed/page')).toBe('/cafefacefeed/page');
+    expect(kind('/watch/8812')).toBe('/watch/{n}');
+    expect(kind('/v/3f9a2c4e1b7d')).toBe('/v/{n}');
+    expect(kind('/item/ab12cd34ef')).toBe('/item/{n}');
+  });
+});
+
+describe('merging pages of one kind when maps load', () => {
+  it("keeps what either entry said, and merges an entry already stored as the kind's pattern", async () => {
+    vi.resetModules();
+    const fake = installFakeMapMemory();
+    const learned = { source: 'learned', at: 1, signedIn: true };
+    fake.maps.set(GITHUB, {
+      version: 1,
+      sections: [
+        {
+          id: 'already-pattern',
+          title: 'An issue',
+          urlPattern: '/{name}/{name}/issues/{n}',
+          'x-skink': learned,
+        },
+        {
+          id: 'octocat-repo-a-issues-1',
+          title: 'Bug one · Issue #1 · octocat/repo-a',
+          url: '/octocat/repo-a/issues/1',
+          summary: 'Comments are at the bottom.',
+          tools: ['add_comment'],
+          'x-skink': learned,
+        },
+      ],
+      workflows: [],
+    });
+    const maps = await import('../agentMaps');
+    await maps.loadMaps();
+    const issues = maps
+      .mapFor(GITHUB)!
+      .sections.filter((s) => s.urlPattern === '/{name}/{name}/issues/{n}');
+    expect(issues).toHaveLength(1);
+    expect(issues[0].summary).toBe('Comments are at the bottom.');
+    expect(issues[0].tools).toEqual(['add_comment']);
+  });
+});
