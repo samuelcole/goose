@@ -4397,8 +4397,14 @@
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
+  "settings.siteHistory.madeByAgent": {
+    "defaultMessage": "(आपके एजेंट ने अपना टूल चलाया)"
+  },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
+  },
+  "settings.siteHistory.ranByUser": {
+    "defaultMessage": "(आपने इसे चलाया; टूल आपके एजेंट ने बनाया)"
   },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"

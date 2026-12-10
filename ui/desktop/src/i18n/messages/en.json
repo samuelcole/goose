@@ -4724,8 +4724,14 @@
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
+  "settings.siteHistory.madeByAgent": {
+    "defaultMessage": "(your agent ran its own tool)"
+  },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
+  },
+  "settings.siteHistory.ranByUser": {
+    "defaultMessage": "(you ran it; your agent made the tool)"
   },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"

@@ -146,7 +146,8 @@ The agent makes a tool with a model; the user keeps using it without one (SKK-11
   - A tool the agent marked `destructive` asks again in the strip, and runs only on that yes.
   - Only the agent's own tools can be run this way; a page's own tools and its site's server aren't offered.
 - **The answer where it came from.** A `show` opens that page on the tool's site in the pane, as when the agent runs it, and the strip says so, with what the site returned folded away. Otherwise the result shows as plain text in the strip, cut at 20,000 characters. A failure shows its error, as text.
-- **Who did what.** Beside the pane, the activity reads "You ran find_orders", and its stop doesn't cancel the chat's turn. The receipt records `ranBy: user` and `madeBy: agent`; every run of an agent-made tool records `madeBy: agent` (`acp/siteReceipts.ts`).
+- **Who did what.** Beside the pane, the activity reads "You ran find_orders", and its stop doesn't cancel the chat's turn. The receipt records `ranBy: user` and `madeBy: agent`; every run of an agent-made tool records `madeBy: agent` (`acp/siteReceipts.ts`). The site's history in Settings → Websites says "you ran it; your agent made the tool" or "your agent ran its own tool".
+- **Loaded when the pane opens.** The tools load from the memory server as the pane opens, so a fresh chat shows them before any prompt. Before, the store loaded only with a chat's first prompt or page.
 - **Limits.** A run inside a browsing episode the user started by hand appears in that episode as the agent's, since main only knows it wasn't the user's hand. The agent isn't told about a user's run (the maintainer's call, 2026-12-10).
 
 ## What a site may reach

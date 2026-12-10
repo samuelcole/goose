@@ -4397,8 +4397,14 @@
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
+  "settings.siteHistory.madeByAgent": {
+    "defaultMessage": "(에이전트가 자신의 도구를 실행함)"
+  },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
+  },
+  "settings.siteHistory.ranByUser": {
+    "defaultMessage": "(내가 실행함, 도구는 에이전트가 만듦)"
   },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"

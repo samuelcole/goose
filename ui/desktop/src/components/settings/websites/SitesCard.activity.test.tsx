@@ -76,6 +76,28 @@ describe('SitesCard: what a site received', () => {
     );
   });
 
+  it('says who ran a tool and that the agent made it', () => {
+    const base = {
+      origin: 'https://shop.example',
+      sessionId: 's1',
+      kind: 'page' as const,
+      tool: 'find_orders',
+      exposedName: 'find_orders',
+      madeBy: 'agent' as const,
+    };
+    recordReceipt({ ...base, id: 'a1', received: { year: 2025 }, at: 1 });
+    recordReceipt({ ...base, id: 'u1', received: { year: 2026 }, ranBy: 'user', at: 2 });
+    render(
+      <IntlTestWrapper>
+        <SiteHistoryCard />
+      </IntlTestWrapper>
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^shop\.example/ }));
+    const items = screen.getByTestId('site-history-https://shop.example').querySelectorAll('li');
+    expect(items[0].textContent).toContain('year = 2026 (you ran it; your agent made the tool)');
+    expect(items[1].textContent).toContain('year = 2025 (your agent ran its own tool)');
+  });
+
   it('says so when there are no sites yet', async () => {
     render(
       <IntlTestWrapper>

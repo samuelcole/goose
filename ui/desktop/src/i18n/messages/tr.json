@@ -4397,8 +4397,14 @@
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
+  "settings.siteHistory.madeByAgent": {
+    "defaultMessage": "(ajanınız kendi aracını çalıştırdı)"
+  },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
+  },
+  "settings.siteHistory.ranByUser": {
+    "defaultMessage": "(siz çalıştırdınız; aracı ajanınız yaptı)"
   },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"

@@ -6,6 +6,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Wrench } from 'lucide-react';
 import {
+  learnedMapsOn,
   loadSiteTool,
   mapOrigins,
   mapsVersion,
@@ -110,9 +111,22 @@ function useYourTools(): Array<{ origin: string; tools: SiteToolEntry[] }> {
     .filter((site) => site.tools.length > 0);
 }
 
-export function SiteToolsButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+export function SiteToolsButton({
+  sessionId,
+  open,
+  onToggle,
+}: {
+  sessionId: string;
+  open: boolean;
+  onToggle: () => void;
+}) {
   const intl = useIntl();
   const sites = useYourTools();
+  // The store loads on a chat's first prompt or page; a pane opened in a
+  // fresh chat would otherwise show no tools until then.
+  useEffect(() => {
+    void learnedMapsOn(sessionId);
+  }, [sessionId]);
   if (sites.length === 0) return null;
   return (
     <button

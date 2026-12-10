@@ -382,7 +382,11 @@ export default function WebPanePanel({
         </button>
         <AddressField sessionId={sessionId} url={pane.url} title={pane.title} />
         <AgentActivity sessionId={sessionId} onStop={onStop} />
-        <SiteToolsButton open={toolsOpen} onToggle={() => setToolsOpen((open) => !open)} />
+        <SiteToolsButton
+          sessionId={sessionId}
+          open={toolsOpen}
+          onToggle={() => setToolsOpen((open) => !open)}
+        />
         {origin && (
           <LevelBadge
             sessionId={sessionId}

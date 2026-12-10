@@ -9,10 +9,12 @@ const NEWS = 'https://news.example';
 const entries = new Map<string, SiteToolEntry[]>();
 const bodies = new Map<string, SiteTool>();
 const runSiteToolByUser = vi.fn();
+const learnedMapsOn = vi.fn(async () => true);
 
 vi.mock('../../acp/agentMaps', () => ({
   mapOrigins: () => [...entries.keys()],
   siteToolsFor: (origin: string) => entries.get(origin) ?? [],
+  learnedMapsOn,
   loadSiteTool: async (origin: string, name: string) => bodies.get(`${origin} ${name}`),
   subscribeToMaps: () => () => {},
   mapsVersion: () => 1,
@@ -63,17 +65,26 @@ describe('your tools on the pane toolbar', () => {
   it('shows no button until a site has a tool', () => {
     const { container } = render(
       <IntlTestWrapper>
-        <SiteToolsButton open={false} onToggle={() => {}} />
+        <SiteToolsButton sessionId="s1" open={false} onToggle={() => {}} />
       </IntlTestWrapper>
     );
     expect(container).toBeEmptyDOMElement();
     addTool(SHOP, { name: 'find_orders' });
     render(
       <IntlTestWrapper>
-        <SiteToolsButton open={false} onToggle={() => {}} />
+        <SiteToolsButton sessionId="s1" open={false} onToggle={() => {}} />
       </IntlTestWrapper>
     );
     expect(screen.getByTestId('site-tools-open')).toBeInTheDocument();
+  });
+
+  it('loads the stored tools when a pane opens in a fresh chat, before any prompt', () => {
+    render(
+      <IntlTestWrapper>
+        <SiteToolsButton sessionId="s9" open={false} onToggle={() => {}} />
+      </IntlTestWrapper>
+    );
+    expect(learnedMapsOn).toHaveBeenCalledWith('s9');
   });
 
   it("lists the site on screen first, and every site's tools", () => {
