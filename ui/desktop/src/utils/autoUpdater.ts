@@ -15,6 +15,7 @@ import log from './logger';
 import { githubUpdater, isInstallerManaged } from './githubUpdater';
 import { loadRecentDirs } from './recentDirs';
 import { errorMessage } from './conversionUtils';
+import { skinkUpdateFeed } from '../skinkUpdateFeed';
 import {
   trackUpdateCheckStarted,
   trackUpdateCheckCompleted,
@@ -351,10 +352,8 @@ export function setupAutoUpdater() {
 
   // Set the feed URL for GitHub releases
   const feedConfig = {
-    provider: 'github' as const,
-    owner: 'aaif-goose',
-    repo: 'goose',
-    releaseType: 'release' as const,
+    provider: 'generic' as const,
+    url: skinkUpdateFeed.nativeFeedUrl,
     // The installer manifest has its own name (scripts/generate-windows-update-manifest.js) so
     // ZIP copies, which request latest.yml, are never moved onto the installer.
     ...(isInstallerManaged(app.getPath('exe')) ? { channel: 'installer' } : {}),
