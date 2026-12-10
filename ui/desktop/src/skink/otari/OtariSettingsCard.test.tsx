@@ -9,6 +9,7 @@ const acp = vi.hoisted(() => ({
   acpSaveDefaults: vi.fn(),
   acpGetCustomProvider: vi.fn(),
   acpDeleteCustomProvider: vi.fn(),
+  acpReadDefaults: vi.fn(),
 }));
 vi.mock('../../acp/providers', () => acp);
 
@@ -25,7 +26,10 @@ vi.mock('./OtariConnect', () => ({
   ),
 }));
 
-import OtariSettingsCard, { otariCardMatches } from './OtariSettingsCard';
+import OtariSettingsCard, {
+  deleteProviderRevokingOtari,
+  otariCardMatches,
+} from './OtariSettingsCard';
 
 const saved = {
   name: 'custom_otari__otari_ai',
@@ -47,6 +51,7 @@ beforeEach(() => {
     disconnect: vi.fn().mockResolvedValue('revoked'),
   };
   (window.electron as unknown as { otari: typeof otari }).otari = otari;
+  acp.acpReadDefaults.mockResolvedValue({ providerId: 'anthropic', modelId: 'claude' });
   acp.acpGetCustomProvider.mockResolvedValue({
     provider: { apiUrl: `${ADDRESS}/chat/completions` },
   });
@@ -130,5 +135,41 @@ describe('OtariSettingsCard', () => {
     expect(await screen.findByText(/Couldn't revoke the key/)).toBeInTheDocument();
     expect(acp.acpDeleteCustomProvider).not.toHaveBeenCalled();
     expect(onChanged).not.toHaveBeenCalled();
+  });
+
+  it('asks for another provider first when Otari is the one in use, and revokes nothing', async () => {
+    acp.acpReadDefaults.mockResolvedValue({
+      providerId: 'custom_otari__otari_ai',
+      modelId: 'z-ai/glm-5.3',
+    });
+    const { user, onChanged } = renderCard([saved]);
+    await user.click(screen.getByRole('button', { name: 'Disconnect' }));
+    expect(await screen.findByText(/Choose another provider first/)).toBeInTheDocument();
+    expect(otari.disconnect).not.toHaveBeenCalled();
+    expect(acp.acpDeleteCustomProvider).not.toHaveBeenCalled();
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+});
+
+describe('deleteProviderRevokingOtari', () => {
+  it('revokes an Otari key only after goose has deleted the provider', async () => {
+    await deleteProviderRevokingOtari(saved);
+    expect(acp.acpDeleteCustomProvider).toHaveBeenCalledWith('custom_otari__otari_ai');
+    expect(otari.disconnect).toHaveBeenCalledWith(ADDRESS);
+    expect(acp.acpDeleteCustomProvider.mock.invocationCallOrder[0]).toBeLessThan(
+      otari.disconnect!.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('revokes nothing when goose refuses to delete', async () => {
+    acp.acpDeleteCustomProvider.mockRejectedValue(new Error('Cannot delete active provider'));
+    await expect(deleteProviderRevokingOtari(saved)).rejects.toThrow('active provider');
+    expect(otari.disconnect).not.toHaveBeenCalled();
+  });
+
+  it('leaves other providers alone', async () => {
+    await deleteProviderRevokingOtari(other);
+    expect(acp.acpDeleteCustomProvider).toHaveBeenCalledWith('anthropic');
+    expect(otari.disconnect).not.toHaveBeenCalled();
   });
 });
