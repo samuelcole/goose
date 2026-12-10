@@ -159,6 +159,7 @@ describe('the user seeing, editing and removing what the agent keeps about a sit
       ],
     })!;
     const exported = JSON.parse(json);
+    expect(exported.origin).toBe(SHOP);
     expect(exported.sections.map((s: { id: string }) => s.id)).toEqual(['home']);
     expect(exported.workflows.map((w: { id: string }) => w.id)).toEqual(['shared-search']);
     // The agent's own tools never leave this computer in a map.

@@ -1156,6 +1156,7 @@ export function exportMap(
   const topics = (guide?.topics ?? []).filter((t) => !omitted(omit, 'topic', t.name));
   const out = {
     version: 1,
+    origin,
     ...(map.site ? { site: map.site } : {}),
     sections: map.sections
       .filter((s) => !omitted(omit, 'section', s.id))
@@ -1214,6 +1215,16 @@ export async function siteLooksSignedIn(origin: string): Promise<boolean> {
 
 export function mapOrigins(): string[] {
   return originsSnapshot;
+}
+
+/** Whether the store has loaded: false while Skink's memory is off, or hasn't started. */
+export function mapsLoaded(): boolean {
+  return loaded;
+}
+
+/** Sites whose publisher guide (agent-guide.json or llms.txt) was read this run. */
+export function publisherOrigins(): string[] {
+  return [...new Set([...publisherGuides.keys(), ...publisherTexts.keys()])].sort();
 }
 
 function replaceMap(origin: string, next: AgentMap): void {
@@ -1394,7 +1405,8 @@ const AUTHORS: Record<MapSource, string> = {
   learned: 'what was saved on earlier visits, which can repeat what pages said',
 };
 
-function describeAction(action: StepAction): string {
+/** A step's action in plain words, as the agent's settings view shows it. */
+export function describeAction(action: StepAction): string {
   if (action.do === 'open') return `open ${action.url}`;
   const target = [action.role, action.name ? JSON.stringify(action.name) : '']
     .filter(Boolean)

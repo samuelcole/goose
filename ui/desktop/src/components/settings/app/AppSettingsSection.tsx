@@ -17,6 +17,7 @@ import UpdateSection from './UpdateSection';
 import { COST_TRACKING_ENABLED, UPDATES_ENABLED } from '../../../updates';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../ui/card';
 import SiteHistoryCard from './SiteHistoryCard';
+import AgentMapsCard from './AgentMapsCard';
 import ActingLevelsCard from './ActingLevelsCard';
 import AgentSitesCard from './AgentSitesCard';
 import MemoryCard from './MemoryCard';
@@ -566,6 +567,8 @@ export default function AppSettingsSection({ scrollToSection }: AppSettingsSecti
       <MemoryCard />
 
       <SiteHistoryCard />
+
+      <AgentMapsCard />
 
       <DefaultBrowserCard />
 

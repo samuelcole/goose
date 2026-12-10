@@ -5300,6 +5300,129 @@
   "settings.agentLoop.title": {
     "defaultMessage": "Ajan döngüsü"
   },
+  "settings.agentMaps.cancel": {
+    "defaultMessage": "İptal"
+  },
+  "settings.agentMaps.deleteAll": {
+    "defaultMessage": "{site} hakkında her şeyi sil"
+  },
+  "settings.agentMaps.deleteAllMessage": {
+    "defaultMessage": "Bu, aracının {site} için tuttuğu her bölümü, iş akışını, kılavuzu ve aracı siler. Bu geri alınamaz."
+  },
+  "settings.agentMaps.deleteAllTitle": {
+    "defaultMessage": "{site} hakkında her şey silinsin mi?"
+  },
+  "settings.agentMaps.deleteEntry": {
+    "defaultMessage": "{title} sil"
+  },
+  "settings.agentMaps.description": {
+    "defaultMessage": "Aracının her sitenin nasıl çalıştığı hakkında öğrendikleri, kendisi için yazdığı araçlar ve sitelerin kendi kılavuzları. Tuttuklarını incele, düzenle, kaldır, dışa aktar veya içe aktar."
+  },
+  "settings.agentMaps.descriptionField": {
+    "defaultMessage": "Açıklama"
+  },
+  "settings.agentMaps.editEntry": {
+    "defaultMessage": "{title} düzenle"
+  },
+  "settings.agentMaps.editedByYou": {
+    "defaultMessage": "senin tarafından düzenlendi"
+  },
+  "settings.agentMaps.empty": {
+    "defaultMessage": "Aracı henüz bir harita tutmadı veya bir sitenin kılavuzunu okumadı."
+  },
+  "settings.agentMaps.export": {
+    "defaultMessage": "Dışa aktar"
+  },
+  "settings.agentMaps.exportCancel": {
+    "defaultMessage": "İptal"
+  },
+  "settings.agentMaps.exportConfirm": {
+    "defaultMessage": "Dosyayı kaydet"
+  },
+  "settings.agentMaps.exportReviewNote": {
+    "defaultMessage": "Aracının bu site için kendi araçları dışa aktarılmaz."
+  },
+  "settings.agentMaps.exportReviewSignedIn": {
+    "defaultMessage": "Oturum açıkken öğrenildi: kendi sözlerinizi içerebilir"
+  },
+  "settings.agentMaps.exportReviewTitle": {
+    "defaultMessage": "Neyin dışa aktarılacağını seç"
+  },
+  "settings.agentMaps.fromBrowsing": {
+    "defaultMessage": "kendi gezinmenizden"
+  },
+  "settings.agentMaps.guideHeading": {
+    "defaultMessage": "Kaydedilmiş kılavuz"
+  },
+  "settings.agentMaps.import": {
+    "defaultMessage": "İçe aktar"
+  },
+  "settings.agentMaps.importCancel": {
+    "defaultMessage": "İptal"
+  },
+  "settings.agentMaps.importConfirm": {
+    "defaultMessage": "İçe aktar"
+  },
+  "settings.agentMaps.importFailure": {
+    "defaultMessage": "Bu dosya Skink'in içe aktarabileceği bir harita değil."
+  },
+  "settings.agentMaps.importFileLabel": {
+    "defaultMessage": "{site} için bir harita içe aktar"
+  },
+  "settings.agentMaps.importInvalidOrigin": {
+    "defaultMessage": "Bu haritanın ait olduğu sitenin http:// veya https:// adresini girin."
+  },
+  "settings.agentMaps.importOriginLabel": {
+    "defaultMessage": "Site adresi"
+  },
+  "settings.agentMaps.importSuccess": {
+    "defaultMessage": "{site} için paylaşılan harita olarak içe aktarıldı."
+  },
+  "settings.agentMaps.learned": {
+    "defaultMessage": "Öğrenildi"
+  },
+  "settings.agentMaps.notLoaded": {
+    "defaultMessage": "Site haritaları yalnızca Skink'in belleği açıkken tutulur."
+  },
+  "settings.agentMaps.publisherGuideHeading": {
+    "defaultMessage": "{site}'ın kendi kılavuzu (siteden okundu, burada saklanmıyor)"
+  },
+  "settings.agentMaps.save": {
+    "defaultMessage": "Kaydet"
+  },
+  "settings.agentMaps.sectionsHeading": {
+    "defaultMessage": "Bölümler"
+  },
+  "settings.agentMaps.shared": {
+    "defaultMessage": "Paylaşıldı"
+  },
+  "settings.agentMaps.signedIn": {
+    "defaultMessage": "oturum açık"
+  },
+  "settings.agentMaps.summaryField": {
+    "defaultMessage": "Özet"
+  },
+  "settings.agentMaps.textField": {
+    "defaultMessage": "Metin"
+  },
+  "settings.agentMaps.title": {
+    "defaultMessage": "Aracı haritaları"
+  },
+  "settings.agentMaps.titleField": {
+    "defaultMessage": "Başlık"
+  },
+  "settings.agentMaps.toolInputs": {
+    "defaultMessage": "Girdiler: {inputs}"
+  },
+  "settings.agentMaps.toolsHeading": {
+    "defaultMessage": "Aracının bu site için kendi araçları"
+  },
+  "settings.agentMaps.topicsHeading": {
+    "defaultMessage": "Kılavuz konuları"
+  },
+  "settings.agentMaps.workflowsHeading": {
+    "defaultMessage": "İş akışları"
+  },
   "contextXray.providerManagesContext": {
     "defaultMessage": "{provider} kendi konuşma geçmişini tutar ve goose'dan yalnızca en son istemi alır; bu nedenle ayrıştırılacak bir istek yok."
   },

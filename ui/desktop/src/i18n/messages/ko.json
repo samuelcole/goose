@@ -5300,6 +5300,129 @@
   "settings.agentLoop.title": {
     "defaultMessage": "에이전트 루프"
   },
+  "settings.agentMaps.cancel": {
+    "defaultMessage": "취소"
+  },
+  "settings.agentMaps.deleteAll": {
+    "defaultMessage": "{site}에 대한 모든 정보 삭제"
+  },
+  "settings.agentMaps.deleteAllMessage": {
+    "defaultMessage": "이렇게 하면 에이전트가 {site}에 대해 보관한 모든 섹션, 워크플로, 가이드, 도구가 삭제됩니다. 되돌릴 수 없습니다."
+  },
+  "settings.agentMaps.deleteAllTitle": {
+    "defaultMessage": "{site}에 대한 모든 정보를 삭제할까요?"
+  },
+  "settings.agentMaps.deleteEntry": {
+    "defaultMessage": "{title} 삭제"
+  },
+  "settings.agentMaps.description": {
+    "defaultMessage": "에이전트가 각 사이트의 작동 방식에 대해 학습한 내용, 스스로 작성한 도구, 사이트 자체의 가이드입니다. 보관된 내용을 검토, 편집, 삭제, 내보내기 또는 가져오기할 수 있습니다."
+  },
+  "settings.agentMaps.descriptionField": {
+    "defaultMessage": "설명"
+  },
+  "settings.agentMaps.editEntry": {
+    "defaultMessage": "{title} 편집"
+  },
+  "settings.agentMaps.editedByYou": {
+    "defaultMessage": "회원님이 편집함"
+  },
+  "settings.agentMaps.empty": {
+    "defaultMessage": "에이전트가 아직 맵을 보관하거나 사이트의 가이드를 읽지 않았습니다."
+  },
+  "settings.agentMaps.export": {
+    "defaultMessage": "내보내기"
+  },
+  "settings.agentMaps.exportCancel": {
+    "defaultMessage": "취소"
+  },
+  "settings.agentMaps.exportConfirm": {
+    "defaultMessage": "파일 저장"
+  },
+  "settings.agentMaps.exportReviewNote": {
+    "defaultMessage": "이 사이트에 대한 에이전트 자체 도구는 내보내지지 않습니다."
+  },
+  "settings.agentMaps.exportReviewSignedIn": {
+    "defaultMessage": "로그인 상태에서 학습됨: 회원님 자신의 말이 포함될 수 있습니다"
+  },
+  "settings.agentMaps.exportReviewTitle": {
+    "defaultMessage": "내보낼 항목 선택"
+  },
+  "settings.agentMaps.fromBrowsing": {
+    "defaultMessage": "회원님의 브라우징으로부터"
+  },
+  "settings.agentMaps.guideHeading": {
+    "defaultMessage": "저장된 가이드"
+  },
+  "settings.agentMaps.import": {
+    "defaultMessage": "가져오기"
+  },
+  "settings.agentMaps.importCancel": {
+    "defaultMessage": "취소"
+  },
+  "settings.agentMaps.importConfirm": {
+    "defaultMessage": "가져오기"
+  },
+  "settings.agentMaps.importFailure": {
+    "defaultMessage": "해당 파일은 Skink가 가져올 수 있는 맵이 아닙니다."
+  },
+  "settings.agentMaps.importFileLabel": {
+    "defaultMessage": "{site}용 맵 가져오기"
+  },
+  "settings.agentMaps.importInvalidOrigin": {
+    "defaultMessage": "이 맵이 속한 사이트의 http:// 또는 https:// 주소를 입력하세요."
+  },
+  "settings.agentMaps.importOriginLabel": {
+    "defaultMessage": "사이트 주소"
+  },
+  "settings.agentMaps.importSuccess": {
+    "defaultMessage": "{site}용 공유 맵으로 가져왔습니다."
+  },
+  "settings.agentMaps.learned": {
+    "defaultMessage": "학습됨"
+  },
+  "settings.agentMaps.notLoaded": {
+    "defaultMessage": "사이트 맵은 Skink의 메모리가 켜져 있을 때만 보관됩니다."
+  },
+  "settings.agentMaps.publisherGuideHeading": {
+    "defaultMessage": "{site} 자체 가이드(사이트에서 읽은 것으로, 여기에 저장되지 않음)"
+  },
+  "settings.agentMaps.save": {
+    "defaultMessage": "저장"
+  },
+  "settings.agentMaps.sectionsHeading": {
+    "defaultMessage": "섹션"
+  },
+  "settings.agentMaps.shared": {
+    "defaultMessage": "공유됨"
+  },
+  "settings.agentMaps.signedIn": {
+    "defaultMessage": "로그인됨"
+  },
+  "settings.agentMaps.summaryField": {
+    "defaultMessage": "요약"
+  },
+  "settings.agentMaps.textField": {
+    "defaultMessage": "텍스트"
+  },
+  "settings.agentMaps.title": {
+    "defaultMessage": "에이전트 맵"
+  },
+  "settings.agentMaps.titleField": {
+    "defaultMessage": "제목"
+  },
+  "settings.agentMaps.toolInputs": {
+    "defaultMessage": "입력: {inputs}"
+  },
+  "settings.agentMaps.toolsHeading": {
+    "defaultMessage": "이 사이트에 대한 에이전트 자체 도구"
+  },
+  "settings.agentMaps.topicsHeading": {
+    "defaultMessage": "가이드 주제"
+  },
+  "settings.agentMaps.workflowsHeading": {
+    "defaultMessage": "워크플로"
+  },
   "contextXray.providerManagesContext": {
     "defaultMessage": "{provider}는 자체 대화 기록을 유지하고 goose에서 최신 프롬프트만 받으므로 분석할 요청이 없습니다."
   },

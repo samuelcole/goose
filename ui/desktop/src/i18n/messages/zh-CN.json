@@ -5300,6 +5300,129 @@
   "settings.agentLoop.title": {
     "defaultMessage": "Agent 循环"
   },
+  "settings.agentMaps.cancel": {
+    "defaultMessage": "取消"
+  },
+  "settings.agentMaps.deleteAll": {
+    "defaultMessage": "删除关于{site}的所有内容"
+  },
+  "settings.agentMaps.deleteAllMessage": {
+    "defaultMessage": "这将删除代理为{site}保存的每个版块、工作流程、指南和工具。此操作无法撤销。"
+  },
+  "settings.agentMaps.deleteAllTitle": {
+    "defaultMessage": "删除关于{site}的所有内容吗?"
+  },
+  "settings.agentMaps.deleteEntry": {
+    "defaultMessage": "删除{title}"
+  },
+  "settings.agentMaps.description": {
+    "defaultMessage": "代理了解到的每个网站的运作方式、它为自己编写的工具,以及网站自己的指南。查看、编辑、删除、导出或导入它保存的内容。"
+  },
+  "settings.agentMaps.descriptionField": {
+    "defaultMessage": "描述"
+  },
+  "settings.agentMaps.editEntry": {
+    "defaultMessage": "编辑{title}"
+  },
+  "settings.agentMaps.editedByYou": {
+    "defaultMessage": "由你编辑"
+  },
+  "settings.agentMaps.empty": {
+    "defaultMessage": "代理尚未保存地图,也未读取任何网站的指南。"
+  },
+  "settings.agentMaps.export": {
+    "defaultMessage": "导出"
+  },
+  "settings.agentMaps.exportCancel": {
+    "defaultMessage": "取消"
+  },
+  "settings.agentMaps.exportConfirm": {
+    "defaultMessage": "保存文件"
+  },
+  "settings.agentMaps.exportReviewNote": {
+    "defaultMessage": "代理为此网站自己的工具不会被导出。"
+  },
+  "settings.agentMaps.exportReviewSignedIn": {
+    "defaultMessage": "在你登录时学到的:可能包含你自己的话"
+  },
+  "settings.agentMaps.exportReviewTitle": {
+    "defaultMessage": "选择要导出的内容"
+  },
+  "settings.agentMaps.fromBrowsing": {
+    "defaultMessage": "来自你自己的浏览"
+  },
+  "settings.agentMaps.guideHeading": {
+    "defaultMessage": "已保存的指南"
+  },
+  "settings.agentMaps.import": {
+    "defaultMessage": "导入"
+  },
+  "settings.agentMaps.importCancel": {
+    "defaultMessage": "取消"
+  },
+  "settings.agentMaps.importConfirm": {
+    "defaultMessage": "导入"
+  },
+  "settings.agentMaps.importFailure": {
+    "defaultMessage": "该文件不是 Skink 可以导入的地图。"
+  },
+  "settings.agentMaps.importFileLabel": {
+    "defaultMessage": "为{site}导入地图"
+  },
+  "settings.agentMaps.importInvalidOrigin": {
+    "defaultMessage": "输入此地图所属网站的 http:// 或 https:// 地址。"
+  },
+  "settings.agentMaps.importOriginLabel": {
+    "defaultMessage": "网站地址"
+  },
+  "settings.agentMaps.importSuccess": {
+    "defaultMessage": "已作为{site}的共享地图导入。"
+  },
+  "settings.agentMaps.learned": {
+    "defaultMessage": "已学习"
+  },
+  "settings.agentMaps.notLoaded": {
+    "defaultMessage": "仅在 Skink 的记忆功能开启时才会保存网站地图。"
+  },
+  "settings.agentMaps.publisherGuideHeading": {
+    "defaultMessage": "{site}自己的指南(从网站读取,不在此处保存)"
+  },
+  "settings.agentMaps.save": {
+    "defaultMessage": "保存"
+  },
+  "settings.agentMaps.sectionsHeading": {
+    "defaultMessage": "版块"
+  },
+  "settings.agentMaps.shared": {
+    "defaultMessage": "已共享"
+  },
+  "settings.agentMaps.signedIn": {
+    "defaultMessage": "已登录"
+  },
+  "settings.agentMaps.summaryField": {
+    "defaultMessage": "摘要"
+  },
+  "settings.agentMaps.textField": {
+    "defaultMessage": "文本"
+  },
+  "settings.agentMaps.title": {
+    "defaultMessage": "代理地图"
+  },
+  "settings.agentMaps.titleField": {
+    "defaultMessage": "标题"
+  },
+  "settings.agentMaps.toolInputs": {
+    "defaultMessage": "输入:{inputs}"
+  },
+  "settings.agentMaps.toolsHeading": {
+    "defaultMessage": "代理为此网站自己的工具"
+  },
+  "settings.agentMaps.topicsHeading": {
+    "defaultMessage": "指南主题"
+  },
+  "settings.agentMaps.workflowsHeading": {
+    "defaultMessage": "工作流程"
+  },
   "contextXray.providerManagesContext": {
     "defaultMessage": "{provider} 自行保存对话历史，只从 goose 接收最新的提示，因此没有可拆解的请求。"
   },
