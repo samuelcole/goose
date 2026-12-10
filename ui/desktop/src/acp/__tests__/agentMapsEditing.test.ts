@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MAX_MAP_BODY_CHARS } from '../agentMaps';
 import { installFakeMapMemory } from './fakeMapMemory';
 
 const SHOP = 'https://shop.example';
@@ -200,5 +201,68 @@ describe('marking what was learned while the site looked signed in', () => {
     expect(map.workflows[0]['x-skink']?.signedIn).toBe(true);
     expect(map['x-skink']?.guide?.signedIn).toBe(true);
     expect(maps.exportReview(site).every((e) => e.signedIn)).toBe(true);
+  });
+});
+
+describe("the user's edits keep to the limits the agent's own saves keep to", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("refuses a topic title or description longer than an agent's save allows", async () => {
+    const { maps } = await load();
+    const before = JSON.stringify(maps.mapFor(SHOP));
+    expect(
+      maps.editMapEntry(SHOP, { kind: 'topic', id: 'returns' }, { title: 'x'.repeat(81) }).problems
+    ).not.toEqual([]);
+    expect(
+      maps.editMapEntry(SHOP, { kind: 'topic', id: 'returns' }, { description: 'y'.repeat(201) })
+        .problems
+    ).not.toEqual([]);
+    expect(JSON.stringify(maps.mapFor(SHOP))).toBe(before);
+  });
+
+  it('refuses an edit that would make the map bigger than the memory server keeps, instead of showing it saved', async () => {
+    const { maps, fake } = await load();
+    const body = (topics: Array<{ name: string; text: string }>) => ({
+      version: 1,
+      sections: [{ id: 'home', title: 'Big', url: '/' }],
+      workflows: [],
+      'x-skink': { guide: { source: 'learned', at: 1, text: 'Topics.', topics } },
+    });
+    // Nine topics of 6,000 characters, then one sized so the map sits just
+    // under the server's cap.
+    const topics = Array.from({ length: 9 }, (_, i) => ({ name: `t${i}`, text: 'a'.repeat(6000) }));
+    const room =
+      MAX_MAP_BODY_CHARS - JSON.stringify(body([...topics, { name: 'last', text: '' }])).length;
+    topics.push({ name: 'last', text: 'b'.repeat(room - 500) });
+    const big = 'c'.repeat(7000);
+    fake.maps.set('https://big.example', body(topics));
+    vi.resetModules();
+    const fresh = await import('../agentMaps');
+    await fresh.loadMaps();
+    const before = JSON.stringify(fresh.mapFor('https://big.example'));
+    const { problems } = fresh.editMapEntry(
+      'https://big.example',
+      { kind: 'topic', id: 't0' },
+      { text: big }
+    );
+    expect(problems).not.toEqual([]);
+    expect(JSON.stringify(fresh.mapFor('https://big.example'))).toBe(before);
+    void maps;
+  });
+
+  it("never exports anything the review didn't list, such as a stored site name", async () => {
+    const { fake } = await load();
+    fake.maps.set('https://named.example', {
+      version: 1,
+      site: { name: 'Jane Doe’s private shop', description: 'Account 88123' },
+      sections: [{ id: 'home', title: 'Home', url: '/', 'x-skink': { source: 'learned', at: 1 } }],
+      workflows: [],
+    });
+    vi.resetModules();
+    const fresh = await import('../agentMaps');
+    await fresh.loadMaps();
+    const out = fresh.exportMap('https://named.example', { omit: [] }) as Record<string, unknown>;
+    expect(out).toBeTruthy();
+    expect(out.site).toBeUndefined();
   });
 });
