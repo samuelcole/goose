@@ -144,4 +144,20 @@ describe('Navigation', () => {
     expect(screen.getByText('website')).toBeInTheDocument();
     expect(screen.getByText('payments')).toBeInTheDocument();
   });
+
+  it('marks a chat with a question waiting for the user', async () => {
+    const pageGrants = await import('../../acp/pageGrants');
+    pageGrants.resetPageGrantsForTests();
+    navigationSessionsState.recentSessions = [
+      session('a', '/projects/website'),
+      session('b', '/projects/website'),
+    ];
+    pageGrants.noteUngrantedOffer('b', 'https://tale.fyi');
+    renderNavigation();
+    const markers = screen.getAllByTestId('session-question-marker');
+    expect(markers).toHaveLength(1);
+    expect(markers[0].closest('div')?.textContent).toContain('Session b');
+    expect(markers[0]).toHaveAccessibleName('Waiting for your answer');
+    pageGrants.resetPageGrantsForTests();
+  });
 });
