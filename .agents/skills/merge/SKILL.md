@@ -15,6 +15,7 @@ Rules: [the workflow](../../../distro/agent-workflow.md). Approval is the mainta
 6. **Reconcile.**
    - Comment on the SKK issue with the approved head, the landed commit, the checks run, and remaining work.
    - Move the issue to Done only when its required outcome is delivered. Partial work stays partial, with next actions recorded.
+   - If goose should take the change too, file a separate **Upstream** issue for offering it, as the workflow's [Human-only work](../../../distro/agent-workflow.md#human-only-work) section describes. Don't keep the delivered issue open for that.
    - Account for workers, servers, data directories and worktrees. Remove only clean, integrated work.
    - Report merged and verified separately.
 

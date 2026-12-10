@@ -11,7 +11,7 @@ Skink is a distribution of goose, built in the public fork `samuelcole/goose`. T
 | [finalize](../.agents/skills/finalize/SKILL.md) | A reviewed, verified change with evidence at its exact head, and a PR waiting for the maintainer |
 | [merge](../.agents/skills/merge/SKILL.md) | The approved PR landed on `skink` and reconciled |
 | [sync-upstream](../.agents/skills/sync-upstream/SKILL.md) | Upstream goose merged into `skink`, checked, and pushed |
-| [pre-close](../.agents/skills/pre-close/SKILL.md) | Work preserved, claims released, owned resources stopped |
+| [pre-close](../.agents/skills/pre-close/SKILL.md) | Work preserved, everything left recorded where `/start` finds it, unmerged work merged or explicitly parked by the maintainer, claims released, owned resources stopped |
 
 The rules are stated here once, and the skills point back to them. Worker roles are in [roles](../.agents/roles/README.md), and their harness bindings are in [harness-agents](harness-agents.md).
 
@@ -214,6 +214,8 @@ Merge reruns the final gates on the approved head in a clean worktree, whatever 
 ## Human-only work
 
 The **Upstream** label marks anything Skink wants changed in goose itself, whether or not Skink carries a patch meanwhile. Its filter in Linear is the one list of what to offer upstream. When work shows goose should change, open an SKK issue with this label rather than leaving a note in a PR: say what Skink wants, what Skink does meanwhile, and the outcome that closes it. A patch under `crates/` also gets a row in [the stock-binary ledger](stock-binary-ledger.md) that names its issue. Offering anything upstream is still the maintainer's call.
+
+Keep fixing and offering apart. An issue whose fix reaches Skink's users goes to Done, even when goose should change too. Offering the change to goose is its own Upstream issue, filed at merge time and linked to the original: for example, a patch under `crates/` or a workaround goose could make unnecessary. Don't reopen a delivered issue, or hold it open, to keep it on the Upstream list. Move the Upstream label from the original to the new issue, and point the ledger row at it.
 
 The **Needs human** label means a named human act is required: a decision, a permission, a credential, a sign-in. It doesn't mean "difficult" or "idle". Agents skip labeled issues and any work blocked on them.
 
