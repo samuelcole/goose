@@ -1,5 +1,6 @@
 import { app } from 'electron';
 import { compareVersions } from 'compare-versions';
+import { skinkUpdateFeed } from '../skinkUpdateFeed';
 import { z } from 'zod';
 import { spawn } from 'child_process';
 import * as fs from 'fs/promises';
@@ -500,10 +501,8 @@ export async function prepareUpdateInstall(options: {
 }
 
 export class GitHubUpdater {
-  private readonly owner = process.env.GITHUB_OWNER || 'aaif-goose';
-  private readonly repo = process.env.GITHUB_REPO || 'goose';
-  private readonly bundleName = process.env.GOOSE_BUNDLE_NAME || 'Goose';
-  private readonly apiUrl = `https://api.github.com/repos/${this.owner}/${this.repo}/releases/latest`;
+  private readonly bundleName = skinkUpdateFeed.bundleName;
+  private readonly apiUrl = skinkUpdateFeed.releaseApiUrl;
 
   async checkForUpdates(): Promise<UpdateCheckResult> {
     const startTime = Date.now();
@@ -548,7 +547,7 @@ export class GitHubUpdater {
       log.info(`GitHubUpdater: Release published at: ${release.published_at}`);
       log.info(`GitHubUpdater: Release assets count: ${release.assets.length}`);
 
-      const latestVersion = release.tag_name.replace(/^v/, ''); // Remove 'v' prefix if present
+      const latestVersion = release.name.replace(/^v/, '');
       const currentVersion = app.getVersion();
 
       log.info(
