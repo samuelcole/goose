@@ -35,6 +35,9 @@ let alwaysOrigins = readOrigins(ALWAYS_ORIGINS_KEY);
 let alwaysOriginsList = [...alwaysOrigins].sort();
 const sessionOrigins = new Map<string, Set<string>>();
 const banners = new Map<string, PendingBanner>();
+// Origins whose offer the user put away with "Not now", per chat: not offered
+// again there, and nothing granted.
+const dismissedOffers = new Map<string, Set<string>>();
 let prompt: GrantPrompt | null = null;
 // Takes the current question down without it counting as the user's answer.
 let withdrawCurrent: (() => void) | null = null;
@@ -74,6 +77,9 @@ function grantOrigin(sessionId: string, origin: string, scope: 'session' | 'alwa
     const origins = sessionOrigins.get(sessionId) ?? new Set<string>();
     origins.add(origin);
     sessionOrigins.set(sessionId, origins);
+  }
+  for (const [id, banner] of banners) {
+    if (banner.origin === origin && hasGrant(id, origin)) banners.delete(id);
   }
   notify();
 }
@@ -153,12 +159,17 @@ export function noteUngrantedOffer(sessionId: string, origin: string): void {
     if (banners.delete(sessionId)) notify();
     return;
   }
+  if (dismissedOffers.get(sessionId)?.has(origin)) return;
   const existing = banners.get(sessionId);
   // Idempotent: a listener (e.g. reconcileDocument) may re-report the same
   // unanswered offer on every grants change, which must not re-notify forever.
   if (existing?.origin === origin) return;
   banners.set(sessionId, { sessionId, origin });
   notify();
+}
+
+export function sessionsWithGrantQuestions(): string[] {
+  return [...banners.keys(), ...(prompt ? [prompt.sessionId] : [])];
 }
 
 export function clearBanner(sessionId: string): void {
@@ -173,11 +184,21 @@ export function answerBanner(sessionId: string, scope: 'session' | 'always'): vo
   const banner = banners.get(sessionId);
   if (!banner) return;
   grantOrigin(sessionId, banner.origin, scope);
+}
+
+/** "Not now": put the offer away for this chat, granting nothing. */
+export function dismissOffer(sessionId: string): void {
+  const banner = banners.get(sessionId);
+  if (!banner) return;
+  const dismissed = dismissedOffers.get(sessionId) ?? new Set<string>();
+  dismissed.add(banner.origin);
+  dismissedOffers.set(sessionId, dismissed);
   banners.delete(sessionId);
   notify();
 }
 
 export function resetPageGrantsForTests(): void {
+  dismissedOffers.clear();
   withdrawCurrent = null;
   alwaysOrigins = new Set();
   alwaysOriginsList = [];

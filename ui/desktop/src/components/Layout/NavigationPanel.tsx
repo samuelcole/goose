@@ -15,6 +15,7 @@ import {
 import { AppEvents } from '../../constants/events';
 import { InlineEditText } from '../common/InlineEditText';
 import { SessionIndicators } from '../SessionIndicators';
+import { PendingQuestionMarker } from '../PendingQuestions/PendingQuestions';
 import { acpRenameSession, type SessionListItem } from '../../acp/sessions';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/Tooltip';
 import { formatMessageTimestamp } from '../../utils/timeUtils';
@@ -231,6 +232,7 @@ const SessionRow: React.FC<SessionRowProps> = ({
               aria-label={intl.formatMessage(i18n.returnToActiveLiveVoice)}
             />
           )}
+          <PendingQuestionMarker sessionIds={[session.id]} />
           <SessionIndicators isStreaming={isStreaming} hasUnread={hasUnread} hasError={hasError} />
         </div>
       </TooltipTrigger>
@@ -365,6 +367,9 @@ export const Navigation: React.FC<{
             <ChevronRight className="w-3 h-3" />
           )}
           <span>{intl.formatMessage(i18n.chats)}</span>
+          {!isChatsExpanded && (
+            <PendingQuestionMarker sessionIds={recentSessions.map((s) => s.id)} />
+          )}
         </button>
         {isChatsExpanded && (
           <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-2 mt-1">
@@ -389,6 +394,9 @@ export const Navigation: React.FC<{
                         <ChevronDown className="w-3 h-3 flex-shrink-0" />
                       )}
                       <span className="truncate">{group.label}</span>
+                      {isCollapsed && (
+                        <PendingQuestionMarker sessionIds={group.sessions.map((s) => s.id)} />
+                      )}
                     </button>
                     {!isCollapsed &&
                       group.sessions.map((session) => (

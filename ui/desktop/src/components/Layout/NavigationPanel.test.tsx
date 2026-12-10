@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IntlTestWrapper } from '../../i18n/test-utils';
 import type { SessionListItem } from '../../acp/sessions';
@@ -143,5 +143,67 @@ describe('Navigation', () => {
 
     expect(screen.getByText('website')).toBeInTheDocument();
     expect(screen.getByText('payments')).toBeInTheDocument();
+  });
+
+  it('marks a chat with a question waiting for the user', async () => {
+    const pageGrants = await import('../../acp/pageGrants');
+    pageGrants.resetPageGrantsForTests();
+    navigationSessionsState.recentSessions = [
+      session('a', '/projects/website'),
+      session('b', '/projects/website'),
+    ];
+    pageGrants.noteUngrantedOffer('b', 'https://tale.fyi');
+    renderNavigation();
+    const markers = screen.getAllByTestId('session-question-marker');
+    expect(markers).toHaveLength(1);
+    expect(markers[0].closest('div')?.textContent).toContain('Session b');
+    expect(markers[0]).toHaveAccessibleName('Waiting for your answer');
+    pageGrants.resetPageGrantsForTests();
+  });
+
+  it('marks the Chats heading while it is collapsed and a chat in it has a question', async () => {
+    const pageGrants = await import('../../acp/pageGrants');
+    pageGrants.resetPageGrantsForTests();
+    navigationSessionsState.recentSessions = [session('b', '/projects/website')];
+    pageGrants.noteUngrantedOffer('b', 'https://tale.fyi');
+    renderNavigation();
+    fireEvent.click(screen.getByRole('button', { name: /chats/i }));
+    expect(screen.queryByText('Session b')).not.toBeInTheDocument();
+    const marker = screen.getByTestId('session-question-marker');
+    expect(marker.closest('button')).toHaveTextContent(/chats/i);
+    pageGrants.resetPageGrantsForTests();
+  });
+
+  it('marks a collapsed project while a chat in it has a question', async () => {
+    const pageGrants = await import('../../acp/pageGrants');
+    pageGrants.resetPageGrantsForTests();
+    developerModeState.enabled = true;
+    navigationSessionsState.recentSessions = [
+      session('a', '/projects/website'),
+      session('b', '/projects/payments'),
+    ];
+    navigationSessionsState.recentSessionsByProject = [
+      {
+        path: '/projects/website',
+        label: 'website',
+        sessions: [session('a', '/projects/website')],
+        lastActivityAt: '',
+      },
+      {
+        path: '/projects/payments',
+        label: 'payments',
+        sessions: [session('b', '/projects/payments')],
+        lastActivityAt: '',
+      },
+    ];
+    pageGrants.noteUngrantedOffer('b', 'https://tale.fyi');
+    renderNavigation();
+    fireEvent.click(screen.getByText('payments'));
+    expect(screen.queryByText('Session b')).not.toBeInTheDocument();
+    const marker = screen.getByTestId('session-question-marker');
+    expect(marker.closest('button')).toHaveTextContent('payments');
+    fireEvent.click(screen.getByText('website'));
+    expect(screen.getAllByTestId('session-question-marker')).toHaveLength(1);
+    pageGrants.resetPageGrantsForTests();
   });
 });

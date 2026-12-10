@@ -490,27 +490,45 @@ describe('WebPanePanel', () => {
   });
 });
 
-describe('WebPaneOriginPrompt with a site also asking to use your agent', () => {
-  it('shows the agent question even while the site-access question is up', async () => {
-    const { WebPaneOriginPrompt } = await import('./WebPanePanel');
+describe('a question waiting in the chat', () => {
+  it('points from the pane to the question in the chat, instead of asking over the page', async () => {
     const pageGrants = await import('../../acp/pageGrants');
-    const agentGrants = await import('../../acp/agentGrants');
     pageGrants.resetPageGrantsForTests();
-    agentGrants.resetAgentGrantsForTests();
-
-    void pageGrants.requestGrant('s1', 'https://tale.fyi');
-    void agentGrants.requestAgentPermissions('s1', 'd1', 'https://tale.fyi', ['model:prompt'], '');
-    render(
-      <IntlTestWrapper>
-        <WebPaneOriginPrompt sessionId="s1" />
-      </IntlTestWrapper>
+    paneStore.reset();
+    pageGrants.noteUngrantedOffer('s1', 'https://tale.fyi');
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    expect(screen.getByTestId('web-pane-question-pointer')).toHaveAccessibleName(
+      'Answer in the chat'
     );
-    expect(screen.getByText('Let the agent use what https://tale.fyi offers?')).toBeTruthy();
-    expect(screen.getByTestId('agent-grant-prompt')).toBeTruthy();
+    expect(screen.queryByText(/offers tools to the agent/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Always' })).toBeNull();
 
-    act(() => pageGrants.getGrantPrompt()!.answer('no'));
-    expect(screen.getByTestId('agent-grant-prompt')).toBeTruthy();
-    act(() => agentGrants.getAgentPrompt('s1')!.answer('not-now'));
-    expect(screen.queryByTestId('agent-grant-prompt')).toBeNull();
+    act(() => pageGrants.dismissOffer('s1'));
+    expect(screen.queryByTestId('web-pane-question-pointer')).toBeNull();
+  });
+
+  it("brings this chat's question into view and focuses it, not another chat's", async () => {
+    const pageGrants = await import('../../acp/pageGrants');
+    const { PendingQuestions } = await import('../PendingQuestions/PendingQuestions');
+    pageGrants.resetPageGrantsForTests();
+    paneStore.reset();
+    pageGrants.noteUngrantedOffer('s1', 'https://tale.fyi');
+    pageGrants.noteUngrantedOffer('s2', 'https://other.example');
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    render(
+      <>
+        <PendingQuestions sessionId="s2" />
+        <PendingQuestions sessionId="s1" />
+        <WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />
+      </>,
+      { wrapper: IntlTestWrapper }
+    );
+    fireEvent.click(screen.getByTestId('web-pane-question-pointer'));
+    const mine = document.querySelector('[data-pending-questions="s1"]')!;
+    expect(scrolled).toEqual([mine]);
+    expect(mine).toContainElement(document.activeElement as HTMLElement);
   });
 });

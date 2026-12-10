@@ -3143,6 +3143,21 @@
   "providerSetupActions.submit": {
     "defaultMessage": "提交"
   },
+  "question.fromAgent": {
+    "defaultMessage": "你的智能体询问"
+  },
+  "question.fromSite": {
+    "defaultMessage": "{host} 询问"
+  },
+  "question.notNow": {
+    "defaultMessage": "暂不"
+  },
+  "question.siteOffer": {
+    "defaultMessage": "{host} 向你的智能体提供了自己的工具。允许它使用吗?"
+  },
+  "question.waiting": {
+    "defaultMessage": "等待你的回答"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "将在配方聊天窗口中显示的顶部提示和活动按钮。"
   },
@@ -5141,15 +5156,6 @@
   "webPane.back": {
     "defaultMessage": "返回"
   },
-  "webPane.bannerAlways": {
-    "defaultMessage": "Always"
-  },
-  "webPane.bannerOffer": {
-    "defaultMessage": "{origin} offers tools to the agent. Allow?"
-  },
-  "webPane.bannerSession": {
-    "defaultMessage": "This session"
-  },
   "webPane.close": {
     "defaultMessage": "关闭网页面板"
   },
@@ -5170,6 +5176,9 @@
   },
   "webPane.promptUseTitle": {
     "defaultMessage": "允许代理使用 {origin} 提供的功能吗?"
+  },
+  "webPane.questionPointer": {
+    "defaultMessage": "在聊天中回答"
   },
   "webPane.reload": {
     "defaultMessage": "重新加载"

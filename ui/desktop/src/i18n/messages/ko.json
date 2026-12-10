@@ -3143,6 +3143,21 @@
   "providerSetupActions.submit": {
     "defaultMessage": "제출"
   },
+  "question.fromAgent": {
+    "defaultMessage": "에이전트의 요청"
+  },
+  "question.fromSite": {
+    "defaultMessage": "{host}의 요청"
+  },
+  "question.notNow": {
+    "defaultMessage": "나중에"
+  },
+  "question.siteOffer": {
+    "defaultMessage": "{host}에서 에이전트에게 자체 도구를 제공합니다. 사용하도록 허용할까요?"
+  },
+  "question.waiting": {
+    "defaultMessage": "답변을 기다리는 중"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "레시피 채팅 창에 표시되는 상단 프롬프트와 활동 버튼입니다."
   },
@@ -5141,15 +5156,6 @@
   "webPane.back": {
     "defaultMessage": "뒤로"
   },
-  "webPane.bannerAlways": {
-    "defaultMessage": "Always"
-  },
-  "webPane.bannerOffer": {
-    "defaultMessage": "{origin} offers tools to the agent. Allow?"
-  },
-  "webPane.bannerSession": {
-    "defaultMessage": "This session"
-  },
   "webPane.close": {
     "defaultMessage": "웹 패널 닫기"
   },
@@ -5170,6 +5176,9 @@
   },
   "webPane.promptUseTitle": {
     "defaultMessage": "에이전트가 {origin}에서 제공하는 기능을 사용하도록 허용할까요?"
+  },
+  "webPane.questionPointer": {
+    "defaultMessage": "채팅에서 답하기"
   },
   "webPane.reload": {
     "defaultMessage": "새로고침"

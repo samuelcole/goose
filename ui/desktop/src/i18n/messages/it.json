@@ -3143,6 +3143,21 @@
   "providerSetupActions.submit": {
     "defaultMessage": "Invia"
   },
+  "question.fromAgent": {
+    "defaultMessage": "Il tuo agente chiede"
+  },
+  "question.fromSite": {
+    "defaultMessage": "{host} chiede"
+  },
+  "question.notNow": {
+    "defaultMessage": "Non ora"
+  },
+  "question.siteOffer": {
+    "defaultMessage": "{host} offre i propri strumenti al tuo agente. Lasciarglieli usare?"
+  },
+  "question.waiting": {
+    "defaultMessage": "In attesa della tua risposta"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "I prompt principali e i pulsanti di attività che verranno visualizzati nella finestra della chat della ricetta."
   },
@@ -5141,15 +5156,6 @@
   "webPane.back": {
     "defaultMessage": "Indietro"
   },
-  "webPane.bannerAlways": {
-    "defaultMessage": "Always"
-  },
-  "webPane.bannerOffer": {
-    "defaultMessage": "{origin} offers tools to the agent. Allow?"
-  },
-  "webPane.bannerSession": {
-    "defaultMessage": "This session"
-  },
   "webPane.close": {
     "defaultMessage": "Chiudi pannello web"
   },
@@ -5170,6 +5176,9 @@
   },
   "webPane.promptUseTitle": {
     "defaultMessage": "Consentire all'agente di usare ciò che offre {origin}?"
+  },
+  "webPane.questionPointer": {
+    "defaultMessage": "Rispondi nella chat"
   },
   "webPane.reload": {
     "defaultMessage": "Ricarica"

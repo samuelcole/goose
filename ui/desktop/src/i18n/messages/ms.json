@@ -3143,6 +3143,21 @@
   "providerSetupActions.submit": {
     "defaultMessage": "Hantar"
   },
+  "question.fromAgent": {
+    "defaultMessage": "Ejen anda bertanya"
+  },
+  "question.fromSite": {
+    "defaultMessage": "{host} bertanya"
+  },
+  "question.notNow": {
+    "defaultMessage": "Bukan sekarang"
+  },
+  "question.siteOffer": {
+    "defaultMessage": "{host} menawarkan alatnya sendiri kepada ejen anda. Benarkan ejen menggunakannya?"
+  },
+  "question.waiting": {
+    "defaultMessage": "Menunggu jawapan anda"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "Gesaan utama dan butang aktiviti yang akan dipaparkan dalam tetingkap sembang resipi."
   },
@@ -5141,15 +5156,6 @@
   "webPane.back": {
     "defaultMessage": "Kembali"
   },
-  "webPane.bannerAlways": {
-    "defaultMessage": "Always"
-  },
-  "webPane.bannerOffer": {
-    "defaultMessage": "{origin} offers tools to the agent. Allow?"
-  },
-  "webPane.bannerSession": {
-    "defaultMessage": "This session"
-  },
   "webPane.close": {
     "defaultMessage": "Tutup panel web"
   },
@@ -5170,6 +5176,9 @@
   },
   "webPane.promptUseTitle": {
     "defaultMessage": "Benarkan ejen menggunakan apa yang ditawarkan oleh {origin}?"
+  },
+  "webPane.questionPointer": {
+    "defaultMessage": "Jawab dalam sembang"
   },
   "webPane.reload": {
     "defaultMessage": "Muat semula"

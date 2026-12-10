@@ -3248,6 +3248,21 @@
   "providerSetupActions.submit": {
     "defaultMessage": "Submit"
   },
+  "question.fromAgent": {
+    "defaultMessage": "Your agent asks"
+  },
+  "question.fromSite": {
+    "defaultMessage": "{host} asks"
+  },
+  "question.notNow": {
+    "defaultMessage": "Not now"
+  },
+  "question.siteOffer": {
+    "defaultMessage": "{host} offers its own tools to your agent. Let it use them?"
+  },
+  "question.waiting": {
+    "defaultMessage": "Waiting for your answer"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "The top-line prompts and activity buttons that will display in the recipe chat window."
   },
@@ -5474,15 +5489,6 @@
   "webPane.back": {
     "defaultMessage": "Back"
   },
-  "webPane.bannerAlways": {
-    "defaultMessage": "Always"
-  },
-  "webPane.bannerOffer": {
-    "defaultMessage": "{origin} offers tools to the agent. Allow?"
-  },
-  "webPane.bannerSession": {
-    "defaultMessage": "This session"
-  },
   "webPane.close": {
     "defaultMessage": "Close web pane"
   },
@@ -5503,6 +5509,9 @@
   },
   "webPane.promptUseTitle": {
     "defaultMessage": "Let the agent use what {origin} offers?"
+  },
+  "webPane.questionPointer": {
+    "defaultMessage": "Answer in the chat"
   },
   "webPane.reload": {
     "defaultMessage": "Reload"

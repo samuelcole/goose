@@ -1,4 +1,4 @@
-import { ArrowLeft, RotateCw, ShieldOff, Square, X } from 'lucide-react';
+import { ArrowLeft, MessageCircleQuestion, RotateCw, ShieldOff, Square, X } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   getWebPane,
@@ -7,40 +7,20 @@ import {
   openWebPaneByUser,
 } from '../../acp/webPane';
 import { getPageActivity, stopPageCalls, subscribeToPageActivity } from '../../acp/pagesRegistry';
-import {
-  answerBanner,
-  getBanner,
-  getGrantPrompt,
-  revokeGrant,
-  hasGrant,
-  subscribeToGrants,
-} from '../../acp/pageGrants';
+import { revokeGrant, hasGrant, subscribeToGrants } from '../../acp/pageGrants';
 import { defineMessages, useIntl } from '../../i18n';
-import { Button } from '../ui/button';
 import { useNavigationContextSafe } from '../Layout/NavigationContext';
 import { setWebPaneSlot } from './WebPaneHost';
 import { addressToUrl } from './address';
-import { ApprovalPromptDialog, LevelBadge, LevelStrip } from './ActingControls';
-import { AgentGrantPrompt } from './AgentGrantPrompt';
+import { LevelBadge, LevelStrip } from './ActingControls';
+import { useHasPendingQuestion } from '../PendingQuestions/PendingQuestions';
 import { SiteToolsButton, SiteToolsStrip } from './SiteToolsBench';
 
 const i18n = defineMessages({
   back: { id: 'webPane.back', defaultMessage: 'Back' },
   reload: { id: 'webPane.reload', defaultMessage: 'Reload' },
   close: { id: 'webPane.close', defaultMessage: 'Close web pane' },
-  promptTitle: {
-    id: 'webPane.promptUseTitle',
-    defaultMessage: 'Let the agent use what {origin} offers?',
-  },
-  promptSession: { id: 'webPane.promptSession', defaultMessage: 'This session' },
-  promptAlways: { id: 'webPane.promptAlways', defaultMessage: 'Always' },
-  promptNo: { id: 'webPane.promptNo', defaultMessage: 'No' },
-  bannerOffer: {
-    id: 'webPane.bannerOffer',
-    defaultMessage: '{origin} offers tools to the agent. Allow?',
-  },
-  bannerSession: { id: 'webPane.bannerSession', defaultMessage: 'This session' },
-  bannerAlways: { id: 'webPane.bannerAlways', defaultMessage: 'Always' },
+  questionPointer: { id: 'webPane.questionPointer', defaultMessage: 'Answer in the chat' },
   revoke: { id: 'webPane.revoke', defaultMessage: 'Revoke access' },
   activity: { id: 'webPane.activity', defaultMessage: 'Agent: {tool}' },
   activityMore: { id: 'webPane.activityMore', defaultMessage: 'Agent: {tool} and {count} more' },
@@ -69,73 +49,32 @@ function usePageActivity(sessionId: string) {
   return useSyncExternalStore(subscribeToPageActivity, () => getPageActivity(sessionId));
 }
 
-function useGrantPrompt() {
-  return useSyncExternalStore(subscribeToGrants, getGrantPrompt);
-}
-
-function useBanner(sessionId: string) {
-  return useSyncExternalStore(subscribeToGrants, () => getBanner(sessionId));
-}
-
 function useHasGrant(sessionId: string, origin: string | undefined) {
   return useSyncExternalStore(subscribeToGrants, () => !!origin && hasGrant(sessionId, origin));
 }
 
-export function WebPaneOriginPrompt({ sessionId }: { sessionId: string }) {
+// The question itself is asked in the chat; the pane only points there.
+function QuestionPointer({ sessionId }: { sessionId: string }) {
   const intl = useIntl();
-  const prompt = useGrantPrompt();
-  if (!prompt || prompt.sessionId !== sessionId)
-    return (
-      <>
-        <AgentGrantPrompt sessionId={sessionId} />
-        <ApprovalPromptDialog sessionId={sessionId} />
-      </>
+  if (!useHasPendingQuestion(sessionId)) return null;
+  const label = intl.formatMessage(i18n.questionPointer);
+  const show = () => {
+    const questions = document.querySelector<HTMLElement>(
+      `[data-pending-questions="${window.CSS.escape(sessionId)}"]`
     );
-  // A site asking to use your agent waits behind the site-access question,
-  // still mounted, so it shows the moment that one is answered.
+    questions?.scrollIntoView({ block: 'nearest' });
+    questions?.querySelector<HTMLElement>('button')?.focus();
+  };
   return (
-    <>
-      <AgentGrantPrompt sessionId={sessionId} />
-      <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
-        <div className="w-full max-w-sm rounded-lg bg-background-primary p-4 shadow-lg">
-          <p className="text-sm text-text-primary">
-            {intl.formatMessage(i18n.promptTitle, { origin: prompt.origin })}
-          </p>
-          <div className="mt-4 flex justify-end gap-2">
-            <Button variant="ghost" size="sm" onClick={() => prompt.answer('no')}>
-              {intl.formatMessage(i18n.promptNo)}
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => prompt.answer('always')}>
-              {intl.formatMessage(i18n.promptAlways)}
-            </Button>
-            <Button size="sm" onClick={() => prompt.answer('session')}>
-              {intl.formatMessage(i18n.promptSession)}
-            </Button>
-          </div>
-        </div>
-      </div>
-    </>
-  );
-}
-
-function OriginOfferBanner({ sessionId }: { sessionId: string }) {
-  const intl = useIntl();
-  const banner = useBanner(sessionId);
-  if (!banner) return null;
-  return (
-    <div className="flex items-center justify-between gap-2 border-b border-border-primary bg-background-secondary px-3 py-1.5 text-xs text-text-secondary">
-      <span className="truncate">
-        {intl.formatMessage(i18n.bannerOffer, { origin: banner.origin })}
-      </span>
-      <div className="flex shrink-0 gap-2">
-        <button className="underline" onClick={() => answerBanner(sessionId, 'session')}>
-          {intl.formatMessage(i18n.bannerSession)}
-        </button>
-        <button className="underline" onClick={() => answerBanner(sessionId, 'always')}>
-          {intl.formatMessage(i18n.bannerAlways)}
-        </button>
-      </div>
-    </div>
+    <button
+      className="no-drag shrink-0 rounded-full bg-blue-500 p-1.5 text-white hover:bg-blue-600"
+      onClick={show}
+      title={label}
+      aria-label={label}
+      data-testid="web-pane-question-pointer"
+    >
+      <MessageCircleQuestion size={16} />
+    </button>
   );
 }
 
@@ -382,6 +321,7 @@ export default function WebPanePanel({
         </button>
         <AddressField sessionId={sessionId} url={pane.url} title={pane.title} />
         <AgentActivity sessionId={sessionId} onStop={onStop} />
+        <QuestionPointer sessionId={sessionId} />
         <SiteToolsButton
           sessionId={sessionId}
           open={toolsOpen}
@@ -426,7 +366,6 @@ export default function WebPanePanel({
       )}
       {origin && levelsOpen && <LevelStrip sessionId={sessionId} origin={origin} />}
       {toolsOpen && <SiteToolsStrip sessionId={sessionId} currentOrigin={origin} />}
-      <OriginOfferBanner sessionId={sessionId} />
       <div ref={bodyRef} className="min-h-0 flex-1" data-testid="web-pane-body" />
     </div>
   );

@@ -235,6 +235,10 @@ export function getAgentPrompt(sessionId?: string): AgentPrompt | null {
   return queue.find((entry) => sessionId === undefined || entry.sessionId === sessionId) ?? null;
 }
 
+export function sessionsAskingToUseAgent(): string[] {
+  return queue.map((entry) => entry.sessionId);
+}
+
 /** A page went away (or its request timed out): take its questions down, granting nothing. */
 export function withdrawAgentPrompts(sessionId: string, documentId?: string): void {
   for (const [key, origin] of [...siteAccessAsking]) {

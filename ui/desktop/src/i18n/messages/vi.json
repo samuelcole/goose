@@ -3143,6 +3143,21 @@
   "providerSetupActions.submit": {
     "defaultMessage": "Gửi"
   },
+  "question.fromAgent": {
+    "defaultMessage": "Tác nhân của bạn hỏi"
+  },
+  "question.fromSite": {
+    "defaultMessage": "{host} hỏi"
+  },
+  "question.notNow": {
+    "defaultMessage": "Để sau"
+  },
+  "question.siteOffer": {
+    "defaultMessage": "{host} cung cấp công cụ riêng cho tác nhân của bạn. Cho phép tác nhân dùng chúng?"
+  },
+  "question.waiting": {
+    "defaultMessage": "Đang chờ bạn trả lời"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "Các lời nhắc nổi bật và nút hoạt động sẽ hiển thị trong cửa sổ trò chuyện công thức."
   },
@@ -5141,15 +5156,6 @@
   "webPane.back": {
     "defaultMessage": "Quay lại"
   },
-  "webPane.bannerAlways": {
-    "defaultMessage": "Always"
-  },
-  "webPane.bannerOffer": {
-    "defaultMessage": "{origin} offers tools to the agent. Allow?"
-  },
-  "webPane.bannerSession": {
-    "defaultMessage": "This session"
-  },
   "webPane.close": {
     "defaultMessage": "Đóng khung web"
   },
@@ -5170,6 +5176,9 @@
   },
   "webPane.promptUseTitle": {
     "defaultMessage": "Cho phép tác nhân dùng những gì {origin} cung cấp?"
+  },
+  "webPane.questionPointer": {
+    "defaultMessage": "Trả lời trong cuộc trò chuyện"
   },
   "webPane.reload": {
     "defaultMessage": "Tải lại"

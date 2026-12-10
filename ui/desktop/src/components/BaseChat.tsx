@@ -37,7 +37,8 @@ import { isAcpRecovering, subscribeToAcpRecovery } from '../acp/acpConnection';
 import type { LiveVoiceAvailabilityResponse_unstable } from '@aaif/goose-acp-client';
 import { acpGetLiveVoiceAvailability } from '../acp/liveVoice';
 import { attachPagesSession, whenPagesAttached } from '../acp/webPane';
-import WebPanePanel, { useWebPane, WebPaneOriginPrompt } from './WebPane/WebPanePanel';
+import WebPanePanel, { useWebPane } from './WebPane/WebPanePanel';
+import { PendingQuestions } from './PendingQuestions/PendingQuestions';
 import OpenWebPaneButton from './WebPane/OpenWebPaneButton';
 import { WebPaneLinks } from './WebPane/webPaneLinks';
 import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
@@ -611,6 +612,7 @@ export default function BaseChat({
             </button>
           )}
 
+          {!isSubagentSession && <PendingQuestions sessionId={sessionId} />}
           {isSubagentSession ? (
             <SubagentSessionNotice
               refreshing={chatState === ChatState.LoadingConversation}
@@ -687,7 +689,6 @@ export default function BaseChat({
           onStop={() => (chatStopRef.current ?? stopStreaming)()}
         />
       )}
-      {!isSubagentSession && <WebPaneOriginPrompt sessionId={sessionId} />}
     </div>
   );
 

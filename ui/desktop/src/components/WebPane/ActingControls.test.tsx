@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { IntlTestWrapper } from '../../i18n/test-utils';
 import * as gate from '../../acp/actionGate';
 import * as levels from '../../acp/siteLevels';
-import { ApprovalPromptDialog, LevelBadge, LevelStrip } from './ActingControls';
+import { ApprovalQuestion, LevelBadge, LevelStrip } from './ActingControls';
 import LevelChangeNote from '../LevelChangeNote';
 import ActingLevelsCard from '../settings/websites/ActingLevelsCard';
 import CeilingQuestion from '../onboarding/CeilingQuestion';
@@ -24,14 +24,14 @@ describe('acting controls', () => {
       origin: ORIGIN,
       actions: [{ tool: 'prepare_hold', args: { title: 'Hatchet' }, destructive: true }],
     });
-    render(<ApprovalPromptDialog sessionId="s1" />, { wrapper: IntlTestWrapper });
-    expect(screen.getByText(/wants to do this on https:\/\/shop.example/)).toBeInTheDocument();
+    render(<ApprovalQuestion sessionId="s1" />, { wrapper: IntlTestWrapper });
+    expect(screen.getByText(/wants to do this on shop.example/)).toBeInTheDocument();
     expect(screen.getByText('prepare_hold')).toBeInTheDocument();
     expect(screen.getByText(/Hatchet/)).toBeInTheDocument();
     expect(screen.getByText(/always asks/)).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole('button', { name: "Let's talk" }));
     expect(await answer).toBe('talk');
-    expect(screen.queryByTestId('acting-approval')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('question-acting-approval')).not.toBeInTheDocument();
   });
 
   it("shows the agent's own words for one of its own tools, marked as the agent's", async () => {
@@ -49,7 +49,7 @@ describe('acting controls', () => {
         },
       ],
     });
-    render(<ApprovalPromptDialog sessionId="s1" />, { wrapper: IntlTestWrapper });
+    render(<ApprovalQuestion sessionId="s1" />, { wrapper: IntlTestWrapper });
     expect(screen.getByTestId('acting-your-tool')).toHaveTextContent(
       'A tool your agent made for this site. In its words: “Looks up your recent orders. Changes nothing.”'
     );
@@ -58,7 +58,7 @@ describe('acting controls', () => {
   it("shows a level request's reason", async () => {
     levels.setOverallPrefs({ ceiling: 4 });
     const pending = gate.requestLevel('s1', ORIGIN, 4, 'forty holds to place');
-    render(<ApprovalPromptDialog sessionId="s1" />, { wrapper: IntlTestWrapper });
+    render(<ApprovalQuestion sessionId="s1" />, { wrapper: IntlTestWrapper });
     expect(await screen.findByText(/from “Act with my OK” to “Just do it”/)).toBeInTheDocument();
     expect(screen.getByText(/forty holds to place/)).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Yes' }));
@@ -134,7 +134,7 @@ describe('acting controls', () => {
     });
     render(
       <>
-        <ApprovalPromptDialog sessionId="s1" />
+        <ApprovalQuestion sessionId="s1" />
         <LevelBadge sessionId="s1" origin={ORIGIN} open onToggle={() => {}} />
         <LevelStrip sessionId="s1" origin={ORIGIN} />
         <ActingLevelsCard />
