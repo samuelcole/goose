@@ -1406,7 +1406,9 @@ describe('web pane', () => {
     const result = (await callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' })) as {
       text: string;
     };
-    expect(JSON.parse(result.text).note).toMatch(/offers its own tools.*asked/);
+    const note = JSON.parse(result.text).note;
+    expect(note).toMatch(/offers its own tools.*asked in the chat/);
+    expect(note).toMatch(/tell the user/i);
     expect(grants.hasGrant('s1', 'https://tale.fyi')).toBe(false);
   });
 
