@@ -25,6 +25,14 @@ const INSTRUCTIONS = [
   'Then, only if you saved something, one short line telling the user, such as "I\'ll be quicker at this next time: I saved a search tool for this site." Otherwise nothing more.',
 ].join('\n');
 
+// A repeated read: the agent opened a kind of page and read it, twice. The
+// tool that helps is one that returns what it was reading for, so the next
+// time is one call instead of opening and reading the whole page.
+const READ_LINES = [
+  "This time the task was reading: you read this kind of page to answer, and it's the second time.",
+  "That's usually worth a tool: one that returns what you read the page for, as data (from the site's JSON endpoint if it has one, else from the page), taking what changes between runs, such as an id or a query, as input.",
+];
+
 function toolLines(origin: string): string[] {
   const tools = siteToolsFor(origin);
   if (tools.length === 0) return ['You have no tools of your own yet for this site.'];
@@ -49,9 +57,13 @@ function topicLines(origin: string): string[] {
 export function distillBlocks(origin: string, workflowId: string): ContentBlock[] | undefined {
   const workflow = mapWorkflow(origin, true, workflowId);
   if (!workflow) return undefined;
-  const record = [`Site: ${origin}`, workflow, ...toolLines(origin), ...topicLines(origin)].join(
-    '\n'
-  );
+  const record = [
+    `Site: ${origin}`,
+    workflow,
+    ...(workflowId.startsWith('learned-read-') ? READ_LINES : []),
+    ...toolLines(origin),
+    ...topicLines(origin),
+  ].join('\n');
   return [
     {
       type: 'resource',

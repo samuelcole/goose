@@ -23,7 +23,7 @@ import {
 } from './pagesRegistry';
 import { recordReceipt } from './siteReceipts';
 import { answerPromptRequest, endPromptSessions } from './pagePrompts';
-import { traceAction, traceOpen } from './mapInduction';
+import { traceAction, traceOpen, traceRead } from './mapInduction';
 import { BOT_CHECK_NOTE, isBotCheck } from './botCheck';
 import {
   learnedMapsOn,
@@ -1049,6 +1049,7 @@ async function readWebPaneTool(
   if (!page) {
     return { text: 'No page is open in the web pane.', isError: true };
   }
+  traceRead(sessionId, page.url, page.title);
   const read: LongRead = { url: page.url, title: page.title, parts: [] };
   const selection = shownOrIndexed('selected text', page.selection, 'webpane_read', read);
   const body = shownOrIndexed('page text', page.text, 'webpane_read', read);
@@ -1104,6 +1105,7 @@ async function snapshotWebPaneTool(
   }
   if (!snapshot) return { text: 'No page is open in the web pane.', isError: true };
   const origin = parseWebUrl(snapshot.url)?.origin ?? snapshot.url;
+  traceRead(sessionId, snapshot.url, snapshot.title);
   const read: LongRead = { url: snapshot.url, title: snapshot.title, parts: [] };
   const outline = shownOrIndexed(
     'outline',
