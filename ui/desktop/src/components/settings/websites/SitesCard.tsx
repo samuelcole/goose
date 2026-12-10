@@ -38,9 +38,16 @@ const i18n = defineMessages({
   keptHeading: { id: 'settings.sites.keptHeading', defaultMessage: 'What your agent keeps' },
 });
 
-function SiteRow({ origin }: { origin: string }) {
+function SiteRow({
+  origin,
+  open,
+  onToggle,
+}: {
+  origin: string;
+  open: boolean;
+  onToggle: () => void;
+}) {
   const intl = useIntl();
-  const [open, setOpen] = useState(false);
   const received = useSyncExternalStore(
     subscribeToReceipts,
     () => receiptsForOrigin(origin).length
@@ -56,7 +63,7 @@ function SiteRow({ origin }: { origin: string }) {
     <li className="rounded-md border border-border-primary px-3 py-2">
       <button
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={onToggle}
         aria-expanded={open}
         className="flex w-full min-w-0 items-center gap-1 text-left text-sm text-text-primary"
       >
@@ -97,9 +104,18 @@ export default function SitesCard() {
   const { checked, loaded } = useSiteMaps();
   useSyncExternalStore(subscribeToMaps, mapsVersion);
   const withActivity = useSyncExternalStore(subscribeToReceipts, receiptOrigins);
-  const origins = [...new Set([...withActivity, ...mapOrigins(), ...publisherOrigins()])].sort(
-    (a, b) => siteHost(a).localeCompare(siteHost(b))
-  );
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (origin: string) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(origin)) next.add(origin);
+      return next;
+    });
+  // An open entry stays listed until it's closed, even once the site has
+  // nothing left, so clearing one part never pulls away a dialog open in it.
+  const origins = [
+    ...new Set([...withActivity, ...mapOrigins(), ...publisherOrigins(), ...open]),
+  ].sort((a, b) => siteHost(a).localeCompare(siteHost(b)));
 
   return (
     <Card className="rounded-lg">
@@ -111,7 +127,12 @@ export default function SitesCard() {
         {origins.length > 0 ? (
           <ul className="space-y-2">
             {origins.map((origin) => (
-              <SiteRow key={origin} origin={origin} />
+              <SiteRow
+                key={origin}
+                origin={origin}
+                open={open.has(origin)}
+                onToggle={() => toggle(origin)}
+              />
             ))}
           </ul>
         ) : (
