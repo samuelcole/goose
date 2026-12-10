@@ -2573,6 +2573,9 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "本地模型就绪"
   },
+  "otariConnect.advanced": {
+    "defaultMessage": "高级"
+  },
   "otariConnect.apiKey": {
     "defaultMessage": "API 密钥"
   },
@@ -2596,9 +2599,6 @@
   },
   "otariConnect.connect": {
     "defaultMessage": "连接"
-  },
-  "otariConnect.differentServer": {
-    "defaultMessage": "使用其他服务器"
   },
   "otariConnect.foundLocal": {
     "defaultMessage": "Otari 正在这台电脑上运行。"

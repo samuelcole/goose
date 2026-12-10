@@ -2573,6 +2573,9 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Yerli model hazır"
   },
+  "otariConnect.advanced": {
+    "defaultMessage": "Gelişmiş"
+  },
   "otariConnect.apiKey": {
     "defaultMessage": "API anahtarı"
   },
@@ -2596,9 +2599,6 @@
   },
   "otariConnect.connect": {
     "defaultMessage": "Bağlan"
-  },
-  "otariConnect.differentServer": {
-    "defaultMessage": "Başka bir sunucu kullan"
   },
   "otariConnect.foundLocal": {
     "defaultMessage": "Otari bu bilgisayarda çalışıyor."

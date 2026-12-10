@@ -1,4 +1,5 @@
-// Onboarding's Otari path (distro/otari.md): find the gateway, sign in with
+// Onboarding's Otari path (distro/otari.md): find the gateway (one on this
+// computer if it's running, otherwise Mozilla's hosted otari.ai), sign in with
 // OAuth or take a pasted key, check the chosen model can call tools, then
 // save Otari as a custom OpenAI-compatible provider through goose.
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -12,8 +13,9 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { defineMessages, useIntl } from '../../i18n';
 import type { UpdateCustomProviderRequest } from '../../types/providers';
-import { DEFAULT_OTARI_ADDRESS, DEFAULT_OTARI_CLIENT_ID } from './otariAddress';
+import { DEFAULT_OTARI_CLIENT_ID, HOSTED_OTARI_ADDRESS, LOCAL_OTARI_ADDRESS } from './otariAddress';
 import type { OtariServerCheck } from './otariMain';
+import { pickOtariModel } from './otariModels';
 
 const i18n = defineMessages({
   checking: { id: 'otariConnect.checking', defaultMessage: 'Looking for Otari…' },
@@ -50,7 +52,7 @@ const i18n = defineMessages({
   },
   checkAgain: { id: 'otariConnect.checkAgain', defaultMessage: 'Check again' },
   check: { id: 'otariConnect.check', defaultMessage: 'Check' },
-  differentServer: { id: 'otariConnect.differentServer', defaultMessage: 'Use a different server' },
+  advanced: { id: 'otariConnect.advanced', defaultMessage: 'Advanced' },
   serverAddress: { id: 'otariConnect.serverAddress', defaultMessage: 'Server address' },
   clientId: { id: 'otariConnect.clientId', defaultMessage: 'Client ID' },
   connect: { id: 'otariConnect.connect', defaultMessage: 'Connect' },
@@ -142,7 +144,7 @@ async function findSavedOtari(displayName: string, apiUrl: string) {
 
 export default function OtariConnect({ onConfigured }: OtariConnectProps) {
   const intl = useIntl();
-  const [address, setAddress] = useState(DEFAULT_OTARI_ADDRESS);
+  const [address, setAddress] = useState(LOCAL_OTARI_ADDRESS);
   const [clientId, setClientId] = useState(DEFAULT_OTARI_CLIENT_ID);
   const [showServerFields, setShowServerFields] = useState(false);
   const [server, setServer] = useState<OtariServerCheck | null>(null);
@@ -153,24 +155,39 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
   const [key, setKey] = useState<string | null>(null);
   const [models, setModels] = useState<string[]>([]);
   const [model, setModel] = useState('');
+  const [askModel, setAskModel] = useState(false);
   const checkSeq = useRef(0);
   const signingIn = useRef(false);
 
   const found = server?.status === 'found' ? server : null;
   const serverAddress = found ? `${found.origin}${found.prefix}` : null;
 
-  const check = useCallback(async (target: string) => {
+  const check = useCallback(async (target: string, id: string) => {
     const seq = ++checkSeq.current;
     setServer(null);
     setProblem(null);
     setKey(null);
     setModels([]);
-    const result = await window.electron.otari.check(target);
+    setAskModel(false);
+    const result = await window.electron.otari.check(target, id);
     if (seq === checkSeq.current) setServer(result);
   }, []);
 
+  // A local Otari is used only when it's already running. Otherwise the
+  // hosted one is shown, and the not-running hint waits until someone asks
+  // for a local server by hand.
   useEffect(() => {
-    void check(DEFAULT_OTARI_ADDRESS);
+    const seq = ++checkSeq.current;
+    void (async () => {
+      const local = await window.electron.otari.check(LOCAL_OTARI_ADDRESS, DEFAULT_OTARI_CLIENT_ID);
+      if (seq !== checkSeq.current) return;
+      if (local.status === 'found') {
+        setServer(local);
+        return;
+      }
+      setAddress((typed) => (typed === LOCAL_OTARI_ADDRESS ? HOSTED_OTARI_ADDRESS : typed));
+      await check(HOSTED_OTARI_ADDRESS, DEFAULT_OTARI_CLIENT_ID);
+    })();
   }, [check]);
 
   useEffect(
@@ -195,9 +212,11 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
       setProblem({ message: 'noModels' });
       return;
     }
+    const picked = pickOtariModel(result.models)!;
     setKey(candidate);
     setModels(result.models);
-    setModel(result.models[0]);
+    setModel(picked);
+    await tryModel(candidate, result.models, picked);
   };
 
   const connect = async () => {
@@ -219,14 +238,14 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
     }
   };
 
-  const save = async (server: FoundServer, savedKey: string, chosen: string) => {
+  const save = async (server: FoundServer, savedKey: string, offered: string[], chosen: string) => {
     const displayName = otariDisplayName(server);
     const request: UpdateCustomProviderRequest = {
       display_name: displayName,
       engine: 'openai',
       api_url: `${server.origin}${server.prefix}/chat/completions`,
       api_key: savedKey,
-      models,
+      models: offered,
       requires_auth: true,
       supports_streaming: true,
       toolshim: false,
@@ -241,11 +260,13 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
     }
   };
 
-  const chooseModel = async () => {
-    if (!found || !serverAddress || !key || !model) return;
+  // The model is chosen for the user (otariModels.ts). The picker appears
+  // only when the chosen one can't be used, so the user can try another.
+  const tryModel = async (savedKey: string, offered: string[], chosen: string) => {
+    if (!found || !serverAddress) return;
     setPhase('working');
     setProblem(null);
-    const support = await window.electron.otari.probeTools(serverAddress, key, model);
+    const support = await window.electron.otari.probeTools(serverAddress, savedKey, chosen);
     if (support !== 'supported') {
       setPhase('idle');
       if (support === 'unauthorized') {
@@ -254,12 +275,16 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
         setShowKeyField(true);
         setProblem({ message: 'keyRefused' });
       } else {
-        setProblem({ message: support === 'unsupported' ? 'noTools' : 'probeFailed', model });
+        setAskModel(true);
+        setProblem({
+          message: support === 'unsupported' ? 'noTools' : 'probeFailed',
+          model: chosen,
+        });
       }
       return;
     }
     try {
-      await save(found, key, model);
+      await save(found, savedKey, offered, chosen);
     } catch (error) {
       console.error('Failed to save the Otari provider:', error);
       setProblem({ message: 'saveFailed' });
@@ -298,45 +323,15 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
           {statusText()}
         </p>
         {server && server.status !== 'found' && (
-          <Button variant="outline" size="sm" onClick={() => void check(address)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void check(address, clientId.trim() || DEFAULT_OTARI_CLIENT_ID)}
+          >
             {intl.formatMessage(i18n.checkAgain)}
           </Button>
         )}
       </div>
-
-      {showServerFields ? (
-        <div className="space-y-3">
-          <label className="block text-sm text-text-default">
-            {intl.formatMessage(i18n.serverAddress)}
-            <Input
-              className="mt-1"
-              value={address}
-              onChange={(event) => setAddress(event.target.value)}
-              spellCheck={false}
-            />
-          </label>
-          <label className="block text-sm text-text-default">
-            {intl.formatMessage(i18n.clientId)}
-            <Input
-              className="mt-1"
-              value={clientId}
-              onChange={(event) => setClientId(event.target.value)}
-              spellCheck={false}
-            />
-          </label>
-          <Button variant="outline" size="sm" disabled={busy} onClick={() => void check(address)}>
-            {intl.formatMessage(i18n.check)}
-          </Button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          className="text-sm text-text-muted hover:text-text-default transition-colors"
-          onClick={() => setShowServerFields(true)}
-        >
-          {intl.formatMessage(i18n.differentServer)}
-        </button>
-      )}
 
       {found && !key && (
         <div className="space-y-3">
@@ -391,7 +386,7 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
         </div>
       )}
 
-      {key && models.length > 0 && (
+      {key && askModel && models.length > 0 && (
         <div className="flex items-end gap-2">
           <label className="block flex-1 text-sm text-text-default">
             {intl.formatMessage(i18n.model)}
@@ -407,7 +402,7 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
               ))}
             </select>
           </label>
-          <Button disabled={busy} onClick={() => void chooseModel()}>
+          <Button disabled={busy} onClick={() => void tryModel(key, models, model)}>
             {intl.formatMessage(i18n.useModel)}
           </Button>
         </div>
@@ -422,6 +417,47 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
           {intl.formatMessage(i18n[problem.message], { model: problem.model })}
         </p>
       )}
+
+      <div className="space-y-3">
+        <button
+          type="button"
+          aria-expanded={showServerFields}
+          className="text-sm text-text-muted hover:text-text-default transition-colors"
+          onClick={() => setShowServerFields((open) => !open)}
+        >
+          {intl.formatMessage(i18n.advanced)}
+        </button>
+        {showServerFields && (
+          <div className="space-y-3">
+            <label className="block text-sm text-text-default">
+              {intl.formatMessage(i18n.serverAddress)}
+              <Input
+                className="mt-1"
+                value={address}
+                onChange={(event) => setAddress(event.target.value)}
+                spellCheck={false}
+              />
+            </label>
+            <label className="block text-sm text-text-default">
+              {intl.formatMessage(i18n.clientId)}
+              <Input
+                className="mt-1"
+                value={clientId}
+                onChange={(event) => setClientId(event.target.value)}
+                spellCheck={false}
+              />
+            </label>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => void check(address, clientId.trim() || DEFAULT_OTARI_CLIENT_ID)}
+            >
+              {intl.formatMessage(i18n.check)}
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

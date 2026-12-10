@@ -1,7 +1,9 @@
 // Where an Otari gateway lives and who runs it. Otari serves its API under
 // /api/v1; some deployments put a proxy in front that rewrites /v1 to it.
 
-export const DEFAULT_OTARI_ADDRESS = 'http://localhost:8000';
+export const LOCAL_OTARI_ADDRESS = 'http://localhost:8000';
+/** Mozilla's hosted Otari, used when none runs on this computer. */
+export const HOSTED_OTARI_ADDRESS = 'https://otari.ai';
 export const DEFAULT_OTARI_CLIENT_ID = 'skink';
 
 export type OtariApiPrefix = '/api/v1' | '/v1';

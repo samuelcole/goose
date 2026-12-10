@@ -2573,6 +2573,9 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "ローカルモデルの準備ができました"
   },
+  "otariConnect.advanced": {
+    "defaultMessage": "詳細設定"
+  },
   "otariConnect.apiKey": {
     "defaultMessage": "API キー"
   },
@@ -2596,9 +2599,6 @@
   },
   "otariConnect.connect": {
     "defaultMessage": "接続"
-  },
-  "otariConnect.differentServer": {
-    "defaultMessage": "別のサーバーを使う"
   },
   "otariConnect.foundLocal": {
     "defaultMessage": "Otari はこのコンピューターで動いています。"
