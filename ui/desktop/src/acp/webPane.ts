@@ -612,6 +612,7 @@ function handleEvent(event: WebPaneEvent): void {
     case 'closed': {
       forgetLongReads(sessionId);
       mainLoading.delete(sessionId);
+      opensInFlight.delete(sessionId);
       const doc = documents.get(sessionId);
       if (doc) withdrawDocument(sessionId, doc.documentId);
       withdrawSiteTools(sessionId);

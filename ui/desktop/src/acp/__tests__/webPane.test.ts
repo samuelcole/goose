@@ -2004,6 +2004,21 @@ describe('web pane', () => {
       }
     });
 
+    it('stops waiting for an open once the pane closes', async () => {
+      openSlowly('https://never.example/', 'Never');
+      void callWithId('webpane_open', { url: 'https://never.example/' }, 'open');
+      await vi.waitFor(() => expect(electronWebPane.open).toHaveBeenCalledTimes(2));
+      emit({ type: 'closed', sessionId: 's1' });
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        electronWebPane.read.mockResolvedValueOnce(null);
+        const result = await callWithId('webpane_read', {}, 'read');
+        expect(result.text).toMatch(/no page is open/i);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('reads what is there after a bounded wait, and says the page may still be loading', async () => {
       openSlowly('https://slow.example/', 'Slow page');
       void callWithId('webpane_open', { url: 'https://slow.example/' }, 'open');
