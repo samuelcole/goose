@@ -5,6 +5,7 @@
 // pages as sections and the steps as a workflow. No model call is involved,
 // and a failed or stopped turn teaches nothing. Typed text is kept only as a
 // {placeholder}, and everything passes the leak check in mapPrivacy.ts.
+import { pageKind } from './pageKinds';
 import { getTextAndImageContent, type Message } from '../types/message';
 import { getDisclosureBridge } from '../skink/memory/disclosureGuard';
 import {
@@ -271,12 +272,24 @@ async function learnTrace(
     const entries = trace
       .filter((entry) => entry.origin === origin)
       .filter((entry, index, all) => index === 0 || !sameEntry(all[index - 1], entry));
+    const signedIn = await siteLooksSignedIn(origin);
+    const kindOf = (open: Extract<Entry, { do: 'open' }>) =>
+      pageKind(origin, open.path, open.title || open.path, {
+        signedIn,
+        siteWords: (text) => inSiteVocabulary(origin, text),
+      });
     const opens = entries.filter((entry) => entry.do === 'open');
-    const sections = [...new Map(opens.map((open) => [open.path, open])).values()].map((open) => ({
-      id: sectionId(open.path),
-      title: open.title || open.path,
-      url: open.path,
-    }));
+    const kinds = new Map(opens.map((open) => [open, kindOf(open)]));
+    const sections = [...new Map(opens.map((open) => [kinds.get(open)!.path, open])).values()].map(
+      (open) => {
+        const kind = kinds.get(open)!;
+        return {
+          id: sectionId(kind.path),
+          title: kind.title,
+          ...(kind.pattern ? { urlPattern: kind.path } : { url: kind.path }),
+        };
+      }
+    );
     // A workflow starts where the agent opened a page, not with a click left
     // over from the page before.
     const walk = entries.slice(
@@ -290,7 +303,10 @@ async function learnTrace(
         ? []
         : walk.map((entry) =>
             entry.do === 'open'
-              ? { section: sectionId(entry.path), action: { do: 'open', url: entry.path } }
+              ? {
+                  section: sectionId(kinds.get(entry)!.path),
+                  action: { do: 'open', url: kinds.get(entry)!.path },
+                }
               : {
                   action: {
                     do: entry.do,
@@ -303,7 +319,8 @@ async function learnTrace(
                   },
                 }
           );
-    const lastTitle = opens.at(-1)?.title;
+    const lastOpen = opens.at(-1);
+    const lastTitle = lastOpen && kinds.get(lastOpen)!.title;
     // One step after the opening page teaches nothing the section doesn't.
     const workflows =
       steps.length >= 3
@@ -320,7 +337,7 @@ async function learnTrace(
     if (recall && (await recall.containsRecalled(sessionId, JSON.stringify(input)))) continue;
     const { saved, repeated } = saveLearned(origin, input, sessionId, 'app_learned', {
       browsed,
-      signedIn: await siteLooksSignedIn(origin),
+      signedIn,
     });
     if (saved.sections + saved.workflows > 0)
       learned.push({

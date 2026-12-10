@@ -77,6 +77,7 @@ describe('learning what kinds of page a site has, rather than which pages were v
 
   it('counts a second visit to another issue as the same page, and the same steps as the same workflow', async () => {
     const { maps, induction } = await load(true);
+    maps.noteSiteNavigation(GITHUB, 'Pull requests Issues Notifications');
     explore(induction, [
       ['/pulls', 'Pull requests'],
       ['/mozilla-ai/any-llm/issues/123', 'One bug · Issue #123 · mozilla-ai/any-llm'],
