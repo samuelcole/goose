@@ -715,6 +715,16 @@ describe('selecting a field before typing, inside the page', () => {
     expect([area.selectionStart, area.selectionEnd]).toEqual([0, area.value.length]);
   });
 
+  it('selects the field inside a custom element that took the focus into its shadow root', () => {
+    document.body.innerHTML = '<name-field role="textbox"></name-field>';
+    const host = document.querySelector('name-field')!;
+    host.attachShadow({ mode: 'open' }).innerHTML = '<input value="old text">';
+    const input = host.shadowRoot!.querySelector('input')!;
+    input.focus();
+    selectFromSource('name-field');
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 'old text'.length]);
+  });
+
   it('selects all of a content-editable field and nothing outside it', () => {
     document.body.innerHTML =
       '<p>before</p><div contenteditable="true">old <b>rich</b> text</div><p>after</p>';
