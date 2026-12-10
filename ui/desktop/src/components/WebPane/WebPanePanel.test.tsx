@@ -506,4 +506,29 @@ describe('a question waiting in the chat', () => {
     act(() => pageGrants.dismissOffer('s1'));
     expect(screen.queryByTestId('web-pane-question-pointer')).toBeNull();
   });
+
+  it("brings this chat's question into view and focuses it, not another chat's", async () => {
+    const pageGrants = await import('../../acp/pageGrants');
+    const { PendingQuestions } = await import('../PendingQuestions/PendingQuestions');
+    pageGrants.resetPageGrantsForTests();
+    paneStore.reset();
+    pageGrants.noteUngrantedOffer('s1', 'https://tale.fyi');
+    pageGrants.noteUngrantedOffer('s2', 'https://other.example');
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    render(
+      <>
+        <PendingQuestions sessionId="s2" />
+        <PendingQuestions sessionId="s1" />
+        <WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />
+      </>,
+      { wrapper: IntlTestWrapper }
+    );
+    fireEvent.click(screen.getByTestId('web-pane-question-pointer'));
+    const mine = document.querySelector('[data-pending-questions="s1"]')!;
+    expect(scrolled).toEqual([mine]);
+    expect(mine).toContainElement(document.activeElement as HTMLElement);
+  });
 });

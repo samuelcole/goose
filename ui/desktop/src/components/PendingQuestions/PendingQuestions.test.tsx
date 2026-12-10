@@ -4,7 +4,7 @@ import { IntlTestWrapper } from '../../i18n/test-utils';
 import * as gate from '../../acp/actionGate';
 import * as pageGrants from '../../acp/pageGrants';
 import * as agentGrants from '../../acp/agentGrants';
-import { PendingQuestions } from './PendingQuestions';
+import { PendingQuestions, PendingQuestionsElsewhere } from './PendingQuestions';
 
 function renderQuestions(sessionId = 's1') {
   return render(<PendingQuestions sessionId={sessionId} />, { wrapper: IntlTestWrapper });
@@ -140,6 +140,44 @@ describe('permission questions in the chat', () => {
     renderQuestions('s1');
     expect(screen.queryByTestId('question-site-offer')).toBeNull();
     expect(screen.queryByTestId('question-site-access')).toBeNull();
+  });
+});
+
+describe('a question in a chat out of view', () => {
+  it('announces new questions politely to screen readers', () => {
+    pageGrants.noteUngrantedOffer('s1', 'https://tale.fyi');
+    const { container } = renderQuestions();
+    expect(container.querySelector('[aria-live="polite"]')).toContainElement(card('site-offer'));
+  });
+
+  it('keeps the live region in place before any question arrives, so the first one is announced', () => {
+    const { container } = renderQuestions();
+    expect(container.querySelector('[aria-live="polite"]')).not.toBeNull();
+  });
+
+  it('marks the sidebar button while another chat has a question, but not for the chat in view', () => {
+    const view = (active: string) =>
+      render(<PendingQuestionsElsewhere activeSessionId={active} />, {
+        wrapper: IntlTestWrapper,
+      });
+    pageGrants.noteUngrantedOffer('s1', 'https://tale.fyi');
+    const { unmount } = view('s1');
+    expect(screen.queryByTestId('session-question-marker')).toBeNull();
+    unmount();
+    view('s2');
+    expect(screen.getByTestId('session-question-marker')).toHaveAccessibleName(
+      'Waiting for your answer'
+    );
+  });
+
+  it("takes another chat's offer down when Always covers it, but not for This session", () => {
+    pageGrants.noteUngrantedOffer('s1', 'https://tale.fyi');
+    pageGrants.noteUngrantedOffer('s2', 'https://tale.fyi');
+    pageGrants.answerBanner('s1', 'session');
+    expect(pageGrants.getBanner('s2')).not.toBeNull();
+    pageGrants.noteUngrantedOffer('s3', 'https://tale.fyi');
+    pageGrants.answerBanner('s3', 'always');
+    expect(pageGrants.getBanner('s2')).toBeNull();
   });
 });
 
