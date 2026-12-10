@@ -567,7 +567,8 @@ const electronAPI: ElectronAPI = {
     attach: (sessionId: string) => ipcRenderer.invoke('memory-agent:attach', sessionId),
   },
   otari: {
-    check: (address: string) => ipcRenderer.invoke('skink-otari:check', address),
+    check: (address: string, clientId: string) =>
+      ipcRenderer.invoke('skink-otari:check', address, clientId),
     connect: (address: string, clientId: string) =>
       ipcRenderer.invoke('skink-otari:connect', address, clientId),
     cancelConnect: () => ipcRenderer.invoke('skink-otari:cancel-connect'),

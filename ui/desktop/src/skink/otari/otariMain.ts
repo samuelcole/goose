@@ -8,6 +8,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import type { IpcMain } from 'electron';
 import {
+  DEFAULT_OTARI_CLIENT_ID,
   OTARI_API_PREFIXES,
   otariEndpoints,
   otariOperator,
@@ -64,21 +65,77 @@ export async function detectOtari(
 }
 
 /**
- * Whether the server offers OAuth sign-in for apps. Older Otari releases
- * (0.54 and earlier) don't, and opening a browser to a 404 would leave the
- * user waiting for nothing, so the connect screen asks for a key instead.
+ * How an app can sign in: with a client ID the server has registered, as an
+ * open app whose client ID is its callback origin, or not at all.
  */
-export async function otariSupportsSignIn(endpoints: OtariEndpoints): Promise<boolean> {
+export type OtariSignIn = 'registered' | 'open' | 'none';
+export type OtariClient = { kind: 'registered'; id: string } | { kind: 'open' };
+
+// Only used to ask the server whether it would start a sign-in. The port is
+// arbitrary: registered loopback redirects may use any port (RFC 8252).
+const PROBE_CALLBACK_ORIGIN = 'http://localhost:49152';
+
+function pkcePair(): { verifier: string; challenge: string } {
+  const verifier = randomBytes(48).toString('base64url');
+  return { verifier, challenge: createHash('sha256').update(verifier).digest('base64url') };
+}
+
+function authorizeUrl(
+  endpoints: OtariEndpoints,
+  params: { clientId: string; redirectUri: string; state: string; challenge: string }
+): string {
+  const url = new URL(endpoints.authorize);
+  url.search = new URLSearchParams({
+    client_id: params.clientId,
+    response_type: 'code',
+    redirect_uri: params.redirectUri,
+    state: params.state,
+    code_challenge: params.challenge,
+    code_challenge_method: 'S256',
+  }).toString();
+  return url.toString();
+}
+
+/**
+ * Otari answers a well-formed request it would accept with a redirect to its
+ * consent page, and anything else with an error, so only a redirect counts.
+ * Nothing is granted without the user's consent, which this never reaches.
+ */
+async function authorizeAccepts(
+  endpoints: OtariEndpoints,
+  clientId: string,
+  redirectUri: string
+): Promise<boolean> {
   try {
-    const response = await fetch(endpoints.authorize, {
-      redirect: 'manual',
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    const response = await fetch(
+      authorizeUrl(endpoints, {
+        clientId,
+        redirectUri,
+        state: randomBytes(24).toString('base64url'),
+        challenge: pkcePair().challenge,
+      }),
+      { redirect: 'manual', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) }
+    );
     await response.body?.cancel();
-    return response.status !== 404 && response.status !== 405;
+    return response.status >= 300 && response.status < 400;
   } catch {
     return false;
   }
+}
+
+/**
+ * Older Otari releases (0.54 and earlier) have no app sign-in, and a server
+ * that knows neither the client ID nor open apps refuses it. Either way,
+ * opening a browser would only show the user an error page.
+ */
+export async function otariSignIn(
+  endpoints: OtariEndpoints,
+  clientId: string
+): Promise<OtariSignIn> {
+  const probeRedirect = `${PROBE_CALLBACK_ORIGIN}/`;
+  if (await authorizeAccepts(endpoints, clientId, probeRedirect)) return 'registered';
+  if (await authorizeAccepts(endpoints, PROBE_CALLBACK_ORIGIN, probeRedirect)) return 'open';
+  return 'none';
 }
 
 export async function listOtariModels(api: string, key: string): Promise<OtariModelList> {
@@ -159,7 +216,7 @@ export async function probeOtariToolCalling(
 
 export interface OtariOAuthOptions {
   endpoints: OtariEndpoints;
-  clientId: string;
+  client: OtariClient;
   timeoutMs: number;
   openUrl: (url: string) => Promise<void>;
   signal?: AbortSignal;
@@ -174,11 +231,13 @@ const CALLBACK_PAGE =
  * listener bound to 127.0.0.1 on a free port, which only accepts a request
  * addressed to itself (the Host check stops DNS rebinding) carrying the
  * state it issued; anything else is turned away and the wait goes on.
- * Otari returns a long-lived key with no refresh token.
+ * A callback naming a different issuer (RFC 9207) is a mix-up and ends the
+ * sign-in; servers that predate `iss` don't send one. Otari returns a
+ * long-lived key with no refresh token.
  */
 export async function runOtariOAuth(options: OtariOAuthOptions): Promise<OtariOAuthResult> {
-  const verifier = randomBytes(48).toString('base64url');
-  const challenge = createHash('sha256').update(verifier).digest('base64url');
+  const { verifier, challenge } = pkcePair();
+  const issuer = new URL(options.endpoints.authorize).origin;
   const state = randomBytes(24).toString('base64url');
 
   let settle: (outcome: { code: string } | { error: OtariOAuthResult & { ok: false } }) => void;
@@ -203,8 +262,14 @@ export async function runOtariOAuth(options: OtariOAuthOptions): Promise<OtariOA
       return;
     }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(CALLBACK_PAGE);
+    const issuers = url.searchParams.getAll('iss');
     const code = url.searchParams.get('code');
-    if (url.searchParams.get('error') || !code) {
+    const error = url.searchParams.get('error');
+    if (issuers.length > 1 || (issuers.length === 1 && issuers[0] !== issuer)) {
+      settle({ error: { ok: false, reason: 'error' } });
+    } else if (error === 'access_denied') {
+      settle({ error: { ok: false, reason: 'cancelled' } });
+    } else if (error || !code) {
       settle({ error: { ok: false, reason: 'denied' } });
     } else {
       settle({ code });
@@ -224,22 +289,22 @@ export async function runOtariOAuth(options: OtariOAuthOptions): Promise<OtariOA
       server.listen(0, '127.0.0.1', resolve);
     });
     port = (server.address() as AddressInfo).port;
-    const redirectUri = `http://localhost:${port}/`;
+    const callbackOrigin = `http://localhost:${port}`;
+    const redirectUri = `${callbackOrigin}/`;
+    const clientId = options.client.kind === 'registered' ? options.client.id : callbackOrigin;
 
-    const authorize = new URL(options.endpoints.authorize);
-    authorize.search = new URLSearchParams({
-      client_id: options.clientId,
-      response_type: 'code',
-      redirect_uri: redirectUri,
-      state,
-      code_challenge: challenge,
-      code_challenge_method: 'S256',
-    }).toString();
-    await options.openUrl(authorize.toString());
+    await options.openUrl(
+      authorizeUrl(options.endpoints, { clientId, redirectUri, state, challenge })
+    );
 
     const outcome = await callback;
     if ('error' in outcome) return outcome.error;
-    const exchanged = await exchangeCode(options, outcome.code, verifier, redirectUri);
+    const exchanged = await exchangeCode(options.endpoints, {
+      clientId,
+      code: outcome.code,
+      verifier,
+      redirectUri,
+    });
     return options.signal?.aborted ? { ok: false, reason: 'cancelled' } : exchanged;
   } catch {
     return { ok: false, reason: 'error' };
@@ -252,20 +317,23 @@ export async function runOtariOAuth(options: OtariOAuthOptions): Promise<OtariOA
 }
 
 async function exchangeCode(
-  options: OtariOAuthOptions,
-  code: string,
-  verifier: string,
-  redirectUri: string
+  endpoints: OtariEndpoints,
+  {
+    clientId,
+    code,
+    verifier,
+    redirectUri,
+  }: { clientId: string; code: string; verifier: string; redirectUri: string }
 ): Promise<OtariOAuthResult> {
   try {
     const response = await otariFetch(
-      options.endpoints.token,
+      endpoints.token,
       {
         method: 'POST',
         headers: { 'content-type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
           grant_type: 'authorization_code',
-          client_id: options.clientId,
+          client_id: clientId,
           code,
           code_verifier: verifier,
           redirect_uri: redirectUri,
@@ -295,7 +363,7 @@ export type OtariServerCheck =
   | { status: 'invalid' | 'insecure' };
 
 export interface OtariIpcBridge {
-  check: (address: string) => Promise<OtariServerCheck>;
+  check: (address: string, clientId: string) => Promise<OtariServerCheck>;
   connect: (address: string, clientId: string) => Promise<OtariOAuthResult>;
   cancelConnect: () => Promise<void>;
   listModels: (address: string, key: string) => Promise<OtariModelList>;
@@ -325,15 +393,26 @@ export function registerOtariIpc(ipcMain: IpcMain, openUrl: (url: string) => Pro
     return found.status === 'found' ? otariEndpoints(parsed.origin, found.prefix).api : null;
   }
 
-  ipcMain.handle(OTARI_IPC.check, async (_event, address: string): Promise<OtariServerCheck> => {
-    const parsed = parseOtariAddress(String(address));
-    if (!parsed.ok) return { status: parsed.reason };
-    const operator = otariOperator(parsed.origin);
-    const found = await detectOtari(parsed.origin, parsed.prefix);
-    if (found.status !== 'found') return { status: found.status, origin: parsed.origin, operator };
-    const signIn = await otariSupportsSignIn(otariEndpoints(parsed.origin, found.prefix));
-    return { status: 'found', origin: parsed.origin, prefix: found.prefix, operator, signIn };
-  });
+  ipcMain.handle(
+    OTARI_IPC.check,
+    async (_event, address: string, clientId: string): Promise<OtariServerCheck> => {
+      const parsed = parseOtariAddress(String(address));
+      if (!parsed.ok) return { status: parsed.reason };
+      const operator = otariOperator(parsed.origin);
+      const found = await detectOtari(parsed.origin, parsed.prefix);
+      if (found.status !== 'found')
+        return { status: found.status, origin: parsed.origin, operator };
+      const id = String(clientId ?? '').trim() || DEFAULT_OTARI_CLIENT_ID;
+      const signIn = await otariSignIn(otariEndpoints(parsed.origin, found.prefix), id);
+      return {
+        status: 'found',
+        origin: parsed.origin,
+        prefix: found.prefix,
+        operator,
+        signIn: signIn !== 'none',
+      };
+    }
+  );
 
   ipcMain.handle(OTARI_IPC.connect, async (_event, address: string, clientId: string) => {
     const parsed = parseOtariAddress(String(address));
@@ -343,14 +422,17 @@ export function registerOtariIpc(ipcMain: IpcMain, openUrl: (url: string) => Pro
       ? { status: 'found' as const, prefix: parsed.prefix }
       : await detectOtari(parsed.origin, null);
     if (found.status !== 'found') return { ok: false, reason: 'error' } satisfies OtariOAuthResult;
+    const endpoints = otariEndpoints(parsed.origin, found.prefix);
+    const signIn = await otariSignIn(endpoints, id);
+    if (signIn === 'none') return { ok: false, reason: 'error' } satisfies OtariOAuthResult;
 
     pending?.abort();
     const controller = new AbortController();
     pending = controller;
     try {
       return await runOtariOAuth({
-        endpoints: otariEndpoints(parsed.origin, found.prefix),
-        clientId: id,
+        endpoints,
+        client: signIn === 'registered' ? { kind: 'registered', id } : { kind: 'open' },
         timeoutMs: OAUTH_TIMEOUT_MS,
         openUrl,
         signal: controller.signal,

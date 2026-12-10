@@ -1,4 +1,5 @@
-// Onboarding's Otari path (distro/otari.md): find the gateway, sign in with
+// Onboarding's Otari path (distro/otari.md): find the gateway (one on this
+// computer if it's running, otherwise Mozilla's hosted otari.ai), sign in with
 // OAuth or take a pasted key, check the chosen model can call tools, then
 // save Otari as a custom OpenAI-compatible provider through goose.
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -12,7 +13,7 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { defineMessages, useIntl } from '../../i18n';
 import type { UpdateCustomProviderRequest } from '../../types/providers';
-import { DEFAULT_OTARI_ADDRESS, DEFAULT_OTARI_CLIENT_ID } from './otariAddress';
+import { DEFAULT_OTARI_CLIENT_ID, HOSTED_OTARI_ADDRESS, LOCAL_OTARI_ADDRESS } from './otariAddress';
 import type { OtariServerCheck } from './otariMain';
 
 const i18n = defineMessages({
@@ -142,7 +143,7 @@ async function findSavedOtari(displayName: string, apiUrl: string) {
 
 export default function OtariConnect({ onConfigured }: OtariConnectProps) {
   const intl = useIntl();
-  const [address, setAddress] = useState(DEFAULT_OTARI_ADDRESS);
+  const [address, setAddress] = useState(LOCAL_OTARI_ADDRESS);
   const [clientId, setClientId] = useState(DEFAULT_OTARI_CLIENT_ID);
   const [showServerFields, setShowServerFields] = useState(false);
   const [server, setServer] = useState<OtariServerCheck | null>(null);
@@ -159,18 +160,31 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
   const found = server?.status === 'found' ? server : null;
   const serverAddress = found ? `${found.origin}${found.prefix}` : null;
 
-  const check = useCallback(async (target: string) => {
+  const check = useCallback(async (target: string, id: string) => {
     const seq = ++checkSeq.current;
     setServer(null);
     setProblem(null);
     setKey(null);
     setModels([]);
-    const result = await window.electron.otari.check(target);
+    const result = await window.electron.otari.check(target, id);
     if (seq === checkSeq.current) setServer(result);
   }, []);
 
+  // A local Otari is used only when it's already running. Otherwise the
+  // hosted one is shown, and the not-running hint waits until someone asks
+  // for a local server by hand.
   useEffect(() => {
-    void check(DEFAULT_OTARI_ADDRESS);
+    const seq = ++checkSeq.current;
+    void (async () => {
+      const local = await window.electron.otari.check(LOCAL_OTARI_ADDRESS, DEFAULT_OTARI_CLIENT_ID);
+      if (seq !== checkSeq.current) return;
+      if (local.status === 'found') {
+        setServer(local);
+        return;
+      }
+      setAddress((typed) => (typed === LOCAL_OTARI_ADDRESS ? HOSTED_OTARI_ADDRESS : typed));
+      await check(HOSTED_OTARI_ADDRESS, DEFAULT_OTARI_CLIENT_ID);
+    })();
   }, [check]);
 
   useEffect(
@@ -298,7 +312,11 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
           {statusText()}
         </p>
         {server && server.status !== 'found' && (
-          <Button variant="outline" size="sm" onClick={() => void check(address)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void check(address, clientId.trim() || DEFAULT_OTARI_CLIENT_ID)}
+          >
             {intl.formatMessage(i18n.checkAgain)}
           </Button>
         )}
@@ -324,7 +342,12 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
               spellCheck={false}
             />
           </label>
-          <Button variant="outline" size="sm" disabled={busy} onClick={() => void check(address)}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => void check(address, clientId.trim() || DEFAULT_OTARI_CLIENT_ID)}
+          >
             {intl.formatMessage(i18n.check)}
           </Button>
         </div>
