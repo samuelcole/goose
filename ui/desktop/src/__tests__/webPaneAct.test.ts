@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { actOn, asActRequest, clickAlwaysAsks, describeRefs } from '../webPaneAct';
+import {
+  actOn,
+  asActRequest,
+  clickAlwaysAsks,
+  describeRefs,
+  selectFieldContents,
+} from '../webPaneAct';
 import { forgetRefs, newInspectState, snapshotPage } from '../webPaneInspect';
 
 interface FakeNode {
@@ -38,6 +44,9 @@ function chromium(nodes: Record<number, FakeNode>) {
     // What's under the click point; by default the element itself.
     hitAt: undefined as number | undefined,
     stealFocus: false,
+    // While the field was selected: the page went away, its script threw, or
+    // it had nothing to select with.
+    selectFails: undefined as undefined | 'gone' | 'threw' | 'unselected',
     focused: undefined as number | undefined,
     renameDuringWait: undefined as { id: number; node: FakeNode } | undefined,
     url: 'https://shop.example/books/ghost-squad',
@@ -57,6 +66,14 @@ function chromium(nodes: Record<number, FakeNode>) {
           return {};
         }
         if (method === 'Accessibility.getFullAXTree') return { nodes: axNodes };
+        if (String(params.functionDeclaration).includes('selectFieldContents')) {
+          if (page.selectFails === 'gone') throw new Error('Execution context was destroyed');
+          // CDP resolves, not rejects, when the function throws in the page.
+          if (page.selectFails === 'threw') {
+            return { result: { type: 'object', subtype: 'error' }, exceptionDetails: {} };
+          }
+          return { result: { type: 'boolean', value: page.selectFails !== 'unselected' } };
+        }
         if (method === 'Runtime.callFunctionOn' && !params.arguments) {
           const self = Number(String(params.objectId).replace('obj-', ''));
           if (!live[self]) throw new Error('No node with given id found');
@@ -296,13 +313,17 @@ describe('acting on the page, in main', () => {
       method: 'Input.insertText',
       params: { text: 'Mila' },
     });
-    expect(
-      page.sent.some(
-        (entry) =>
-          entry.method === 'Input.dispatchKeyEvent' &&
-          (entry.params?.commands as string[] | undefined)?.includes('selectAll')
-      )
-    ).toBe(true);
+    // Selected inside the page: a Select All key event also reaches the app's
+    // window, whose Edit menu then selects everything in the chat.
+    expect(order).not.toContain('Input.dispatchKeyEvent');
+    const select = page.sent.findIndex(
+      (entry) =>
+        entry.method === 'Runtime.callFunctionOn' &&
+        entry.params?.functionDeclaration === selectFieldContents.toString()
+    );
+    expect(select).toBeGreaterThan(order.indexOf('DOM.focus'));
+    expect(select).toBeLessThan(order.indexOf('Input.insertText'));
+    expect(page.sent[select].params?.objectId).toBe('obj-43');
   });
 
   it('skips, and never substitutes, when the approved target changed or is gone', async () => {
@@ -477,22 +498,27 @@ describe('acting on the page, in main', () => {
     ).toEqual({ ok: false, reason: 'not_text' });
   });
 
-  it('selects what was in the field with the real shortcut, not a bare "a"', async () => {
-    const page = chromium(SHOP);
-    const state = newInspectState();
-    await snapshotPage(page, state, 10_000);
-    await settle(
-      actOn(page, state, {
-        ref: 'e2',
-        do: 'type',
-        text: 'Mila',
-        expect: { role: 'textbox', name: 'Name for the hold' },
-        approved: true,
-      })
-    );
-    const keyDown = page.sent.find((entry) => entry.params?.type === 'rawKeyDown');
-    expect(keyDown?.params?.modifiers).toBeGreaterThan(0);
-  });
+  it.each(['gone', 'threw', 'unselected'] as const)(
+    "doesn't insert when the field can't be selected first (%s)",
+    async (failure) => {
+      const page = chromium(SHOP);
+      page.selectFails = failure;
+      const state = newInspectState();
+      await snapshotPage(page, state, 10_000);
+      const result = await settle(
+        actOn(page, state, {
+          ref: 'e2',
+          do: 'type',
+          text: 'Mila',
+          expect: { role: 'textbox', name: 'Name for the hold' },
+          approved: true,
+        })
+      );
+      // Inserting anyway would add to what the field held instead of replacing it.
+      expect(result).toEqual({ ok: false, reason: 'stale' });
+      expect(methods(page)).not.toContain('Input.insertText');
+    }
+  );
 
   it("skips a click that wasn't approved if it now always asks, since an earlier action may have changed the form", async () => {
     const page = chromium({ 42: { role: 'button', name: 'Weiter' } });
@@ -655,5 +681,44 @@ describe('what makes a click always ask, read from the page', () => {
       true
     );
     expect(asksFromSource('<a href="/x">x</a>', 'a')).toBe(false);
+  });
+});
+
+// Runs inside the page from source, so these use real documents. What it
+// selects is what the inserted text replaces.
+describe('selecting a field before typing, inside the page', () => {
+  function selectFromSource(selector: string): void {
+    const element = document.querySelector(selector);
+    if (!element) throw new Error(`no ${selector}`);
+    const fn = new Function(`return (${selectFieldContents.toString()})`)() as (
+      this: Element
+    ) => boolean;
+    expect(fn.call(element)).toBe(true);
+  }
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+    window.getSelection()?.removeAllRanges();
+  });
+
+  it('selects all of a text input', () => {
+    document.body.innerHTML = '<input value="old text">';
+    selectFromSource('input');
+    const input = document.querySelector('input')!;
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 'old text'.length]);
+  });
+
+  it('selects all of a text area', () => {
+    document.body.innerHTML = '<textarea>first line\nsecond line</textarea>';
+    selectFromSource('textarea');
+    const area = document.querySelector('textarea')!;
+    expect([area.selectionStart, area.selectionEnd]).toEqual([0, area.value.length]);
+  });
+
+  it('selects all of a content-editable field and nothing outside it', () => {
+    document.body.innerHTML =
+      '<p>before</p><div contenteditable="true">old <b>rich</b> text</div><p>after</p>';
+    selectFromSource('[contenteditable]');
+    expect(window.getSelection()?.toString()).toBe('old rich text');
   });
 });
