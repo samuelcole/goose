@@ -228,9 +228,12 @@ describe("the user's edits keep to the limits the agent's own saves keep to", ()
       workflows: [],
       'x-skink': { guide: { source: 'learned', at: 1, text: 'Topics.', topics } },
     });
-    // Nine topics of 6,000 characters, then one sized so the map sits just
+    // Ten topics of 6,000 characters, then one sized so the map sits just
     // under the server's cap.
-    const topics = Array.from({ length: 9 }, (_, i) => ({ name: `t${i}`, text: 'a'.repeat(6000) }));
+    const topics = Array.from({ length: 10 }, (_, i) => ({
+      name: `t${i}`,
+      text: 'a'.repeat(6000),
+    }));
     const room =
       MAX_MAP_BODY_CHARS - JSON.stringify(body([...topics, { name: 'last', text: '' }])).length;
     topics.push({ name: 'last', text: 'b'.repeat(room - 500) });
@@ -261,7 +264,7 @@ describe("the user's edits keep to the limits the agent's own saves keep to", ()
     vi.resetModules();
     const fresh = await import('../agentMaps');
     await fresh.loadMaps();
-    const out = fresh.exportMap('https://named.example', { omit: [] }) as Record<string, unknown>;
+    const out = JSON.parse(fresh.exportMap('https://named.example', { omit: [] })!);
     expect(out).toBeTruthy();
     expect(out.site).toBeUndefined();
   });

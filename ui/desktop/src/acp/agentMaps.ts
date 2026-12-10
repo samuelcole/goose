@@ -1157,7 +1157,6 @@ export function exportMap(
   const out = {
     version: 1,
     origin,
-    ...(map.site ? { site: map.site } : {}),
     sections: map.sections
       .filter((s) => !omitted(omit, 'section', s.id))
       .map(({ 'x-skink': _p, ...section }) => section),
@@ -1336,6 +1335,13 @@ export function editMapEntry(
       edit.text === undefined
         ? topic.text
         : guideText(edit.text, MAX_TOPIC_CHARS, problems, 'topic');
+    if (
+      (edit.title !== undefined && oneLine(edit.title).length > MAX_TOPIC_TITLE) ||
+      (edit.description !== undefined && oneLine(edit.description).length > MAX_TOPIC_DESCRIPTION)
+    )
+      problems.push(
+        `a topic's title is at most ${MAX_TOPIC_TITLE} characters and its description at most ${MAX_TOPIC_DESCRIPTION}`
+      );
     if (!text || problems.length > 0) return { problems };
     const changed: GuideTopic = {
       ...topic,
@@ -1352,6 +1358,12 @@ export function editMapEntry(
     });
   }
   generalizeMap(next, termsFor(undefined, origin));
+  // The memory server refuses a body over its cap, and the write isn't
+  // awaited, so refuse here rather than show an edit that won't be kept.
+  if (storedLength(next) > MAX_MAP_BODY_CHARS)
+    return {
+      problems: [`that would make this site's map bigger than ${MAX_MAP_BODY_CHARS} characters`],
+    };
   replaceMap(origin, next);
   return { problems: [] };
 }
