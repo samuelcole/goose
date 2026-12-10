@@ -262,6 +262,7 @@ describe('web pane', () => {
 
     it('is forgotten when the page loads again', async () => {
       emit({ type: 'loading', sessionId: 's1', loading: true });
+      emit({ type: 'loading', sessionId: 's1', loading: false });
       electronWebPane.read.mockResolvedValueOnce(longPage('https://example.com/long', 'New'));
       const result = (await callPaneTool('webpane_read', { part: 1 })) as { text: string };
       expect(result.text).toContain('New 0.');
