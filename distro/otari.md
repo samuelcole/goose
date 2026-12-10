@@ -30,7 +30,7 @@ If Otari later refuses the key, chats fail with goose's provider error. Connect 
 
 ## In Settings
 
-Settings → Providers starts with an **Otari** card (also found by searching "otari"; onboarding has its own). Not connected, it opens the same connect flow as onboarding in a dialog, and the result becomes the default provider and model. Connected, it names the saved Otari (a custom provider named "Otari" or "Otari (*host*)") and offers:
+Settings → Providers starts with an **Otari** card (also found by searching "otari"; onboarding has its own). Not connected, it opens the same connect flow as onboarding in a dialog, and the result becomes the default provider and model. Connected, it names the saved Otari and offers the actions below. A custom provider counts only if its URL is an Otari API's chat endpoint and its name is the one Skink gives that server ("Otari" for this computer, "Otari (*host*)" otherwise), so a provider the user made by hand and named Otari is never disconnected or revoked.
 
 - **Connect again**: the same flow; it updates the saved provider.
 - **Manage key**: opens the page where otari.ai shows and revokes the key (`manage_url` from the token response). Shown only for a key Skink's sign-in issued, and only when that page is on the same server as the API. The main process opens it; the renderer never sees the URL.

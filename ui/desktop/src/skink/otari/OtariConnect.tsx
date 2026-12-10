@@ -13,7 +13,12 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { defineMessages, useIntl } from '../../i18n';
 import type { UpdateCustomProviderRequest } from '../../types/providers';
-import { DEFAULT_OTARI_CLIENT_ID, HOSTED_OTARI_ADDRESS, LOCAL_OTARI_ADDRESS } from './otariAddress';
+import {
+  DEFAULT_OTARI_CLIENT_ID,
+  HOSTED_OTARI_ADDRESS,
+  LOCAL_OTARI_ADDRESS,
+  otariProviderName,
+} from './otariAddress';
 import type { OtariServerCheck } from './otariMain';
 import { pickOtariModel } from './otariModels';
 
@@ -118,11 +123,6 @@ type FoundServer = Extract<OtariServerCheck, { status: 'found' }>;
 
 interface OtariConnectProps {
   onConfigured: (providerName: string, modelId?: string) => void | Promise<void>;
-}
-
-/** A remote server gets its own provider, named for whoever runs it. */
-function otariDisplayName(server: FoundServer): string {
-  return server.operator.kind === 'local' ? 'Otari' : `Otari (${server.operator.host})`;
 }
 
 /**
@@ -239,7 +239,7 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
   };
 
   const save = async (server: FoundServer, savedKey: string, offered: string[], chosen: string) => {
-    const displayName = otariDisplayName(server);
+    const displayName = otariProviderName(server.operator);
     const request: UpdateCustomProviderRequest = {
       display_name: displayName,
       engine: 'openai',

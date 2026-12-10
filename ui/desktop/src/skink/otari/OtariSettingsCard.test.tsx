@@ -88,7 +88,7 @@ describe('OtariSettingsCard', () => {
 
   it('shows a connected Otari, with its key', async () => {
     const { user } = renderCard([other, saved]);
-    expect(screen.getByText('Otari (otari.ai)')).toBeInTheDocument();
+    expect(await screen.findByText('Otari (otari.ai)')).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Manage key' }));
     expect(otari.keyInfo).toHaveBeenCalledWith(ADDRESS);
     expect(otari.openManage).toHaveBeenCalledWith(ADDRESS);
@@ -99,18 +99,18 @@ describe('OtariSettingsCard', () => {
     renderCard([saved]);
     await waitFor(() => expect(otari.keyInfo).toHaveBeenCalled());
     expect(screen.queryByRole('button', { name: 'Manage key' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Disconnect' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Disconnect' })).toBeInTheDocument();
   });
 
   it('connects again through the same flow', async () => {
     const { user } = renderCard([saved]);
-    await user.click(screen.getByRole('button', { name: 'Connect again' }));
+    await user.click(await screen.findByRole('button', { name: 'Connect again' }));
     expect(await screen.findByRole('button', { name: 'finish connecting' })).toBeInTheDocument();
   });
 
   it('revokes the key, then removes Otari, on Disconnect', async () => {
     const { user, onChanged } = renderCard([saved]);
-    await user.click(screen.getByRole('button', { name: 'Disconnect' }));
+    await user.click(await screen.findByRole('button', { name: 'Disconnect' }));
     await waitFor(() =>
       expect(acp.acpDeleteCustomProvider).toHaveBeenCalledWith('custom_otari__otari_ai')
     );
@@ -124,14 +124,14 @@ describe('OtariSettingsCard', () => {
   it('removes Otari when it had no key of its own to revoke', async () => {
     otari.disconnect!.mockResolvedValue('none');
     const { user } = renderCard([saved]);
-    await user.click(screen.getByRole('button', { name: 'Disconnect' }));
+    await user.click(await screen.findByRole('button', { name: 'Disconnect' }));
     await waitFor(() => expect(acp.acpDeleteCustomProvider).toHaveBeenCalled());
   });
 
   it('keeps Otari and says so when the key could not be revoked', async () => {
     otari.disconnect!.mockResolvedValue('failed');
     const { user, onChanged } = renderCard([saved]);
-    await user.click(screen.getByRole('button', { name: 'Disconnect' }));
+    await user.click(await screen.findByRole('button', { name: 'Disconnect' }));
     expect(await screen.findByText(/Couldn't revoke the key/)).toBeInTheDocument();
     expect(acp.acpDeleteCustomProvider).not.toHaveBeenCalled();
     expect(onChanged).not.toHaveBeenCalled();
@@ -143,7 +143,7 @@ describe('OtariSettingsCard', () => {
       modelId: 'z-ai/glm-5.3',
     });
     const { user, onChanged } = renderCard([saved]);
-    await user.click(screen.getByRole('button', { name: 'Disconnect' }));
+    await user.click(await screen.findByRole('button', { name: 'Disconnect' }));
     expect(await screen.findByText(/Choose another provider first/)).toBeInTheDocument();
     expect(otari.disconnect).not.toHaveBeenCalled();
     expect(acp.acpDeleteCustomProvider).not.toHaveBeenCalled();

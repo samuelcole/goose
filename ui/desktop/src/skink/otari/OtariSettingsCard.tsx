@@ -15,6 +15,7 @@ import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import OtariConnect from './OtariConnect';
 import type { OtariKeyInfo } from './otariMain';
+import { otariOperator, otariProviderName, parseOtariAddress } from './otariAddress';
 
 const i18n = defineMessages({
   title: { id: 'otariSettings.title', defaultMessage: 'Otari' },
@@ -38,19 +39,28 @@ const i18n = defineMessages({
 
 const CHAT_COMPLETIONS = /\/chat\/completions$/;
 
-/** A provider Skink's Otari connect saved: "Otari", or "Otari (<host>)". */
+/** Could be one Skink's Otari connect saved; `savedOtariAddress` decides. */
 export function isSavedOtari(provider: ProviderDetails): boolean {
   return (
     provider.name.startsWith('custom_') && /^Otari( \(.+\))?$/.test(provider.metadata.display_name)
   );
 }
 
-/** The Otari API a saved provider talks to, as the main process expects it. */
-export async function savedOtariAddress(providerName: string): Promise<string | null> {
-  const { provider } = await acpGetCustomProvider(providerName);
-  return CHAT_COMPLETIONS.test(provider.apiUrl)
-    ? provider.apiUrl.replace(CHAT_COMPLETIONS, '')
-    : null;
+/**
+ * The Otari API a provider Skink's connect saved talks to, or null for
+ * anything else: its URL must be an Otari API's chat endpoint, and its name
+ * the one Skink gives that server. A provider the user made by hand and
+ * named Otari is left alone, as `findSavedOtari` in OtariConnect does.
+ */
+export async function savedOtariAddress(provider: ProviderDetails): Promise<string | null> {
+  if (!isSavedOtari(provider)) return null;
+  const { provider: config } = await acpGetCustomProvider(provider.name);
+  if (!CHAT_COMPLETIONS.test(config.apiUrl)) return null;
+  const parsed = parseOtariAddress(config.apiUrl.replace(CHAT_COMPLETIONS, ''));
+  if (!parsed.ok || !parsed.prefix) return null;
+  if (otariProviderName(otariOperator(parsed.origin)) !== provider.metadata.display_name)
+    return null;
+  return `${parsed.origin}${parsed.prefix}`;
 }
 
 /**
@@ -59,9 +69,7 @@ export async function savedOtariAddress(providerName: string): Promise<string | 
  * in use), so a refusal never leaves goose holding a dead key.
  */
 export async function deleteProviderRevokingOtari(provider: ProviderDetails): Promise<void> {
-  const address = isSavedOtari(provider)
-    ? await savedOtariAddress(provider.name).catch(() => null)
-    : null;
+  const address = await savedOtariAddress(provider).catch(() => null);
   await acpDeleteCustomProvider(provider.name);
   if (address) await window.electron.otari.disconnect(address);
 }
@@ -78,29 +86,37 @@ interface OtariSettingsCardProps {
 export default function OtariSettingsCard({ providers, onChanged }: OtariSettingsCardProps) {
   const intl = useIntl();
   const { refreshCurrentModelAndProvider } = useModelAndProvider();
-  const connected = providers.find(isSavedOtari);
+  const [connected, setConnected] = useState<{
+    provider: ProviderDetails;
+    address: string;
+  } | null>(null);
   const [connecting, setConnecting] = useState(false);
-  const [address, setAddress] = useState<string | null>(null);
   const [keyInfo, setKeyInfo] = useState<OtariKeyInfo | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<'revokeFailed' | 'inUse' | null>(null);
 
   useEffect(() => {
-    setAddress(null);
-    setKeyInfo(null);
-    if (!connected) return;
     let current = true;
     void (async () => {
-      const found = await savedOtariAddress(connected.name);
-      if (!current || !found) return;
-      setAddress(found);
-      const info = await window.electron.otari.keyInfo(found);
+      let found: { provider: ProviderDetails; address: string } | null = null;
+      for (const provider of providers.filter(isSavedOtari)) {
+        const address = await savedOtariAddress(provider).catch(() => null);
+        if (address) {
+          found = { provider, address };
+          break;
+        }
+      }
+      if (!current) return;
+      setConnected(found);
+      setKeyInfo(null);
+      if (!found) return;
+      const info = await window.electron.otari.keyInfo(found.address);
       if (current) setKeyInfo(info);
     })().catch((error) => console.error('Failed to read the saved Otari:', error));
     return () => {
       current = false;
     };
-  }, [connected]);
+  }, [providers]);
 
   const handleConfigured = useCallback(
     async (providerName: string, modelId?: string) => {
@@ -119,16 +135,15 @@ export default function OtariSettingsCard({ providers, onChanged }: OtariSetting
     try {
       // goose won't delete the provider in use. Check before revoking, or
       // goose would keep using a key that no longer works.
-      if ((await acpReadDefaults()).providerId === connected.name) {
+      if ((await acpReadDefaults()).providerId === connected.provider.name) {
         setProblem('inUse');
         return;
       }
-      const target = address ?? (await savedOtariAddress(connected.name));
-      if (target && (await window.electron.otari.disconnect(target)) === 'failed') {
+      if ((await window.electron.otari.disconnect(connected.address)) === 'failed') {
         setProblem('revokeFailed');
         return;
       }
-      await acpDeleteCustomProvider(connected.name);
+      await acpDeleteCustomProvider(connected.provider.name);
       onChanged();
     } catch (error) {
       console.error('Failed to disconnect Otari:', error);
@@ -156,7 +171,9 @@ export default function OtariSettingsCard({ providers, onChanged }: OtariSetting
               {intl.formatMessage(i18n.title)}
             </h3>
             <p className="text-xs text-text-secondary mt-1">
-              {connected ? connected.metadata.display_name : intl.formatMessage(i18n.description)}
+              {connected
+                ? connected.provider.metadata.display_name
+                : intl.formatMessage(i18n.description)}
             </p>
             {problem && (
               <p role="alert" className="text-xs text-text-danger mt-1">
@@ -176,12 +193,12 @@ export default function OtariSettingsCard({ providers, onChanged }: OtariSetting
               >
                 {intl.formatMessage(i18n.connectAgain)}
               </Button>
-              {keyInfo?.manageable && address && (
+              {keyInfo?.manageable && (
                 <Button
                   size="sm"
                   variant="outline"
                   disabled={busy}
-                  onClick={stop(() => void window.electron.otari.openManage(address))}
+                  onClick={stop(() => void window.electron.otari.openManage(connected.address))}
                 >
                   {intl.formatMessage(i18n.manageKey)}
                 </Button>

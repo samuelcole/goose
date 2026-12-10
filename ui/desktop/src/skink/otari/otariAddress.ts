@@ -90,3 +90,8 @@ export function otariOperator(origin: string): OtariOperator {
   const { hostname } = new URL(origin);
   return isLoopbackHostname(hostname) ? { kind: 'local' } : { kind: 'remote', host: hostname };
 }
+
+/** The name Skink saves an Otari provider under: a remote one is named for its host. */
+export function otariProviderName(operator: OtariOperator): string {
+  return operator.kind === 'local' ? 'Otari' : `Otari (${operator.host})`;
+}
