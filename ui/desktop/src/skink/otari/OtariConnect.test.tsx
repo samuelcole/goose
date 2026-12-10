@@ -110,13 +110,30 @@ describe('OtariConnect', () => {
     expect(otari.check).toHaveBeenLastCalledWith('https://otari.ai', 'skink');
   });
 
+  it('keeps the server address and client ID under Advanced, closed until asked', async () => {
+    const { user } = renderConnect();
+    await screen.findByText('Otari is running on this computer.');
+    expect(screen.queryByLabelText('Server address')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Client ID')).not.toBeInTheDocument();
+    const advanced = screen.getByRole('button', { name: 'Advanced' });
+    expect(advanced).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(advanced);
+    expect(advanced).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByLabelText('Server address')).toBeInTheDocument();
+    expect(screen.getByLabelText('Client ID')).toBeInTheDocument();
+
+    await user.click(advanced);
+    expect(screen.queryByLabelText('Server address')).not.toBeInTheDocument();
+  });
+
   it('says how to start a local Otari when the user asks for one that is not running', async () => {
     otari.check.mockImplementation(async (address: string) =>
       address === 'http://localhost:8000' ? NOTHING_LOCAL : HOSTED
     );
     const { user } = renderConnect();
     await screen.findByText(/run by otari\.ai/);
-    await user.click(screen.getByRole('button', { name: 'Use a different server' }));
+    await user.click(screen.getByRole('button', { name: 'Advanced' }));
     const address = screen.getByLabelText('Server address');
     await user.clear(address);
     await user.type(address, 'http://localhost:8000');
@@ -214,7 +231,7 @@ describe('OtariConnect', () => {
     const { user, onConfigured } = renderConnect();
     await screen.findByText('Otari is running on this computer.');
 
-    await user.click(screen.getByRole('button', { name: 'Use a different server' }));
+    await user.click(screen.getByRole('button', { name: 'Advanced' }));
     const address = screen.getByLabelText('Server address');
     await user.clear(address);
     await user.type(address, 'https://otari.example.org/v1');
@@ -238,7 +255,7 @@ describe('OtariConnect', () => {
   it('sends the client ID set under a different server', async () => {
     const { user } = renderConnect();
     await screen.findByText('Otari is running on this computer.');
-    await user.click(screen.getByRole('button', { name: 'Use a different server' }));
+    await user.click(screen.getByRole('button', { name: 'Advanced' }));
     const clientId = screen.getByLabelText('Client ID');
     await user.clear(clientId);
     await user.type(clientId, 'my-skink');
