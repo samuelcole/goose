@@ -24,13 +24,31 @@ export interface DescribedTarget extends ActTarget {
   clickAlwaysAsks: boolean;
 }
 
+// A key is never arbitrary text: this fixed set is what a page's own key
+// handlers expect, and nothing here can type words from the user's memory.
+export const PRESS_KEYS = [
+  'Enter',
+  'Escape',
+  'Tab',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Space',
+  'Backspace',
+  'Delete',
+] as const;
+export type PressKey = (typeof PRESS_KEYS)[number];
+
 export interface ActRequest {
   ref: string;
-  do: 'click' | 'type';
+  do: 'click' | 'type' | 'press';
   text?: string;
+  key?: PressKey;
   expect: ActTarget;
   // Whether the user approved this batch. If not, a click that now always asks
-  // (an earlier action may have changed the form) is skipped.
+  // (an earlier action may have changed the form) is skipped. Pressing Enter
+  // in a form that sends is judged the same way (see clickAlwaysAsksOn below).
   approved: boolean;
 }
 
@@ -47,16 +65,23 @@ export function asActRequest(value: unknown): ActRequest | null {
   if (typeof value !== 'object' || value === null) return null;
   const r = value as Record<string, unknown>;
   const expect = r.expect as Record<string, unknown> | undefined;
-  if (typeof r.ref !== 'string' || (r.do !== 'click' && r.do !== 'type')) return null;
+  if (typeof r.ref !== 'string' || (r.do !== 'click' && r.do !== 'type' && r.do !== 'press'))
+    return null;
   if (typeof expect?.role !== 'string' || typeof expect.name !== 'string') return null;
   if (r.do === 'type' && typeof r.text !== 'string') return null;
+  if (r.do === 'press' && !(typeof r.key === 'string' && isPressKey(r.key))) return null;
   return {
     ref: r.ref,
     do: r.do,
     ...(r.do === 'type' ? { text: r.text as string } : {}),
+    ...(r.do === 'press' ? { key: r.key as PressKey } : {}),
     expect: { role: expect.role, name: expect.name },
     approved: r.approved === true,
   };
+}
+
+function isPressKey(value: string): value is PressKey {
+  return (PRESS_KEYS as readonly string[]).includes(value);
 }
 
 // Runs in the page with `this` as the target, and is sent there as source, so
@@ -341,6 +366,65 @@ async function typeFocused(
   return null;
 }
 
+// What identifies each key to the page, as a real keyboard would send it:
+// Puppeteer's own US keyboard layout uses the same values. No modifiers, and
+// only Enter and Space carry visible text, so the page's native key handling
+// (a form's submit, a listbox's move, a space in a field) runs exactly as it
+// would from the user's own keyboard.
+const KEY_INFO: Record<PressKey, { key: string; code: string; keyCode: number; text?: string }> = {
+  Enter: { key: 'Enter', code: 'Enter', keyCode: 13, text: '\r' },
+  Escape: { key: 'Escape', code: 'Escape', keyCode: 27 },
+  Tab: { key: 'Tab', code: 'Tab', keyCode: 9 },
+  ArrowUp: { key: 'ArrowUp', code: 'ArrowUp', keyCode: 38 },
+  ArrowDown: { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40 },
+  ArrowLeft: { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37 },
+  ArrowRight: { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 },
+  Space: { key: ' ', code: 'Space', keyCode: 32, text: ' ' },
+  Backspace: { key: 'Backspace', code: 'Backspace', keyCode: 8 },
+  Delete: { key: 'Delete', code: 'Delete', keyCode: 46 },
+};
+
+async function press(
+  target: PaneTarget,
+  backendNodeId: number,
+  key: PressKey
+): Promise<ActSkip | null> {
+  // The same keyboard-borrowing type() needs: the page only sees the key once
+  // it actually has the keyboard, and the chat gets it back after.
+  const host = target.hostWebContents;
+  await host?.executeJavaScript(focusPaneScript(target.id));
+  try {
+    return await pressFocused(target, backendNodeId, key);
+  } finally {
+    await host?.executeJavaScript(returnFocusScript(target.id));
+  }
+}
+
+async function pressFocused(
+  target: InspectTarget,
+  backendNodeId: number,
+  key: PressKey
+): Promise<ActSkip | null> {
+  await target.debugger.sendCommand('DOM.focus', { backendNodeId });
+  // As with typing: page script can move the focus as a field gains it, and
+  // the key would then land somewhere the user never approved.
+  if (!(await currentNode(target, backendNodeId))?.focused) return 'unfocused';
+  const { key: keyValue, code, keyCode, text } = KEY_INFO[key];
+  const base = {
+    key: keyValue,
+    code,
+    windowsVirtualKeyCode: keyCode,
+    nativeVirtualKeyCode: keyCode,
+  };
+  await target.debugger.sendCommand('Input.dispatchKeyEvent', {
+    type: 'keyDown',
+    ...base,
+    ...(text ? { text } : {}),
+  });
+  await target.debugger.sendCommand('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
+  return null;
+}
+
 export async function actOn(
   target: PaneTarget,
   state: InspectState,
@@ -360,17 +444,19 @@ export async function actOn(
     if (!stillHere()) return { ok: false, reason: 'stale' };
     const now = await check(target, entry.backendId, request);
     if (now) return { ok: false, reason: now };
-    if (
-      request.do === 'click' &&
-      !request.approved &&
-      (await clickAlwaysAsksOn(target, entry.backendId))
-    ) {
+    // Pressing Enter can submit a form the same as clicking its submit
+    // button, so it's judged by the same page-side check (clickAlwaysAsksOn).
+    const asksLikeAClick =
+      request.do === 'click' || (request.do === 'press' && request.key === 'Enter');
+    if (asksLikeAClick && !request.approved && (await clickAlwaysAsksOn(target, entry.backendId))) {
       return { ok: false, reason: 'now_asks' };
     }
     const skipped =
       request.do === 'click'
         ? await click(target, entry.backendId)
-        : await type(target, entry.backendId, request.text ?? '');
+        : request.do === 'press'
+          ? await press(target, entry.backendId, request.key!)
+          : await type(target, entry.backendId, request.text ?? '');
     if (skipped) return { ok: false, reason: skipped };
   } catch {
     return { ok: false, reason: 'stale' };

@@ -69,6 +69,7 @@ import {
 } from './siteToolsPane';
 import { extensionKeyFor } from './extensionKey';
 import { recordObservedAction } from '../skink/memory/learnFromBrowsing';
+import { PRESS_KEYS, type PressKey } from '../webPaneAct';
 
 export interface WebPaneState {
   url: string;
@@ -698,7 +699,7 @@ const PANE_TOOLS: PageToolDescriptor[] = [
   {
     name: 'webpane_act',
     description:
-      "Click and type on the page in the web pane, through refs from your latest webpane_snapshot. Send every action a task needs as one batch: the user approves a batch at once, sees each action as it happens, and gets a receipt for each. For each action say why, and what it does: effect is none, pays, publishes, sends (to other people), deletes, or unsure. Anything but none always asks the user first, and so does a click that sends a form (not a search or other GET form) or is in a form, or on a page, with password or card fields. At act_with_ok every batch asks; when the user wants you to just do it and their setting allows act_on_own on the site, move up with set_site_level first. If a target changed before its turn, that action is skipped, never replaced; take a fresh snapshot to see what happened. Never type anything from the user's memory into a page.",
+      "Click, type and press keys on the page in the web pane, through refs from your latest webpane_snapshot. Send every action a task needs as one batch: the user approves a batch at once, sees each action as it happens, and gets a receipt for each. For each action say why, and what it does: effect is none, pays, publishes, sends (to other people), deletes, or unsure. Anything but none always asks the user first, and so does a click that sends a form (not a search or other GET form) or is in a form, or on a page, with password or card fields; pressing Enter in such a form asks the same way. Use press for Enter, Escape, Tab and the arrow, space, backspace and delete keys (focus the field with ref first); type never sends a key on its own. At act_with_ok every batch asks; when the user wants you to just do it and their setting allows act_on_own on the site, move up with set_site_level first. If a target changed before its turn, that action is skipped, never replaced; take a fresh snapshot to see what happened. Never type anything from the user's memory into a page.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -710,8 +711,13 @@ const PANE_TOOLS: PageToolDescriptor[] = [
             type: 'object',
             properties: {
               ref: { type: 'string', description: 'A ref from webpane_snapshot, like e7.' },
-              do: { type: 'string', enum: ['click', 'type'] },
+              do: { type: 'string', enum: ['click', 'type', 'press'] },
               text: { type: 'string', description: 'For type: the text to put in the field.' },
+              key: {
+                type: 'string',
+                enum: [...PRESS_KEYS],
+                description: 'For press: the key to send to the focused ref.',
+              },
               why: { type: 'string', description: 'Shown to the user.' },
               effect: {
                 type: 'string',
@@ -779,12 +785,17 @@ const PANE_TOOLS: PageToolDescriptor[] = [
                     action: {
                       type: 'object',
                       properties: {
-                        do: { type: 'string', enum: ['open', 'click', 'type'] },
+                        do: { type: 'string', enum: ['open', 'click', 'type', 'press'] },
                         url: { type: 'string', description: 'For open: a path on this site.' },
                         role: { type: 'string' },
                         name: { type: 'string' },
                         under: { type: 'string', description: 'The heading it sits under.' },
                         text: { type: 'string', description: 'For type: a {placeholder}.' },
+                        key: {
+                          type: 'string',
+                          enum: [...PRESS_KEYS],
+                          description: 'For press: the key, like Enter.',
+                        },
                       },
                       required: ['do'],
                     },
@@ -1202,8 +1213,9 @@ const ACT_SKIPS: Record<import('../webPaneAct').ActSkip, string> = {
 
 interface PageAction {
   ref: string;
-  do: 'click' | 'type';
+  do: 'click' | 'type' | 'press';
   text?: string;
+  key?: PressKey;
   why: string;
   alwaysAsks: boolean;
   target: { role: string; name: string; under?: string };
@@ -1219,10 +1231,15 @@ function parseActions(value: unknown): ParsedAction[] | string {
     const a = (raw ?? {}) as Record<string, unknown>;
     const n = index + 1;
     if (typeof a.ref !== 'string' || !a.ref) return `Action ${n} needs a ref.`;
-    if (a.do !== 'click' && a.do !== 'type') return `Action ${n}: do is click or type.`;
+    if (a.do !== 'click' && a.do !== 'type' && a.do !== 'press') {
+      return `Action ${n}: do is click, type or press.`;
+    }
     if (a.do === 'type' && typeof a.text !== 'string') return `Action ${n} needs text to type.`;
     if (a.do === 'type' && shownLength(a.text as string) > MAX_TYPED_CHARS) {
       return `Action ${n}: type at most ${MAX_TYPED_CHARS} characters at a time, so the user can read it all.`;
+    }
+    if (a.do === 'press' && !(typeof a.key === 'string' && isPressKey(a.key))) {
+      return `Action ${n}: key must be one of ${PRESS_KEYS.join(', ')}.`;
     }
     if (typeof a.why !== 'string' || !a.why.trim()) {
       return `Action ${n} needs a short why; the user sees it.`;
@@ -1231,12 +1248,17 @@ function parseActions(value: unknown): ParsedAction[] | string {
       ref: a.ref,
       do: a.do,
       ...(a.do === 'type' ? { text: a.text as string } : {}),
+      ...(a.do === 'press' ? { key: a.key as PressKey } : {}),
       why: a.why.trim(),
       // Anything the agent doesn't call harmless, including no answer, asks.
       claimsHarmless: a.effect === 'none',
     });
   }
   return actions;
+}
+
+function isPressKey(value: string): value is PressKey {
+  return (PRESS_KEYS as readonly string[]).includes(value);
 }
 
 // Lengths as the question shows them: JSON, where a quote or line break takes
@@ -1266,22 +1288,26 @@ function headingOf(action: PageAction): { under?: string } {
 
 function proposal(action: PageAction): ProposedAction {
   const on = describeTarget(action.target);
-  return action.do === 'click'
-    ? {
-        tool: 'click',
-        args: { on, ...headingOf(action), why: shorten(action.why, MAX_SHOWN_WHY_CHARS) },
-        destructive: action.alwaysAsks,
-      }
-    : {
-        tool: 'type',
-        args: {
-          text: action.text,
-          into: on,
-          ...headingOf(action),
-          why: shorten(action.why, MAX_SHOWN_WHY_CHARS),
-        },
-        destructive: action.alwaysAsks,
-      };
+  const why = shorten(action.why, MAX_SHOWN_WHY_CHARS);
+  if (action.do === 'click') {
+    return {
+      tool: 'click',
+      args: { on, ...headingOf(action), why },
+      destructive: action.alwaysAsks,
+    };
+  }
+  if (action.do === 'press') {
+    return {
+      tool: 'press',
+      args: { key: action.key, on, ...headingOf(action), why },
+      destructive: action.alwaysAsks,
+    };
+  }
+  return {
+    tool: 'type',
+    args: { text: action.text, into: on, ...headingOf(action), why },
+    destructive: action.alwaysAsks,
+  };
 }
 
 // Clicking and typing for the user. The gate is here, in app code: the level
@@ -1335,12 +1361,14 @@ async function actWebPaneTool(
       ...action,
       target,
       // Typing sends nothing by itself (no Enter is pressed); clicking the
-      // button that sends the form is what asks. Main judges that from the
-      // page's structure (clickAlwaysAsks in webPaneAct.ts).
+      // button that sends the form is what asks, and pressing Enter in that
+      // form is judged the same way. Main judges that from the page's
+      // structure (clickAlwaysAsks in webPaneAct.ts).
       // A line break can send in a chat box or rich editor.
       alwaysAsks:
         !claimsHarmless ||
-        (action.do === 'click' && target.clickAlwaysAsks !== false) ||
+        ((action.do === 'click' || (action.do === 'press' && action.key === 'Enter')) &&
+          target.clickAlwaysAsks !== false) ||
         (action.do === 'type' && /[\r\n]/.test(action.text ?? '')),
     };
   });
@@ -1376,13 +1404,19 @@ async function actWebPaneTool(
         ref: action.ref,
         do: action.do,
         ...(action.do === 'type' ? { text: action.text } : {}),
+        ...(action.do === 'press' ? { key: action.key! } : {}),
         expect: { role: action.target.role, name: action.target.name },
         approved: asked,
       });
     } catch {
       result = { ok: false, reason: 'stale' };
     }
-    const what = `${action.do === 'click' ? 'click' : 'type into'} ${describeTarget(action.target)}`;
+    const what =
+      action.do === 'click'
+        ? `click ${describeTarget(action.target)}`
+        : action.do === 'press'
+          ? `press ${action.key} on ${describeTarget(action.target)}`
+          : `type into ${describeTarget(action.target)}`;
     if (!result?.ok) {
       const why = result ? ACT_SKIPS[result.reason] : 'the pane closed';
       report.push(`${n}. Skipped ${what}: ${why}.`);
@@ -1398,7 +1432,9 @@ async function actWebPaneTool(
       received:
         action.do === 'click'
           ? { clicked: describeTarget(action.target), ...headingOf(action) }
-          : { typed: action.text, into: describeTarget(action.target), ...headingOf(action) },
+          : action.do === 'press'
+            ? { pressed: action.key, on: describeTarget(action.target), ...headingOf(action) }
+            : { typed: action.text, into: describeTarget(action.target), ...headingOf(action) },
     });
     traceAction(sessionId, origin, {
       do: action.do,
@@ -1406,6 +1442,7 @@ async function actWebPaneTool(
       name: action.target.name,
       ...(action.target.under ? { under: action.target.under } : {}),
       ...(action.do === 'type' ? { text: action.text } : {}),
+      ...(action.do === 'press' ? { key: action.key! } : {}),
     });
     report.push(`${n}. Done: ${what}.`);
   }

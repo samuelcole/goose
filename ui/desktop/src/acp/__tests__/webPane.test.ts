@@ -697,6 +697,63 @@ describe('web pane', () => {
     expect(running.text).toMatch(/stopped/i);
   });
 
+  it('asks before pressing Enter in a form that sends, the same as clicking its submit button', async () => {
+    await onTheShop([{ ...NAME, clickAlwaysAsks: true }]);
+    actOnOwn();
+    const pending = callPaneTool('webpane_act', {
+      actions: [{ ref: 'e1', do: 'press', key: 'Enter', why: 'submit the hold', effect: 'none' }],
+    });
+    await vi.waitFor(() => expect(gate.getApprovalPrompt('s1')).not.toBeNull());
+    const prompt = gate.getApprovalPrompt('s1')!;
+    expect(prompt.kind === 'actions' && prompt.actions).toEqual([
+      {
+        tool: 'press',
+        args: { key: 'Enter', on: 'textbox "Name for the hold"', why: 'submit the hold' },
+        destructive: true,
+      },
+    ]);
+    expect(electronWebPane.act).not.toHaveBeenCalled();
+    prompt.answer('yes');
+    const result = (await pending) as { isError?: boolean };
+    expect(result.isError).toBeFalsy();
+    expect(electronWebPane.act.mock.calls).toEqual([
+      ['s1', SHOP, { ref: 'e1', do: 'press', key: 'Enter', expect: NAME, approved: true }],
+    ]);
+    const actionReceipts = receipts
+      .receiptsForOrigin(SHOP)
+      .filter((receipt) => receipt.exposedName === 'webpane_act');
+    expect(actionReceipts.map((receipt) => [receipt.tool, receipt.received])).toEqual([
+      ['press', { pressed: 'Enter', on: 'textbox "Name for the hold"' }],
+    ]);
+  });
+
+  it("doesn't ask for pressing a key that isn't Enter, since it doesn't submit a form", async () => {
+    await onTheShop([{ role: 'listbox', name: 'Suggestions' }]);
+    actOnOwn();
+    const result = (await callPaneTool('webpane_act', {
+      actions: [{ ref: 'e1', do: 'press', key: 'ArrowDown', why: 'move down', effect: 'none' }],
+    })) as { isError?: boolean };
+    expect(result.isError).toBeFalsy();
+    expect(gate.getApprovalPrompt('s1')).toBeNull();
+    expect(electronWebPane.act).toHaveBeenCalledTimes(1);
+    expect(electronWebPane.act.mock.calls[0][2]).toMatchObject({
+      do: 'press',
+      key: 'ArrowDown',
+      approved: false,
+    });
+  });
+
+  it('refuses a press with a key outside the fixed set, before asking anyone', async () => {
+    await onTheShop([NAME]);
+    const result = (await callPaneTool('webpane_act', {
+      actions: [{ ref: 'e1', do: 'press', key: 'F5', why: 'x', effect: 'none' }],
+    })) as { text: string; isError?: boolean };
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/key/i);
+    expect(gate.getApprovalPrompt('s1')).toBeNull();
+    expect(electronWebPane.act).not.toHaveBeenCalled();
+  });
+
   it("reads the page's accessibility tree as untrusted content, with refs and the agent's standing", async () => {
     await webPane.attachPagesSession('s1');
     electronWebPane.snapshot.mockResolvedValueOnce({

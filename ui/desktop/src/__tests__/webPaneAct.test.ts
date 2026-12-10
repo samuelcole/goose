@@ -326,6 +326,74 @@ describe('acting on the page, in main', () => {
     expect(page.sent[select].params?.objectId).toBe('obj-43');
   });
 
+  it('presses a key with real trusted input, after focusing the element and borrowing the keyboard', async () => {
+    const page = chromium(SHOP);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    const result = await settle(
+      actOn(page, state, {
+        ref: 'e2',
+        do: 'press',
+        key: 'Enter',
+        expect: { role: 'textbox', name: 'Name for the hold' },
+        approved: true,
+      })
+    );
+    expect(result).toEqual({ ok: true });
+    const order = methods(page);
+    expect(order.indexOf('pane.focus')).toBeGreaterThan(-1);
+    expect(order.indexOf('pane.focus')).toBeLessThan(order.indexOf('DOM.focus'));
+    expect(order.indexOf('DOM.focus')).toBeLessThan(order.indexOf('Input.dispatchKeyEvent'));
+    expect(order.indexOf('host.focus')).toBeGreaterThan(
+      order.lastIndexOf('Input.dispatchKeyEvent')
+    );
+    const keyEvents = page.sent.filter((entry) => entry.method === 'Input.dispatchKeyEvent');
+    expect(keyEvents.map((entry) => entry.params?.type)).toEqual(['keyDown', 'keyUp']);
+    expect(keyEvents[0].params).toMatchObject({ key: 'Enter', code: 'Enter' });
+    // Never a modifier, and never text typed from the user's memory.
+    expect(keyEvents[0].params?.modifiers).toBeFalsy();
+  });
+
+  it("won't press a key on something disabled, same as a click", async () => {
+    const page = chromium(SHOP);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    expect(
+      await settle(
+        actOn(page, state, {
+          ref: 'e3',
+          do: 'press',
+          key: 'Enter',
+          expect: { role: 'button', name: 'Confirm' },
+          approved: true,
+        })
+      )
+    ).toEqual({ ok: false, reason: 'disabled' });
+    expect(methods(page)).not.toContain('Input.dispatchKeyEvent');
+  });
+
+  it('asks when pressing Enter on a field whose form now always asks, like a click on its submit button', async () => {
+    const page = chromium({ 43: { role: 'textbox', name: 'Name for the hold', editable: true } });
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    page.live[43] = {
+      role: 'textbox',
+      name: 'Name for the hold',
+      editable: true,
+      clickAlwaysAsks: true,
+    };
+    const request = {
+      ref: 'e1',
+      do: 'press' as const,
+      key: 'Enter' as const,
+      expect: { role: 'textbox', name: 'Name for the hold' },
+      approved: false,
+    };
+    expect(await settle(actOn(page, state, request))).toEqual({ ok: false, reason: 'now_asks' });
+    expect(methods(page)).not.toContain('Input.dispatchKeyEvent');
+    expect(await settle(actOn(page, state, { ...request, approved: true }))).toEqual({ ok: true });
+  });
+
   it('skips, and never substitutes, when the approved target changed or is gone', async () => {
     const page = chromium(SHOP);
     const state = newInspectState();
@@ -556,6 +624,24 @@ describe('acting on the page, in main', () => {
     expect(asActRequest({ ref: 'e1', do: 'submit', expect: expect_ })).toBeNull();
     expect(asActRequest({ ref: 'e1', do: 'click' })).toBeNull();
     expect(asActRequest(null)).toBeNull();
+  });
+
+  it('accepts a press only with one of the fixed keys, never arbitrary text', () => {
+    const expect_ = { role: 'textbox', name: 'Name for the hold' };
+    expect(asActRequest({ ref: 'e1', do: 'press', key: 'Enter', expect: expect_ })).toEqual({
+      ref: 'e1',
+      do: 'press',
+      key: 'Enter',
+      expect: expect_,
+      approved: false,
+    });
+    expect(asActRequest({ ref: 'e1', do: 'press', key: 'Escape', expect: expect_ })).toMatchObject({
+      key: 'Escape',
+    });
+    expect(asActRequest({ ref: 'e1', do: 'press', key: 'F5', expect: expect_ })).toBeNull();
+    expect(asActRequest({ ref: 'e1', do: 'press', key: 'a', expect: expect_ })).toBeNull();
+    expect(asActRequest({ ref: 'e1', do: 'press', key: 'Ctrl+Enter', expect: expect_ })).toBeNull();
+    expect(asActRequest({ ref: 'e1', do: 'press', expect: expect_ })).toBeNull();
   });
 });
 
