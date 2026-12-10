@@ -162,7 +162,7 @@ describe('deleteProviderRevokingOtari', () => {
   });
 
   it('revokes nothing when goose refuses to delete', async () => {
-    acp.acpDeleteCustomProvider.mockRejectedValue(new Error('Cannot delete active provider'));
+    acp.acpDeleteCustomProvider.mockRejectedValueOnce(new Error('Cannot delete active provider'));
     await expect(deleteProviderRevokingOtari(saved)).rejects.toThrow('active provider');
     expect(otari.disconnect).not.toHaveBeenCalled();
   });

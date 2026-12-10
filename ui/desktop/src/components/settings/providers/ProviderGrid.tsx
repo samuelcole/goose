@@ -19,9 +19,8 @@ import { useModelAndProvider } from '../../ModelAndProviderContext';
 import type { View } from '../../../utils/navigationUtils';
 import { defineMessages, useIntl } from '../../../i18n';
 import OtariSettingsCard, {
-  isSavedOtari,
+  deleteProviderRevokingOtari,
   otariCardMatches,
-  savedOtariAddress,
 } from '../../../skink/otari/OtariSettingsCard';
 
 const i18n = defineMessages({
@@ -181,13 +180,10 @@ function ProviderCards({
   const handleDeleteCustomProvider = useCallback(async () => {
     if (!editingProvider) return;
 
-    // Skink: revoke the key Otari's sign-in issued, if it can (best effort).
+    // Skink: also revokes the key Otari's sign-in issued for this provider.
     const deleted = providers.find((provider) => provider.name === editingProvider.id);
-    if (deleted && isSavedOtari(deleted)) {
-      const address = await savedOtariAddress(deleted.name).catch(() => null);
-      if (address) await window.electron.otari.disconnect(address);
-    }
-    await acpDeleteCustomProvider(editingProvider.id);
+    if (deleted) await deleteProviderRevokingOtari(deleted);
+    else await acpDeleteCustomProvider(editingProvider.id);
     setShowCustomProviderModal(false);
     setEditingProvider(null);
     setIsActiveProvider(false);

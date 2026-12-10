@@ -2675,6 +2675,9 @@
   "otariSettings.disconnect": {
     "defaultMessage": "接続を解除"
   },
+  "otariSettings.inUse": {
+    "defaultMessage": "Otari は使用中のプロバイダーです。先に別のプロバイダーを選んでください。"
+  },
   "otariSettings.manageKey": {
     "defaultMessage": "キーを管理"
   },

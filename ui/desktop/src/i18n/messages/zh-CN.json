@@ -2675,6 +2675,9 @@
   "otariSettings.disconnect": {
     "defaultMessage": "断开连接"
   },
+  "otariSettings.inUse": {
+    "defaultMessage": "Otari 是当前使用的提供方。请先选择其他提供方。"
+  },
   "otariSettings.manageKey": {
     "defaultMessage": "管理密钥"
   },

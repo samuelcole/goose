@@ -2675,6 +2675,9 @@
   "otariSettings.disconnect": {
     "defaultMessage": "डिस्कनेक्ट करें"
   },
+  "otariSettings.inUse": {
+    "defaultMessage": "Otari अभी इस्तेमाल हो रहा प्रदाता है। पहले कोई दूसरा प्रदाता चुनें।"
+  },
   "otariSettings.manageKey": {
     "defaultMessage": "कुंजी प्रबंधित करें"
   },

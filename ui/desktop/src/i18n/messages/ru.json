@@ -2675,6 +2675,9 @@
   "otariSettings.disconnect": {
     "defaultMessage": "Отключить"
   },
+  "otariSettings.inUse": {
+    "defaultMessage": "Otari — используемый сейчас провайдер. Сначала выберите другого провайдера."
+  },
   "otariSettings.manageKey": {
     "defaultMessage": "Управлять ключом"
   },

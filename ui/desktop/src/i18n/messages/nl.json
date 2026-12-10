@@ -2768,6 +2768,9 @@
   "otariSettings.disconnect": {
     "defaultMessage": "Verbinding verbreken"
   },
+  "otariSettings.inUse": {
+    "defaultMessage": "Otari is de provider die in gebruik is. Kies eerst een andere provider."
+  },
   "otariSettings.manageKey": {
     "defaultMessage": "Sleutel beheren"
   },

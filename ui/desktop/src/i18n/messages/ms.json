@@ -2675,6 +2675,9 @@
   "otariSettings.disconnect": {
     "defaultMessage": "Putuskan sambungan"
   },
+  "otariSettings.inUse": {
+    "defaultMessage": "Otari ialah penyedia yang sedang digunakan. Pilih penyedia lain dahulu."
+  },
   "otariSettings.manageKey": {
     "defaultMessage": "Urus kunci"
   },

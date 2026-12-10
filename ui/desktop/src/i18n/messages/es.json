@@ -2675,6 +2675,9 @@
   "otariSettings.disconnect": {
     "defaultMessage": "Desconectar"
   },
+  "otariSettings.inUse": {
+    "defaultMessage": "Otari es el proveedor en uso. Elige primero otro proveedor."
+  },
   "otariSettings.manageKey": {
     "defaultMessage": "Gestionar clave"
   },

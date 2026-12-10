@@ -6,6 +6,7 @@ import type { ProviderDetails } from '../../types/providers';
 import {
   acpDeleteCustomProvider,
   acpGetCustomProvider,
+  acpReadDefaults,
   acpSaveDefaults,
 } from '../../acp/providers';
 import { useModelAndProvider } from '../../components/ModelAndProviderContext';
@@ -29,6 +30,10 @@ const i18n = defineMessages({
     id: 'otariSettings.revokeFailed',
     defaultMessage: "Couldn't revoke the key, so Otari is still connected. Try again.",
   },
+  inUse: {
+    id: 'otariSettings.inUse',
+    defaultMessage: 'Otari is the provider in use. Choose another provider first.',
+  },
 });
 
 const CHAT_COMPLETIONS = /\/chat\/completions$/;
@@ -48,6 +53,19 @@ export async function savedOtariAddress(providerName: string): Promise<string | 
     : null;
 }
 
+/**
+ * Deletes a custom provider, and revokes the key Otari's sign-in issued for
+ * it only once goose has let go of it (goose refuses to delete the provider
+ * in use), so a refusal never leaves goose holding a dead key.
+ */
+export async function deleteProviderRevokingOtari(provider: ProviderDetails): Promise<void> {
+  const address = isSavedOtari(provider)
+    ? await savedOtariAddress(provider.name).catch(() => null)
+    : null;
+  await acpDeleteCustomProvider(provider.name);
+  if (address) await window.electron.otari.disconnect(address);
+}
+
 export function otariCardMatches(query: string): boolean {
   return 'otari'.includes(query.trim().toLowerCase());
 }
@@ -65,7 +83,7 @@ export default function OtariSettingsCard({ providers, onChanged }: OtariSetting
   const [address, setAddress] = useState<string | null>(null);
   const [keyInfo, setKeyInfo] = useState<OtariKeyInfo | null>(null);
   const [busy, setBusy] = useState(false);
-  const [revokeFailed, setRevokeFailed] = useState(false);
+  const [problem, setProblem] = useState<'revokeFailed' | 'inUse' | null>(null);
 
   useEffect(() => {
     setAddress(null);
@@ -97,15 +115,23 @@ export default function OtariSettingsCard({ providers, onChanged }: OtariSetting
   const disconnect = async () => {
     if (!connected) return;
     setBusy(true);
-    setRevokeFailed(false);
+    setProblem(null);
     try {
+      // goose won't delete the provider in use. Check before revoking, or
+      // goose would keep using a key that no longer works.
+      if ((await acpReadDefaults()).providerId === connected.name) {
+        setProblem('inUse');
+        return;
+      }
       const target = address ?? (await savedOtariAddress(connected.name));
       if (target && (await window.electron.otari.disconnect(target)) === 'failed') {
-        setRevokeFailed(true);
+        setProblem('revokeFailed');
         return;
       }
       await acpDeleteCustomProvider(connected.name);
       onChanged();
+    } catch (error) {
+      console.error('Failed to disconnect Otari:', error);
     } finally {
       setBusy(false);
     }
@@ -132,9 +158,9 @@ export default function OtariSettingsCard({ providers, onChanged }: OtariSetting
             <p className="text-xs text-text-secondary mt-1">
               {connected ? connected.metadata.display_name : intl.formatMessage(i18n.description)}
             </p>
-            {revokeFailed && (
+            {problem && (
               <p role="alert" className="text-xs text-text-danger mt-1">
-                {intl.formatMessage(i18n.revokeFailed)}
+                {intl.formatMessage(i18n[problem])}
               </p>
             )}
           </div>

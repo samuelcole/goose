@@ -2675,6 +2675,9 @@
   "otariSettings.disconnect": {
     "defaultMessage": "Ngắt kết nối"
   },
+  "otariSettings.inUse": {
+    "defaultMessage": "Otari là nhà cung cấp đang dùng. Hãy chọn nhà cung cấp khác trước."
+  },
   "otariSettings.manageKey": {
     "defaultMessage": "Quản lý khóa"
   },

@@ -2675,6 +2675,9 @@
   "otariSettings.disconnect": {
     "defaultMessage": "Bağlantıyı kes"
   },
+  "otariSettings.inUse": {
+    "defaultMessage": "Otari şu anda kullanılan sağlayıcı. Önce başka bir sağlayıcı seçin."
+  },
   "otariSettings.manageKey": {
     "defaultMessage": "Anahtarı yönet"
   },
