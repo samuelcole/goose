@@ -3,7 +3,7 @@ import type { AgentScope } from '../../agentScopes';
 import { getAgentPrompt, subscribeToAgentGrants } from '../../acp/agentGrants';
 import { defineMessages, useIntl } from '../../i18n';
 import { Button } from '../ui/button';
-import { hostOf, QuestionCard } from './QuestionCard';
+import { siteLabel, QuestionCard } from './QuestionCard';
 
 const i18n = defineMessages({
   title: { id: 'agentGrant.title', defaultMessage: 'Let {origin} use your agent?' },
@@ -41,7 +41,7 @@ export function AgentGrantQuestion({ sessionId }: { sessionId: string }) {
     <QuestionCard
       kind="agent-grant"
       asker={{ site: prompt.origin }}
-      title={intl.formatMessage(i18n.title, { origin: hostOf(prompt.origin) })}
+      title={intl.formatMessage(i18n.title, { origin: siteLabel(prompt.origin) })}
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={() => prompt.answer('never')}>

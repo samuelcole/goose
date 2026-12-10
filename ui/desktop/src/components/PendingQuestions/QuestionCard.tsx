@@ -10,7 +10,7 @@ const i18n = defineMessages({
 export type Asker = { site: string } | 'agent';
 
 // Only https gets the short name, so an http origin never reads as the https one.
-export function hostOf(origin: string): string {
+export function siteLabel(origin: string): string {
   try {
     const url = new URL(origin);
     return url.protocol === 'https:' ? url.host : url.origin;
@@ -53,7 +53,7 @@ export function QuestionCard({
       >
         {fromSite ? <Globe size={12} /> : <Bot size={12} />}
         {fromSite
-          ? intl.formatMessage(i18n.fromSite, { host: hostOf(asker.site) })
+          ? intl.formatMessage(i18n.fromSite, { host: siteLabel(asker.site) })
           : intl.formatMessage(i18n.fromAgent)}
       </div>
       <p id={titleId} className="mt-1 break-words text-sm text-text-primary">

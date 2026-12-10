@@ -13,7 +13,7 @@ import {
 } from '../../acp/siteLevels';
 import { defineMessages, useIntl } from '../../i18n';
 import { Button } from '../ui/button';
-import { hostOf, QuestionCard } from '../PendingQuestions/QuestionCard';
+import { siteLabel, QuestionCard } from '../PendingQuestions/QuestionCard';
 
 const i18n = defineMessages({
   level1: { id: 'acting.level1', defaultMessage: 'Only guide me' },
@@ -66,7 +66,7 @@ export function ApprovalQuestion({ sessionId }: { sessionId: string }) {
   const label = useLevelLabel();
   const prompt = useApprovalPrompt(sessionId);
   if (!prompt) return null;
-  const host = hostOf(prompt.origin);
+  const host = siteLabel(prompt.origin);
   return (
     <QuestionCard
       kind="acting-approval"

@@ -1,4 +1,4 @@
-// Every permission question for a chat, asked in the chat itself (SKK-130):
+// Every permission question for a chat, asked in the chat itself:
 // pinned above the message box so it can't scroll out of view, and never as a
 // modal over the app or a strip over the page.
 import { MessageCircleQuestion } from 'lucide-react';
@@ -25,7 +25,7 @@ import { defineMessages, useIntl } from '../../i18n';
 import { Button } from '../ui/button';
 import { ApprovalQuestion } from '../WebPane/ActingControls';
 import { AgentGrantQuestion } from './AgentGrantQuestion';
-import { hostOf, QuestionCard } from './QuestionCard';
+import { siteLabel, QuestionCard } from './QuestionCard';
 
 const i18n = defineMessages({
   offerTitle: {
@@ -116,7 +116,7 @@ function SiteOfferQuestion({ sessionId }: { sessionId: string }) {
     <QuestionCard
       kind="site-offer"
       asker={{ site: banner.origin }}
-      title={intl.formatMessage(i18n.offerTitle, { host: hostOf(banner.origin) })}
+      title={intl.formatMessage(i18n.offerTitle, { host: siteLabel(banner.origin) })}
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={() => dismissOffer(sessionId)}>
@@ -142,7 +142,7 @@ function SiteAccessQuestion({ sessionId }: { sessionId: string }) {
     <QuestionCard
       kind="site-access"
       asker={{ site: prompt.origin }}
-      title={intl.formatMessage(i18n.accessTitle, { origin: hostOf(prompt.origin) })}
+      title={intl.formatMessage(i18n.accessTitle, { origin: siteLabel(prompt.origin) })}
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={() => prompt.answer('no')}>
