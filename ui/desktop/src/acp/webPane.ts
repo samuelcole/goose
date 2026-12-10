@@ -594,6 +594,8 @@ function handleEvent(event: WebPaneEvent): void {
     case 'loading': {
       // A load or reload replaces the page a kept long read was split from.
       if (event.loading) forgetLongReads(sessionId);
+      if (event.loading) mainLoading.add(sessionId);
+      else mainLoading.delete(sessionId);
       const pane = panes.get(sessionId);
       if (pane && pane.loading !== event.loading) {
         panes.set(sessionId, { ...pane, loading: event.loading });
@@ -609,6 +611,8 @@ function handleEvent(event: WebPaneEvent): void {
       return;
     case 'closed': {
       forgetLongReads(sessionId);
+      mainLoading.delete(sessionId);
+      opensInFlight.delete(sessionId);
       const doc = documents.get(sessionId);
       if (doc) withdrawDocument(sessionId, doc.documentId);
       withdrawSiteTools(sessionId);
@@ -1055,6 +1059,39 @@ function longReadPart(
   };
 }
 
+// Opens still under way, and loads main reports (a link followed, a form sent):
+// a read that overtook one would describe the page the pane is leaving.
+const opensInFlight = new Map<string, Set<object>>();
+const mainLoading = new Set<string>();
+const READ_WAIT_LIMIT_MS = 10_000;
+const STILL_LOADING_NOTE =
+  'The page may still be loading: this is what it showed so far. Read again in a moment if something is missing.';
+
+function beginOpen(sessionId: string): () => void {
+  const open = {};
+  const opens = opensInFlight.get(sessionId) ?? new Set<object>();
+  opens.add(open);
+  opensInFlight.set(sessionId, opens);
+  return () => {
+    // Only this open's own entry: a close may have cleared it, and a later
+    // open on the same chat has its own.
+    const current = opensInFlight.get(sessionId);
+    if (!current?.delete(open)) return;
+    if (current.size === 0) opensInFlight.delete(sessionId);
+  };
+}
+
+/** False when the wait ran out with the pane still going somewhere. */
+async function settledForRead(sessionId: string): Promise<boolean> {
+  const busy = () => opensInFlight.has(sessionId) || mainLoading.has(sessionId);
+  const deadline = Date.now() + READ_WAIT_LIMIT_MS;
+  while (busy()) {
+    if (Date.now() >= deadline) return false;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return true;
+}
+
 // Reading sends nothing to the site, so it needs no grant and makes no receipt.
 async function readWebPaneTool(
   sessionId: string,
@@ -1065,6 +1102,7 @@ async function readWebPaneTool(
       ? undefined
       : longReadPart(keptLongRead(sessionId, 'webpane_read'), 'webpane_read', args.part);
   if (kept) return kept;
+  const settled = await settledForRead(sessionId);
   void noteNavigation(sessionId);
   let page: Awaited<ReturnType<typeof window.electron.webPane.read>>;
   try {
@@ -1088,6 +1126,7 @@ async function readWebPaneTool(
       untrustedHeader(origin),
       `URL: ${page.url}`,
       `Title: ${page.title}`,
+      ...(settled ? [] : [STILL_LOADING_NOTE]),
       selection ? `Selected text:\n${selection}` : 'Nothing is selected.',
       levelLine(sessionId, origin),
       ...(isBotCheck(page.url, page.title) ? [BOT_CHECK_NOTE] : []),
@@ -1122,6 +1161,7 @@ async function snapshotWebPaneTool(
       ? undefined
       : longReadPart(keptLongRead(sessionId, 'webpane_snapshot'), 'webpane_snapshot', args.part);
   if (kept) return kept;
+  const settled = await settledForRead(sessionId);
   void noteNavigation(sessionId);
   let snapshot: Awaited<ReturnType<typeof window.electron.webPane.snapshot>>;
   try {
@@ -1150,6 +1190,7 @@ async function snapshotWebPaneTool(
       untrustedHeader(origin),
       `URL: ${snapshot.url}`,
       `Title: ${snapshot.title}`,
+      ...(settled ? [] : [STILL_LOADING_NOTE]),
       levelLine(sessionId, origin),
       ...(isBotCheck(snapshot.url, snapshot.title) ? [BOT_CHECK_NOTE] : []),
       'Refs like [ref=e7] name elements on this page until it changes; use them with webpane_point.',
@@ -1548,6 +1589,7 @@ async function openWebPaneTool(
     notify();
   }
   let page: { url: string; title: string; status?: number; shown?: false };
+  const endOpen = beginOpen(sessionId);
   try {
     const guestId = await guestFor(sessionId);
     if (guestId === null) {
@@ -1568,6 +1610,8 @@ async function openWebPaneTool(
       notify();
     }
     return { text: String(error instanceof Error ? error.message : error), isError: true };
+  } finally {
+    endOpen();
   }
   // The site saw the visit even if the user stopped it mid-load, so the
   // receipt stays; a stopped open just isn't learned or reported as opened.
@@ -1671,6 +1715,7 @@ export async function openWebPaneByUser(sessionId: string, url: string): Promise
     loading: true,
   });
   notify();
+  const endOpen = beginOpen(sessionId);
   try {
     const guestId = await guestFor(sessionId);
     if (guestId === null) return false;
@@ -1687,6 +1732,8 @@ export async function openWebPaneByUser(sessionId: string, url: string): Promise
     notify();
     console.error('Failed to open the web pane:', error);
     return false;
+  } finally {
+    endOpen();
   }
 }
 
@@ -2016,4 +2063,6 @@ export function resetWebPaneForTests(): void {
   preferSaid.clear();
   resetSiteToolsPaneForTests();
   longReads.clear();
+  opensInFlight.clear();
+  mainLoading.clear();
 }

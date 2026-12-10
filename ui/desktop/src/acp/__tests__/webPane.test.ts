@@ -262,6 +262,7 @@ describe('web pane', () => {
 
     it('is forgotten when the page loads again', async () => {
       emit({ type: 'loading', sessionId: 's1', loading: true });
+      emit({ type: 'loading', sessionId: 's1', loading: false });
       electronWebPane.read.mockResolvedValueOnce(longPage('https://example.com/long', 'New'));
       const result = (await callPaneTool('webpane_read', { part: 1 })) as { text: string };
       expect(result.text).toContain('New 0.');
@@ -1925,6 +1926,133 @@ describe('web pane', () => {
           extensionKey: 'site_tale_fyi',
         })
       );
+    });
+  });
+
+  describe('a read while the pane is still going somewhere', () => {
+    function callWithId(name: string, args: Record<string, unknown>, callId: string) {
+      const handler = setPaneTools.mock.calls.at(-1)![2] as {
+        call: (name: string, args: Record<string, unknown>, callId: string) => Promise<unknown>;
+      };
+      return handler.call(name, args, callId) as Promise<{ text: string; isError?: boolean }>;
+    }
+
+    let shown = { url: 'https://old.example/', title: 'Old page' };
+    beforeEach(async () => {
+      shown = { url: 'https://old.example/', title: 'Old page' };
+      electronWebPane.read.mockImplementation(async () => ({
+        ...shown,
+        text: shown.title,
+        selection: '',
+      }));
+      electronWebPane.snapshot.mockImplementation(async () => ({
+        ...shown,
+        outline: `- heading "${shown.title}"`,
+        truncated: false,
+      }));
+      await webPane.attachPagesSession('s1');
+      await callWithId('webpane_open', { url: shown.url }, 'first');
+    });
+
+    function openSlowly(url: string, title: string): () => void {
+      let finish!: () => void;
+      electronWebPane.open.mockImplementationOnce(
+        (_sessionId: string, _guestId: number, _url: string) =>
+          new Promise((resolve) => {
+            finish = () => {
+              shown = { url, title };
+              resolve({ url, title, status: 200 });
+            };
+          })
+      );
+      return () => finish();
+    }
+
+    it('reads the page an open sent in the same step brings, not the one before it', async () => {
+      const finish = openSlowly('https://new.example/', 'New page');
+      const opening = callWithId('webpane_open', { url: 'https://new.example/' }, 'open');
+      const reading = callWithId('webpane_read', {}, 'read');
+      const snapshotting = callWithId('webpane_snapshot', {}, 'snapshot');
+      await vi.waitFor(() => expect(electronWebPane.open).toHaveBeenCalledTimes(2));
+      expect(electronWebPane.read).not.toHaveBeenCalled();
+      finish();
+
+      expect((await reading).text).toContain('New page');
+      expect((await snapshotting).text).toContain('New page');
+      await opening;
+    });
+
+    it('waits for a load main reports, such as a link the user followed', async () => {
+      emit({ type: 'loading', sessionId: 's1', loading: true });
+      const reading = callWithId('webpane_read', {}, 'read');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(electronWebPane.read).not.toHaveBeenCalled();
+      shown = { url: 'https://old.example/next', title: 'Next page' };
+      emit({ type: 'loading', sessionId: 's1', loading: false });
+
+      expect((await reading).text).toContain('Next page');
+    });
+
+    it('reads at once when nothing is loading', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        const result = await callWithId('webpane_read', {}, 'read');
+        expect(result.text).toContain('Old page');
+        expect(result.text).not.toMatch(/still be loading/i);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('stops waiting for an open once the pane closes', async () => {
+      openSlowly('https://never.example/', 'Never');
+      void callWithId('webpane_open', { url: 'https://never.example/' }, 'open');
+      await vi.waitFor(() => expect(electronWebPane.open).toHaveBeenCalledTimes(2));
+      emit({ type: 'closed', sessionId: 's1' });
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        electronWebPane.read.mockResolvedValueOnce(null);
+        const result = await callWithId('webpane_read', {}, 'read');
+        expect(result.text).toMatch(/no page is open/i);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('still waits for a newer open when an older one ends after a close', async () => {
+      const finishOld = openSlowly('https://old-open.example/', 'Old open');
+      void callWithId('webpane_open', { url: 'https://old-open.example/' }, 'old');
+      await vi.waitFor(() => expect(electronWebPane.open).toHaveBeenCalledTimes(2));
+      emit({ type: 'closed', sessionId: 's1' });
+      const finishNew = openSlowly('https://new-open.example/', 'New open');
+      const opening = callWithId('webpane_open', { url: 'https://new-open.example/' }, 'new');
+      await vi.waitFor(() => expect(electronWebPane.open).toHaveBeenCalledTimes(3));
+      finishOld();
+      shown = { url: 'https://old.example/', title: 'Old page' };
+      const reading = callWithId('webpane_read', {}, 'read');
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(electronWebPane.read).not.toHaveBeenCalled();
+      finishNew();
+
+      expect((await reading).text).toContain('New open');
+      await opening;
+    });
+
+    it('reads what is there after a bounded wait, and says the page may still be loading', async () => {
+      openSlowly('https://slow.example/', 'Slow page');
+      void callWithId('webpane_open', { url: 'https://slow.example/' }, 'open');
+      await vi.waitFor(() => expect(electronWebPane.open).toHaveBeenCalledTimes(2));
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+      try {
+        const reading = callWithId('webpane_read', {}, 'read');
+        await vi.advanceTimersByTimeAsync(60_000);
+        const result = await reading;
+        expect(result.isError).toBeFalsy();
+        expect(result.text).toContain('Old page');
+        expect(result.text).toMatch(/may still be loading/i);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 });
