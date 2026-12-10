@@ -38,6 +38,7 @@ import { getMemoryBridge, getSessionMemorySettings } from '../skink/memory/memor
 import type { MapChangeSource } from '../skink/memory/types';
 import { generalizeMap, NO_TERMS, wordsOf, type PersonalTerms } from './mapPrivacy';
 import { isBotCheck } from './botCheck';
+import { pageKind } from './pageKinds';
 
 // Where maps were kept before they moved into the memory server.
 const LEGACY_MAPS_KEY = 'goose.agentMaps';
@@ -605,6 +606,78 @@ function dropBotChecks(): void {
   }
 }
 
+// Maps learned page by page, before pages were learned as kinds of page
+// (pageKinds.ts), are rewritten the same way: a page whose address changes
+// becomes its kind, pages of one kind become one section, and learned
+// workflows follow. The site's own words aren't known yet when maps load,
+// which only makes the result vaguer. Entries the user edited stay as they are.
+function learnKindsOfPage(): void {
+  for (const [origin, map] of stored) {
+    const renamed = new Map<string, MapSection>();
+    const sections: MapSection[] = [];
+    let changed = false;
+    for (const section of map.sections) {
+      const provenance = section['x-skink'];
+      const path = section.url ?? section.urlPattern;
+      if (!path || provenance?.source !== 'learned' || provenance.edited) {
+        sections.push(section);
+        continue;
+      }
+      const kind = pageKind(origin, path, section.title, {
+        signedIn: !!provenance.signedIn,
+        siteWords: () => false,
+      });
+      // Two pages of one kind become one section, keeping what either said.
+      const same = sections.find(
+        (s) =>
+          !s['x-skink']?.edited &&
+          s['x-skink']?.source === 'learned' &&
+          (s.urlPattern ?? s.url) === kind.path
+      );
+      if (same) {
+        same.summary ??= section.summary;
+        for (const key of ['tools', 'writes', 'kinds'] as const) {
+          const merged = [...new Set([...(same[key] ?? []), ...(section[key] ?? [])])];
+          if (merged.length > 0) same[key] = merged;
+        }
+        renamed.set(section.id, same);
+        changed = true;
+        continue;
+      }
+      if (kind.path === path) {
+        sections.push(section);
+        continue;
+      }
+      const { url: _url, urlPattern: _pattern, ...rest } = section;
+      const next: MapSection = {
+        ...rest,
+        id: id(kind.path) ?? section.id,
+        title: kind.title,
+        ...(kind.pattern ? { urlPattern: kind.path } : { url: kind.path }),
+      };
+      renamed.set(section.id, next);
+      sections.push(next);
+      changed = true;
+    }
+    if (!changed) continue;
+    map.sections = sections;
+    for (const workflow of map.workflows) {
+      if (workflow['x-skink']?.source !== 'learned' || workflow['x-skink'].edited) continue;
+      let last: MapSection | undefined;
+      for (const step of workflow.steps) {
+        const section = step.section ? renamed.get(step.section) : undefined;
+        if (!section) continue;
+        step.section = section.id;
+        const action = step['x-skink']?.action;
+        if (action?.do === 'open') action.url = section.urlPattern ?? section.url ?? action.url;
+        last = section;
+      }
+      if (last) workflow.title = `Reach ${last.title}`;
+    }
+    persist(origin, undefined, 'app_learned');
+  }
+}
+
 /** Loads the memory server's maps once. False while there's no store to read; a later call tries again. */
 export function loadMaps(): Promise<boolean> {
   if (loaded) return Promise.resolve(true);
@@ -615,6 +688,7 @@ export function loadMaps(): Promise<boolean> {
       stored = parseStored(raw);
       await moveLegacyMaps();
       dropBotChecks();
+      learnKindsOfPage();
       loaded = true;
       notifyMapListeners();
       return true;

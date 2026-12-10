@@ -58,6 +58,22 @@ async function load() {
 }
 
 describe('AgentMapsCard before any chat has loaded the maps', () => {
+  it('keeps trying while the memory server is still starting', async () => {
+    vi.resetModules();
+    const fake = installFakeMapMemory();
+    fake.maps.set(LIBRARY, {
+      version: 1,
+      sections: [
+        { id: 'home', title: 'The Library', url: '/', 'x-skink': { source: 'learned', at: 1 } },
+      ],
+      workflows: [],
+    });
+    fake.memory.listMaps.mockResolvedValueOnce(null);
+    const { default: AgentMapsCard } = await import('./AgentMapsCard');
+    renderCard(AgentMapsCard);
+    expect(await screen.findByText('library.example', {}, { timeout: 4000 })).toBeInTheDocument();
+  });
+
   it('loads them itself, rather than saying memory is off', async () => {
     vi.resetModules();
     const fake = installFakeMapMemory();

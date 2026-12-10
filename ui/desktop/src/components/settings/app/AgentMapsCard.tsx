@@ -837,6 +837,8 @@ function SiteMapRow({ origin }: { origin: string }) {
   );
 }
 
+const RETRY_LOAD_MS = 2000;
+
 export default function AgentMapsCard() {
   const intl = useIntl();
   useSyncExternalStore(subscribeToMaps, mapsVersion);
@@ -845,11 +847,22 @@ export default function AgentMapsCard() {
   // Maps otherwise load only when a chat first needs them. loadMaps is safe
   // to repeat (StrictMode runs this twice) and finds nothing with memory off.
   const [checked, setChecked] = useState(loaded);
+  // The memory server can still be starting when Settings opens, so try again
+  // until the maps load or Settings closes. With memory off each try finds
+  // no store and costs nothing.
   useEffect(() => {
     let live = true;
-    void loadMaps().finally(() => live && setChecked(true));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const attempt = () =>
+      void loadMaps().then((ok) => {
+        if (!live) return;
+        setChecked(true);
+        if (!ok) timer = setTimeout(attempt, RETRY_LOAD_MS);
+      });
+    attempt();
     return () => {
       live = false;
+      clearTimeout(timer);
     };
   }, []);
 
