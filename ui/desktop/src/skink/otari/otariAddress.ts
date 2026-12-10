@@ -19,6 +19,7 @@ export interface OtariEndpoints {
   chatCompletions: string;
   authorize: string;
   token: string;
+  revoke: string;
 }
 
 export type OtariOperator = { kind: 'local' } | { kind: 'remote'; host: string };
@@ -75,6 +76,7 @@ export function otariEndpoints(origin: string, prefix: OtariApiPrefix): OtariEnd
     chatCompletions: `${api}/chat/completions`,
     authorize: `${api}/oauth/apps/authorize`,
     token: `${api}/oauth/apps/token`,
+    revoke: `${api}/oauth/apps/revoke`,
   };
 }
 

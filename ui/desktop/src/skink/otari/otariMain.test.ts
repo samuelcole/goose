@@ -298,7 +298,7 @@ describe('runOtariOAuth', () => {
         expect(back.status).toBe(200);
       },
     });
-    expect(result).toEqual({ ok: true, key: 'otari-key-1' });
+    expect(result).toEqual({ ok: true, key: 'otari-key-1', manageUrl: null });
   });
 
   it('ignores callbacks with the wrong state or Host, and keeps waiting for the real one', async () => {
@@ -319,7 +319,7 @@ describe('runOtariOAuth', () => {
         expect((await get(`${redirect}?code=the-code&state=${p.get('state')}`)).status).toBe(200);
       },
     });
-    expect(result).toEqual({ ok: true, key: 'otari-key-1' });
+    expect(result).toEqual({ ok: true, key: 'otari-key-1', manageUrl: null });
   });
 
   it('closes the listener once it is done', async () => {
@@ -380,7 +380,7 @@ describe('runOtariOAuth', () => {
         await get(`${p.get('redirect_uri')}?code=the-code&state=${p.get('state')}&iss=${iss}`);
       },
     });
-    expect(result).toEqual({ ok: true, key: 'otari-key-1' });
+    expect(result).toEqual({ ok: true, key: 'otari-key-1', manageUrl: null });
   });
 
   it('refuses a code from a different issuer, and never exchanges it', async () => {
@@ -433,7 +433,7 @@ describe('runOtariOAuth', () => {
         await get(`${redirect.href}?code=the-code&state=${p.get('state')}`);
       },
     });
-    expect(result).toEqual({ ok: true, key: 'otari-key-1' });
+    expect(result).toEqual({ ok: true, key: 'otari-key-1', manageUrl: null });
   });
 
   it('reports a failed code exchange', async () => {
@@ -528,6 +528,7 @@ describe('registerOtariIpc', () => {
   function consent(token: { setChallenge: (value: string) => void }) {
     return async (url: string) => {
       const p = new URL(url).searchParams;
+      if (!p.get('redirect_uri')) return;
       token.setChallenge(p.get('code_challenge')!);
       await get(`${p.get('redirect_uri')}?code=the-code&state=${p.get('state')}`);
     };
@@ -561,6 +562,7 @@ describe('registerOtariIpc', () => {
     expect(await call(OTARI_IPC.connect, `${origin}/api/v1`, 'skink')).toEqual({
       ok: true,
       key: 'otari-key-1',
+      manageUrl: null,
     });
     expect(new URL(opened[0]).searchParams.get('client_id')).toBe('skink');
   });
@@ -571,6 +573,7 @@ describe('registerOtariIpc', () => {
     expect(await call(OTARI_IPC.connect, `${origin}/api/v1`, 'skink')).toEqual({
       ok: true,
       key: 'otari-key-1',
+      manageUrl: null,
     });
     const p = new URL(opened[0]).searchParams;
     expect(p.get('client_id')).toBe(new URL(p.get('redirect_uri')!).origin);

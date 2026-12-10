@@ -55,6 +55,7 @@ describe('otariEndpoints', () => {
       chatCompletions: 'http://localhost:8000/api/v1/chat/completions',
       authorize: 'http://localhost:8000/api/v1/oauth/apps/authorize',
       token: 'http://localhost:8000/api/v1/oauth/apps/token',
+      revoke: 'http://localhost:8000/api/v1/oauth/apps/revoke',
     });
     expect(otariEndpoints('https://otari.example.org', '/v1').chatCompletions).toBe(
       'https://otari.example.org/v1/chat/completions'
