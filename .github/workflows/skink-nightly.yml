@@ -12,9 +12,17 @@ on:
         description: 'Build even if skink has not changed since the last nightly'
         type: boolean
         default: false
+  # A PR that changes how Skink is built gets a build, never a release.
+  pull_request:
+    branches: [skink]
+    paths:
+      - .github/workflows/skink-nightly.yml
+      - ui/desktop/forge.config.ts
+      - ui/desktop/package.json
+      - ui/desktop/src/skinkUpdateFeed.ts
 
 concurrency:
-  group: skink-nightly
+  group: skink-nightly-${{ github.event_name == 'pull_request' && github.ref || 'release' }}
   cancel-in-progress: false
 
 permissions:
@@ -32,13 +40,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: skink
+          ref: ${{ github.event.pull_request.head.sha || 'skink' }}
 
       - name: Compare skink with the last nightly
         id: compare
         env:
           GH_TOKEN: ${{ github.token }}
-          FORCE: ${{ inputs.force || false }}
+          FORCE: ${{ inputs.force || github.event_name == 'pull_request' }}
         run: |
           sha=$(git rev-parse HEAD)
           last=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/nightly" --jq .object.sha 2>/dev/null || true)
@@ -173,6 +181,7 @@ jobs:
   publish:
     name: Publish the nightly release
     needs: [check, build]
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: write

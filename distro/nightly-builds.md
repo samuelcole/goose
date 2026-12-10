@@ -10,6 +10,7 @@ That link is the one to share. Coworkers download `Skink.zip`, open it, and drag
 
 - At 23:00 UTC every day: 6pm Eastern in winter, 7pm in summer. It skips the build when `skink` hasn't changed since the last nightly; the `nightly` tag records the commit it was built from.
 - On demand: **Actions → Skink nightly → Run workflow**, with **force** to rebuild an unchanged `skink`.
+- On a pull request into `skink` that changes the workflow, `forge.config.ts`, `package.json` or the update feed: it builds and launch-tests the app but publishes nothing.
 - GitHub runs scheduled workflows only from the repository's default branch, so the workflow has to be on that branch for the schedule to fire.
 
 It builds for Apple silicon only, with macOS 13 or later.
