@@ -41,8 +41,6 @@ export type ActResult = { ok: true } | { ok: false; reason: ActSkip };
 // Long enough to see the highlight land before the page reacts.
 const SHOW_BEFORE_ACTING_MS = 400;
 const TEXT_ROLES = new Set(['textbox', 'searchbox', 'combobox', 'spinbutton', 'TextField']);
-// Cmd on macOS, Ctrl elsewhere, as CDP modifier bits.
-const SELECT_ALL_MODIFIERS = process.platform === 'darwin' ? 4 : 2;
 
 /** Main's own check of what the renderer asked for; anything malformed does nothing. */
 export function asActRequest(value: unknown): ActRequest | null {
@@ -110,6 +108,23 @@ export function clickAlwaysAsks(this: Element): boolean {
     if (/(^|[\s;])payment(\s|;|$)/i.test(frame.getAttribute('allow') ?? '')) return true;
   }
   return false;
+}
+
+// Runs in the page with `this` as the field, sent as source like
+// clickAlwaysAsks. Checks for select() rather than using instanceof, which
+// fails for a field in a frame with its own globals.
+export function selectFieldContents(this: Element): void {
+  const field = this as Element & { select?: () => void };
+  if (typeof field.select === 'function') {
+    field.select();
+    return;
+  }
+  const selection = field.ownerDocument.defaultView?.getSelection();
+  if (!selection) return;
+  const range = field.ownerDocument.createRange();
+  range.selectNodeContents(field);
+  selection.removeAllRanges();
+  selection.addRange(range);
 }
 
 // Asked of the page itself; if it can't be asked, the click asks the user.
@@ -306,16 +321,17 @@ async function typeFocused(
   // Page script can move the focus as a field gains it; typing then would
   // land somewhere the user never approved.
   if (!(await currentNode(target, backendNodeId))?.focused) return 'unfocused';
-  // Replaces what the field held, the way a person would select it all first.
-  const selectAll = {
-    key: 'a',
-    code: 'KeyA',
-    windowsVirtualKeyCode: 65,
-    modifiers: SELECT_ALL_MODIFIERS,
-    commands: ['selectAll'],
-  };
-  await target.debugger.sendCommand('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...selectAll });
-  await target.debugger.sendCommand('Input.dispatchKeyEvent', { type: 'keyUp', ...selectAll });
+  // The inserted text replaces what the field held. Selecting it in the page,
+  // not with a Select All key event, matters: Electron passes that key up to
+  // the app's window too, whose Edit menu then selects the whole chat.
+  const { object } = (await target.debugger.sendCommand('DOM.resolveNode', {
+    backendNodeId,
+  })) as { object?: { objectId?: string } };
+  if (!object?.objectId) return 'stale';
+  await target.debugger.sendCommand('Runtime.callFunctionOn', {
+    objectId: object.objectId,
+    functionDeclaration: selectFieldContents.toString(),
+  });
   await target.debugger.sendCommand('Input.insertText', { text });
   return null;
 }

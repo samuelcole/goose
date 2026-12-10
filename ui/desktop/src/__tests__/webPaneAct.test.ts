@@ -44,6 +44,8 @@ function chromium(nodes: Record<number, FakeNode>) {
     // What's under the click point; by default the element itself.
     hitAt: undefined as number | undefined,
     stealFocus: false,
+    // The page went away, or its script threw, while the field was selected.
+    selectFails: false,
     focused: undefined as number | undefined,
     renameDuringWait: undefined as { id: number; node: FakeNode } | undefined,
     url: 'https://shop.example/books/ghost-squad',
@@ -63,6 +65,12 @@ function chromium(nodes: Record<number, FakeNode>) {
           return {};
         }
         if (method === 'Accessibility.getFullAXTree') return { nodes: axNodes };
+        if (
+          page.selectFails &&
+          String(params.functionDeclaration).includes('selectFieldContents')
+        ) {
+          throw new Error('Execution context was destroyed');
+        }
         if (method === 'Runtime.callFunctionOn' && !params.arguments) {
           const self = Number(String(params.objectId).replace('obj-', ''));
           if (!live[self]) throw new Error('No node with given id found');
@@ -487,11 +495,12 @@ describe('acting on the page, in main', () => {
     ).toEqual({ ok: false, reason: 'not_text' });
   });
 
-  it('selects what was in the field with the real shortcut, not a bare "a"', async () => {
+  it("doesn't insert when the field can't be selected first", async () => {
     const page = chromium(SHOP);
+    page.selectFails = true;
     const state = newInspectState();
     await snapshotPage(page, state, 10_000);
-    await settle(
+    const result = await settle(
       actOn(page, state, {
         ref: 'e2',
         do: 'type',
@@ -500,8 +509,9 @@ describe('acting on the page, in main', () => {
         approved: true,
       })
     );
-    const keyDown = page.sent.find((entry) => entry.params?.type === 'rawKeyDown');
-    expect(keyDown?.params?.modifiers).toBeGreaterThan(0);
+    // Inserting anyway would add to what the field held instead of replacing it.
+    expect(result).toEqual({ ok: false, reason: 'stale' });
+    expect(methods(page)).not.toContain('Input.insertText');
   });
 
   it("skips a click that wasn't approved if it now always asks, since an earlier action may have changed the form", async () => {
