@@ -6,11 +6,13 @@ import {
   recordReceipt,
   resetSiteReceiptsForTests,
 } from '../../../acp/siteReceipts';
-import SiteHistoryCard from './SiteHistoryCard';
+import { installFakeMapMemory } from '../../../acp/__tests__/fakeMapMemory';
+import SiteHistoryCard from './SitesCard';
 
-describe('SiteHistoryCard', () => {
+describe('SitesCard: what a site received', () => {
   beforeEach(() => {
     localStorage.clear();
+    installFakeMapMemory();
     resetSiteReceiptsForTests();
   });
 
@@ -71,12 +73,12 @@ describe('SiteHistoryCard', () => {
     );
   });
 
-  it('says so when no site has received anything', () => {
+  it('says so when there are no sites yet', async () => {
     render(
       <IntlTestWrapper>
         <SiteHistoryCard />
       </IntlTestWrapper>
     );
-    expect(screen.getByText(/no site has received anything/i)).toBeTruthy();
+    expect(await screen.findByText(/no sites yet/i)).toBeTruthy();
   });
 });
