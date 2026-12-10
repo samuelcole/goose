@@ -1,6 +1,6 @@
 ---
 name: merge
-description: Land a Skink PR the maintainer has explicitly approved. Recheck the head, rerun the gates, squash into skink with a head guard, reconcile Linear and resources. Only the maintainer's approval starts this.
+description: Land a Skink PR the maintainer has explicitly approved. Recheck the head, rerun the gates, squash into skink with a head guard, reconcile Linear and resources, and bring the root checkout up to date. Only the maintainer's approval starts this.
 ---
 
 # Merge
@@ -18,5 +18,6 @@ Rules: [the workflow](../../../distro/agent-workflow.md). Approval is the mainta
    - If goose should take the change too, file a separate **Upstream** issue for offering it, as the workflow's [Human-only work](../../../distro/agent-workflow.md#human-only-work) section describes. Don't keep the delivered issue open for that.
    - Account for workers, servers, data directories and worktrees. Remove only clean, integrated work.
    - Report merged and verified separately.
+7. **Bring the root checkout up to date.** Sessions load skills and the workflow from the shared root checkout, so it should match `skink` after a merge. Find it with `ROOT=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")`. Run `git fetch fork`, then, only if `git -C "$ROOT" symbolic-ref --short HEAD` is `skink` and `git -C "$ROOT" status --porcelain --untracked-files=no` is empty, run `git -C "$ROOT" merge --ff-only fork/skink`. Otherwise, or if the fast-forward refuses, leave the root as it is and report its branch and why. The root may hold the maintainer's own work: never stash, reset, switch branches, or commit there. Don't use `git sync` (`git town sync`) for this: with tag syncing on it pushes upstream's tags to the fork, which starts upstream's release workflows there.
 
 A merge is the maintainer's judgment. The agent carries it out and records it.
