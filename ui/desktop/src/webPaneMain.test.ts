@@ -106,6 +106,12 @@ async function setUp() {
   appListeners.get('web-contents-created')!({}, owner);
   const guest = new FakeContents();
   guest.hostWebContents = owner;
+  owner.emit(
+    'will-attach-webview',
+    { preventDefault: () => {} },
+    {},
+    { src: 'about:blank', partition: 'persist:goose-web' }
+  );
   owner.emit('did-attach-webview', {}, guest);
   return { owner, guest };
 }

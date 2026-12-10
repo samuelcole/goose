@@ -645,7 +645,7 @@ const PANE_TOOLS: PageToolDescriptor[] = [
   {
     name: 'webpane_open',
     description:
-      "Use this to show the user the web: open the page that has the answer or the thing they want, rather than telling them about it. Load an http(s) URL into the web pane beside the chat, opening the pane if it is closed. Opening a site needs no permission; if it offers its own tools, the user is asked in the pane whether you may use them. Returns the page's final URL, title and HTTP status. This and the page's own tools are the only ways to change what the user sees. A site's server tools (site_*) never change what the user sees, even ones named or described as opening something: their frames aren't shown here. To show the user a page, call this tool with its URL, then say you've opened it.",
+      "Use this to show the user the web: open the page that has the answer or the thing they want, rather than telling them about it. Load an http(s) URL into the web pane beside the chat, opening the pane if it is closed. Opening a site needs no permission; if it offers its own tools, the user is asked in the pane whether you may use them. Returns the page's final URL, title and HTTP status. A page that doesn't exist (404 or 410) is never shown: the pane stays as it was. This and the page's own tools are the only ways to change what the user sees. A site's server tools (site_*) never change what the user sees, even ones named or described as opening something: their frames aren't shown here. To show the user a page, call this tool with its URL, then say you've opened it.",
     inputSchema: {
       type: 'object',
       properties: { url: { type: 'string', description: 'http or https URL' } },
@@ -1492,7 +1492,7 @@ async function openWebPaneTool(
     panes.set(sessionId, { url, title: '', canGoBack: false, loading: true });
     notify();
   }
-  let page: { url: string; title: string; status?: number };
+  let page: { url: string; title: string; status?: number; shown?: false };
   try {
     const guestId = await guestFor(sessionId);
     if (guestId === null) {
@@ -1518,22 +1518,37 @@ async function openWebPaneTool(
   // receipt stays; a stopped open just isn't learned or reported as opened.
   recordVisits(sessionId, callId, { origin: parsed.origin, url }, page.url);
   if (calls.cancelled.has(callId)) return { text: STOPPED_OPEN, isError: true };
+  if (page.shown === false) {
+    // Main stopped a missing page before it showed (webPaneMain.ts). A pane
+    // that opened only for it has nothing to show.
+    if (opening) await closePane(sessionId);
+    return {
+      text: JSON.stringify({
+        url: page.url,
+        status: page.status,
+        note: `The site answered HTTP ${page.status}, so this URL is probably wrong. The user didn't see it: the pane ${opening ? 'closed' : 'still shows the page it was on'}. Open the site's home page or use its search rather than guessing another path.`,
+      }),
+    };
+  }
   traceOpen(sessionId, page.url, page.title, page.status);
   // The site's navigation decides which link names a learned map may keep (mapInduction.ts).
   void noteNavigation(sessionId);
   await pageSettled(sessionId);
   const result: Record<string, unknown> = { url: page.url, title: page.title };
-  if (page.status !== undefined) {
-    result.status = page.status;
-    if (page.status >= 400) {
-      result.note = `The site answered HTTP ${page.status}, so this URL is probably wrong. Open the site's home page or use its search rather than guessing another path.`;
-    }
+  if (page.status !== undefined) result.status = page.status;
+  const notes: string[] = [];
+  if (isBotCheck(page.url, page.title)) notes.push(BOT_CHECK_NOTE);
+  else if (page.status !== undefined && page.status >= 400) {
+    notes.push(
+      `The site answered HTTP ${page.status}, so this URL is probably wrong. Open the site's home page or use its search rather than guessing another path.`
+    );
   }
-  if (isBotCheck(page.url, page.title)) result.note = BOT_CHECK_NOTE;
-  else if (getBanner(sessionId)?.origin === parseWebUrl(page.url)?.origin) {
-    result.note =
-      "This site offers its own tools. The user is being asked in the pane whether you may use them; you'll get them if they say yes. Until then, use the page as it is.";
+  if (!isBotCheck(page.url, page.title) && getBanner(sessionId)?.origin === parseWebUrl(page.url)?.origin) {
+    notes.push(
+      "This site offers its own tools. The user is being asked in the pane whether you may use them; you'll get them if they say yes. Until then, use the page as it is."
+    );
   }
+  if (notes.length > 0) result.note = notes.join(' ');
   const map = await mapNote(sessionId, page.url);
   if (map) result.map = map;
   return { text: JSON.stringify(result) };

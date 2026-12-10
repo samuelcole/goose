@@ -296,6 +296,15 @@ const panesByPageId = new Map<number, Pane>();
 const pinnedGuests = new Set<number>();
 let sessionConfigured = false;
 
+// An address the agent opens that turns out not to exist. Guessed addresses
+// often don't, and the user would see a stream of error pages flash past.
+// A 403, 429 or 5xx can be a bot check or an outage the user needs to see.
+const UNSHOWN_AGENT_STATUSES = new Set([404, 410]);
+
+// Pages the agent is opening right now, by page id; a missing page stops
+// the load before it commits and is recorded here.
+const agentOpens = new Map<number, { status?: number; url?: string }>();
+
 const paneKey = (owner: WebContents, sessionId: string) => `${owner.id}:${sessionId}`;
 
 export function isWebUrl(url: string): boolean {
@@ -321,6 +330,23 @@ function configureSession(): void {
   // without any navigation event main sees. Local files stay out of reach of
   // the page's profile however the load starts.
   webSession.protocol.handle('file', () => new Response(null, { status: 403 }));
+  // Stopping the page before refusing the response matters: a refused
+  // response alone commits a blank error page in place of the one shown.
+  webSession.webRequest.onHeadersReceived((details, callback) => {
+    const open = agentOpens.get(details.webContentsId ?? -1);
+    if (
+      !open ||
+      details.resourceType !== 'mainFrame' ||
+      !UNSHOWN_AGENT_STATUSES.has(details.statusCode)
+    ) {
+      callback({});
+      return;
+    }
+    open.status = details.statusCode;
+    open.url = details.url;
+    panesByPageId.get(details.webContentsId!)?.page.stop();
+    callback({ cancel: true });
+  });
 }
 
 const isPaneUrl = (url: string) => url === 'about:blank' || isWebUrl(url);
@@ -706,7 +732,18 @@ export function registerWebPaneIpc(): void {
     'web-pane:open',
     async (event, sessionId: string, guestId: number, url: string) => {
       const pane = await paneToLoad(event, sessionId, guestId, url);
-      await withAgentActing(pane, () => pane.page.loadURL(url));
+      const open: { status?: number; url?: string } = {};
+      agentOpens.set(pane.page.id, open);
+      try {
+        await withAgentActing(pane, () => pane.page.loadURL(url));
+      } catch (error) {
+        if (open.status === undefined) throw error;
+      } finally {
+        agentOpens.delete(pane.page.id);
+      }
+      if (open.status !== undefined) {
+        return { url: open.url ?? url, title: '', status: open.status, shown: false };
+      }
       return loaded(pane);
     }
   );

@@ -23,11 +23,17 @@ vi.mock('../acpConnection', () => ({
 
 let emit: (event: WebPaneEvent) => void = () => {};
 const electronWebPane = {
-  open: vi.fn(async (_sessionId: string, _guestId: number, url: string) => ({
-    url,
-    title: 'Tale',
-    status: 200,
-  })),
+  open: vi.fn(
+    async (
+      _sessionId: string,
+      _guestId: number,
+      url: string
+    ): Promise<{ url: string; title: string; status: number; shown?: false }> => ({
+      url,
+      title: 'Tale',
+      status: 200,
+    })
+  ),
   go: vi.fn(async (_sessionId: string, _guestId: number, url: string) => ({
     url,
     title: 'Amtrak',

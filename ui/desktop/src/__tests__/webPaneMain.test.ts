@@ -136,6 +136,7 @@ vi.mock('electron', () => ({
       setPermissionRequestHandler: vi.fn(),
       setPermissionCheckHandler: vi.fn(),
       protocol: { handle: vi.fn() },
+      webRequest: { onHeadersReceived: vi.fn() },
     }),
   },
 }));
