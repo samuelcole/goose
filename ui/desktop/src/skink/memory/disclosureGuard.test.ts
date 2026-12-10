@@ -3,6 +3,7 @@ import {
   collectArgumentStrings,
   disclosesRecalledMemory,
   normalizeForDisclosureCheck,
+  pageBoundArguments,
   registerDisclosureIpc,
   sameSiteAddresses,
 } from './disclosureGuard';
@@ -180,6 +181,19 @@ describe('going back to a remembered address on the same site', () => {
       ])
     ).toEqual(['https://shop.example/orders/9', 'www.shop.example/b']);
     expect(sameSiteAddresses('not a url', ['https://shop.example/a'])).toEqual([]);
+  });
+});
+
+describe('running your own site tool', () => {
+  it("checks the input the tool gets, not the site and name it's run by", () => {
+    const args = { site: 'https://shop.example', name: 'find', input: { q: 'x' } };
+    expect(pageBoundArguments('webpane_tool_run', args)).toEqual({ q: 'x' });
+    expect(
+      disclosesRecalledMemory(
+        pageBoundArguments('webpane_tool_run', { input: { q: LONG_MEMORY } }),
+        [LONG_MEMORY]
+      )
+    ).toBe(true);
   });
 });
 

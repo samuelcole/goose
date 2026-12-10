@@ -7,6 +7,10 @@ vi.mock('../acpConnection', () => ({
 }));
 vi.mock('../../skink/memory/turnMemory', () => ({ takeTurnRecallBlocks: async () => [] }));
 vi.mock('../mcpAppModelContext', () => ({ takePendingMcpAppModelContext: () => [] }));
+vi.mock('../siteToolsIndex', () => ({
+  siteToolsModelContext: async (sessionId: string) =>
+    sessionId === 's1' ? [{ type: 'text', text: 'Your tools: find_orders on etsy.com.' }] : [],
+}));
 vi.mock('../webPane', () => ({
   webPaneModelContext: (sessionId: string) =>
     sessionId === 's1' ? [{ type: 'text', text: 'The user has https://www.etsy.com/ open.' }] : [],
@@ -29,6 +33,7 @@ describe('a prompt sent while a web pane is open', () => {
     expect(request).toHaveBeenCalledWith(expect.anything(), {
       sessionId: 's1',
       prompt: [
+        { type: 'text', text: 'Your tools: find_orders on etsy.com.' },
         { type: 'text', text: 'The user has https://www.etsy.com/ open.' },
         { type: 'text', text: 'can you find a present for my sister?' },
       ],

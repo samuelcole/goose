@@ -178,6 +178,8 @@ const PANE_TOOLS_REACHING_A_PAGE: Record<string, (args: Record<string, unknown>)
   webpane_point: () => undefined,
   webpane_close: () => undefined,
   set_site_level: () => undefined,
+  // Its site is opened only when it has the named tool, and gets its own origin.
+  webpane_tool_run: (args) => args.input,
 };
 
 /** The part of a pages-server call that a site would receive, for the disclosure check. */

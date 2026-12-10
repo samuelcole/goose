@@ -326,6 +326,48 @@ describe("the agent's own site tools in the web pane", () => {
     expect(missing.text).toMatch(/find_orders/);
   });
 
+  it('runs a tool for a site that is not open by naming the site, opening it first as the agent', async () => {
+    await openShop();
+    await callPaneTool('webpane_tool_save', TOOL);
+    await webPane.attachPagesSession('s2');
+    run.mockResolvedValue({ ok: true, runner: 'page', value: '{"orders":[]}', requests: [] });
+    const result = await callPaneTool('webpane_tool_run', {
+      site: SHOP,
+      name: 'find_orders',
+      input: { year: 2026 },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(electronWebPane.open).toHaveBeenLastCalledWith('s2', expect.any(Number), `${SHOP}/`);
+    expect(run).toHaveBeenCalledWith('s2', expect.any(String), {
+      origin: SHOP,
+      code: TOOL.code,
+      input: { year: 2026 },
+    });
+
+    electronWebPane.open.mockClear();
+    const unknown = await callPaneTool('webpane_tool_run', {
+      site: 'https://elsewhere.example',
+      name: 'find_orders',
+    });
+    expect(unknown.isError).toBe(true);
+    expect(electronWebPane.open).not.toHaveBeenCalled();
+  });
+
+  it('lists your tools for every site at the start of a turn, so you can run one before opening anything', async () => {
+    const { siteToolsModelContext } = await import('../siteToolsIndex');
+    expect(await siteToolsModelContext('s1')).toEqual([]);
+    await openShop();
+    await callPaneTool('webpane_tool_save', TOOL);
+    const [block] = await siteToolsModelContext('s1');
+    const text = (block as { resource: { text: string } }).resource.text;
+    expect(block).toMatchObject({ type: 'resource', annotations: { audience: ['assistant'] } });
+    expect(text).toContain('shop.example');
+    expect(text).toContain('find_orders');
+    expect(text).toMatch(/webpane_tool_run\(\{site, name, input\}\)/);
+    expect(text).toMatch(/before opening/i);
+    expect(text).not.toContain('api/orders');
+  });
+
   it("shows a tool's input schema and code to the agent with webpane_tool_read", async () => {
     await openShop();
     await callPaneTool('webpane_tool_save', TOOL);
