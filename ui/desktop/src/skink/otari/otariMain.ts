@@ -418,18 +418,24 @@ export function registerOtariIpc(ipcMain: IpcMain, openUrl: (url: string) => Pro
     const parsed = parseOtariAddress(String(address));
     const id = String(clientId).trim();
     if (!parsed.ok || !id) return { ok: false, reason: 'error' } satisfies OtariOAuthResult;
-    const found = parsed.prefix
-      ? { status: 'found' as const, prefix: parsed.prefix }
-      : await detectOtari(parsed.origin, null);
-    if (found.status !== 'found') return { ok: false, reason: 'error' } satisfies OtariOAuthResult;
-    const endpoints = otariEndpoints(parsed.origin, found.prefix);
-    const signIn = await otariSignIn(endpoints, id);
-    if (signIn === 'none') return { ok: false, reason: 'error' } satisfies OtariOAuthResult;
 
+    // Cancel must work from the moment Connect is pressed, including while
+    // the server is still being checked, or the browser could open after it.
     pending?.abort();
     const controller = new AbortController();
     pending = controller;
+    const cancelled = { ok: false, reason: 'cancelled' } satisfies OtariOAuthResult;
     try {
+      const found = parsed.prefix
+        ? { status: 'found' as const, prefix: parsed.prefix }
+        : await detectOtari(parsed.origin, null);
+      if (controller.signal.aborted) return cancelled;
+      if (found.status !== 'found')
+        return { ok: false, reason: 'error' } satisfies OtariOAuthResult;
+      const endpoints = otariEndpoints(parsed.origin, found.prefix);
+      const signIn = await otariSignIn(endpoints, id);
+      if (controller.signal.aborted) return cancelled;
+      if (signIn === 'none') return { ok: false, reason: 'error' } satisfies OtariOAuthResult;
       return await runOtariOAuth({
         endpoints,
         client: signIn === 'registered' ? { kind: 'registered', id } : { kind: 'open' },

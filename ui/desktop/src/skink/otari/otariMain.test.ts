@@ -16,7 +16,8 @@ import {
 } from './otariMain';
 import { otariEndpoints } from './otariAddress';
 
-type Handler = (req: IncomingMessage, body: string) => { status: number; json?: unknown };
+type Reply = { status: number; json?: unknown };
+type Handler = (req: IncomingMessage, body: string) => Reply | Promise<Reply>;
 
 let server: Server;
 let origin: string;
@@ -29,14 +30,14 @@ beforeEach(async () => {
   server = createServer((req, res) => {
     let body = '';
     req.on('data', (chunk) => (body += chunk));
-    req.on('end', () => {
+    req.on('end', async () => {
       seen.push({
         method: req.method ?? '',
         url: req.url ?? '',
         auth: req.headers.authorization,
         body,
       });
-      const { status, json } = handler(req, body);
+      const { status, json } = await handler(req, body);
       res.writeHead(status, { 'content-type': 'application/json' });
       res.end(json === undefined ? '' : JSON.stringify(json));
     });
@@ -526,6 +527,24 @@ describe('registerOtariIpc', () => {
     });
     const p = new URL(opened[0]).searchParams;
     expect(p.get('client_id')).toBe(new URL(p.get('redirect_uri')!).origin);
+  });
+
+  it('stays cancelled when Cancel comes while the server is still being checked', async () => {
+    const otari = fakeOtari({ open: true });
+    const answer = handler;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    handler = async (req, body) => {
+      if (req.url?.startsWith('/api/v1/oauth/apps/authorize')) await held;
+      return answer(req, body);
+    };
+    register(consent(otari));
+    const connecting = call(OTARI_IPC.connect, `${origin}/api/v1`, 'skink');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await call(OTARI_IPC.cancelConnect);
+    release();
+    expect(await connecting).toEqual({ ok: false, reason: 'cancelled' });
+    expect(opened).toEqual([]);
   });
 
   it('never opens the browser when the server offers no sign-in', async () => {
