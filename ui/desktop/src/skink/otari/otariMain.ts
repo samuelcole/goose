@@ -138,6 +138,22 @@ export async function otariSignIn(
   return 'none';
 }
 
+interface OtariModelObject {
+  id?: unknown;
+  type?: unknown;
+  supported_parameters?: unknown;
+}
+
+/**
+ * Otari describes each model's `type` and its `supported_parameters`, where
+ * `tools` means it can call tools, which goose needs. Older releases send
+ * neither, and those models are kept; the tool probe still checks them.
+ */
+function canChatWithTools(model: OtariModelObject): boolean {
+  if (model.type !== undefined && model.type !== null && model.type !== 'chat') return false;
+  return !Array.isArray(model.supported_parameters) || model.supported_parameters.includes('tools');
+}
+
 export async function listOtariModels(api: string, key: string): Promise<OtariModelList> {
   try {
     const response = await otariFetch(
@@ -148,8 +164,9 @@ export async function listOtariModels(api: string, key: string): Promise<OtariMo
     if (response.status === 401 || response.status === 403)
       return { ok: false, reason: 'unauthorized' };
     if (!response.ok) return { ok: false, reason: 'error' };
-    const body = (await response.json()) as { data?: { id?: unknown }[] };
+    const body = (await response.json()) as { data?: OtariModelObject[] };
     const models = (body.data ?? [])
+      .filter(canChatWithTools)
       .map((model) => model.id)
       .filter((id): id is string => typeof id === 'string' && id.length > 0);
     return { ok: true, models };

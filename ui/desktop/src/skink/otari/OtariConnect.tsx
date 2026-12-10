@@ -15,6 +15,7 @@ import { defineMessages, useIntl } from '../../i18n';
 import type { UpdateCustomProviderRequest } from '../../types/providers';
 import { DEFAULT_OTARI_CLIENT_ID, HOSTED_OTARI_ADDRESS, LOCAL_OTARI_ADDRESS } from './otariAddress';
 import type { OtariServerCheck } from './otariMain';
+import { pickOtariModel } from './otariModels';
 
 const i18n = defineMessages({
   checking: { id: 'otariConnect.checking', defaultMessage: 'Looking for Otari…' },
@@ -154,6 +155,7 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
   const [key, setKey] = useState<string | null>(null);
   const [models, setModels] = useState<string[]>([]);
   const [model, setModel] = useState('');
+  const [askModel, setAskModel] = useState(false);
   const checkSeq = useRef(0);
   const signingIn = useRef(false);
 
@@ -166,6 +168,7 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
     setProblem(null);
     setKey(null);
     setModels([]);
+    setAskModel(false);
     const result = await window.electron.otari.check(target, id);
     if (seq === checkSeq.current) setServer(result);
   }, []);
@@ -209,9 +212,11 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
       setProblem({ message: 'noModels' });
       return;
     }
+    const picked = pickOtariModel(result.models)!;
     setKey(candidate);
     setModels(result.models);
-    setModel(result.models[0]);
+    setModel(picked);
+    await tryModel(candidate, result.models, picked);
   };
 
   const connect = async () => {
@@ -233,14 +238,14 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
     }
   };
 
-  const save = async (server: FoundServer, savedKey: string, chosen: string) => {
+  const save = async (server: FoundServer, savedKey: string, offered: string[], chosen: string) => {
     const displayName = otariDisplayName(server);
     const request: UpdateCustomProviderRequest = {
       display_name: displayName,
       engine: 'openai',
       api_url: `${server.origin}${server.prefix}/chat/completions`,
       api_key: savedKey,
-      models,
+      models: offered,
       requires_auth: true,
       supports_streaming: true,
       toolshim: false,
@@ -255,11 +260,13 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
     }
   };
 
-  const chooseModel = async () => {
-    if (!found || !serverAddress || !key || !model) return;
+  // The model is chosen for the user (otariModels.ts). The picker appears
+  // only when the chosen one can't be used, so the user can try another.
+  const tryModel = async (savedKey: string, offered: string[], chosen: string) => {
+    if (!found || !serverAddress) return;
     setPhase('working');
     setProblem(null);
-    const support = await window.electron.otari.probeTools(serverAddress, key, model);
+    const support = await window.electron.otari.probeTools(serverAddress, savedKey, chosen);
     if (support !== 'supported') {
       setPhase('idle');
       if (support === 'unauthorized') {
@@ -268,12 +275,16 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
         setShowKeyField(true);
         setProblem({ message: 'keyRefused' });
       } else {
-        setProblem({ message: support === 'unsupported' ? 'noTools' : 'probeFailed', model });
+        setAskModel(true);
+        setProblem({
+          message: support === 'unsupported' ? 'noTools' : 'probeFailed',
+          model: chosen,
+        });
       }
       return;
     }
     try {
-      await save(found, key, model);
+      await save(found, savedKey, offered, chosen);
     } catch (error) {
       console.error('Failed to save the Otari provider:', error);
       setProblem({ message: 'saveFailed' });
@@ -375,7 +386,7 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
         </div>
       )}
 
-      {key && models.length > 0 && (
+      {key && askModel && models.length > 0 && (
         <div className="flex items-end gap-2">
           <label className="block flex-1 text-sm text-text-default">
             {intl.formatMessage(i18n.model)}
@@ -391,7 +402,7 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
               ))}
             </select>
           </label>
-          <Button disabled={busy} onClick={() => void chooseModel()}>
+          <Button disabled={busy} onClick={() => void tryModel(key, models, model)}>
             {intl.formatMessage(i18n.useModel)}
           </Button>
         </div>
