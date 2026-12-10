@@ -147,6 +147,47 @@ describe('learning a map from what ran in a turn', () => {
     expect(ids.size).toBe(300);
   });
 
+  // Most tasks are reading: open a kind of page and read it. Repeating one is
+  // as worth a tool as repeating a search, so it's learned as a small workflow.
+  it('learns reading a kind of page as a workflow, and reports the second read as repeated', async () => {
+    const { maps, induction } = await load();
+    const read = async (n: number) => {
+      induction.startMapTurn('s1', createUserMessage('what is this book about?'));
+      induction.traceOpen('s1', `${SHOP}/ebooks/${n}`, `Book ${n}`, 200);
+      induction.traceRead('s1', `${SHOP}/ebooks/${n}`);
+      return induction.learnMapsAfterTurn('s1');
+    };
+    const first = await read(1342);
+    expect(first[0].repeated).toBeUndefined();
+    const workflow = maps.mapFor(SHOP)!.workflows[0];
+    expect(workflow.title).toBe('Read Ebooks › {n}');
+    expect(workflow.steps[0]['x-skink']?.action).toEqual({ do: 'open', url: '/ebooks/{n}' });
+    expect(workflow.steps.at(-1)?.hint).toMatch(/read/i);
+    const second = await read(84);
+    expect(second[0].repeated).toEqual([workflow.id]);
+  });
+
+  it('learns no reading workflow from a page opened but never read', async () => {
+    const { maps, induction } = await load();
+    induction.startMapTurn('s1', createUserMessage('open it'));
+    induction.traceOpen('s1', `${SHOP}/ebooks/1342`, 'Book', 200);
+    await induction.learnMapsAfterTurn('s1');
+    expect(maps.mapFor(SHOP)!.workflows).toHaveLength(0);
+  });
+
+  it('keeps the steps as the workflow when a turn both acted and read', async () => {
+    const { maps, induction } = await load();
+    induction.startMapTurn('s1', createUserMessage('find dune'));
+    induction.traceOpen('s1', `${SHOP}/`, 'The Shop', 200);
+    induction.traceAction('s1', SHOP, { do: 'type', role: 'searchbox', name: 'Search', text: 'x' });
+    induction.traceAction('s1', SHOP, { do: 'click', role: 'button', name: 'Go' });
+    induction.traceRead('s1', `${SHOP}/search`);
+    await induction.learnMapsAfterTurn('s1');
+    const workflows = maps.mapFor(SHOP)!.workflows;
+    expect(workflows).toHaveLength(1);
+    expect(workflows[0].title).not.toMatch(/^Read /);
+  });
+
   it('counts the turns a learned workflow worked in, and reports the second as repeated', async () => {
     const { induction } = await load();
     const search = async (query: string) => {
