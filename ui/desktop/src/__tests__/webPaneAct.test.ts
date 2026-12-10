@@ -44,8 +44,9 @@ function chromium(nodes: Record<number, FakeNode>) {
     // What's under the click point; by default the element itself.
     hitAt: undefined as number | undefined,
     stealFocus: false,
-    // The page went away, or its script threw, while the field was selected.
-    selectFails: false,
+    // While the field was selected: the page went away, its script threw, or
+    // it had nothing to select with.
+    selectFails: undefined as undefined | 'gone' | 'threw' | 'unselected',
     focused: undefined as number | undefined,
     renameDuringWait: undefined as { id: number; node: FakeNode } | undefined,
     url: 'https://shop.example/books/ghost-squad',
@@ -65,11 +66,13 @@ function chromium(nodes: Record<number, FakeNode>) {
           return {};
         }
         if (method === 'Accessibility.getFullAXTree') return { nodes: axNodes };
-        if (
-          page.selectFails &&
-          String(params.functionDeclaration).includes('selectFieldContents')
-        ) {
-          throw new Error('Execution context was destroyed');
+        if (String(params.functionDeclaration).includes('selectFieldContents')) {
+          if (page.selectFails === 'gone') throw new Error('Execution context was destroyed');
+          // CDP resolves, not rejects, when the function throws in the page.
+          if (page.selectFails === 'threw') {
+            return { result: { type: 'object', subtype: 'error' }, exceptionDetails: {} };
+          }
+          return { result: { type: 'boolean', value: page.selectFails !== 'unselected' } };
         }
         if (method === 'Runtime.callFunctionOn' && !params.arguments) {
           const self = Number(String(params.objectId).replace('obj-', ''));
@@ -495,24 +498,27 @@ describe('acting on the page, in main', () => {
     ).toEqual({ ok: false, reason: 'not_text' });
   });
 
-  it("doesn't insert when the field can't be selected first", async () => {
-    const page = chromium(SHOP);
-    page.selectFails = true;
-    const state = newInspectState();
-    await snapshotPage(page, state, 10_000);
-    const result = await settle(
-      actOn(page, state, {
-        ref: 'e2',
-        do: 'type',
-        text: 'Mila',
-        expect: { role: 'textbox', name: 'Name for the hold' },
-        approved: true,
-      })
-    );
-    // Inserting anyway would add to what the field held instead of replacing it.
-    expect(result).toEqual({ ok: false, reason: 'stale' });
-    expect(methods(page)).not.toContain('Input.insertText');
-  });
+  it.each(['gone', 'threw', 'unselected'] as const)(
+    "doesn't insert when the field can't be selected first (%s)",
+    async (failure) => {
+      const page = chromium(SHOP);
+      page.selectFails = failure;
+      const state = newInspectState();
+      await snapshotPage(page, state, 10_000);
+      const result = await settle(
+        actOn(page, state, {
+          ref: 'e2',
+          do: 'type',
+          text: 'Mila',
+          expect: { role: 'textbox', name: 'Name for the hold' },
+          approved: true,
+        })
+      );
+      // Inserting anyway would add to what the field held instead of replacing it.
+      expect(result).toEqual({ ok: false, reason: 'stale' });
+      expect(methods(page)).not.toContain('Input.insertText');
+    }
+  );
 
   it("skips a click that wasn't approved if it now always asks, since an earlier action may have changed the form", async () => {
     const page = chromium({ 42: { role: 'button', name: 'Weiter' } });
@@ -686,8 +692,8 @@ describe('selecting a field before typing, inside the page', () => {
     if (!element) throw new Error(`no ${selector}`);
     const fn = new Function(`return (${selectFieldContents.toString()})`)() as (
       this: Element
-    ) => void;
-    fn.call(element);
+    ) => boolean;
+    expect(fn.call(element)).toBe(true);
   }
 
   afterEach(() => {
