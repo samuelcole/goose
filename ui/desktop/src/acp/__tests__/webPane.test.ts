@@ -197,6 +197,7 @@ describe('web pane', () => {
   });
 
   it('never serves a part of a page the pane has since left', async () => {
+    await webPane.attachPagesSession('s1');
     await webPane.openWebPaneByUser('s1', 'https://example.com/long');
     electronWebPane.read.mockResolvedValueOnce({
       url: 'https://example.com/long',
