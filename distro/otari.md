@@ -13,7 +13,7 @@ Onboarding opens on **Use Otari**. It looks for Otari at `http://localhost:8000`
 - **Nothing answers**: it says so, with **Check again**. For a local address the user entered, it also says how to start Otari (`docker compose up -d otari`).
 - **Something else answers**: "Something answers at *address*, but it isn't Otari."
 
-**Use a different server** takes another address and an OAuth client ID. An address must be `https://`, or `http://` on loopback only. It may end in `/api/v1`, or `/v1` for a deployment whose proxy rewrites `/v1` to Otari's `/api/v1`. With no path, Skink tries `/api/v1`, then `/v1`.
+**Advanced**, closed by default and below everything else, takes another server address and an OAuth client ID, so the first screen has no fields a newcomer needs to understand. An address must be `https://`, or `http://` on loopback only. It may end in `/api/v1`, or `/v1` for a deployment whose proxy rewrites `/v1` to Otari's `/api/v1`. With no path, Skink tries `/api/v1`, then `/v1`.
 
 Then one of two ways in:
 

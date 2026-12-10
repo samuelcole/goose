@@ -51,7 +51,7 @@ const i18n = defineMessages({
   },
   checkAgain: { id: 'otariConnect.checkAgain', defaultMessage: 'Check again' },
   check: { id: 'otariConnect.check', defaultMessage: 'Check' },
-  differentServer: { id: 'otariConnect.differentServer', defaultMessage: 'Use a different server' },
+  advanced: { id: 'otariConnect.advanced', defaultMessage: 'Advanced' },
   serverAddress: { id: 'otariConnect.serverAddress', defaultMessage: 'Server address' },
   clientId: { id: 'otariConnect.clientId', defaultMessage: 'Client ID' },
   connect: { id: 'otariConnect.connect', defaultMessage: 'Connect' },
@@ -322,45 +322,6 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
         )}
       </div>
 
-      {showServerFields ? (
-        <div className="space-y-3">
-          <label className="block text-sm text-text-default">
-            {intl.formatMessage(i18n.serverAddress)}
-            <Input
-              className="mt-1"
-              value={address}
-              onChange={(event) => setAddress(event.target.value)}
-              spellCheck={false}
-            />
-          </label>
-          <label className="block text-sm text-text-default">
-            {intl.formatMessage(i18n.clientId)}
-            <Input
-              className="mt-1"
-              value={clientId}
-              onChange={(event) => setClientId(event.target.value)}
-              spellCheck={false}
-            />
-          </label>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => void check(address, clientId.trim() || DEFAULT_OTARI_CLIENT_ID)}
-          >
-            {intl.formatMessage(i18n.check)}
-          </Button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          className="text-sm text-text-muted hover:text-text-default transition-colors"
-          onClick={() => setShowServerFields(true)}
-        >
-          {intl.formatMessage(i18n.differentServer)}
-        </button>
-      )}
-
       {found && !key && (
         <div className="space-y-3">
           {!found.signIn ? (
@@ -445,6 +406,47 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
           {intl.formatMessage(i18n[problem.message], { model: problem.model })}
         </p>
       )}
+
+      <div className="space-y-3">
+        <button
+          type="button"
+          aria-expanded={showServerFields}
+          className="text-sm text-text-muted hover:text-text-default transition-colors"
+          onClick={() => setShowServerFields((open) => !open)}
+        >
+          {intl.formatMessage(i18n.advanced)}
+        </button>
+        {showServerFields && (
+          <div className="space-y-3">
+            <label className="block text-sm text-text-default">
+              {intl.formatMessage(i18n.serverAddress)}
+              <Input
+                className="mt-1"
+                value={address}
+                onChange={(event) => setAddress(event.target.value)}
+                spellCheck={false}
+              />
+            </label>
+            <label className="block text-sm text-text-default">
+              {intl.formatMessage(i18n.clientId)}
+              <Input
+                className="mt-1"
+                value={clientId}
+                onChange={(event) => setClientId(event.target.value)}
+                spellCheck={false}
+              />
+            </label>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => void check(address, clientId.trim() || DEFAULT_OTARI_CLIENT_ID)}
+            >
+              {intl.formatMessage(i18n.check)}
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

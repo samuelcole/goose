@@ -2573,6 +2573,9 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "स्थानीय मॉडल तैयार"
   },
+  "otariConnect.advanced": {
+    "defaultMessage": "उन्नत"
+  },
   "otariConnect.apiKey": {
     "defaultMessage": "API कुंजी"
   },
@@ -2596,9 +2599,6 @@
   },
   "otariConnect.connect": {
     "defaultMessage": "कनेक्ट करें"
-  },
-  "otariConnect.differentServer": {
-    "defaultMessage": "कोई दूसरा सर्वर इस्तेमाल करें"
   },
   "otariConnect.foundLocal": {
     "defaultMessage": "Otari इस कंप्यूटर पर चल रहा है।"

@@ -2573,6 +2573,9 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Model lokal siap"
   },
+  "otariConnect.advanced": {
+    "defaultMessage": "Lanjutan"
+  },
   "otariConnect.apiKey": {
     "defaultMessage": "Kunci API"
   },
@@ -2596,9 +2599,6 @@
   },
   "otariConnect.connect": {
     "defaultMessage": "Hubungkan"
-  },
-  "otariConnect.differentServer": {
-    "defaultMessage": "Gunakan server lain"
   },
   "otariConnect.foundLocal": {
     "defaultMessage": "Otari berjalan di komputer ini."

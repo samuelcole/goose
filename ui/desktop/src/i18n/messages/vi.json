@@ -2573,6 +2573,9 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Mô hình cục bộ đã sẵn sàng"
   },
+  "otariConnect.advanced": {
+    "defaultMessage": "Nâng cao"
+  },
   "otariConnect.apiKey": {
     "defaultMessage": "Khóa API"
   },
@@ -2596,9 +2599,6 @@
   },
   "otariConnect.connect": {
     "defaultMessage": "Kết nối"
-  },
-  "otariConnect.differentServer": {
-    "defaultMessage": "Dùng máy chủ khác"
   },
   "otariConnect.foundLocal": {
     "defaultMessage": "Otari đang chạy trên máy tính này."

@@ -2666,6 +2666,9 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Lokaal model klaar"
   },
+  "otariConnect.advanced": {
+    "defaultMessage": "Geavanceerd"
+  },
   "otariConnect.apiKey": {
     "defaultMessage": "API-sleutel"
   },
@@ -2689,9 +2692,6 @@
   },
   "otariConnect.connect": {
     "defaultMessage": "Verbinden"
-  },
-  "otariConnect.differentServer": {
-    "defaultMessage": "Een andere server gebruiken"
   },
   "otariConnect.foundLocal": {
     "defaultMessage": "Otari draait op deze computer."
