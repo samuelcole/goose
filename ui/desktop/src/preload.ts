@@ -185,7 +185,7 @@ type ElectronAPI = {
       sessionId: string,
       guestId: number,
       url: string
-    ) => Promise<{ url: string; title: string; status?: number }>;
+    ) => Promise<{ url: string; title: string; status?: number; shown?: false }>;
     go: (
       sessionId: string,
       guestId: number,
