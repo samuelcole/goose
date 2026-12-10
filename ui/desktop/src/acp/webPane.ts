@@ -1061,21 +1061,23 @@ function longReadPart(
 
 // Opens still under way, and loads main reports (a link followed, a form sent):
 // a read that overtook one would describe the page the pane is leaving.
-const opensInFlight = new Map<string, number>();
+const opensInFlight = new Map<string, Set<object>>();
 const mainLoading = new Set<string>();
 const READ_WAIT_LIMIT_MS = 10_000;
 const STILL_LOADING_NOTE =
   'The page may still be loading: this is what it showed so far. Read again in a moment if something is missing.';
 
 function beginOpen(sessionId: string): () => void {
-  opensInFlight.set(sessionId, (opensInFlight.get(sessionId) ?? 0) + 1);
-  let ended = false;
+  const open = {};
+  const opens = opensInFlight.get(sessionId) ?? new Set<object>();
+  opens.add(open);
+  opensInFlight.set(sessionId, opens);
   return () => {
-    if (ended) return;
-    ended = true;
-    const left = (opensInFlight.get(sessionId) ?? 1) - 1;
-    if (left > 0) opensInFlight.set(sessionId, left);
-    else opensInFlight.delete(sessionId);
+    // Only this open's own entry: a close may have cleared it, and a later
+    // open on the same chat has its own.
+    const current = opensInFlight.get(sessionId);
+    if (!current?.delete(open)) return;
+    if (current.size === 0) opensInFlight.delete(sessionId);
   };
 }
 

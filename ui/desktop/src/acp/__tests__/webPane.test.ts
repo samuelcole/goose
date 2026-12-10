@@ -2019,6 +2019,25 @@ describe('web pane', () => {
       }
     });
 
+    it('still waits for a newer open when an older one ends after a close', async () => {
+      const finishOld = openSlowly('https://old-open.example/', 'Old open');
+      void callWithId('webpane_open', { url: 'https://old-open.example/' }, 'old');
+      await vi.waitFor(() => expect(electronWebPane.open).toHaveBeenCalledTimes(2));
+      emit({ type: 'closed', sessionId: 's1' });
+      const finishNew = openSlowly('https://new-open.example/', 'New open');
+      const opening = callWithId('webpane_open', { url: 'https://new-open.example/' }, 'new');
+      await vi.waitFor(() => expect(electronWebPane.open).toHaveBeenCalledTimes(3));
+      finishOld();
+      shown = { url: 'https://old.example/', title: 'Old page' };
+      const reading = callWithId('webpane_read', {}, 'read');
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(electronWebPane.read).not.toHaveBeenCalled();
+      finishNew();
+
+      expect((await reading).text).toContain('New open');
+      await opening;
+    });
+
     it('reads what is there after a bounded wait, and says the page may still be loading', async () => {
       openSlowly('https://slow.example/', 'Slow page');
       void callWithId('webpane_open', { url: 'https://slow.example/' }, 'open');
