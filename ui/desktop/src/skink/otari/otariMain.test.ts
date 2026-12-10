@@ -8,8 +8,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   detectOtari,
   listOtariModels,
-  otariSupportsSignIn,
+  OTARI_IPC,
+  otariSignIn,
   probeOtariToolCalling,
+  registerOtariIpc,
   runOtariOAuth,
 } from './otariMain';
 import { otariEndpoints } from './otariAddress';
@@ -68,6 +70,65 @@ function get(url: string, host?: string): Promise<{ status: number; body: string
   });
 }
 
+const LOOPBACK = new Set(['localhost', '127.0.0.1']);
+
+/**
+ * Otari's app sign-in as documented (docs.otari.ai, "OAuth apps"): the
+ * authorize endpoint validates its parameters, then accepts a registered
+ * client ID or, with open apps on, a client ID equal to the callback's
+ * origin. otari.ai answers 400 for anything else.
+ */
+function fakeOtari({
+  registered = [] as string[],
+  open = false,
+  accessToken = 'otari-key-1',
+} = {}) {
+  let challenge = '';
+  const known = (clientId: string, redirectUri: string) => {
+    let redirect: URL;
+    try {
+      redirect = new URL(redirectUri);
+    } catch {
+      return false;
+    }
+    if (redirect.protocol !== 'http:' || !LOOPBACK.has(redirect.hostname)) return false;
+    return registered.includes(clientId) || (open && clientId === redirect.origin);
+  };
+  handler = (req, body) => {
+    const url = new URL(req.url ?? '/', 'http://otari.test');
+    if (url.pathname === '/api/v1/oauth/apps/authorize') {
+      const p = url.searchParams;
+      if (
+        !/^[A-Za-z0-9._~+/=-]{16,256}$/.test(p.get('state') ?? '') ||
+        !/^[A-Za-z0-9_-]{43}$/.test(p.get('code_challenge') ?? '') ||
+        p.get('code_challenge_method') !== 'S256' ||
+        !p.get('client_id') ||
+        !p.get('redirect_uri')
+      ) {
+        return { status: 400, json: { error: 'invalid_request' } };
+      }
+      return known(p.get('client_id')!, p.get('redirect_uri')!)
+        ? { status: 302 }
+        : { status: 400, json: { error: 'invalid_request' } };
+    }
+    if (url.pathname !== '/api/v1/oauth/apps/token') return { status: 404 };
+    const form = new URLSearchParams(body);
+    const computed = createHash('sha256')
+      .update(form.get('code_verifier') ?? '')
+      .digest('base64url');
+    if (
+      form.get('grant_type') !== 'authorization_code' ||
+      form.get('code') !== 'the-code' ||
+      !known(form.get('client_id') ?? '', form.get('redirect_uri') ?? '') ||
+      computed !== challenge
+    ) {
+      return { status: 400, json: { error: 'invalid_grant' } };
+    }
+    return { status: 200, json: { access_token: accessToken, token_type: 'bearer' } };
+  };
+  return { setChallenge: (value: string) => (challenge = value) };
+}
+
 describe('detectOtari', () => {
   it('finds the /api/v1 prefix when the server answers there, even without a key', async () => {
     handler = (req) => (req.url === '/api/v1/models' ? { status: 401 } : { status: 404 });
@@ -92,19 +153,33 @@ describe('detectOtari', () => {
   });
 });
 
-describe('otariSupportsSignIn', () => {
+describe('otariSignIn', () => {
   const endpoints = () => otariEndpoints(origin, '/api/v1');
 
-  it('says no when the server has no app sign-in endpoint', async () => {
+  it('says none when the server has no app sign-in endpoint', async () => {
     handler = () => ({ status: 404 });
-    expect(await otariSupportsSignIn(endpoints())).toBe(false);
+    expect(await otariSignIn(endpoints(), 'skink')).toBe('none');
   });
 
-  it('says yes when the endpoint is there, whether it answers, refuses or redirects', async () => {
-    for (const status of [200, 302, 400, 401]) {
-      handler = (req) =>
-        req.url?.startsWith('/api/v1/oauth/apps/authorize') ? { status } : { status: 404 };
-      expect(await otariSupportsSignIn(endpoints())).toBe(true);
+  it('says none when the server refuses both the client ID and an open app', async () => {
+    fakeOtari();
+    expect(await otariSignIn(endpoints(), 'skink')).toBe('none');
+  });
+
+  it('says registered when the server knows the client ID', async () => {
+    fakeOtari({ registered: ['skink'], open: true });
+    expect(await otariSignIn(endpoints(), 'skink')).toBe('registered');
+  });
+
+  it('says open when the server takes the callback origin as the client ID', async () => {
+    fakeOtari({ open: true });
+    expect(await otariSignIn(endpoints(), 'skink')).toBe('open');
+  });
+
+  it('never counts an error as sign-in', async () => {
+    for (const status of [400, 401, 403, 500]) {
+      handler = () => ({ status });
+      expect(await otariSignIn(endpoints(), 'skink')).toBe('none');
     }
   });
 });
@@ -162,31 +237,14 @@ describe('probeOtariToolCalling', () => {
 });
 
 describe('runOtariOAuth', () => {
-  function fakeTokenEndpoint(accessToken = 'otari-key-1') {
-    let challenge = '';
-    handler = (req, body) => {
-      if (req.url !== '/api/v1/oauth/apps/token') return { status: 404 };
-      const form = new URLSearchParams(body);
-      const verifier = form.get('code_verifier') ?? '';
-      const computed = createHash('sha256').update(verifier).digest('base64url');
-      if (
-        form.get('grant_type') !== 'authorization_code' ||
-        form.get('code') !== 'the-code' ||
-        form.get('client_id') !== 'skink' ||
-        computed !== challenge
-      ) {
-        return { status: 400, json: { error: 'invalid_grant' } };
-      }
-      return { status: 200, json: { access_token: accessToken, token_type: 'bearer' } };
-    };
-    return { setChallenge: (value: string) => (challenge = value) };
-  }
+  const fakeTokenEndpoint = () => fakeOtari({ registered: ['skink'] });
+  const skink = { kind: 'registered', id: 'skink' } as const;
 
   it('connects with PKCE through a loopback redirect', async () => {
     const token = fakeTokenEndpoint();
     const result = await runOtariOAuth({
       endpoints: otariEndpoints(origin, '/api/v1'),
-      clientId: 'skink',
+      client: skink,
       timeoutMs: 5000,
       openUrl: async (url: string) => {
         const authorize = new URL(url);
@@ -210,7 +268,7 @@ describe('runOtariOAuth', () => {
     const token = fakeTokenEndpoint();
     const result = await runOtariOAuth({
       endpoints: otariEndpoints(origin, '/api/v1'),
-      clientId: 'skink',
+      client: skink,
       timeoutMs: 5000,
       openUrl: async (url: string) => {
         const p = new URL(url).searchParams;
@@ -232,7 +290,7 @@ describe('runOtariOAuth', () => {
     let redirect = '';
     await runOtariOAuth({
       endpoints: otariEndpoints(origin, '/api/v1'),
-      clientId: 'skink',
+      client: skink,
       timeoutMs: 5000,
       openUrl: async (url: string) => {
         const p = new URL(url).searchParams;
@@ -248,21 +306,104 @@ describe('runOtariOAuth', () => {
     fakeTokenEndpoint();
     const result = await runOtariOAuth({
       endpoints: otariEndpoints(origin, '/api/v1'),
-      clientId: 'skink',
+      client: skink,
+      timeoutMs: 5000,
+      openUrl: async (url: string) => {
+        const p = new URL(url).searchParams;
+        await get(`${p.get('redirect_uri')}?error=server_error&state=${p.get('state')}`);
+      },
+    });
+    expect(result).toEqual({ ok: false, reason: 'denied' });
+  });
+
+  it('counts declining on the consent screen as cancelling', async () => {
+    fakeTokenEndpoint();
+    const result = await runOtariOAuth({
+      endpoints: otariEndpoints(origin, '/api/v1'),
+      client: skink,
       timeoutMs: 5000,
       openUrl: async (url: string) => {
         const p = new URL(url).searchParams;
         await get(`${p.get('redirect_uri')}?error=access_denied&state=${p.get('state')}`);
       },
     });
-    expect(result).toEqual({ ok: false, reason: 'denied' });
+    expect(result).toEqual({ ok: false, reason: 'cancelled' });
+  });
+
+  it('accepts a callback whose issuer is the server it signed in to', async () => {
+    const token = fakeTokenEndpoint();
+    const result = await runOtariOAuth({
+      endpoints: otariEndpoints(origin, '/api/v1'),
+      client: skink,
+      timeoutMs: 5000,
+      openUrl: async (url: string) => {
+        const p = new URL(url).searchParams;
+        token.setChallenge(p.get('code_challenge')!);
+        const iss = encodeURIComponent(origin);
+        await get(`${p.get('redirect_uri')}?code=the-code&state=${p.get('state')}&iss=${iss}`);
+      },
+    });
+    expect(result).toEqual({ ok: true, key: 'otari-key-1' });
+  });
+
+  it('refuses a code from a different issuer, and never exchanges it', async () => {
+    const token = fakeTokenEndpoint();
+    const result = await runOtariOAuth({
+      endpoints: otariEndpoints(origin, '/api/v1'),
+      client: skink,
+      timeoutMs: 5000,
+      openUrl: async (url: string) => {
+        const p = new URL(url).searchParams;
+        token.setChallenge(p.get('code_challenge')!);
+        const iss = encodeURIComponent('https://evil.example');
+        await get(`${p.get('redirect_uri')}?code=the-code&state=${p.get('state')}&iss=${iss}`);
+      },
+    });
+    expect(result).toEqual({ ok: false, reason: 'error' });
+    expect(seen.some((r) => r.url === '/api/v1/oauth/apps/token')).toBe(false);
+  });
+
+  it('refuses a callback that repeats iss', async () => {
+    const token = fakeTokenEndpoint();
+    const result = await runOtariOAuth({
+      endpoints: otariEndpoints(origin, '/api/v1'),
+      client: skink,
+      timeoutMs: 5000,
+      openUrl: async (url: string) => {
+        const p = new URL(url).searchParams;
+        token.setChallenge(p.get('code_challenge')!);
+        const iss = encodeURIComponent(origin);
+        await get(
+          `${p.get('redirect_uri')}?code=the-code&state=${p.get('state')}&iss=${iss}&iss=x`
+        );
+      },
+    });
+    expect(result).toEqual({ ok: false, reason: 'error' });
+  });
+
+  it('signs in as an open app with the callback origin as the client ID', async () => {
+    const token = fakeOtari({ open: true });
+    const result = await runOtariOAuth({
+      endpoints: otariEndpoints(origin, '/api/v1'),
+      client: { kind: 'open' },
+      timeoutMs: 5000,
+      openUrl: async (url: string) => {
+        const p = new URL(url).searchParams;
+        const redirect = new URL(p.get('redirect_uri')!);
+        expect(p.get('client_id')).toBe(redirect.origin);
+        expect(redirect.pathname).toBe('/');
+        token.setChallenge(p.get('code_challenge')!);
+        await get(`${redirect.href}?code=the-code&state=${p.get('state')}`);
+      },
+    });
+    expect(result).toEqual({ ok: true, key: 'otari-key-1' });
   });
 
   it('reports a failed code exchange', async () => {
     fakeTokenEndpoint();
     const result = await runOtariOAuth({
       endpoints: otariEndpoints(origin, '/api/v1'),
-      clientId: 'skink',
+      client: skink,
       timeoutMs: 5000,
       openUrl: async (url: string) => {
         const p = new URL(url).searchParams;
@@ -275,7 +416,7 @@ describe('runOtariOAuth', () => {
   it('gives up after the timeout', async () => {
     const result = await runOtariOAuth({
       endpoints: otariEndpoints(origin, '/api/v1'),
-      clientId: 'skink',
+      client: skink,
       timeoutMs: 200,
       openUrl: async () => {},
     });
@@ -287,7 +428,7 @@ describe('runOtariOAuth', () => {
     const controller = new AbortController();
     const result = await runOtariOAuth({
       endpoints: otariEndpoints(origin, '/api/v1'),
-      clientId: 'skink',
+      client: skink,
       timeoutMs: 5000,
       signal: controller.signal,
       openUrl: async (url: string) => {
@@ -304,7 +445,7 @@ describe('runOtariOAuth', () => {
     const controller = new AbortController();
     const result = await runOtariOAuth({
       endpoints: otariEndpoints(origin, '/api/v1'),
-      clientId: 'skink',
+      client: skink,
       timeoutMs: 5000,
       signal: controller.signal,
       openUrl: async () => {
@@ -312,5 +453,88 @@ describe('runOtariOAuth', () => {
       },
     });
     expect(result).toEqual({ ok: false, reason: 'cancelled' });
+  });
+});
+
+describe('registerOtariIpc', () => {
+  type Handle = (event: unknown, ...args: unknown[]) => Promise<unknown>;
+  let handlers: Map<string, Handle>;
+  let opened: string[];
+
+  beforeEach(() => {
+    handlers = new Map();
+    opened = [];
+  });
+
+  function register(onOpen: (url: string) => Promise<void> = async () => {}) {
+    const ipcMain = { handle: (channel: string, fn: Handle) => handlers.set(channel, fn) };
+    registerOtariIpc(ipcMain as never, async (url) => {
+      opened.push(url);
+      await onOpen(url);
+    });
+  }
+
+  const call = (channel: string, ...args: unknown[]) => handlers.get(channel)!({}, ...args);
+
+  /** Plays the browser: consents and follows the redirect back. */
+  function consent(token: { setChallenge: (value: string) => void }) {
+    return async (url: string) => {
+      const p = new URL(url).searchParams;
+      token.setChallenge(p.get('code_challenge')!);
+      await get(`${p.get('redirect_uri')}?code=the-code&state=${p.get('state')}`);
+    };
+  }
+
+  it('reports sign-in for a server with open apps', async () => {
+    const otari = fakeOtari({ open: true });
+    const previous = handler;
+    handler = (req, body) => (req.url === '/api/v1/models' ? { status: 401 } : previous(req, body));
+    register(consent(otari));
+    expect(await call(OTARI_IPC.check, `${origin}/api/v1`, 'skink')).toMatchObject({
+      status: 'found',
+      signIn: true,
+    });
+  });
+
+  it('reports no sign-in for a server that refuses every client', async () => {
+    fakeOtari();
+    const previous = handler;
+    handler = (req, body) => (req.url === '/api/v1/models' ? { status: 401 } : previous(req, body));
+    register();
+    expect(await call(OTARI_IPC.check, `${origin}/api/v1`, 'skink')).toMatchObject({
+      status: 'found',
+      signIn: false,
+    });
+  });
+
+  it('connects with the client ID when the server knows it', async () => {
+    const otari = fakeOtari({ registered: ['skink'], open: true });
+    register(consent(otari));
+    expect(await call(OTARI_IPC.connect, `${origin}/api/v1`, 'skink')).toEqual({
+      ok: true,
+      key: 'otari-key-1',
+    });
+    expect(new URL(opened[0]).searchParams.get('client_id')).toBe('skink');
+  });
+
+  it('connects as an open app when the server does not know the client ID', async () => {
+    const otari = fakeOtari({ open: true });
+    register(consent(otari));
+    expect(await call(OTARI_IPC.connect, `${origin}/api/v1`, 'skink')).toEqual({
+      ok: true,
+      key: 'otari-key-1',
+    });
+    const p = new URL(opened[0]).searchParams;
+    expect(p.get('client_id')).toBe(new URL(p.get('redirect_uri')!).origin);
+  });
+
+  it('never opens the browser when the server offers no sign-in', async () => {
+    fakeOtari();
+    register();
+    expect(await call(OTARI_IPC.connect, `${origin}/api/v1`, 'skink')).toEqual({
+      ok: false,
+      reason: 'error',
+    });
+    expect(opened).toEqual([]);
   });
 });

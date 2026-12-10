@@ -22,6 +22,20 @@ const LOCAL = {
   signIn: true,
 } as const;
 
+const HOSTED = {
+  status: 'found',
+  origin: 'https://otari.ai',
+  prefix: '/api/v1',
+  operator: { kind: 'remote', host: 'otari.ai' },
+  signIn: true,
+} as const;
+
+const NOTHING_LOCAL = {
+  status: 'unreachable',
+  origin: 'http://localhost:8000',
+  operator: { kind: 'local' },
+} as const;
+
 let otari: { [K in keyof OtariIpcBridge]: ReturnType<typeof vi.fn> };
 
 beforeEach(() => {
@@ -53,24 +67,61 @@ describe('OtariConnect', () => {
   it('finds Otari on this computer without being asked', async () => {
     renderConnect();
     expect(await screen.findByText('Otari is running on this computer.')).toBeInTheDocument();
-    expect(otari.check).toHaveBeenCalledWith('http://localhost:8000');
+    expect(otari.check).toHaveBeenCalledWith('http://localhost:8000', 'skink');
+    expect(otari.check).toHaveBeenCalledTimes(1);
   });
 
-  it('says how to start Otari when nothing answers, and checks again on request', async () => {
-    otari.check.mockResolvedValueOnce({
-      status: 'unreachable',
-      origin: 'http://localhost:8000',
-      operator: { kind: 'local' },
-    });
+  it('opens on otari.ai when nothing runs on this computer, without mentioning Docker', async () => {
+    otari.check.mockImplementation(async (address: string) =>
+      address === 'http://localhost:8000' ? NOTHING_LOCAL : HOSTED
+    );
     const { user } = renderConnect();
-    expect(
-      await screen.findByText(/Can't reach Otari at http:\/\/localhost:8000/)
-    ).toBeInTheDocument();
-    expect(screen.getByText(/docker compose up -d otari/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument();
+    expect(await screen.findByText(/run by otari\.ai, not on this computer/)).toBeInTheDocument();
+    expect(otari.check).toHaveBeenLastCalledWith('https://otari.ai', 'skink');
+    expect(screen.queryByText(/docker/i)).not.toBeInTheDocument();
 
+    await user.click(screen.getByRole('button', { name: 'Connect' }));
+    expect(otari.connect).toHaveBeenCalledWith('https://otari.ai/api/v1', 'skink');
+  });
+
+  it('opens on otari.ai when something else answers on this computer', async () => {
+    otari.check.mockImplementation(async (address: string) =>
+      address === 'http://localhost:8000'
+        ? { status: 'not-otari', origin: 'http://localhost:8000', operator: { kind: 'local' } }
+        : HOSTED
+    );
+    renderConnect();
+    expect(await screen.findByText(/run by otari\.ai, not on this computer/)).toBeInTheDocument();
+  });
+
+  it('checks otari.ai again when it could not be reached', async () => {
+    otari.check
+      .mockResolvedValueOnce(NOTHING_LOCAL)
+      .mockResolvedValueOnce({
+        status: 'unreachable',
+        origin: 'https://otari.ai',
+        operator: { kind: 'remote', host: 'otari.ai' },
+      })
+      .mockResolvedValueOnce(HOSTED);
+    const { user } = renderConnect();
+    expect(await screen.findByText(/Can't reach Otari at https:\/\/otari\.ai/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Check again' }));
-    expect(await screen.findByText('Otari is running on this computer.')).toBeInTheDocument();
+    expect(await screen.findByText(/run by otari\.ai, not on this computer/)).toBeInTheDocument();
+    expect(otari.check).toHaveBeenLastCalledWith('https://otari.ai', 'skink');
+  });
+
+  it('says how to start a local Otari when the user asks for one that is not running', async () => {
+    otari.check.mockImplementation(async (address: string) =>
+      address === 'http://localhost:8000' ? NOTHING_LOCAL : HOSTED
+    );
+    const { user } = renderConnect();
+    await screen.findByText(/run by otari\.ai/);
+    await user.click(screen.getByRole('button', { name: 'Use a different server' }));
+    const address = screen.getByLabelText('Server address');
+    await user.clear(address);
+    await user.type(address, 'http://localhost:8000');
+    await user.click(screen.getByRole('button', { name: 'Check' }));
+    expect(await screen.findByText(/docker compose up -d otari/)).toBeInTheDocument();
   });
 
   it('connects, checks the model can use tools, and saves Otari as the provider', async () => {
