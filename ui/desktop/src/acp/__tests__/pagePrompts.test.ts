@@ -9,6 +9,7 @@ const SITE = 'https://tale.fyi';
 
 const defaultsRead = vi.fn();
 const complete = vi.fn();
+const providersList = vi.fn();
 
 async function fresh() {
   vi.resetModules();
@@ -51,8 +52,13 @@ describe('pagePrompts', () => {
     localStorage.clear();
     defaultsRead.mockReset().mockResolvedValue({ providerId: 'otari', modelId: 'm' });
     complete.mockReset().mockResolvedValue({ text: 'A fox.' });
+    providersList.mockReset().mockResolvedValue({ entries: [{ providerId: 'otari', acp: false }] });
     vi.mocked(getAcpClient).mockResolvedValue({
-      goose: { defaultsRead_unstable: defaultsRead, providersComplete_unstable: complete },
+      goose: {
+        defaultsRead_unstable: defaultsRead,
+        providersComplete_unstable: complete,
+        providersList_unstable: providersList,
+      },
     } as unknown as Awaited<ReturnType<typeof getAcpClient>>);
   });
 
@@ -68,6 +74,29 @@ describe('pagePrompts', () => {
     await expect(ask()).resolves.toEqual({ ok: 'unavailable' });
     defaultsRead.mockRejectedValue(new Error('down'));
     await expect(ask()).resolves.toEqual({ ok: 'unavailable' });
+  });
+
+  it('is unavailable when the default provider is an agent, which goose won\'t prompt', async () => {
+    const m = await fresh();
+    const ask = () => m.prompts.answerPromptRequest('s1', 'd1', SITE, { kind: 'lm.availability' });
+    defaultsRead.mockResolvedValue({ providerId: 'claude-acp', modelId: 'default' });
+    providersList.mockResolvedValue({ entries: [{ providerId: 'claude-acp', acp: true }] });
+    await expect(ask()).resolves.toEqual({ ok: 'unavailable' });
+    expect(providersList).toHaveBeenCalledWith({ providerIds: ['claude-acp'] });
+    providersList.mockResolvedValue({ entries: [] });
+    await expect(ask()).resolves.toEqual({ ok: 'available' });
+    providersList.mockRejectedValue(new Error('down'));
+    await expect(ask()).resolves.toEqual({ ok: 'unavailable' });
+  });
+
+  it('refuses create without asking the user when the default provider is an agent', async () => {
+    const m = await fresh();
+    defaultsRead.mockResolvedValue({ providerId: 'claude-acp', modelId: 'default' });
+    providersList.mockResolvedValue({ entries: [{ providerId: 'claude-acp', acp: true }] });
+    await expect(
+      m.prompts.answerPromptRequest('s1', 'd1', SITE, { kind: 'lm.create', initialPrompts: [] })
+    ).resolves.toMatchObject({ error: { code: 'ERR_NOT_SUPPORTED' } });
+    expect(m.grants.getAgentPrompt()).toBeNull();
   });
 
   it('asks for model:prompt on create, and makes no session without it', async () => {
