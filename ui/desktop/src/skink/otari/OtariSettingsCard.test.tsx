@@ -172,4 +172,32 @@ describe('deleteProviderRevokingOtari', () => {
     expect(acp.acpDeleteCustomProvider).toHaveBeenCalledWith('anthropic');
     expect(otari.disconnect).not.toHaveBeenCalled();
   });
+
+  it('leaves a hand-made provider named Otari alone when it points elsewhere', async () => {
+    acp.acpGetCustomProvider.mockResolvedValue({
+      provider: { apiUrl: 'https://api.example.com/v1/chat/completions' },
+    });
+    await deleteProviderRevokingOtari({
+      name: 'custom_otari',
+      metadata: { display_name: 'Otari' },
+    } as unknown as ProviderDetails);
+    expect(otari.disconnect).not.toHaveBeenCalled();
+  });
+});
+
+describe('a hand-made provider named Otari', () => {
+  const handMade = {
+    name: 'custom_my_otari',
+    metadata: { display_name: 'Otari (otari.ai)' },
+  } as unknown as ProviderDetails;
+
+  it('is not shown as the connected Otari, so it has no Disconnect', async () => {
+    acp.acpGetCustomProvider.mockResolvedValue({
+      provider: { apiUrl: 'https://proxy.example.com/v1/chat/completions' },
+    });
+    renderCard([handMade]);
+    await waitFor(() => expect(acp.acpGetCustomProvider).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: 'Connect Otari' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Disconnect' })).not.toBeInTheDocument();
+  });
 });
