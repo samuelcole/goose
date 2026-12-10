@@ -57,6 +57,7 @@ function useHasGrant(sessionId: string, origin: string | undefined) {
 function QuestionPointer({ sessionId }: { sessionId: string }) {
   const intl = useIntl();
   if (!useHasPendingQuestion(sessionId)) return null;
+  const label = intl.formatMessage(i18n.questionPointer);
   const show = () => {
     const questions = document.querySelector<HTMLElement>(
       `[data-pending-questions="${window.CSS.escape(sessionId)}"]`
@@ -66,12 +67,13 @@ function QuestionPointer({ sessionId }: { sessionId: string }) {
   };
   return (
     <button
-      className="no-drag flex shrink-0 items-center gap-1 rounded-full bg-blue-500 px-2.5 py-1 text-xs text-white hover:bg-blue-600"
+      className="no-drag shrink-0 rounded-full bg-blue-500 p-1.5 text-white hover:bg-blue-600"
       onClick={show}
+      title={label}
+      aria-label={label}
       data-testid="web-pane-question-pointer"
     >
-      <MessageCircleQuestion size={12} />
-      {intl.formatMessage(i18n.questionPointer)}
+      <MessageCircleQuestion size={16} />
     </button>
   );
 }

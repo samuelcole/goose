@@ -497,7 +497,9 @@ describe('a question waiting in the chat', () => {
     paneStore.reset();
     pageGrants.noteUngrantedOffer('s1', 'https://tale.fyi');
     render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
-    expect(screen.getByTestId('web-pane-question-pointer')).toHaveTextContent('Answer in the chat');
+    expect(screen.getByTestId('web-pane-question-pointer')).toHaveAccessibleName(
+      'Answer in the chat'
+    );
     expect(screen.queryByText(/offers tools to the agent/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Always' })).toBeNull();
 
