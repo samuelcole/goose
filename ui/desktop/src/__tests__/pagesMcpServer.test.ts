@@ -98,10 +98,12 @@ describe('pagesMcpServer', () => {
     expect(instructions).toMatch(/show, don't tell/i);
     expect(instructions).toContain('pages__webpane_open');
     expect(instructions).toMatch(/doesn't see how/i);
+    expect(instructions).toMatch(/only when it's a site's home page or one you're sure exists/i);
+    expect(instructions).not.toMatch(/if you know the address, go straight to it/i);
     expect(instructions).toMatch(/even when you already know the answer/i);
     // A location from memory is refused at the pane, so say what to do instead.
     expect(instructions).toMatch(/address built from what you remember about them is refused/i);
-    expect(instructions).toMatch(/going back to a page of a site you remember is fine/i);
+    expect(instructions).toMatch(/going back to an exact address from your memories is fine/i);
     expect(instructions).not.toMatch(/web-search skill/i);
   });
 

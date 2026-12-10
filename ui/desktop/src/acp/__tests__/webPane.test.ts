@@ -23,11 +23,17 @@ vi.mock('../acpConnection', () => ({
 
 let emit: (event: WebPaneEvent) => void = () => {};
 const electronWebPane = {
-  open: vi.fn(async (_sessionId: string, _guestId: number, url: string) => ({
-    url,
-    title: 'Tale',
-    status: 200,
-  })),
+  open: vi.fn(
+    async (
+      _sessionId: string,
+      _guestId: number,
+      url: string
+    ): Promise<{ url: string; title: string; status: number; shown?: false }> => ({
+      url,
+      title: 'Tale',
+      status: 200,
+    })
+  ),
   go: vi.fn(async (_sessionId: string, _guestId: number, url: string) => ({
     url,
     title: 'Amtrak',
@@ -957,6 +963,57 @@ describe('web pane', () => {
     const opened = callPaneTool('webpane_open', { url: 'https://shop.example/old' });
     const result = JSON.parse(((await opened) as { text: string }).text);
     expect(result.note).toMatch(/probably wrong/);
+  });
+
+  it('keeps the wrong-address note when the site also offers tools', async () => {
+    await webPane.attachPagesSession('s1');
+    grants.noteUngrantedOffer('s1', 'https://www.aboutamazon.com');
+    electronWebPane.open.mockResolvedValueOnce({
+      url: 'https://www.aboutamazon.com/news/guessed-slug',
+      title: 'aboutamazon.com/news/guessed-slug',
+      status: 404,
+    });
+    const opened = callPaneTool('webpane_open', {
+      url: 'https://www.aboutamazon.com/news/guessed-slug',
+    });
+    const result = JSON.parse(((await opened) as { text: string }).text);
+    expect(result.note).toMatch(/probably wrong/);
+    expect(result.note).toMatch(/offers its own tools/);
+  });
+
+  it('closes a pane it opened only for a missing page the user never saw', async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.open.mockResolvedValueOnce({
+      url: 'https://kalshi.example/oscars',
+      title: '',
+      status: 404,
+      shown: false,
+    });
+    const opened = callPaneTool('webpane_open', { url: 'https://kalshi.example/oscars' });
+    const result = JSON.parse(((await opened) as { text: string }).text);
+
+    expect(result).toMatchObject({ url: 'https://kalshi.example/oscars', status: 404 });
+    expect(result.note).toMatch(/probably wrong/);
+    expect(result.note).toMatch(/user didn't see it/);
+    expect(electronWebPane.close).toHaveBeenCalledWith('s1');
+    expect(webPane.getWebPane('s1')).toBeUndefined();
+  });
+
+  it('leaves the page the user was looking at when a missing page is never shown', async () => {
+    await webPane.attachPagesSession('s1');
+    await callPaneTool('webpane_open', { url: 'https://tale.fyi/' });
+    electronWebPane.open.mockResolvedValueOnce({
+      url: 'https://tale.fyi/guessed-slug',
+      title: '',
+      status: 404,
+      shown: false,
+    });
+    const opened = callPaneTool('webpane_open', { url: 'https://tale.fyi/guessed-slug' });
+    const result = JSON.parse(((await opened) as { text: string }).text);
+
+    expect(result.note).toMatch(/still shows the page it was on/);
+    expect(electronWebPane.close).not.toHaveBeenCalled();
+    expect(webPane.getWebPane('s1')).toBeDefined();
   });
 
   it('records no visit when the page fails to load', async () => {
