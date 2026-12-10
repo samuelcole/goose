@@ -25,6 +25,10 @@ export interface SiteReceipt {
   // fragment tool call carrying recalled memory is refused outright
   // (pagesMcpServer.ts), so it never becomes a receipt at all.
   containsMemory?: true;
+  // One of the agent's own site tools: the agent wrote its code.
+  madeBy?: 'agent';
+  // The user chose to run it, from the pane's toolbar, rather than the agent.
+  ranBy?: 'user';
 }
 
 export type NewSiteReceipt = Omit<SiteReceipt, 'at'> & { at?: number };
@@ -43,7 +47,9 @@ function isReceipt(value: unknown): value is SiteReceipt {
     typeof r.received === 'object' &&
     r.received !== null &&
     (r.failed === undefined || r.failed === true) &&
-    (r.containsMemory === undefined || r.containsMemory === true)
+    (r.containsMemory === undefined || r.containsMemory === true) &&
+    (r.madeBy === undefined || r.madeBy === 'agent') &&
+    (r.ranBy === undefined || r.ranBy === 'user')
   );
 }
 
@@ -155,6 +161,13 @@ export function findReceiptForToolCall(
   if (direct?.sessionId === sessionId) return direct;
   const exposedName = toolName.replace(/^pages__/, '');
   return byCall.get(callKey(sessionId, exposedName, args));
+}
+
+/** Reads the history back as a restart would. */
+export function reloadSiteReceiptsForTests(): void {
+  bySite = readStored();
+  origins = [...bySite.keys()].sort();
+  reindex();
 }
 
 export function resetSiteReceiptsForTests(): void {

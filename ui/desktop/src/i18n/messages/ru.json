@@ -4397,8 +4397,14 @@
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
+  "settings.siteHistory.madeByAgent": {
+    "defaultMessage": "(ваш агент запустил свой инструмент)"
+  },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
+  },
+  "settings.siteHistory.ranByUser": {
+    "defaultMessage": "(запустили вы; инструмент создал ваш агент)"
   },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
@@ -4555,6 +4561,72 @@
   },
   "siteReceipt.visit": {
     "defaultMessage": "a visit to {url}"
+  },
+  "siteToolsBench.back": {
+    "defaultMessage": "Все инструменты"
+  },
+  "siteToolsBench.cancel": {
+    "defaultMessage": "Отмена"
+  },
+  "siteToolsBench.confirm": {
+    "defaultMessage": "Этот инструмент может что-то изменить на {site}. Запустить?"
+  },
+  "siteToolsBench.confirmYes": {
+    "defaultMessage": "Запустить"
+  },
+  "siteToolsBench.cut": {
+    "defaultMessage": "(дальше обрезано)"
+  },
+  "siteToolsBench.failed": {
+    "defaultMessage": "Не получилось: {error}"
+  },
+  "siteToolsBench.failing": {
+    "defaultMessage": "Недавно не сработал"
+  },
+  "siteToolsBench.heading": {
+    "defaultMessage": "Ваши инструменты для сайтов"
+  },
+  "siteToolsBench.madeByAgent": {
+    "defaultMessage": "Создан вашим агентом. Его словами:"
+  },
+  "siteToolsBench.mayChange": {
+    "defaultMessage": "Может оплачивать, публиковать, отправлять или удалять на {site}"
+  },
+  "siteToolsBench.missing": {
+    "defaultMessage": "Этот инструмент больше не хранится."
+  },
+  "siteToolsBench.open": {
+    "defaultMessage": "Ваши инструменты"
+  },
+  "siteToolsBench.refusedChanged": {
+    "defaultMessage": "Не запущено: инструмент изменился с тех пор, как вы его открыли. Посмотрите ещё раз."
+  },
+  "siteToolsBench.refusedGone": {
+    "defaultMessage": "Не запущено: этот инструмент больше не хранится."
+  },
+  "siteToolsBench.refusedLimit": {
+    "defaultMessage": "Не запущено: на {site} вы разрешаете агенту только подсказывать или указывать, а этот инструмент действует на сайте. Измените это уровнем рядом с адресом."
+  },
+  "siteToolsBench.refusedMemoryOff": {
+    "defaultMessage": "Не запущено: ваши инструменты хранятся, только пока память Skink включена."
+  },
+  "siteToolsBench.refusedNotShown": {
+    "defaultMessage": "Не запущено: {site} не открылся."
+  },
+  "siteToolsBench.returned": {
+    "defaultMessage": "Что вернул {site}"
+  },
+  "siteToolsBench.run": {
+    "defaultMessage": "Запустить"
+  },
+  "siteToolsBench.running": {
+    "defaultMessage": "Выполняется на {site}…"
+  },
+  "siteToolsBench.shown": {
+    "defaultMessage": "Открыта страница с ответом."
+  },
+  "siteToolsBench.unsupported": {
+    "defaultMessage": "Этот инструмент принимает данные, которые пока нельзя показать в виде формы."
   },
   "skillsView.addSkill": {
     "defaultMessage": "Добавить навык"
@@ -5050,6 +5122,9 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Удалить изображение из сообщения"
+  },
+  "webPane.activityByUser": {
+    "defaultMessage": "Вы запустили {tool}"
   },
   "webPane.activityYours": {
     "defaultMessage": "Агент: свой инструмент {tool}"

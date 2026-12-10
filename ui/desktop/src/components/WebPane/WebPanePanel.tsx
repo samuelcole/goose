@@ -22,6 +22,7 @@ import { setWebPaneSlot } from './WebPaneHost';
 import { addressToUrl } from './address';
 import { ApprovalPromptDialog, LevelBadge, LevelStrip } from './ActingControls';
 import { AgentGrantPrompt } from './AgentGrantPrompt';
+import { SiteToolsButton, SiteToolsStrip } from './SiteToolsBench';
 
 const i18n = defineMessages({
   back: { id: 'webPane.back', defaultMessage: 'Back' },
@@ -44,6 +45,7 @@ const i18n = defineMessages({
   activity: { id: 'webPane.activity', defaultMessage: 'Agent: {tool}' },
   activityMore: { id: 'webPane.activityMore', defaultMessage: 'Agent: {tool} and {count} more' },
   activityYours: { id: 'webPane.activityYours', defaultMessage: 'Agent: its own tool {tool}' },
+  activityByUser: { id: 'webPane.activityByUser', defaultMessage: 'You ran {tool}' },
   requestRead: { id: 'webPane.requestRead', defaultMessage: 'while it runs: reading {host}{path}' },
   requestSend: {
     id: 'webPane.requestSend',
@@ -222,9 +224,11 @@ function AgentActivity({ sessionId, onStop }: { sessionId: string; onStop: () =>
   const base =
     activity.length > 1
       ? intl.formatMessage(i18n.activityMore, { tool: latest.tool, count: activity.length - 1 })
-      : latest.yours
-        ? intl.formatMessage(i18n.activityYours, { tool: latest.tool })
-        : intl.formatMessage(i18n.activity, { tool: latest.tool });
+      : latest.byUser
+        ? intl.formatMessage(i18n.activityByUser, { tool: latest.tool })
+        : latest.yours
+          ? intl.formatMessage(i18n.activityYours, { tool: latest.tool })
+          : intl.formatMessage(i18n.activity, { tool: latest.tool });
   // Each request the page makes while one of the agent's own tools runs: the
   // tool's, and any of the page's own that land at the same moment.
   const request = latest.request
@@ -237,7 +241,8 @@ function AgentActivity({ sessionId, onStop }: { sessionId: string; onStop: () =>
   // Cancel the turn before failing the page calls, so the agent doesn't see a
   // failed call and act again before the cancellation reaches it.
   const stop = () => {
-    onStop();
+    // A run the user started has no turn behind it to cancel.
+    if (activity.some((call) => !call.byUser)) onStop();
     stopPageCalls(sessionId);
   };
   return (
@@ -333,6 +338,7 @@ export default function WebPanePanel({
   const intl = useIntl();
   const pane = useWebPane(sessionId);
   const [levelsOpen, setLevelsOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   const isOpen = pane !== undefined;
   useFoldSidebarWhileOpen(sessionId, isOpen && isActive);
@@ -376,6 +382,11 @@ export default function WebPanePanel({
         </button>
         <AddressField sessionId={sessionId} url={pane.url} title={pane.title} />
         <AgentActivity sessionId={sessionId} onStop={onStop} />
+        <SiteToolsButton
+          sessionId={sessionId}
+          open={toolsOpen}
+          onToggle={() => setToolsOpen((open) => !open)}
+        />
         {origin && (
           <LevelBadge
             sessionId={sessionId}
@@ -414,6 +425,7 @@ export default function WebPanePanel({
         />
       )}
       {origin && levelsOpen && <LevelStrip sessionId={sessionId} origin={origin} />}
+      {toolsOpen && <SiteToolsStrip sessionId={sessionId} currentOrigin={origin} />}
       <OriginOfferBanner sessionId={sessionId} />
       <div ref={bodyRef} className="min-h-0 flex-1" data-testid="web-pane-body" />
     </div>

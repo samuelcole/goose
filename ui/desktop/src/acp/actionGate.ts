@@ -110,6 +110,28 @@ export function decide(
   return { kind: 'run' };
 }
 
+export type UserRunRefusal = 'limit' | 'confirm';
+
+/**
+ * The gate for the user running one of their agent-made tools themselves
+ * (distro/web-panes.md, "Running your tools yourself"). Pressing Run is the
+ * yes for that one call, so nothing more is asked, but the user's own limit
+ * for the site still holds, and a tool that may change things needs the
+ * user's confirmation too. The agent's level in the chat is the agent's, not
+ * the user's, so it doesn't count.
+ */
+export function decideUserRun(
+  origin: string,
+  annotations: Record<string, unknown> | undefined,
+  confirmed: boolean
+): { kind: 'run' } | { kind: 'refuse'; reason: UserRunRefusal } {
+  if (ceilingFor(origin) < 3) return { kind: 'refuse', reason: 'limit' };
+  if (classifyTool(annotations) === 'destructive' && !confirmed) {
+    return { kind: 'refuse', reason: 'confirm' };
+  }
+  return { kind: 'run' };
+}
+
 export const ANSWER_RESULTS: Record<Exclude<ApprovalAnswer, 'yes'>, PagesIpcResult> = {
   no: { text: 'The user said no. Nothing was done.', isError: true },
   talk: {

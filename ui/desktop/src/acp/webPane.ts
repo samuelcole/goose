@@ -62,10 +62,12 @@ import {
   readSiteToolTool,
   readToolResultTool,
   resetSiteToolsPaneForTests,
+  runSiteToolAsUser,
   runSiteToolTool,
   saveSiteToolTool,
   withdrawSiteTools,
   type SiteToolsPaneHost,
+  type UserRunOutcome,
 } from './siteToolsPane';
 import { extensionKeyFor } from './extensionKey';
 import { recordObservedAction } from '../skink/memory/learnFromBrowsing';
@@ -1686,6 +1688,69 @@ export async function openWebPaneByUser(sessionId: string, url: string): Promise
     console.error('Failed to open the web pane:', error);
     return false;
   }
+}
+
+/**
+ * Opens a tool's site for the user's own run of it. Main counts it as the
+ * app's doing, like the tool's run itself, so it isn't learned from as the
+ * user's browsing, and nothing is traced for a learned map: the user's run
+ * of a tool asks no model anything, now or later.
+ */
+async function openForToolRun(sessionId: string, url: string): Promise<boolean> {
+  const previous = panes.get(sessionId);
+  panes.set(sessionId, {
+    url,
+    title: '',
+    canGoBack: previous?.canGoBack ?? false,
+    loading: true,
+  });
+  notify();
+  try {
+    const guestId = await guestFor(sessionId);
+    if (guestId === null) return false;
+    const page = await window.electron.webPane.open(sessionId, guestId, url);
+    adopted.add(sessionId);
+    if (page.shown === false) return false;
+    const current = panes.get(sessionId);
+    if (current) panes.set(sessionId, { ...current, url: page.url, title: page.title });
+    notify();
+    return true;
+  } catch (error) {
+    console.error('Failed to open the tool’s site:', error);
+    return false;
+  } finally {
+    const current = panes.get(sessionId);
+    if (current?.loading) {
+      panes.set(sessionId, { ...current, loading: false });
+      notify();
+    }
+  }
+}
+
+/**
+ * The user runs one of their agent-made tools from the pane's toolbar
+ * (distro/web-panes.md, "Running your tools yourself"). A pane showing
+ * another site, or none, opens the tool's site first.
+ */
+export async function runSiteToolByUser(
+  sessionId: string,
+  request: {
+    origin: string;
+    name: string;
+    input: Record<string, unknown>;
+    revision: string;
+    confirmed: boolean;
+  }
+): Promise<UserRunOutcome> {
+  wire();
+  if (!siteToolsFor(request.origin).some((tool) => tool.name === request.name)) {
+    return { kind: 'refused', reason: 'gone' };
+  }
+  const shown = parseWebUrl(panes.get(sessionId)?.url ?? '')?.origin;
+  if (shown !== request.origin && !(await openForToolRun(sessionId, `${request.origin}/`))) {
+    return { kind: 'refused', reason: 'not_shown' };
+  }
+  return runSiteToolAsUser(sessionId, request, siteToolsHost);
 }
 
 /** Opens an empty pane, for the user to type an address into. */

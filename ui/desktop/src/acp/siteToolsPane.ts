@@ -19,7 +19,13 @@ import {
   saveSiteTool,
   siteToolsFor,
 } from './agentMaps';
-import { activityRequest, preferSiteTools, readOutcome, toolDescriptor } from './siteTools';
+import {
+  activityRequest,
+  preferSiteTools,
+  readOutcome,
+  toolDescriptor,
+  type SiteTool,
+} from './siteTools';
 import {
   keepResult,
   MAX_SHOWN_RESULT_CHARS,
@@ -29,6 +35,9 @@ import {
 } from './siteToolResults';
 
 const documentIdFor = (sessionId: string) => `site-tools:${sessionId}`;
+// The user's own runs, by call: the tool revision they saw when they pressed Run.
+const pinnedRevisions = new Map<string, string>();
+let userRunCounter = 0;
 const offered = new Map<string, string>();
 // Calls stopped by the user or the agent: their outcome says nothing about the tool.
 const stopped = new Set<string>();
@@ -106,6 +115,15 @@ function handlerFor(sessionId: string, origin: string, host: SiteToolsPaneHost):
     call: async (name, args, callId): Promise<PagesToolResult> => {
       const tool = await loadSiteTool(origin, name);
       if (!tool) return { text: `There's no saved tool named ${name} any more.`, isError: true };
+      const pinned = pinnedRevisions.get(callId);
+      // The user's Run covers the tool as they saw it, never one changed since.
+      if (pinned !== undefined && pinned !== toolRevision(tool)) {
+        return {
+          text: `${name} changed since you opened it.`,
+          isError: true,
+          structuredContent: { userRun: { kind: 'refused', reason: 'changed' } },
+        };
+      }
       const outcome = await window.electron.siteTools.run(sessionId, callId, {
         origin,
         code: tool.code,
@@ -119,6 +137,15 @@ function handlerFor(sessionId: string, origin: string, host: SiteToolsPaneHost):
         noteSiteToolRun(origin, name, outcome.ok && !isObjectWithError(parsed), sessionId);
       }
       if (!outcome.ok) {
+        if (pinned !== undefined) {
+          return {
+            text: outcome.error ?? 'The tool failed.',
+            isError: true,
+            structuredContent: {
+              userRun: { kind: 'failed', error: outcome.error ?? 'The tool failed.' },
+            },
+          };
+        }
         return {
           text: JSON.stringify({
             tool: name,
@@ -141,6 +168,12 @@ function handlerFor(sessionId: string, origin: string, host: SiteToolsPaneHost):
         } catch {
           // A `show` that isn't an address on the site is left as data.
         }
+      }
+      if (pinned !== undefined) {
+        return {
+          text: 'Done.',
+          structuredContent: { userRun: { kind: 'done', value, ...(shown ? { shown } : {}) } },
+        };
       }
       const whole = JSON.stringify(value) ?? 'null';
       if (whole.length > MAX_SHOWN_RESULT_CHARS) {
@@ -273,7 +306,61 @@ export function readToolResultTool(
   return resultPart(sessionId, args.result, Number(args.part ?? 1));
 }
 
+/** What the user's Run covers: the tool exactly as they were shown it. */
+export function toolRevision(tool: SiteTool): string {
+  return JSON.stringify([tool.description, tool.destructive, tool.inputSchema, tool.code]);
+}
+
+export type UserRunOutcome =
+  | {
+      kind: 'refused';
+      reason: 'limit' | 'confirm' | 'changed' | 'gone' | 'memory_off' | 'not_shown';
+    }
+  | { kind: 'failed'; error: string }
+  | { kind: 'done'; value: unknown; shown?: string };
+
+function userRunOutcome(result: PagesToolResult): UserRunOutcome {
+  const outcome = result.structuredContent?.userRun as UserRunOutcome | undefined;
+  if (outcome) return outcome;
+  return { kind: 'failed', error: result.text };
+}
+
+/**
+ * The user runs one of their agent-made tools for the site in the pane, from
+ * the pane's toolbar, with the inputs they typed: no turn, no model. It goes
+ * through the same gate, runner, receipts and activity as the agent's run,
+ * pinned to the revision the user saw.
+ */
+export async function runSiteToolAsUser(
+  sessionId: string,
+  request: {
+    origin: string;
+    name: string;
+    input: Record<string, unknown>;
+    revision: string;
+    confirmed: boolean;
+  },
+  host: SiteToolsPaneHost
+): Promise<UserRunOutcome> {
+  const { origin, name, input, revision, confirmed } = request;
+  if (originShown(sessionId, host) !== origin) return { kind: 'refused', reason: 'not_shown' };
+  if (!(await learnedMapsOn(sessionId))) return { kind: 'refused', reason: 'memory_off' };
+  if (!siteToolsFor(origin).some((t) => t.name === name)) {
+    return { kind: 'refused', reason: 'gone' };
+  }
+  await offerSiteTools(sessionId, host);
+  userRunCounter += 1;
+  const callId = `user:${userRunCounter}`;
+  pinnedRevisions.set(callId, revision);
+  try {
+    return userRunOutcome(await callYourSiteTool(sessionId, callId, name, input, { confirmed }));
+  } finally {
+    pinnedRevisions.delete(callId);
+  }
+}
+
 export function resetSiteToolsPaneForTests(): void {
+  pinnedRevisions.clear();
   resetSiteToolResultsForTests();
   offered.clear();
   stopped.clear();

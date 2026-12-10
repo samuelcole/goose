@@ -4724,8 +4724,14 @@
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
+  "settings.siteHistory.madeByAgent": {
+    "defaultMessage": "(your agent ran its own tool)"
+  },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
+  },
+  "settings.siteHistory.ranByUser": {
+    "defaultMessage": "(you ran it; your agent made the tool)"
   },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
@@ -4882,6 +4888,72 @@
   },
   "siteReceipt.visit": {
     "defaultMessage": "a visit to {url}"
+  },
+  "siteToolsBench.back": {
+    "defaultMessage": "All tools"
+  },
+  "siteToolsBench.cancel": {
+    "defaultMessage": "Cancel"
+  },
+  "siteToolsBench.confirm": {
+    "defaultMessage": "This tool may change things on {site}. Run it?"
+  },
+  "siteToolsBench.confirmYes": {
+    "defaultMessage": "Run it"
+  },
+  "siteToolsBench.cut": {
+    "defaultMessage": "(cut short here)"
+  },
+  "siteToolsBench.failed": {
+    "defaultMessage": "It didn't work: {error}"
+  },
+  "siteToolsBench.failing": {
+    "defaultMessage": "Failed lately"
+  },
+  "siteToolsBench.heading": {
+    "defaultMessage": "Your tools for sites"
+  },
+  "siteToolsBench.madeByAgent": {
+    "defaultMessage": "Made by your agent. In its words:"
+  },
+  "siteToolsBench.mayChange": {
+    "defaultMessage": "May pay, post, send or delete on {site}"
+  },
+  "siteToolsBench.missing": {
+    "defaultMessage": "This tool isn't kept any more."
+  },
+  "siteToolsBench.open": {
+    "defaultMessage": "Your tools"
+  },
+  "siteToolsBench.refusedChanged": {
+    "defaultMessage": "Not run: the tool changed since you opened it. Look it over again."
+  },
+  "siteToolsBench.refusedGone": {
+    "defaultMessage": "Not run: this tool isn't kept any more."
+  },
+  "siteToolsBench.refusedLimit": {
+    "defaultMessage": "Not run: on {site} you let your agent only guide you or point at things, and this tool acts on the site. Change that with the level beside the address."
+  },
+  "siteToolsBench.refusedMemoryOff": {
+    "defaultMessage": "Not run: your tools are kept only while Skink's memory is on."
+  },
+  "siteToolsBench.refusedNotShown": {
+    "defaultMessage": "Not run: {site} didn't open."
+  },
+  "siteToolsBench.returned": {
+    "defaultMessage": "What {site} returned"
+  },
+  "siteToolsBench.run": {
+    "defaultMessage": "Run"
+  },
+  "siteToolsBench.running": {
+    "defaultMessage": "Running on {site}…"
+  },
+  "siteToolsBench.shown": {
+    "defaultMessage": "Opened the page with the answer."
+  },
+  "siteToolsBench.unsupported": {
+    "defaultMessage": "This tool takes inputs that can't be shown as a form yet."
   },
   "skillsView.addSkill": {
     "defaultMessage": "Add Skill"
@@ -5380,6 +5452,9 @@
   },
   "webPane.activity": {
     "defaultMessage": "Agent: {tool}"
+  },
+  "webPane.activityByUser": {
+    "defaultMessage": "You ran {tool}"
   },
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"

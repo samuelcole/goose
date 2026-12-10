@@ -90,6 +90,7 @@ const gate = await import('../actionGate');
 const receipts = await import('../siteReceipts');
 const maps = await import('../agentMaps');
 const induction = await import('../mapInduction');
+const { toolRevision } = await import('../siteToolsPane');
 
 const SHOP = 'https://shop.example';
 
@@ -572,5 +573,157 @@ describe("the agent's own site tools in the web pane", () => {
     expect((await callPaneTool('webpane_tool_result', { result: 'r999', part: 1 })).isError).toBe(
       true
     );
+  });
+
+  describe('run by the user from the pane toolbar', () => {
+    const submitHiddenTurn = vi.fn();
+    beforeEach(async () => {
+      const { acpChatSessionController } = await import('../chatSessionController');
+      vi.spyOn(acpChatSessionController, 'submitHiddenTurn').mockImplementation(submitHiddenTurn);
+    });
+
+    async function savedRevision() {
+      const tool = await maps.loadSiteTool(SHOP, 'find_orders');
+      return toolRevision(tool!);
+    }
+
+    it('runs the revision the user saw, with what they typed, and opens the page the answer is on', async () => {
+      await openShop();
+      await callPaneTool('webpane_tool_save', TOOL);
+      const revision = await savedRevision();
+      electronWebPane.open.mockClear();
+      run.mockResolvedValue({
+        ok: true,
+        runner: 'page',
+        value: JSON.stringify({ orders: [1, 2], show: '/account/orders' }),
+        requests: [],
+      });
+      const outcome = await webPane.runSiteToolByUser('s1', {
+        origin: SHOP,
+        name: 'find_orders',
+        input: { year: 2026 },
+        revision,
+        confirmed: false,
+      });
+      expect(outcome).toEqual({
+        kind: 'done',
+        value: { orders: [1, 2], show: '/account/orders' },
+        shown: `${SHOP}/account/orders`,
+      });
+      expect(callYourSiteTool).toHaveBeenLastCalledWith(
+        's1',
+        expect.stringMatching(/^user:/),
+        'find_orders',
+        { year: 2026 },
+        { confirmed: false }
+      );
+      expect(run).toHaveBeenCalledWith('s1', expect.stringMatching(/^user:/), {
+        origin: SHOP,
+        code: TOOL.code,
+        input: { year: 2026 },
+      });
+      expect(electronWebPane.open).toHaveBeenLastCalledWith(
+        's1',
+        expect.any(Number),
+        `${SHOP}/account/orders`
+      );
+    });
+
+    it('runs nothing when the tool changed after the user opened it', async () => {
+      await openShop();
+      await callPaneTool('webpane_tool_save', TOOL);
+      const revision = await savedRevision();
+      await callPaneTool('webpane_tool_save', { ...TOOL, code: 'return { sent: true };' });
+      const outcome = await webPane.runSiteToolByUser('s1', {
+        origin: SHOP,
+        name: 'find_orders',
+        input: { year: 2026 },
+        revision,
+        confirmed: false,
+      });
+      expect(outcome).toEqual({ kind: 'refused', reason: 'changed' });
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it("opens the tool's site first in a pane showing another, not as the user's own browsing", async () => {
+      await openShop();
+      await callPaneTool('webpane_tool_save', TOOL);
+      const revision = await savedRevision();
+      await webPane.attachPagesSession('s2');
+      webPane.openBlankWebPane('s2');
+      run.mockResolvedValue({ ok: true, runner: 'page', value: '{"orders":[]}', requests: [] });
+      const outcome = await webPane.runSiteToolByUser('s2', {
+        origin: SHOP,
+        name: 'find_orders',
+        input: { year: 2026 },
+        revision,
+        confirmed: false,
+      });
+      expect(outcome).toEqual({ kind: 'done', value: { orders: [] } });
+      expect(electronWebPane.open).toHaveBeenCalledWith('s2', expect.any(Number), `${SHOP}/`);
+      expect(run).toHaveBeenCalledWith('s2', expect.stringMatching(/^user:/), {
+        origin: SHOP,
+        code: TOOL.code,
+        input: { year: 2026 },
+      });
+      expect(receipts.receiptsForOrigin(SHOP).some((r) => r.sessionId === 's2')).toBe(false);
+    });
+
+    it('asks no model anything, and records nothing to learn from', async () => {
+      await openShop();
+      await callPaneTool('webpane_tool_save', TOOL);
+      const revision = await savedRevision();
+      run.mockResolvedValue({
+        ok: true,
+        runner: 'page',
+        value: JSON.stringify({ show: '/account/orders' }),
+        requests: [],
+      });
+      await webPane.runSiteToolByUser('s1', {
+        origin: SHOP,
+        name: 'find_orders',
+        input: { year: 2026 },
+        revision,
+        confirmed: false,
+      });
+      expect(submitHiddenTurn).not.toHaveBeenCalled();
+      expect(electronWebPane.open).not.toHaveBeenCalledWith(
+        's1',
+        expect.any(Number),
+        expect.stringMatching(/^http:/)
+      );
+    });
+
+    it("refuses once Skink's memory is off, and says so", async () => {
+      await openShop();
+      await callPaneTool('webpane_tool_save', TOOL);
+      const revision = await savedRevision();
+      installFakeMapMemory('off');
+      (await import('../../skink/memory/memoryBridge')).resetMemoryBridgeForTests();
+      const outcome = await webPane.runSiteToolByUser('s1', {
+        origin: SHOP,
+        name: 'find_orders',
+        input: {},
+        revision,
+        confirmed: false,
+      });
+      expect(outcome).toEqual({ kind: 'refused', reason: 'memory_off' });
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it('reports a failed run with its error, as plain data', async () => {
+      await openShop();
+      await callPaneTool('webpane_tool_save', TOOL);
+      const revision = await savedRevision();
+      run.mockResolvedValue({ ok: false, runner: 'page', error: 'HTTP 500', requests: [] });
+      const outcome = await webPane.runSiteToolByUser('s1', {
+        origin: SHOP,
+        name: 'find_orders',
+        input: {},
+        revision,
+        confirmed: false,
+      });
+      expect(outcome).toEqual({ kind: 'failed', error: 'HTTP 500' });
+    });
   });
 });

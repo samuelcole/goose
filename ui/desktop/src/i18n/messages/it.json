@@ -4397,8 +4397,14 @@
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
+  "settings.siteHistory.madeByAgent": {
+    "defaultMessage": "(il tuo agente ha eseguito il proprio strumento)"
+  },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
+  },
+  "settings.siteHistory.ranByUser": {
+    "defaultMessage": "(l’hai eseguito tu; il tuo agente ha creato lo strumento)"
   },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
@@ -4555,6 +4561,72 @@
   },
   "siteReceipt.visit": {
     "defaultMessage": "a visit to {url}"
+  },
+  "siteToolsBench.back": {
+    "defaultMessage": "Tutti gli strumenti"
+  },
+  "siteToolsBench.cancel": {
+    "defaultMessage": "Annulla"
+  },
+  "siteToolsBench.confirm": {
+    "defaultMessage": "Questo strumento può modificare cose su {site}. Eseguirlo?"
+  },
+  "siteToolsBench.confirmYes": {
+    "defaultMessage": "Eseguilo"
+  },
+  "siteToolsBench.cut": {
+    "defaultMessage": "(tagliato qui)"
+  },
+  "siteToolsBench.failed": {
+    "defaultMessage": "Non ha funzionato: {error}"
+  },
+  "siteToolsBench.failing": {
+    "defaultMessage": "Non è riuscito di recente"
+  },
+  "siteToolsBench.heading": {
+    "defaultMessage": "I tuoi strumenti per i siti"
+  },
+  "siteToolsBench.madeByAgent": {
+    "defaultMessage": "Creato dal tuo agente. Con le sue parole:"
+  },
+  "siteToolsBench.mayChange": {
+    "defaultMessage": "Può pagare, pubblicare, inviare o eliminare su {site}"
+  },
+  "siteToolsBench.missing": {
+    "defaultMessage": "Questo strumento non è più conservato."
+  },
+  "siteToolsBench.open": {
+    "defaultMessage": "I tuoi strumenti"
+  },
+  "siteToolsBench.refusedChanged": {
+    "defaultMessage": "Non eseguito: lo strumento è cambiato da quando l’hai aperto. Ricontrollalo."
+  },
+  "siteToolsBench.refusedGone": {
+    "defaultMessage": "Non eseguito: questo strumento non è più conservato."
+  },
+  "siteToolsBench.refusedLimit": {
+    "defaultMessage": "Non eseguito: su {site} lasci che il tuo agente ti guidi o indichi cose soltanto, e questo strumento agisce sul sito. Cambialo con il livello accanto all’indirizzo."
+  },
+  "siteToolsBench.refusedMemoryOff": {
+    "defaultMessage": "Non eseguito: i tuoi strumenti vengono conservati solo mentre la memoria di Skink è attiva."
+  },
+  "siteToolsBench.refusedNotShown": {
+    "defaultMessage": "Non eseguito: {site} non si è aperto."
+  },
+  "siteToolsBench.returned": {
+    "defaultMessage": "Cosa ha restituito {site}"
+  },
+  "siteToolsBench.run": {
+    "defaultMessage": "Esegui"
+  },
+  "siteToolsBench.running": {
+    "defaultMessage": "In esecuzione su {site}…"
+  },
+  "siteToolsBench.shown": {
+    "defaultMessage": "Aperta la pagina con la risposta."
+  },
+  "siteToolsBench.unsupported": {
+    "defaultMessage": "Questo strumento accetta input che non possono ancora essere mostrati come modulo."
   },
   "skillsView.addSkill": {
     "defaultMessage": "Aggiungi competenza"
@@ -5050,6 +5122,9 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Rimuovi immagine dal messaggio"
+  },
+  "webPane.activityByUser": {
+    "defaultMessage": "Hai eseguito {tool}"
   },
   "webPane.activityYours": {
     "defaultMessage": "Agente: il suo strumento {tool}"

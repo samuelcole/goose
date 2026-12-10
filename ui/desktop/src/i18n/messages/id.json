@@ -4397,8 +4397,14 @@
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
+  "settings.siteHistory.madeByAgent": {
+    "defaultMessage": "(agen Anda menjalankan alatnya sendiri)"
+  },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
+  },
+  "settings.siteHistory.ranByUser": {
+    "defaultMessage": "(Anda menjalankannya; agen Anda membuat alatnya)"
   },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
@@ -4555,6 +4561,72 @@
   },
   "siteReceipt.visit": {
     "defaultMessage": "a visit to {url}"
+  },
+  "siteToolsBench.back": {
+    "defaultMessage": "Semua alat"
+  },
+  "siteToolsBench.cancel": {
+    "defaultMessage": "Batal"
+  },
+  "siteToolsBench.confirm": {
+    "defaultMessage": "Alat ini dapat mengubah sesuatu di {site}. Jalankan?"
+  },
+  "siteToolsBench.confirmYes": {
+    "defaultMessage": "Jalankan"
+  },
+  "siteToolsBench.cut": {
+    "defaultMessage": "(dipotong di sini)"
+  },
+  "siteToolsBench.failed": {
+    "defaultMessage": "Tidak berhasil: {error}"
+  },
+  "siteToolsBench.failing": {
+    "defaultMessage": "Gagal belakangan ini"
+  },
+  "siteToolsBench.heading": {
+    "defaultMessage": "Alat Anda untuk situs"
+  },
+  "siteToolsBench.madeByAgent": {
+    "defaultMessage": "Dibuat oleh agen Anda. Dengan kata-katanya:"
+  },
+  "siteToolsBench.mayChange": {
+    "defaultMessage": "Dapat membayar, memposting, mengirim, atau menghapus di {site}"
+  },
+  "siteToolsBench.missing": {
+    "defaultMessage": "Alat ini tidak disimpan lagi."
+  },
+  "siteToolsBench.open": {
+    "defaultMessage": "Alat Anda"
+  },
+  "siteToolsBench.refusedChanged": {
+    "defaultMessage": "Tidak dijalankan: alat berubah sejak Anda membukanya. Periksa lagi."
+  },
+  "siteToolsBench.refusedGone": {
+    "defaultMessage": "Tidak dijalankan: alat ini tidak disimpan lagi."
+  },
+  "siteToolsBench.refusedLimit": {
+    "defaultMessage": "Tidak dijalankan: di {site} Anda hanya mengizinkan agen Anda memandu atau menunjuk sesuatu, dan alat ini bertindak di situs. Ubah dengan tingkat di samping alamat."
+  },
+  "siteToolsBench.refusedMemoryOff": {
+    "defaultMessage": "Tidak dijalankan: alat Anda hanya disimpan selama memori Skink aktif."
+  },
+  "siteToolsBench.refusedNotShown": {
+    "defaultMessage": "Tidak dijalankan: {site} tidak terbuka."
+  },
+  "siteToolsBench.returned": {
+    "defaultMessage": "Yang dikembalikan {site}"
+  },
+  "siteToolsBench.run": {
+    "defaultMessage": "Jalankan"
+  },
+  "siteToolsBench.running": {
+    "defaultMessage": "Berjalan di {site}…"
+  },
+  "siteToolsBench.shown": {
+    "defaultMessage": "Halaman berisi jawaban telah dibuka."
+  },
+  "siteToolsBench.unsupported": {
+    "defaultMessage": "Alat ini menerima input yang belum dapat ditampilkan sebagai formulir."
   },
   "skillsView.addSkill": {
     "defaultMessage": "Tambah Keterampilan"
@@ -5050,6 +5122,9 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Hapus gambar dari pesan"
+  },
+  "webPane.activityByUser": {
+    "defaultMessage": "Anda menjalankan {tool}"
   },
   "webPane.activityYours": {
     "defaultMessage": "Agen: alatnya sendiri {tool}"

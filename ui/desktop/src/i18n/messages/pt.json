@@ -4397,8 +4397,14 @@
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
+  "settings.siteHistory.madeByAgent": {
+    "defaultMessage": "(seu agente executou a própria ferramenta)"
+  },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
+  },
+  "settings.siteHistory.ranByUser": {
+    "defaultMessage": "(você executou; seu agente criou a ferramenta)"
   },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
@@ -4555,6 +4561,72 @@
   },
   "siteReceipt.visit": {
     "defaultMessage": "a visit to {url}"
+  },
+  "siteToolsBench.back": {
+    "defaultMessage": "Todas as ferramentas"
+  },
+  "siteToolsBench.cancel": {
+    "defaultMessage": "Cancelar"
+  },
+  "siteToolsBench.confirm": {
+    "defaultMessage": "Esta ferramenta pode alterar coisas em {site}. Executar?"
+  },
+  "siteToolsBench.confirmYes": {
+    "defaultMessage": "Executar"
+  },
+  "siteToolsBench.cut": {
+    "defaultMessage": "(cortado aqui)"
+  },
+  "siteToolsBench.failed": {
+    "defaultMessage": "Não funcionou: {error}"
+  },
+  "siteToolsBench.failing": {
+    "defaultMessage": "Falhou recentemente"
+  },
+  "siteToolsBench.heading": {
+    "defaultMessage": "Suas ferramentas para sites"
+  },
+  "siteToolsBench.madeByAgent": {
+    "defaultMessage": "Criada pelo seu agente. Nas palavras dele:"
+  },
+  "siteToolsBench.mayChange": {
+    "defaultMessage": "Pode pagar, publicar, enviar ou excluir em {site}"
+  },
+  "siteToolsBench.missing": {
+    "defaultMessage": "Esta ferramenta não está mais guardada."
+  },
+  "siteToolsBench.open": {
+    "defaultMessage": "Suas ferramentas"
+  },
+  "siteToolsBench.refusedChanged": {
+    "defaultMessage": "Não executada: a ferramenta mudou desde que você a abriu. Veja de novo."
+  },
+  "siteToolsBench.refusedGone": {
+    "defaultMessage": "Não executada: esta ferramenta não está mais guardada."
+  },
+  "siteToolsBench.refusedLimit": {
+    "defaultMessage": "Não executada: em {site} você deixa seu agente apenas guiar você ou apontar coisas, e esta ferramenta age no site. Mude isso com o nível ao lado do endereço."
+  },
+  "siteToolsBench.refusedMemoryOff": {
+    "defaultMessage": "Não executada: suas ferramentas só são guardadas enquanto a memória do Skink está ativada."
+  },
+  "siteToolsBench.refusedNotShown": {
+    "defaultMessage": "Não executada: {site} não abriu."
+  },
+  "siteToolsBench.returned": {
+    "defaultMessage": "O que {site} retornou"
+  },
+  "siteToolsBench.run": {
+    "defaultMessage": "Executar"
+  },
+  "siteToolsBench.running": {
+    "defaultMessage": "Executando em {site}…"
+  },
+  "siteToolsBench.shown": {
+    "defaultMessage": "A página com a resposta foi aberta."
+  },
+  "siteToolsBench.unsupported": {
+    "defaultMessage": "Esta ferramenta recebe entradas que ainda não podem ser mostradas como formulário."
   },
   "skillsView.addSkill": {
     "defaultMessage": "Adicionar Competência"
@@ -5050,6 +5122,9 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Remover imagem da mensagem"
+  },
+  "webPane.activityByUser": {
+    "defaultMessage": "Você executou {tool}"
   },
   "webPane.activityYours": {
     "defaultMessage": "Agente: ferramenta própria {tool}"

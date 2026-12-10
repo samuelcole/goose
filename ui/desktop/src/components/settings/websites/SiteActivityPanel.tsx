@@ -14,6 +14,14 @@ const i18n = defineMessages({
     id: 'settings.siteHistory.failed',
     defaultMessage: '(failed; may not have arrived)',
   },
+  ranByUser: {
+    id: 'settings.siteHistory.ranByUser',
+    defaultMessage: '(you ran it; your agent made the tool)',
+  },
+  madeByAgent: {
+    id: 'settings.siteHistory.madeByAgent',
+    defaultMessage: '(your agent ran its own tool)',
+  },
 });
 
 // What the agent has sent to one site: the latest 500 items, kept on this
@@ -44,6 +52,8 @@ export function SiteActivityPanel({ origin }: { origin: string }) {
                       details:
                         fields.length > 0 ? fields.join(', ') : intl.formatMessage(i18n.nothing),
                     })}
+                {receipt.madeBy &&
+                  ` ${intl.formatMessage(receipt.ranBy === 'user' ? i18n.ranByUser : i18n.madeByAgent)}`}
                 {receipt.failed && ` ${intl.formatMessage(i18n.failed)}`}
               </span>
             </li>

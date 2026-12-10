@@ -4397,8 +4397,14 @@
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
+  "settings.siteHistory.madeByAgent": {
+    "defaultMessage": "(votre agent a exécuté son propre outil)"
+  },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
+  },
+  "settings.siteHistory.ranByUser": {
+    "defaultMessage": "(vous l’avez exécuté ; votre agent a créé l’outil)"
   },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
@@ -4555,6 +4561,72 @@
   },
   "siteReceipt.visit": {
     "defaultMessage": "a visit to {url}"
+  },
+  "siteToolsBench.back": {
+    "defaultMessage": "Tous les outils"
+  },
+  "siteToolsBench.cancel": {
+    "defaultMessage": "Annuler"
+  },
+  "siteToolsBench.confirm": {
+    "defaultMessage": "Cet outil peut modifier des choses sur {site}. L’exécuter ?"
+  },
+  "siteToolsBench.confirmYes": {
+    "defaultMessage": "L’exécuter"
+  },
+  "siteToolsBench.cut": {
+    "defaultMessage": "(coupé ici)"
+  },
+  "siteToolsBench.failed": {
+    "defaultMessage": "Ça n’a pas marché : {error}"
+  },
+  "siteToolsBench.failing": {
+    "defaultMessage": "A échoué récemment"
+  },
+  "siteToolsBench.heading": {
+    "defaultMessage": "Vos outils pour les sites"
+  },
+  "siteToolsBench.madeByAgent": {
+    "defaultMessage": "Créé par votre agent. Selon lui :"
+  },
+  "siteToolsBench.mayChange": {
+    "defaultMessage": "Peut payer, publier, envoyer ou supprimer sur {site}"
+  },
+  "siteToolsBench.missing": {
+    "defaultMessage": "Cet outil n’est plus conservé."
+  },
+  "siteToolsBench.open": {
+    "defaultMessage": "Vos outils"
+  },
+  "siteToolsBench.refusedChanged": {
+    "defaultMessage": "Non exécuté : l’outil a changé depuis que vous l’avez ouvert. Revoyez-le."
+  },
+  "siteToolsBench.refusedGone": {
+    "defaultMessage": "Non exécuté : cet outil n’est plus conservé."
+  },
+  "siteToolsBench.refusedLimit": {
+    "defaultMessage": "Non exécuté : sur {site}, vous laissez votre agent seulement vous guider ou montrer des choses, et cet outil agit sur le site. Modifiez cela avec le niveau à côté de l’adresse."
+  },
+  "siteToolsBench.refusedMemoryOff": {
+    "defaultMessage": "Non exécuté : vos outils ne sont conservés que lorsque la mémoire de Skink est activée."
+  },
+  "siteToolsBench.refusedNotShown": {
+    "defaultMessage": "Non exécuté : {site} ne s’est pas ouvert."
+  },
+  "siteToolsBench.returned": {
+    "defaultMessage": "Ce que {site} a renvoyé"
+  },
+  "siteToolsBench.run": {
+    "defaultMessage": "Exécuter"
+  },
+  "siteToolsBench.running": {
+    "defaultMessage": "Exécution sur {site}…"
+  },
+  "siteToolsBench.shown": {
+    "defaultMessage": "La page contenant la réponse a été ouverte."
+  },
+  "siteToolsBench.unsupported": {
+    "defaultMessage": "Cet outil prend des entrées qui ne peuvent pas encore être affichées sous forme de formulaire."
   },
   "skillsView.addSkill": {
     "defaultMessage": "Ajouter une compétence"
@@ -5050,6 +5122,9 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Supprimer l'image du message"
+  },
+  "webPane.activityByUser": {
+    "defaultMessage": "Vous avez exécuté {tool}"
   },
   "webPane.activityYours": {
     "defaultMessage": "Agent : son propre outil {tool}"
