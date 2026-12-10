@@ -615,6 +615,7 @@ function learnKindsOfPage(): void {
   for (const [origin, map] of stored) {
     const renamed = new Map<string, MapSection>();
     const sections: MapSection[] = [];
+    let changed = false;
     for (const section of map.sections) {
       const provenance = section['x-skink'];
       const path = section.url ?? section.urlPattern;
@@ -626,27 +627,39 @@ function learnKindsOfPage(): void {
         signedIn: !!provenance.signedIn,
         siteWords: () => false,
       });
-      if (kind.path === path) {
-        sections.push(section);
+      // Two pages of one kind become one section, keeping what either said.
+      const same = sections.find(
+        (s) =>
+          !s['x-skink']?.edited &&
+          s['x-skink']?.source === 'learned' &&
+          (s.urlPattern ?? s.url) === kind.path
+      );
+      if (same) {
+        same.summary ??= section.summary;
+        for (const key of ['tools', 'writes', 'kinds'] as const) {
+          const merged = [...new Set([...(same[key] ?? []), ...(section[key] ?? [])])];
+          if (merged.length > 0) same[key] = merged;
+        }
+        renamed.set(section.id, same);
+        changed = true;
         continue;
       }
-      const kindId = id(kind.path) ?? section.id;
-      const existing = sections.find((s) => s.id === kindId);
-      if (existing) {
-        renamed.set(section.id, existing);
+      if (kind.path === path) {
+        sections.push(section);
         continue;
       }
       const { url: _url, urlPattern: _pattern, ...rest } = section;
       const next: MapSection = {
         ...rest,
-        id: kindId,
+        id: id(kind.path) ?? section.id,
         title: kind.title,
         ...(kind.pattern ? { urlPattern: kind.path } : { url: kind.path }),
       };
       renamed.set(section.id, next);
       sections.push(next);
+      changed = true;
     }
-    if (renamed.size === 0) continue;
+    if (!changed) continue;
     map.sections = sections;
     for (const workflow of map.workflows) {
       if (workflow['x-skink']?.source !== 'learned' || workflow['x-skink'].edited) continue;

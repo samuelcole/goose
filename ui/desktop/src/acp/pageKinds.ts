@@ -30,12 +30,17 @@ interface KindOptions {
 const PLAIN_WORD = /^[a-z]+$/;
 const PLACEHOLDER = /^\{[\w -]+\}$/;
 
+// An id rather than a word: all digits, four or more digits in a row, a long
+// hex id, or a long mix with digits in two or more places, as in
+// "ab12cd34ef". "season2", "orders2" and "episode10" are words.
 function isNumbered(segment: string): boolean {
+  const digits = segment.replace(/\D/g, '').length;
+  const digitRuns = segment.match(/\d+/g)?.length ?? 0;
   return (
     /^\d+$/.test(segment) ||
     /\d{4,}/.test(segment) ||
-    (segment.length >= 6 && /\d/.test(segment)) ||
-    /^[0-9a-f]{12,}$/i.test(segment)
+    (/^[0-9a-f]{12,}$/i.test(segment) && digits > 0) ||
+    (segment.length >= 8 && digitRuns >= 2)
   );
 }
 
