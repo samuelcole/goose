@@ -245,6 +245,41 @@ describe('agentMaps', () => {
     ]);
   });
 
+  it('accepts a press step with one of the fixed keys, and refuses any other key', async () => {
+    const maps = await load();
+    const { dropped } = maps.saveLearned(SHOP, {
+      workflows: [
+        {
+          id: 'add',
+          title: 'Add a todo',
+          steps: [
+            { action: { do: 'open', url: '/' } },
+            {
+              action: { do: 'press', role: 'textbox', name: 'New todo', key: 'Enter' },
+            },
+            {
+              action: { do: 'press', role: 'textbox', name: 'New todo', key: 'Ctrl+Enter' },
+            },
+          ],
+        },
+      ],
+    });
+    const map = maps.mapFor(SHOP)!;
+    expect(map.workflows[0].steps.map((s) => s['x-skink']?.action)).toEqual([
+      { do: 'open', url: '/' },
+      { do: 'press', role: 'textbox', name: 'New todo', key: 'Enter' },
+    ]);
+    expect(dropped.join(' ')).toMatch(/step 3: its key must be one of/);
+  });
+
+  it("describes a press like the site's own tools would, in plain words", async () => {
+    const maps = await load();
+    expect(
+      maps.describeAction({ do: 'press', key: 'Enter', role: 'textbox', name: 'New todo' })
+    ).toBe('press Enter on textbox "New todo"');
+    expect(maps.describeAction({ do: 'press', key: 'Escape' })).toBe('press Escape');
+  });
+
   it("refuses a site's published field over its limit rather than cutting it", async () => {
     const maps = await load();
     const guide = maps.parseGuide(

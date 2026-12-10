@@ -103,6 +103,7 @@ describe('pagesMcpServer', () => {
     expect(instructions).toMatch(/even when you already know the answer/i);
     // A location from memory is refused at the pane, so say what to do instead.
     expect(instructions).toMatch(/address built from what you remember about them is refused/i);
+    expect(instructions).toMatch(/going back to an exact address from your memories is fine/i);
     expect(instructions).not.toMatch(/web-search skill/i);
   });
 
@@ -408,10 +409,28 @@ describe('pagesMcpServer', () => {
     await vi.waitFor(() => expect(owner.sent.some((m) => m.channel === 'pages:call')).toBe(true));
   });
 
+  it("goes back to a page whose address a memory mentions, on that page's own site", async () => {
+    const address = 'https://todomvc.com/examples/react/dist/';
+    noteRecalled('s1', [`For a to-do, open ${address} and press Enter in the new-todo box`]);
+    const owner = fakeOwner(1);
+    const { url, token } = await attachSession('s1', owner);
+    setSessionTools(
+      's1',
+      [{ name: 'webpane_open', binding: 'pane', description: 'Open a URL' }],
+      owner
+    );
+    const client = await connectClient(url, token);
+    await client.listTools();
+
+    void client.callTool({ name: 'webpane_open', arguments: { url: address } });
+    await vi.waitFor(() => expect(owner.sent.some((m) => m.channel === 'pages:call')).toBe(true));
+  });
+
   it("doesn't excuse text typed in a different chat", async () => {
-    const address = 'http://localhost:4417/shop/index.html';
-    noteRecalled('s1', [`Opened ${address} to place a hold for saturday morning pickup`]);
-    noteTyped('s2', `open ${address} again please`);
+    const memory = 'place a hold for saturday morning pickup at the shop desk';
+    const address = `http://localhost:4417/shop/index.html?q=${encodeURIComponent(memory)}`;
+    noteRecalled('s1', [memory]);
+    noteTyped('s2', memory);
     const owner = fakeOwner(1);
     const { url, token } = await attachSession('s1', owner);
     setSessionTools(

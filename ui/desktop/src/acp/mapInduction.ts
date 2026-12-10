@@ -18,20 +18,30 @@ import {
 } from './agentMaps';
 import { isBotCheck } from './botCheck';
 import type { ObservedAction } from '../webPaneObserve';
+import type { PressKey } from '../webPaneAct';
 
 type Entry =
   | { origin: string; do: 'open'; path: string; title: string }
-  | { origin: string; do: 'click' | 'type'; role: string; name: string; under?: string };
+  | { origin: string; do: 'click' | 'type'; role: string; name: string; under?: string }
+  | { origin: string; do: 'press'; role: string; name: string; key: PressKey; under?: string };
+
+// What the agent read, kept apart from the steps: a read changes nothing on
+// the page, so it's never a step, but a turn that only opened a kind of page
+// and read it is a task worth a tool once it repeats.
+const reads = new Map<string, { origin: string; path: string; title: string }[]>();
 
 export interface TracedAction {
-  do: 'click' | 'type';
+  do: 'click' | 'type' | 'press';
   role: string;
   name: string;
   under?: string;
   text?: string;
+  // For a press: which key, from the fixed set webPaneAct.ts allows.
+  key?: PressKey;
 }
 
 const MAX_ENTRIES = 60;
+export const READ_HINT = 'Read what the page shows';
 const traces = new Map<string, Entry[]>();
 
 function push(sessionId: string, entry: Entry): void {
@@ -42,6 +52,7 @@ function push(sessionId: string, entry: Entry): void {
 
 export function startMapTurn(sessionId: string, message: Message): void {
   traces.delete(sessionId);
+  reads.delete(sessionId);
   notePersonalText(sessionId, getTextAndImageContent(message).textContent, 'said');
 }
 
@@ -60,21 +71,58 @@ export function traceOpen(sessionId: string, url: string, title: string, status?
   push(sessionId, { origin: parsed.origin, do: 'open', path: parsed.pathname || '/', title });
 }
 
-/** A click or typing that ran on the page. */
+/** A click, typing or key press that ran on the page. */
 export function traceAction(sessionId: string, origin: string, action: TracedAction): void {
+  // A press with no key is malformed; nothing webPane.ts sends should hit
+  // this, but it's never worth learning.
+  if (action.do === 'press' && !action.key) return;
   if (action.do === 'type' && action.text) notePersonalText(sessionId, action.text, 'typed');
-  noteActionRan(sessionId, origin, { do: action.do, role: action.role, name: action.name });
-  push(sessionId, {
-    origin,
+  noteActionRan(sessionId, origin, {
     do: action.do,
     role: action.role,
     name: action.name,
-    ...(action.under ? { under: action.under } : {}),
+    ...(action.do === 'press' ? { key: action.key } : {}),
   });
+  push(
+    sessionId,
+    action.do === 'press'
+      ? {
+          origin,
+          do: 'press',
+          role: action.role,
+          name: action.name,
+          key: action.key!,
+          ...(action.under ? { under: action.under } : {}),
+        }
+      : {
+          origin,
+          do: action.do,
+          role: action.role,
+          name: action.name,
+          ...(action.under ? { under: action.under } : {}),
+        }
+  );
+}
+
+/** A page the agent read with webpane_read or webpane_snapshot. */
+export function traceRead(sessionId: string, url: string, title = ''): void {
+  if (isBotCheck(url, title)) return;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return;
+  const list = reads.get(sessionId) ?? [];
+  if (list.length < MAX_ENTRIES)
+    list.push({ origin: parsed.origin, path: parsed.pathname || '/', title });
+  reads.set(sessionId, list);
 }
 
 export function discardMapTurn(sessionId: string): void {
   traces.delete(sessionId);
+  reads.delete(sessionId);
 }
 
 // Controls are named by the site's interface. Anything else (a link, a list
@@ -107,10 +155,10 @@ function sectionId(path: string): string {
 }
 
 function sameEntry(a: Entry, b: Entry): boolean {
-  if (a.do === 'open' && b.do === 'open') return a.path === b.path;
-  return (
-    a.do === b.do && a.do !== 'open' && b.do !== 'open' && a.role === b.role && a.name === b.name
-  );
+  if (a.do === 'open' || b.do === 'open')
+    return a.do === 'open' && b.do === 'open' && a.path === b.path;
+  if (a.do !== b.do || a.role !== b.role || a.name !== b.name) return false;
+  return a.do === 'press' && b.do === 'press' ? a.key === b.key : true;
 }
 
 // The heading above a step is a hint the agent may or may not pass, and the
@@ -150,9 +198,15 @@ export interface LearnedSite {
 
 export async function learnMapsAfterTurn(sessionId: string): Promise<LearnedSite[]> {
   const trace = traces.get(sessionId) ?? [];
+  const read = reads.get(sessionId) ?? [];
   traces.delete(sessionId);
-  if (trace.length === 0 || !(await learnedMapsOn(sessionId))) return [];
-  return learnTrace(sessionId, trace, false);
+  if ((trace.length === 0 && read.length === 0) || !(await learnedMapsOn(sessionId))) {
+    reads.delete(sessionId);
+    return [];
+  }
+  const learned = await learnTrace(sessionId, trace, false, read);
+  reads.delete(sessionId);
+  return learned;
 }
 
 // The first navigation soon after the user's click or submit is what that
@@ -265,10 +319,11 @@ export async function learnMapsFromBrowsing(
 async function learnTrace(
   sessionId: string,
   trace: Entry[],
-  browsed: boolean
+  browsed: boolean,
+  read: { origin: string; path: string; title: string }[] = []
 ): Promise<LearnedSite[]> {
   const learned: LearnedSite[] = [];
-  for (const origin of new Set(trace.map((entry) => entry.origin))) {
+  for (const origin of new Set([...trace, ...read].map((entry) => entry.origin))) {
     const entries = trace
       .filter((entry) => entry.origin === origin)
       .filter((entry, index, all) => index === 0 || !sameEntry(all[index - 1], entry));
@@ -316,12 +371,34 @@ async function learnTrace(
                       ? { under: inSiteVocabulary(origin, entry.under) ? entry.under : '{heading}' }
                       : {}),
                     ...(entry.do === 'type' ? { text: '{text}' } : {}),
+                    // The key is from webPaneAct's fixed set, never the
+                    // page's own words, so it's kept as-is like a role.
+                    ...(entry.do === 'press' ? { key: entry.key } : {}),
                   },
                 }
           );
     const lastOpen = opens.at(-1);
     const lastTitle = lastOpen && kinds.get(lastOpen)!.title;
     // One step after the opening page teaches nothing the section doesn't.
+    // Without steps, reading the last kind of page opened is the task.
+    const lastRead = read.filter((r) => r.origin === origin).at(-1);
+    // The page may have been opened in an earlier turn, as when a chat asks
+    // a second question about the page already showing.
+    const readOpen =
+      lastRead &&
+      ([...opens].reverse().find((open) => open.path === lastRead.path) ?? {
+        origin,
+        do: 'open' as const,
+        path: lastRead.path,
+        title: lastRead.title,
+      });
+    const readKind = readOpen && (kinds.get(readOpen) ?? kindOf(readOpen));
+    if (readKind && !sections.some((section) => section.id === sectionId(readKind.path)))
+      sections.push({
+        id: sectionId(readKind.path),
+        title: readKind.title,
+        ...(readKind.pattern ? { urlPattern: readKind.path } : { url: readKind.path }),
+      });
     const workflows =
       steps.length >= 3
         ? [
@@ -331,7 +408,21 @@ async function learnTrace(
               steps,
             },
           ]
-        : [];
+        : readKind
+          ? [
+              {
+                id: `learned-read-${hash(readKind.path)}`,
+                title: `Read ${readKind.title}`,
+                steps: [
+                  {
+                    section: sectionId(readKind.path),
+                    action: { do: 'open', url: readKind.path },
+                  },
+                  { hint: READ_HINT },
+                ],
+              },
+            ]
+          : [];
     const input = { sections, workflows };
     const recall = getDisclosureBridge();
     if (recall && (await recall.containsRecalled(sessionId, JSON.stringify(input)))) continue;
@@ -352,4 +443,5 @@ async function learnTrace(
 
 export function resetMapInductionForTests(): void {
   traces.clear();
+  reads.clear();
 }

@@ -8,6 +8,7 @@ import { getAcpClient } from './acpConnection';
 import { takePendingMcpAppModelContext } from './mcpAppModelContext';
 import { takeTurnRecallBlocks } from '../skink/memory/turnMemory';
 import { webPaneModelContext } from './webPane';
+import { siteToolsModelContext } from './siteToolsIndex';
 
 function promptWithAppContext(sessionId: string, message: Message): ContentBlock[] {
   return [
@@ -24,11 +25,13 @@ export async function acpPromptSession(
   // Started before any await, so this prompt claims its typed turn before a
   // dropped duplicate submit of the same text can discard it.
   const recalling = takeTurnRecallBlocks(sessionId, message);
+  const listingTools = siteToolsModelContext(sessionId).catch(() => []);
   const client = await getAcpClient();
   const recallBlocks = await recalling;
+  const toolBlocks = await listingTools;
   return client.connection.agent.request(methods.agent.session.prompt, {
     sessionId,
-    prompt: [...recallBlocks, ...promptWithAppContext(sessionId, message)],
+    prompt: [...recallBlocks, ...toolBlocks, ...promptWithAppContext(sessionId, message)],
   });
 }
 

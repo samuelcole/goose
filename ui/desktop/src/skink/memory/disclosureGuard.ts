@@ -133,6 +133,48 @@ export function disclosesRecalledMemory(
   return false;
 }
 
+// A web address in a memory's text, with or without its scheme:
+// "todomvc.com/a/b". Not the domain of an email address.
+const ADDRESS_IN_TEXT =
+  /(?<![\w@.-])(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:\/[^\s"'<>()[\]{}`?#]*)?/gi;
+
+/** Host (with any port) and path, without "www." or a trailing slash, for comparing addresses. */
+function addressKey(address: string): string | undefined {
+  try {
+    const url = new URL(/^https?:\/\//i.test(address) ? address : `https://${address}`);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined;
+    return `${url.host.replace(/^www\./, '')}${url.pathname.replace(/\/+$/, '')}`.toLowerCase();
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * What of an address webpane_open would open still needs the memory check.
+ * Going back to a page a memory names sends the site only its own address,
+ * which it served: when the address's host, port and path are exactly one a
+ * recalled text mentions, only its query, fragment and user info are checked.
+ * Otherwise the whole address is, so memory put into a path, a query or
+ * another site's address is still refused.
+ */
+export function openedAddressToCheck(url: string, recalledTexts: readonly string[]): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  const opened = addressKey(url);
+  if (!opened || !/^https?:\/\//i.test(url)) return url;
+  const remembered = recalledTexts.some((text) =>
+    [...text.matchAll(ADDRESS_IN_TEXT)].some(
+      (match) => addressKey(match[0].replace(/[.,;:!]+$/, '')) === opened
+    )
+  );
+  if (!remembered) return url;
+  return [parsed.username, parsed.password, parsed.search, parsed.hash].join(' ').trim();
+}
+
 // The pane's own tools, and which of their arguments a site ever receives.
 // Everything else on the pages server is a site's tool, all of whose arguments
 // go to the page. Reasons for the user, levels and refs stay in the app.
@@ -147,6 +189,8 @@ const PANE_TOOLS_REACHING_A_PAGE: Record<string, (args: Record<string, unknown>)
   webpane_point: () => undefined,
   webpane_close: () => undefined,
   set_site_level: () => undefined,
+  // Its site is opened only when it has the named tool, and gets its own origin.
+  webpane_tool_run: (args) => args.input,
 };
 
 /** The part of a pages-server call that a site would receive, for the disclosure check. */

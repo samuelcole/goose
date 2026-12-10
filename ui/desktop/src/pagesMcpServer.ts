@@ -19,6 +19,7 @@ import {
   DISCLOSURE_REFUSAL_MESSAGE,
   disclosesRecalledMemory,
   pageBoundArguments,
+  openedAddressToCheck,
 } from './skink/memory/disclosureGuard';
 import { recalledTexts, typedTexts } from './skink/memory/recalledLedger';
 
@@ -261,7 +262,7 @@ function forwardCall(
 // named as goose prefixes them: a model told the bare name calls it, and fails.
 const PAGES_INSTRUCTIONS = `The web pane beside the chat is how you show the user the web. Show, don't tell: for any web task, open the page that has the answer or the thing they want, and let them see it there, even when you already know the answer.
 
-- A forecast: a weather site's forecast for their location, such as Weather Underground. Use a place the user named in this chat; if they haven't, ask, or open a page that finds their location itself. An address built from what you remember about them is refused. Opening hours: the place's own hours page. A fact: its Wikipedia article or the source that states it. Reviews, shopping, a recipe, booking: the page itself.
+- A forecast: a weather site's forecast for their location, such as Weather Underground. Use a place the user named in this chat; if they haven't, ask, or open a page that finds their location itself. An address built from what you remember about them is refused; going back to an exact address from your memories is fine. Opening hours: the place's own hours page. A fact: its Wikipedia article or the source that states it. Reviews, shopping, a recipe, booking: the page itself.
 - Find that page however you like; the user doesn't see how. Go straight to an address only when it's a site's home page or one you're sure exists. Don't build a deeper address from what you remember of a site: those are usually wrong. Find the page instead. If you can run shell commands, uvx ddgs text -q "<query>" -m 5 lists likely pages cheaply. Otherwise open a search engine's results page in the pane, such as https://www.google.com/search?q=<query>, and follow the best result.
 - Leave a search results page up as the answer only when the results are what the user wants to see.
 - Open pages with pages__webpane_open, rather than fetching them with a shell command or another tool. Read them with pages__webpane_read or pages__webpane_snapshot, then guide, point or act as far as the site allows, and answer in a sentence or two.
@@ -289,14 +290,12 @@ function buildMcpServer(binding: Binding): McpServer {
     // "Recall never goes to a page" (distro/web-panes.md): refused before the
     // renderer is asked to run it, and nothing is recorded as received, since
     // the page never got it. The refusal never echoes the memory text.
-    const bound = pageBoundArguments(name, args as Record<string, unknown>);
-    if (
-      disclosesRecalledMemory(
-        bound,
-        recalledTexts(binding.sessionId),
-        typedTexts(binding.sessionId)
-      )
-    ) {
+    const recalled = recalledTexts(binding.sessionId);
+    const bound =
+      name === 'webpane_open' && typeof args.url === 'string'
+        ? openedAddressToCheck(args.url, recalled)
+        : pageBoundArguments(name, args as Record<string, unknown>);
+    if (disclosesRecalledMemory(bound, recalled, typedTexts(binding.sessionId))) {
       return toMcpResult({ text: DISCLOSURE_REFUSAL_MESSAGE, isError: true });
     }
     return forwardCall(binding, name, args as Record<string, unknown>, extra.signal);

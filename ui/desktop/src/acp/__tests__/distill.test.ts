@@ -58,6 +58,28 @@ describe('distilling a repeated task into a tool or guide topic', () => {
     expect(text).toMatch(/no tools of your own yet/i);
   });
 
+  it('tells the agent a repeated read wants a tool that returns what it read', async () => {
+    const { maps, distill } = await load();
+    maps.saveLearned(SHOP, {
+      workflows: [
+        {
+          id: 'learned-read-abc',
+          title: 'Read Ebooks › {n}',
+          steps: [
+            { section: '/ebooks/{n}', action: { do: 'open', url: '/ebooks/{n}' } },
+            { hint: 'Read what the page shows' },
+          ],
+        },
+      ],
+    });
+    await distill.distillAfterTurn('s1', [
+      { origin: SHOP, sections: 1, workflows: 1, repeated: ['learned-read-abc'] },
+    ]);
+    const text = blockText();
+    expect(text).toMatch(/you read this kind of page/i);
+    expect(text).toMatch(/returns what you (read|looked for)/i);
+  });
+
   it("names the site's existing tools, and the ones that are failing, so it can fix one instead", async () => {
     const { maps, distill } = await load();
     maps.saveLearned(SHOP, {

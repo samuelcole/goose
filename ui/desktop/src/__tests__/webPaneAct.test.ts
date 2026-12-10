@@ -190,8 +190,13 @@ describe('acting on the page, in main', () => {
     const state = newInspectState();
     await snapshotPage(page, state, 10_000);
     expect(await describeRefs(page, state, ['e1', 'e2', 'e9'])).toEqual([
-      { role: 'link', name: 'Hold for pickup', clickAlwaysAsks: false },
-      { role: 'textbox', name: 'Name for the hold', clickAlwaysAsks: false },
+      { role: 'link', name: 'Hold for pickup', clickAlwaysAsks: false, enterAlwaysAsks: false },
+      {
+        role: 'textbox',
+        name: 'Name for the hold',
+        clickAlwaysAsks: false,
+        enterAlwaysAsks: false,
+      },
       null,
     ]);
     page.url = 'https://shop.example/books/furia';
@@ -206,15 +211,15 @@ describe('acting on the page, in main', () => {
     const state = newInspectState();
     await snapshotPage(page, state, 10_000);
     expect(await describeRefs(page, state, ['e1', 'e2'])).toEqual([
-      { role: 'button', name: 'Weiter', clickAlwaysAsks: true },
-      { role: 'link', name: 'Hilfe', clickAlwaysAsks: false },
+      { role: 'button', name: 'Weiter', clickAlwaysAsks: true, enterAlwaysAsks: true },
+      { role: 'link', name: 'Hilfe', clickAlwaysAsks: false, enterAlwaysAsks: false },
     ]);
     const call = page.sent.find((entry) => entry.method === 'Runtime.callFunctionOn');
     expect(call?.params?.functionDeclaration).toBe(clickAlwaysAsks.toString());
 
     delete page.live[43];
     expect(await describeRefs(page, state, ['e2'])).toEqual([
-      { role: 'link', name: 'Hilfe', clickAlwaysAsks: true },
+      { role: 'link', name: 'Hilfe', clickAlwaysAsks: true, enterAlwaysAsks: true },
     ]);
   });
 
@@ -324,6 +329,74 @@ describe('acting on the page, in main', () => {
     expect(select).toBeGreaterThan(order.indexOf('DOM.focus'));
     expect(select).toBeLessThan(order.indexOf('Input.insertText'));
     expect(page.sent[select].params?.objectId).toBe('obj-43');
+  });
+
+  it('presses a key with real trusted input, after focusing the element and borrowing the keyboard', async () => {
+    const page = chromium(SHOP);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    const result = await settle(
+      actOn(page, state, {
+        ref: 'e2',
+        do: 'press',
+        key: 'Enter',
+        expect: { role: 'textbox', name: 'Name for the hold' },
+        approved: true,
+      })
+    );
+    expect(result).toEqual({ ok: true });
+    const order = methods(page);
+    expect(order.indexOf('pane.focus')).toBeGreaterThan(-1);
+    expect(order.indexOf('pane.focus')).toBeLessThan(order.indexOf('DOM.focus'));
+    expect(order.indexOf('DOM.focus')).toBeLessThan(order.indexOf('Input.dispatchKeyEvent'));
+    expect(order.indexOf('host.focus')).toBeGreaterThan(
+      order.lastIndexOf('Input.dispatchKeyEvent')
+    );
+    const keyEvents = page.sent.filter((entry) => entry.method === 'Input.dispatchKeyEvent');
+    expect(keyEvents.map((entry) => entry.params?.type)).toEqual(['keyDown', 'keyUp']);
+    expect(keyEvents[0].params).toMatchObject({ key: 'Enter', code: 'Enter' });
+    // Never a modifier, and never text typed from the user's memory.
+    expect(keyEvents[0].params?.modifiers).toBeFalsy();
+  });
+
+  it("won't press a key on something disabled, same as a click", async () => {
+    const page = chromium(SHOP);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    expect(
+      await settle(
+        actOn(page, state, {
+          ref: 'e3',
+          do: 'press',
+          key: 'Enter',
+          expect: { role: 'button', name: 'Confirm' },
+          approved: true,
+        })
+      )
+    ).toEqual({ ok: false, reason: 'disabled' });
+    expect(methods(page)).not.toContain('Input.dispatchKeyEvent');
+  });
+
+  it('asks when pressing Enter on a field whose form now always asks, like a click on its submit button', async () => {
+    const page = chromium({ 43: { role: 'textbox', name: 'Name for the hold', editable: true } });
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    page.live[43] = {
+      role: 'textbox',
+      name: 'Name for the hold',
+      editable: true,
+      clickAlwaysAsks: true,
+    };
+    const request = {
+      ref: 'e1',
+      do: 'press' as const,
+      key: 'Enter' as const,
+      expect: { role: 'textbox', name: 'Name for the hold' },
+      approved: false,
+    };
+    expect(await settle(actOn(page, state, request))).toEqual({ ok: false, reason: 'now_asks' });
+    expect(methods(page)).not.toContain('Input.dispatchKeyEvent');
+    expect(await settle(actOn(page, state, { ...request, approved: true }))).toEqual({ ok: true });
   });
 
   it('skips, and never substitutes, when the approved target changed or is gone', async () => {
@@ -557,6 +630,24 @@ describe('acting on the page, in main', () => {
     expect(asActRequest({ ref: 'e1', do: 'click' })).toBeNull();
     expect(asActRequest(null)).toBeNull();
   });
+
+  it('accepts a press only with one of the fixed keys, never arbitrary text', () => {
+    const expect_ = { role: 'textbox', name: 'Name for the hold' };
+    expect(asActRequest({ ref: 'e1', do: 'press', key: 'Enter', expect: expect_ })).toEqual({
+      ref: 'e1',
+      do: 'press',
+      key: 'Enter',
+      expect: expect_,
+      approved: false,
+    });
+    expect(asActRequest({ ref: 'e1', do: 'press', key: 'Escape', expect: expect_ })).toMatchObject({
+      key: 'Escape',
+    });
+    expect(asActRequest({ ref: 'e1', do: 'press', key: 'F5', expect: expect_ })).toBeNull();
+    expect(asActRequest({ ref: 'e1', do: 'press', key: 'a', expect: expect_ })).toBeNull();
+    expect(asActRequest({ ref: 'e1', do: 'press', key: 'Ctrl+Enter', expect: expect_ })).toBeNull();
+    expect(asActRequest({ ref: 'e1', do: 'press', expect: expect_ })).toBeNull();
+  });
 });
 
 // The check runs inside the page, so these use real documents. It reads
@@ -581,6 +672,25 @@ describe('what makes a click always ask, read from the page', () => {
 
   afterEach(() => {
     document.body.innerHTML = '';
+  });
+
+  it('asks for Enter in a field of a form that sends, which submits it, but not for a click on the field', () => {
+    const html =
+      '<form method="post" action="/comments"><input name="c" type="text"><button type="submit">Send</button></form>';
+    expect(asks(html, 'input')).toBe(false);
+    document.body.innerHTML = html;
+    expect(clickAlwaysAsks.call(document.querySelector('input')!, 'Enter')).toBe(true);
+    const fromSource = new Function(`return (${clickAlwaysAsks.toString()})`)() as (
+      this: Element,
+      pressed?: string
+    ) => boolean;
+    expect(fromSource.call(document.querySelector('input')!, 'Enter')).toBe(true);
+    // A search box submits with GET, which only loads a page.
+    document.body.innerHTML = '<form action="/search"><input name="q" type="search"></form>';
+    expect(clickAlwaysAsks.call(document.querySelector('input')!, 'Enter')).toBe(false);
+    // A checkbox doesn't submit on Enter.
+    document.body.innerHTML = '<form method="post"><input type="checkbox"></form>';
+    expect(clickAlwaysAsks.call(document.querySelector('input')!, 'Enter')).toBe(false);
   });
 
   it('asks for a button that submits a form that sends', () => {

@@ -39,6 +39,7 @@ import type { MapChangeSource } from '../skink/memory/types';
 import { generalizeMap, NO_TERMS, wordsOf, type PersonalTerms } from './mapPrivacy';
 import { isBotCheck } from './botCheck';
 import { pageKind } from './pageKinds';
+import { PRESS_KEYS, type PressKey } from '../webPaneAct';
 
 // Where maps were kept before they moved into the memory server.
 const LEGACY_MAPS_KEY = 'goose.agentMaps';
@@ -80,12 +81,14 @@ export interface Provenance {
 }
 
 export interface StepAction {
-  do: 'open' | 'click' | 'type';
+  do: 'open' | 'click' | 'type' | 'press';
   url?: string;
   role?: string;
   name?: string;
   under?: string;
   text?: string;
+  // For a press: one of the fixed keys in webPaneAct.ts's PRESS_KEYS.
+  key?: PressKey;
 }
 
 export interface MapStep {
@@ -322,6 +325,26 @@ function stepAction(
   if (a.do === 'open') {
     const url = sitePath(a.url, origin, dropped, `${where}: its address`);
     return url ? { do: 'open', url } : undefined;
+  }
+  if (a.do === 'press') {
+    const key =
+      typeof a.key === 'string' && (PRESS_KEYS as readonly string[]).includes(a.key)
+        ? (a.key as PressKey)
+        : undefined;
+    if (!key) {
+      dropped?.push(`${where}: its key must be one of ${PRESS_KEYS.join(', ')}`);
+      return undefined;
+    }
+    const role = text(a.role, 40, dropped, `${where}: its role`);
+    const name = text(a.name, MAX_TITLE, dropped, `${where}: its element's name`);
+    const under = text(a.under, MAX_TITLE, dropped, `${where}: its under`);
+    return {
+      do: 'press',
+      key,
+      ...(role ? { role } : {}),
+      ...(name ? { name } : {}),
+      ...(under ? { under } : {}),
+    };
   }
   if (a.do !== 'click' && a.do !== 'type') return undefined;
   const role = text(a.role, 40, dropped, `${where}: its role`);
@@ -801,6 +824,8 @@ const NOT_LOADED = "site maps are kept only while Skink's memory is on and ready
 
 function actionKey(action: StepAction): string {
   if (action.do === 'open') return `open\0${action.url}`;
+  if (action.do === 'press')
+    return `press\0${action.role ?? ''}\0${action.name ?? ''}\0${action.key ?? ''}`;
   return `${action.do}\0${action.role ?? ''}\0${action.name ?? ''}`;
 }
 
@@ -1498,6 +1523,9 @@ export function describeAction(action: StepAction): string {
     .filter(Boolean)
     .join(' ');
   const under = action.under ? ` under ${JSON.stringify(action.under)}` : '';
+  if (action.do === 'press') {
+    return `press ${action.key ?? ''}${target ? ` on ${target}` : ''}${under}`;
+  }
   return action.do === 'type'
     ? `type ${action.text ?? 'the value'} into ${target}${under}`
     : `click ${target}${under}`;
