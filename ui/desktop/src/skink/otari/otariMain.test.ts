@@ -566,6 +566,48 @@ describe('registerOtariIpc', () => {
     expect(opened).toEqual([]);
   });
 
+  it('stays cancelled when Cancel comes while the server is still being found', async () => {
+    const otari = fakeOtari({ open: true });
+    const answer = handler;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    handler = async (req, body) => {
+      if (req.url === '/api/v1/models') {
+        await held;
+        return { status: 401 };
+      }
+      return answer(req, body);
+    };
+    register(consent(otari));
+    const connecting = call(OTARI_IPC.connect, origin, 'skink');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await call(OTARI_IPC.cancelConnect);
+    release();
+    expect(await connecting).toEqual({ ok: false, reason: 'cancelled' });
+    expect(opened).toEqual([]);
+  });
+
+  it('lets a second Connect replace the first, and still cancels the second', async () => {
+    const otari = fakeOtari({ open: true });
+    const answer = handler;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    handler = async (req, body) => {
+      if (req.url?.startsWith('/api/v1/oauth/apps/authorize')) await held;
+      return answer(req, body);
+    };
+    register(consent(otari));
+    const first = call(OTARI_IPC.connect, `${origin}/api/v1`, 'skink');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const second = call(OTARI_IPC.connect, `${origin}/api/v1`, 'skink');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await call(OTARI_IPC.cancelConnect);
+    release();
+    expect(await first).toEqual({ ok: false, reason: 'cancelled' });
+    expect(await second).toEqual({ ok: false, reason: 'cancelled' });
+    expect(opened).toEqual([]);
+  });
+
   it('never opens the browser when the server offers no sign-in', async () => {
     fakeOtari();
     register();
