@@ -104,7 +104,9 @@ export function pageKind(
     if (!segment) return segment;
     if (segment === '{id}' || isNumbered(segment)) return '{n}';
     if (PLACEHOLDER.test(segment)) return signedIn && segment === '{value}' ? '{name}' : segment;
-    if (namesSubject(index) && !siteWords(segment)) return '{name}';
+    // Before the site's own words: a site like Wikipedia links to nearly
+    // every article, so each article's name is one of its words.
+    if (namesSubject(index)) return '{name}';
     if (!signedIn || siteWords(segment)) return segment;
     if (PLAIN_WORD.test(segment) && !namedInTitle(index)) return segment;
     return '{name}';

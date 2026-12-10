@@ -218,6 +218,18 @@ describe("telling a page's subject in its address from a section of the site", (
     expect((await kind('/wiki/Caf%C3%A9', 'Café – Wikipedia')).path).toBe('/wiki/{name}');
   });
 
+  it('names the subject even when the site links to it, as Wikipedia links to every article', async () => {
+    const { pageKind } = await import('../pageKinds');
+    expect(
+      pageKind(
+        'https://en.wikipedia.org',
+        '/wiki/Margaret_Hamilton_(software_engineer)',
+        'Margaret Hamilton (software engineer) - Wikipedia',
+        { signedIn: false, siteWords: () => true }
+      ).path
+    ).toBe('/wiki/{name}');
+  });
+
   it("keeps a section whose title is only the section's own name, and pages with no subject in their title", async () => {
     expect((await kind('/news', 'News | The Site')).path).toBe('/news');
     expect((await kind('/', 'Wikipedia')).path).toBe('/');
