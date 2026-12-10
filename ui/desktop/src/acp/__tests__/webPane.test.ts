@@ -382,7 +382,13 @@ describe('web pane', () => {
   }
 
   async function onTheShop(
-    targets: Array<{ role: string; name: string; under?: string; clickAlwaysAsks?: boolean } | null>
+    targets: Array<{
+      role: string;
+      name: string;
+      under?: string;
+      clickAlwaysAsks?: boolean;
+      enterAlwaysAsks?: boolean;
+    } | null>
   ) {
     await webPane.attachPagesSession('s1');
     await showPage();
@@ -698,7 +704,8 @@ describe('web pane', () => {
   });
 
   it('asks before pressing Enter in a form that sends, the same as clicking its submit button', async () => {
-    await onTheShop([{ ...NAME, clickAlwaysAsks: true }]);
+    // A click on the field itself sends nothing; Enter in it submits the form.
+    await onTheShop([{ ...NAME, clickAlwaysAsks: false, enterAlwaysAsks: true }]);
     actOnOwn();
     const pending = callPaneTool('webpane_act', {
       actions: [{ ref: 'e1', do: 'press', key: 'Enter', why: 'submit the hold', effect: 'none' }],
@@ -741,6 +748,18 @@ describe('web pane', () => {
       key: 'ArrowDown',
       approved: false,
     });
+  });
+
+  it('asks before pressing Space on a button whose click always asks, since Space clicks it', async () => {
+    await onTheShop([
+      { role: 'button', name: 'Send', clickAlwaysAsks: true, enterAlwaysAsks: true },
+    ]);
+    actOnOwn();
+    void callPaneTool('webpane_act', {
+      actions: [{ ref: 'e1', do: 'press', key: 'Space', why: 'send', effect: 'none' }],
+    });
+    await vi.waitFor(() => expect(gate.getApprovalPrompt('s1')).not.toBeNull());
+    expect(electronWebPane.act).not.toHaveBeenCalled();
   });
 
   it('refuses a press with a key outside the fixed set, before asking anyone', async () => {

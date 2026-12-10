@@ -22,6 +22,8 @@ export interface ActTarget {
 // whether a click on it always asks.
 export interface DescribedTarget extends ActTarget {
   clickAlwaysAsks: boolean;
+  /** Whether pressing Enter on it always asks: in a form's field, Enter submits the form. */
+  enterAlwaysAsks: boolean;
 }
 
 // A key is never arbitrary text: this fixed set is what a page's own key
@@ -90,11 +92,28 @@ function isPressKey(value: string): value is PressKey {
 // A click always asks when it submits a form that sends (not a GET form, which
 // only loads a page), or when its form, or the page if it's in no form, has
 // password or card fields, or a frame allowed to take payments.
-export function clickAlwaysAsks(this: Element): boolean {
+// Pressing Enter in a form's text field submits the form, as its submit button
+// would, so `pressed` 'Enter' judges the field as that button.
+export function clickAlwaysAsks(this: Element, pressed?: string): boolean {
   const el = this as Element & { form?: Element | null; type?: string };
   const tag = el.tagName.toLowerCase();
   const form = el.form ?? el.closest('form');
+  const notSubmittedByEnter = [
+    'button',
+    'checkbox',
+    'radio',
+    'file',
+    'reset',
+    'hidden',
+    'range',
+    'color',
+  ];
+  const submitsOnEnter =
+    pressed === 'Enter' &&
+    tag === 'input' &&
+    !notSubmittedByEnter.includes((el.type ?? 'text').toLowerCase());
   const isSubmit =
+    submitsOnEnter ||
     (tag === 'button' && el.type === 'submit') ||
     (tag === 'input' && (el.type === 'submit' || el.type === 'image'));
   if (form && isSubmit) {
@@ -154,7 +173,11 @@ export function selectFieldContents(this: Element): boolean {
 }
 
 // Asked of the page itself; if it can't be asked, the click asks the user.
-async function clickAlwaysAsksOn(target: InspectTarget, backendNodeId: number): Promise<boolean> {
+async function clickAlwaysAsksOn(
+  target: InspectTarget,
+  backendNodeId: number,
+  pressed?: 'Enter'
+): Promise<boolean> {
   try {
     ensureAttached(target);
     const { object } = (await target.debugger.sendCommand('DOM.resolveNode', {
@@ -163,7 +186,11 @@ async function clickAlwaysAsksOn(target: InspectTarget, backendNodeId: number): 
     if (!object?.objectId) return true;
     const { result } = (await target.debugger.sendCommand('Runtime.callFunctionOn', {
       objectId: object.objectId,
-      functionDeclaration: clickAlwaysAsks.toString(),
+      // The key goes in the source rather than as an argument, so the call
+      // stays one CDP shape: arguments here are only ever node references.
+      functionDeclaration: pressed
+        ? `function () { return (${clickAlwaysAsks.toString()}).call(this, ${JSON.stringify(pressed)}); }`
+        : clickAlwaysAsks.toString(),
       returnByValue: true,
     })) as { result?: { value?: unknown } };
     return result?.value !== false;
@@ -189,6 +216,7 @@ export async function describeRefs(
       name: entry.name,
       ...(entry.under ? { under: entry.under } : {}),
       clickAlwaysAsks: await clickAlwaysAsksOn(target, entry.backendId),
+      enterAlwaysAsks: await clickAlwaysAsksOn(target, entry.backendId, 'Enter'),
     });
   }
   return described;
@@ -445,10 +473,20 @@ export async function actOn(
     const now = await check(target, entry.backendId, request);
     if (now) return { ok: false, reason: now };
     // Pressing Enter can submit a form the same as clicking its submit
-    // button, so it's judged by the same page-side check (clickAlwaysAsksOn).
+    // button, and Space on a button clicks it, so both are judged by the same
+    // page-side check (clickAlwaysAsksOn).
     const asksLikeAClick =
-      request.do === 'click' || (request.do === 'press' && request.key === 'Enter');
-    if (asksLikeAClick && !request.approved && (await clickAlwaysAsksOn(target, entry.backendId))) {
+      request.do === 'click' ||
+      (request.do === 'press' && (request.key === 'Enter' || request.key === 'Space'));
+    if (
+      asksLikeAClick &&
+      !request.approved &&
+      (await clickAlwaysAsksOn(
+        target,
+        entry.backendId,
+        request.do === 'press' && request.key === 'Enter' ? 'Enter' : undefined
+      ))
+    ) {
       return { ok: false, reason: 'now_asks' };
     }
     const skipped =

@@ -1368,14 +1368,15 @@ async function actWebPaneTool(
       ...action,
       target,
       // Typing sends nothing by itself (no Enter is pressed); clicking the
-      // button that sends the form is what asks, and pressing Enter in that
-      // form is judged the same way. Main judges that from the page's
+      // button that sends the form is what asks, pressing Enter in that form
+      // is judged the same way, and Space on a button clicks it. Main judges that from the page's
       // structure (clickAlwaysAsks in webPaneAct.ts).
       // A line break can send in a chat box or rich editor.
       alwaysAsks:
         !claimsHarmless ||
-        ((action.do === 'click' || (action.do === 'press' && action.key === 'Enter')) &&
+        ((action.do === 'click' || (action.do === 'press' && action.key === 'Space')) &&
           target.clickAlwaysAsks !== false) ||
+        (action.do === 'press' && action.key === 'Enter' && target.enterAlwaysAsks !== false) ||
         (action.do === 'type' && /[\r\n]/.test(action.text ?? '')),
     };
   });

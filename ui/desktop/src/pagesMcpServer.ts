@@ -19,7 +19,7 @@ import {
   DISCLOSURE_REFUSAL_MESSAGE,
   disclosesRecalledMemory,
   pageBoundArguments,
-  sameSiteAddresses,
+  openedAddressToCheck,
 } from './skink/memory/disclosureGuard';
 import { recalledTexts, typedTexts } from './skink/memory/recalledLedger';
 
@@ -290,14 +290,12 @@ function buildMcpServer(binding: Binding): McpServer {
     // "Recall never goes to a page" (distro/web-panes.md): refused before the
     // renderer is asked to run it, and nothing is recorded as received, since
     // the page never got it. The refusal never echoes the memory text.
-    const bound = pageBoundArguments(name, args as Record<string, unknown>);
     const recalled = recalledTexts(binding.sessionId);
-    const opening = name === 'webpane_open' && typeof args.url === 'string' ? args.url : undefined;
-    const excused = [
-      ...typedTexts(binding.sessionId),
-      ...(opening ? sameSiteAddresses(opening, recalled) : []),
-    ];
-    if (disclosesRecalledMemory(bound, recalled, excused)) {
+    const bound =
+      name === 'webpane_open' && typeof args.url === 'string'
+        ? openedAddressToCheck(args.url, recalled)
+        : pageBoundArguments(name, args as Record<string, unknown>);
+    if (disclosesRecalledMemory(bound, recalled, typedTexts(binding.sessionId))) {
       return toMcpResult({ text: DISCLOSURE_REFUSAL_MESSAGE, isError: true });
     }
     return forwardCall(binding, name, args as Record<string, unknown>, extra.signal);

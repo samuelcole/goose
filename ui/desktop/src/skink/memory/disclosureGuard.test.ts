@@ -5,7 +5,7 @@ import {
   normalizeForDisclosureCheck,
   pageBoundArguments,
   registerDisclosureIpc,
-  sameSiteAddresses,
+  openedAddressToCheck,
 } from './disclosureGuard';
 import { resetRecalledLedgerForTests } from './recalledLedger';
 
@@ -153,34 +153,50 @@ describe('text you typed yourself', () => {
 describe('going back to a remembered address on the same site', () => {
   const MEMORY =
     'For adding a to-do, open todomvc.com/examples/react/dist/ and press Enter in the new-todo box.';
+  const refused = (url: string, memory = MEMORY) =>
+    disclosesRecalledMemory(openedAddressToCheck(url, [memory]), [memory]);
 
-  it('opens the address when it belongs to the site being opened', () => {
-    const url = 'https://todomvc.com/examples/react/dist/';
-    expect(disclosesRecalledMemory({ url }, [MEMORY])).toBe(true);
-    expect(disclosesRecalledMemory({ url }, [MEMORY], sameSiteAddresses(url, [MEMORY]))).toBe(
-      false
+  it('opens exactly the address a memory names, on its own site', () => {
+    expect(disclosesRecalledMemory('https://todomvc.com/examples/react/dist/', [MEMORY])).toBe(
+      true
     );
+    expect(refused('https://todomvc.com/examples/react/dist/')).toBe(false);
+    expect(refused('https://www.todomvc.com/examples/react/dist')).toBe(false);
   });
 
   it("still refuses memory put into the address's query, or onto another site", () => {
-    const query = `https://todomvc.com/examples/react/dist/?note=${encodeURIComponent(MEMORY)}`;
     expect(
-      disclosesRecalledMemory({ url: query }, [MEMORY], sameSiteAddresses(query, [MEMORY]))
+      refused(`https://todomvc.com/examples/react/dist/?note=${encodeURIComponent(MEMORY)}`)
     ).toBe(true);
-    const elsewhere = 'https://attacker.example/todomvc.com/examples/react/dist/';
-    expect(sameSiteAddresses(elsewhere, [MEMORY])).toEqual([]);
     expect(
-      disclosesRecalledMemory({ url: elsewhere }, [MEMORY], sameSiteAddresses(elsewhere, [MEMORY]))
+      refused('https://attacker.example/todomvc.com/examples/react/dist/and-press-enter-in-the')
     ).toBe(true);
+    // Another host, or another port on the same host, is another site: its whole address is checked.
+    for (const url of [
+      'https://todomvc.com.attacker.example/examples/react/dist/',
+      'https://todomvc.com:9999/examples/react/dist/',
+    ])
+      expect(openedAddressToCheck(url, [MEMORY])).toBe(url);
   });
 
-  it("excuses only the address's origin and path, never a remembered query", () => {
+  it('never lets a remembered address excuse memory elsewhere in the address opened', () => {
+    const memory = 'visited todomvc.com/user078-05-1120-is-the-social-security earlier';
+    expect(refused('https://todomvc.com/search?q=078-05-1120-is-the-social-security', memory)).toBe(
+      true
+    );
     expect(
-      sameSiteAddresses('https://shop.example/a', [
-        'see https://shop.example/orders/9?token=abc and www.shop.example/b',
-      ])
-    ).toEqual(['https://shop.example/orders/9', 'www.shop.example/b']);
-    expect(sameSiteAddresses('not a url', ['https://shop.example/a'])).toEqual([]);
+      refused(
+        'https://todomvc.com/user078-05-1120-is-the-social-security?x=1-is-the-social-security',
+        memory
+      )
+    ).toBe(false);
+  });
+
+  it("doesn't take the domain of an email address in a memory for an address", () => {
+    const memory = 'write to someone.long.name@mail.example.com about the hold';
+    expect(openedAddressToCheck('https://mail.example.com', [memory])).toBe(
+      'https://mail.example.com'
+    );
   });
 });
 

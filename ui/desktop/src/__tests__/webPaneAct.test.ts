@@ -190,8 +190,13 @@ describe('acting on the page, in main', () => {
     const state = newInspectState();
     await snapshotPage(page, state, 10_000);
     expect(await describeRefs(page, state, ['e1', 'e2', 'e9'])).toEqual([
-      { role: 'link', name: 'Hold for pickup', clickAlwaysAsks: false },
-      { role: 'textbox', name: 'Name for the hold', clickAlwaysAsks: false },
+      { role: 'link', name: 'Hold for pickup', clickAlwaysAsks: false, enterAlwaysAsks: false },
+      {
+        role: 'textbox',
+        name: 'Name for the hold',
+        clickAlwaysAsks: false,
+        enterAlwaysAsks: false,
+      },
       null,
     ]);
     page.url = 'https://shop.example/books/furia';
@@ -206,15 +211,15 @@ describe('acting on the page, in main', () => {
     const state = newInspectState();
     await snapshotPage(page, state, 10_000);
     expect(await describeRefs(page, state, ['e1', 'e2'])).toEqual([
-      { role: 'button', name: 'Weiter', clickAlwaysAsks: true },
-      { role: 'link', name: 'Hilfe', clickAlwaysAsks: false },
+      { role: 'button', name: 'Weiter', clickAlwaysAsks: true, enterAlwaysAsks: true },
+      { role: 'link', name: 'Hilfe', clickAlwaysAsks: false, enterAlwaysAsks: false },
     ]);
     const call = page.sent.find((entry) => entry.method === 'Runtime.callFunctionOn');
     expect(call?.params?.functionDeclaration).toBe(clickAlwaysAsks.toString());
 
     delete page.live[43];
     expect(await describeRefs(page, state, ['e2'])).toEqual([
-      { role: 'link', name: 'Hilfe', clickAlwaysAsks: true },
+      { role: 'link', name: 'Hilfe', clickAlwaysAsks: true, enterAlwaysAsks: true },
     ]);
   });
 
@@ -667,6 +672,25 @@ describe('what makes a click always ask, read from the page', () => {
 
   afterEach(() => {
     document.body.innerHTML = '';
+  });
+
+  it('asks for Enter in a field of a form that sends, which submits it, but not for a click on the field', () => {
+    const html =
+      '<form method="post" action="/comments"><input name="c" type="text"><button type="submit">Send</button></form>';
+    expect(asks(html, 'input')).toBe(false);
+    document.body.innerHTML = html;
+    expect(clickAlwaysAsks.call(document.querySelector('input')!, 'Enter')).toBe(true);
+    const fromSource = new Function(`return (${clickAlwaysAsks.toString()})`)() as (
+      this: Element,
+      pressed?: string
+    ) => boolean;
+    expect(fromSource.call(document.querySelector('input')!, 'Enter')).toBe(true);
+    // A search box submits with GET, which only loads a page.
+    document.body.innerHTML = '<form action="/search"><input name="q" type="search"></form>';
+    expect(clickAlwaysAsks.call(document.querySelector('input')!, 'Enter')).toBe(false);
+    // A checkbox doesn't submit on Enter.
+    document.body.innerHTML = '<form method="post"><input type="checkbox"></form>';
+    expect(clickAlwaysAsks.call(document.querySelector('input')!, 'Enter')).toBe(false);
   });
 
   it('asks for a button that submits a form that sends', () => {

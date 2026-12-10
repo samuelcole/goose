@@ -133,35 +133,46 @@ export function disclosesRecalledMemory(
   return false;
 }
 
-// A web address in a memory's text, with or without its scheme: "todomvc.com/a/b".
-const ADDRESS_IN_TEXT = /(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s"'<>()[\]{}`]*)?/gi;
+// A web address in a memory's text, with or without its scheme:
+// "todomvc.com/a/b". Not the domain of an email address.
+const ADDRESS_IN_TEXT =
+  /(?<![\w@.-])(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:\/[^\s"'<>()[\]{}`?#]*)?/gi;
 
-function siteHost(address: string): string | undefined {
+/** Host (with any port) and path, without "www." or a trailing slash, for comparing addresses. */
+function addressKey(address: string): string | undefined {
   try {
     const url = new URL(/^https?:\/\//i.test(address) ? address : `https://${address}`);
-    return url.protocol === 'http:' || url.protocol === 'https:'
-      ? url.hostname.replace(/^www\./, '')
-      : undefined;
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined;
+    return `${url.host.replace(/^www\./, '')}${url.pathname.replace(/\/+$/, '')}`.toLowerCase();
   } catch {
     return undefined;
   }
 }
 
 /**
- * The addresses on the site `url` opens that recalled texts mention, as
- * excuses for webpane_open: going back to a page the agent remembers sends
- * the site only its own address, which it served. Only an address's origin
- * and path are excused, never a query or fragment, and never an address on
- * another site, so memory put into an address is still refused.
+ * What of an address webpane_open would open still needs the memory check.
+ * Going back to a page a memory names sends the site only its own address,
+ * which it served: when the address's host, port and path are exactly one a
+ * recalled text mentions, only its query, fragment and user info are checked.
+ * Otherwise the whole address is, so memory put into a path, a query or
+ * another site's address is still refused.
  */
-export function sameSiteAddresses(url: string, recalledTexts: readonly string[]): string[] {
-  const host = siteHost(url);
-  if (!host || !/^https?:\/\//i.test(url)) return [];
-  return recalledTexts.flatMap((text) =>
-    [...text.matchAll(ADDRESS_IN_TEXT)]
-      .map((match) => match[0].split(/[?#]/)[0].replace(/[.,;:!]+$/, ''))
-      .filter((address) => siteHost(address) === host)
+export function openedAddressToCheck(url: string, recalledTexts: readonly string[]): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  const opened = addressKey(url);
+  if (!opened || !/^https?:\/\//i.test(url)) return url;
+  const remembered = recalledTexts.some((text) =>
+    [...text.matchAll(ADDRESS_IN_TEXT)].some(
+      (match) => addressKey(match[0].replace(/[.,;:!]+$/, '')) === opened
+    )
   );
+  if (!remembered) return url;
+  return [parsed.username, parsed.password, parsed.search, parsed.hash].join(' ').trim();
 }
 
 // The pane's own tools, and which of their arguments a site ever receives.
