@@ -226,9 +226,10 @@ jobs:
         run: |
           if gh release view nightly > /dev/null 2>&1; then
             gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/nightly" -f sha="$SHA" -F force=true > /dev/null
+            gh release upload nightly dist/Skink.zip dist/mac-update-requirements.json --clobber
+            gh release edit nightly --prerelease --title "$VERSION" --notes-file notes.md
           else
             gh api -X POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref=refs/tags/nightly -f sha="$SHA" > /dev/null
-            gh release create nightly --verify-tag --prerelease --title "pending" --notes "First nightly is uploading."
+            gh release create nightly --verify-tag --prerelease --title "$VERSION" --notes-file notes.md \
+              dist/Skink.zip dist/mac-update-requirements.json
           fi
-          gh release upload nightly dist/Skink.zip dist/mac-update-requirements.json --clobber
-          gh release edit nightly --prerelease --title "$VERSION" --notes-file notes.md
