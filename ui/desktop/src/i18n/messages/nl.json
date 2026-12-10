@@ -4358,20 +4358,17 @@
   "settings.agentMaps.cancel": {
     "defaultMessage": "Annuleren"
   },
-  "settings.agentMaps.deleteAll": {
-    "defaultMessage": "Alles over {site} verwijderen"
-  },
   "settings.agentMaps.deleteAllMessage": {
     "defaultMessage": "Dit verwijdert elke sectie, workflow, gids en tool die de agent heeft bewaard voor {site}. Dit kan niet ongedaan worden gemaakt."
-  },
-  "settings.agentMaps.deleteAllTitle": {
-    "defaultMessage": "Alles over {site} verwijderen?"
   },
   "settings.agentMaps.deleteEntry": {
     "defaultMessage": "{title} verwijderen"
   },
-  "settings.agentMaps.description": {
-    "defaultMessage": "Wat de agent heeft geleerd over hoe elke site werkt, tools die hij voor zichzelf heeft geschreven, en de eigen gidsen van sites. Bekijk, bewerk, verwijder, exporteer of importeer wat hij bewaart."
+  "settings.agentMaps.deleteKept": {
+    "defaultMessage": "Verwijderen wat je agent over {site} bewaart"
+  },
+  "settings.agentMaps.deleteKeptTitle": {
+    "defaultMessage": "Verwijderen wat je agent over {site} bewaart?"
   },
   "settings.agentMaps.descriptionField": {
     "defaultMessage": "Beschrijving"
@@ -4381,9 +4378,6 @@
   },
   "settings.agentMaps.editedByYou": {
     "defaultMessage": "door jou bewerkt"
-  },
-  "settings.agentMaps.empty": {
-    "defaultMessage": "De agent heeft nog geen kaart bewaard of de gids van een site gelezen."
   },
   "settings.agentMaps.export": {
     "defaultMessage": "Exporteren"
@@ -4459,9 +4453,6 @@
   },
   "settings.agentMaps.textField": {
     "defaultMessage": "Tekst"
-  },
-  "settings.agentMaps.title": {
-    "defaultMessage": "Agentkaarten"
   },
   "settings.agentMaps.titleField": {
     "defaultMessage": "Titel"
@@ -4730,26 +4721,38 @@
   "settings.siteHistory.clear": {
     "defaultMessage": "Clear {site}"
   },
-  "settings.siteHistory.description": {
-    "defaultMessage": "What the agent has sent to each site: the latest 500 items per site, kept on this computer until you clear them."
-  },
-  "settings.siteHistory.empty": {
-    "defaultMessage": "No site has received anything from the agent yet."
-  },
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
   },
-  "settings.siteHistory.siteSummary": {
-    "defaultMessage": "{count,plural,one{{site}, # item} other{{site}, # items}}"
-  },
-  "settings.siteHistory.title": {
-    "defaultMessage": "What sites received"
-  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
+  },
+  "settings.sites.description": {
+    "defaultMessage": "Elke site die je agent heeft bezocht of iets heeft gestuurd: wat de site heeft ontvangen, en wat je agent bewaart over hoe hij werkt."
+  },
+  "settings.sites.empty": {
+    "defaultMessage": "Nog geen sites."
+  },
+  "settings.sites.hasMap": {
+    "defaultMessage": "agentkaart"
+  },
+  "settings.sites.keptHeading": {
+    "defaultMessage": "Wat je agent bewaart"
+  },
+  "settings.sites.received": {
+    "defaultMessage": "{count,plural,one{# item ontvangen} other{# items ontvangen}}"
+  },
+  "settings.sites.receivedHeading": {
+    "defaultMessage": "Wat de site ontving"
+  },
+  "settings.sites.receivedNone": {
+    "defaultMessage": "Nog niets, of je hebt het gewist."
+  },
+  "settings.sites.title": {
+    "defaultMessage": "Je sites"
   },
   "settings.theme.description": {
     "defaultMessage": "Pas aan hoe goose eruitziet"
@@ -4789,6 +4792,9 @@
   },
   "settingsView.tabPrompts": {
     "defaultMessage": "Prompts"
+  },
+  "settingsView.tabWebsites": {
+    "defaultMessage": "Websites"
   },
   "settingsView.title": {
     "defaultMessage": "Instellingen"

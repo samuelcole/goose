@@ -4136,6 +4136,12 @@
   "sessions.toast.updated": {
     "defaultMessage": "Описание сеанса успешно обновлено"
   },
+  "settings.agentMaps.deleteKept": {
+    "defaultMessage": "Удалить то, что ваш агент хранит о {site}"
+  },
+  "settings.agentMaps.deleteKeptTitle": {
+    "defaultMessage": "Удалить то, что ваш агент хранит о {site}?"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "Может использовать вашего агента"
   },
@@ -4388,26 +4394,38 @@
   "settings.siteHistory.clear": {
     "defaultMessage": "Clear {site}"
   },
-  "settings.siteHistory.description": {
-    "defaultMessage": "What the agent has sent to each site: the latest 500 items per site, kept on this computer until you clear them."
-  },
-  "settings.siteHistory.empty": {
-    "defaultMessage": "No site has received anything from the agent yet."
-  },
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
   },
-  "settings.siteHistory.siteSummary": {
-    "defaultMessage": "{count,plural,one{{site}, # item} other{{site}, # items}}"
-  },
-  "settings.siteHistory.title": {
-    "defaultMessage": "What sites received"
-  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
+  },
+  "settings.sites.description": {
+    "defaultMessage": "Каждый сайт, который ваш агент посетил или которому что-то отправил: что получил сайт и что ваш агент хранит о том, как он работает."
+  },
+  "settings.sites.empty": {
+    "defaultMessage": "Сайтов пока нет."
+  },
+  "settings.sites.hasMap": {
+    "defaultMessage": "карта агента"
+  },
+  "settings.sites.keptHeading": {
+    "defaultMessage": "Что хранит ваш агент"
+  },
+  "settings.sites.received": {
+    "defaultMessage": "{count,plural,one{# элемент получен} few{# элемента получено} many{# элементов получено} other{# элемента получено}}"
+  },
+  "settings.sites.receivedHeading": {
+    "defaultMessage": "Что он получил"
+  },
+  "settings.sites.receivedNone": {
+    "defaultMessage": "Пока ничего, или вы это очистили."
+  },
+  "settings.sites.title": {
+    "defaultMessage": "Ваши сайты"
   },
   "settings.theme.description": {
     "defaultMessage": "Настройте внешний вид и ощущения goose"
@@ -4447,6 +4465,9 @@
   },
   "settingsView.tabPrompts": {
     "defaultMessage": "Промпты"
+  },
+  "settingsView.tabWebsites": {
+    "defaultMessage": "Сайты"
   },
   "settingsView.title": {
     "defaultMessage": "Настройки"
@@ -5303,20 +5324,11 @@
   "settings.agentMaps.cancel": {
     "defaultMessage": "Отмена"
   },
-  "settings.agentMaps.deleteAll": {
-    "defaultMessage": "Удалить всё о {site}"
-  },
   "settings.agentMaps.deleteAllMessage": {
     "defaultMessage": "Это удалит все разделы, сценарии, руководство и инструменты, которые агент сохранил для {site}. Это нельзя отменить."
   },
-  "settings.agentMaps.deleteAllTitle": {
-    "defaultMessage": "Удалить всё о {site}?"
-  },
   "settings.agentMaps.deleteEntry": {
     "defaultMessage": "Удалить {title}"
-  },
-  "settings.agentMaps.description": {
-    "defaultMessage": "Что агент узнал о работе каждого сайта, инструменты, которые он написал для себя, и собственные руководства сайтов. Просматривайте, редактируйте, удаляйте, экспортируйте или импортируйте то, что он хранит."
   },
   "settings.agentMaps.descriptionField": {
     "defaultMessage": "Описание"
@@ -5326,9 +5338,6 @@
   },
   "settings.agentMaps.editedByYou": {
     "defaultMessage": "изменено вами"
-  },
-  "settings.agentMaps.empty": {
-    "defaultMessage": "Агент пока не сохранил карту и не читал руководство сайта."
   },
   "settings.agentMaps.export": {
     "defaultMessage": "Экспорт"
@@ -5404,9 +5413,6 @@
   },
   "settings.agentMaps.textField": {
     "defaultMessage": "Текст"
-  },
-  "settings.agentMaps.title": {
-    "defaultMessage": "Карты агента"
   },
   "settings.agentMaps.titleField": {
     "defaultMessage": "Заголовок"

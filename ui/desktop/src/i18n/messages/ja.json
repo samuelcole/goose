@@ -4136,6 +4136,12 @@
   "sessions.toast.updated": {
     "defaultMessage": "セッションの説明を更新しました"
   },
+  "settings.agentMaps.deleteKept": {
+    "defaultMessage": "{site} についてエージェントが保持している内容を削除"
+  },
+  "settings.agentMaps.deleteKeptTitle": {
+    "defaultMessage": "{site} についてエージェントが保持している内容を削除しますか？"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "エージェントを使用できる"
   },
@@ -4388,26 +4394,38 @@
   "settings.siteHistory.clear": {
     "defaultMessage": "Clear {site}"
   },
-  "settings.siteHistory.description": {
-    "defaultMessage": "What the agent has sent to each site: the latest 500 items per site, kept on this computer until you clear them."
-  },
-  "settings.siteHistory.empty": {
-    "defaultMessage": "No site has received anything from the agent yet."
-  },
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
   },
-  "settings.siteHistory.siteSummary": {
-    "defaultMessage": "{count,plural,one{{site}, # item} other{{site}, # items}}"
-  },
-  "settings.siteHistory.title": {
-    "defaultMessage": "What sites received"
-  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
+  },
+  "settings.sites.description": {
+    "defaultMessage": "エージェントが訪れた、または何かを送ったサイト：サイトが受け取ったものと、その仕組みについてエージェントが保持しているもの。"
+  },
+  "settings.sites.empty": {
+    "defaultMessage": "まだサイトはありません。"
+  },
+  "settings.sites.hasMap": {
+    "defaultMessage": "エージェントマップ"
+  },
+  "settings.sites.keptHeading": {
+    "defaultMessage": "エージェントが保持しているもの"
+  },
+  "settings.sites.received": {
+    "defaultMessage": "{count,plural,other{# 件受信}}"
+  },
+  "settings.sites.receivedHeading": {
+    "defaultMessage": "受け取ったもの"
+  },
+  "settings.sites.receivedNone": {
+    "defaultMessage": "まだありません。または消去済みです。"
+  },
+  "settings.sites.title": {
+    "defaultMessage": "あなたのサイト"
   },
   "settings.theme.description": {
     "defaultMessage": "gooseの見た目と操作感をカスタマイズします"
@@ -4447,6 +4465,9 @@
   },
   "settingsView.tabPrompts": {
     "defaultMessage": "プロンプト"
+  },
+  "settingsView.tabWebsites": {
+    "defaultMessage": "ウェブサイト"
   },
   "settingsView.title": {
     "defaultMessage": "設定"
@@ -5303,20 +5324,11 @@
   "settings.agentMaps.cancel": {
     "defaultMessage": "キャンセル"
   },
-  "settings.agentMaps.deleteAll": {
-    "defaultMessage": "{site}についての情報をすべて削除"
-  },
   "settings.agentMaps.deleteAllMessage": {
     "defaultMessage": "これにより、エージェントが{site}のために保存したすべてのセクション、ワークフロー、ガイド、ツールが削除されます。元に戻せません。"
   },
-  "settings.agentMaps.deleteAllTitle": {
-    "defaultMessage": "{site}についての情報をすべて削除しますか?"
-  },
   "settings.agentMaps.deleteEntry": {
     "defaultMessage": "{title}を削除"
-  },
-  "settings.agentMaps.description": {
-    "defaultMessage": "エージェントが各サイトの仕組みについて学んだこと、自分用に書いたツール、サイト自身のガイド。保存されているものを確認、編集、削除、書き出し、または読み込みできます。"
   },
   "settings.agentMaps.descriptionField": {
     "defaultMessage": "説明"
@@ -5326,9 +5338,6 @@
   },
   "settings.agentMaps.editedByYou": {
     "defaultMessage": "あなたが編集済み"
-  },
-  "settings.agentMaps.empty": {
-    "defaultMessage": "エージェントはまだマップを保存しておらず、サイトのガイドも読んでいません。"
   },
   "settings.agentMaps.export": {
     "defaultMessage": "書き出し"
@@ -5404,9 +5413,6 @@
   },
   "settings.agentMaps.textField": {
     "defaultMessage": "テキスト"
-  },
-  "settings.agentMaps.title": {
-    "defaultMessage": "エージェントマップ"
   },
   "settings.agentMaps.titleField": {
     "defaultMessage": "タイトル"

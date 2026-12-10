@@ -19,6 +19,7 @@ describe('WebsitesSection', () => {
     const titles = [
       /^default browser$/i,
       /^your sites$/i,
+      /^site access$/i,
       /^sites that use your agent$/i,
       /^how far your agent may act on sites$/i,
     ].map((name) => screen.getByText(name));

@@ -4136,6 +4136,12 @@
   "sessions.toast.updated": {
     "defaultMessage": "Đã cập nhật mô tả phiên làm việc thành công"
   },
+  "settings.agentMaps.deleteKept": {
+    "defaultMessage": "Xóa những gì tác tử của bạn lưu về {site}"
+  },
+  "settings.agentMaps.deleteKeptTitle": {
+    "defaultMessage": "Xóa những gì tác tử của bạn lưu về {site}?"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "Có thể dùng tác tử của bạn"
   },
@@ -4388,26 +4394,38 @@
   "settings.siteHistory.clear": {
     "defaultMessage": "Clear {site}"
   },
-  "settings.siteHistory.description": {
-    "defaultMessage": "What the agent has sent to each site: the latest 500 items per site, kept on this computer until you clear them."
-  },
-  "settings.siteHistory.empty": {
-    "defaultMessage": "No site has received anything from the agent yet."
-  },
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
   },
-  "settings.siteHistory.siteSummary": {
-    "defaultMessage": "{count,plural,one{{site}, # item} other{{site}, # items}}"
-  },
-  "settings.siteHistory.title": {
-    "defaultMessage": "What sites received"
-  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
+  },
+  "settings.sites.description": {
+    "defaultMessage": "Mỗi trang mà tác tử của bạn đã truy cập hoặc gửi gì đó tới: trang đã nhận được gì, và tác tử của bạn lưu gì về cách trang hoạt động."
+  },
+  "settings.sites.empty": {
+    "defaultMessage": "Chưa có trang nào."
+  },
+  "settings.sites.hasMap": {
+    "defaultMessage": "bản đồ tác tử"
+  },
+  "settings.sites.keptHeading": {
+    "defaultMessage": "Những gì tác tử của bạn lưu"
+  },
+  "settings.sites.received": {
+    "defaultMessage": "{count,plural,other{Đã nhận # mục}}"
+  },
+  "settings.sites.receivedHeading": {
+    "defaultMessage": "Những gì trang đã nhận"
+  },
+  "settings.sites.receivedNone": {
+    "defaultMessage": "Chưa có gì, hoặc bạn đã xóa."
+  },
+  "settings.sites.title": {
+    "defaultMessage": "Trang của bạn"
   },
   "settings.theme.description": {
     "defaultMessage": "Tùy chỉnh giao diện và cảm nhận của goose"
@@ -4447,6 +4465,9 @@
   },
   "settingsView.tabPrompts": {
     "defaultMessage": "Lời nhắc"
+  },
+  "settingsView.tabWebsites": {
+    "defaultMessage": "Trang web"
   },
   "settingsView.title": {
     "defaultMessage": "Cài đặt"
@@ -5303,20 +5324,11 @@
   "settings.agentMaps.cancel": {
     "defaultMessage": "Hủy"
   },
-  "settings.agentMaps.deleteAll": {
-    "defaultMessage": "Xóa mọi thứ về {site}"
-  },
   "settings.agentMaps.deleteAllMessage": {
     "defaultMessage": "Điều này sẽ xóa mọi phần, quy trình, hướng dẫn và công cụ mà tác nhân đã lưu cho {site}. Không thể hoàn tác."
   },
-  "settings.agentMaps.deleteAllTitle": {
-    "defaultMessage": "Xóa mọi thứ về {site}?"
-  },
   "settings.agentMaps.deleteEntry": {
     "defaultMessage": "Xóa {title}"
-  },
-  "settings.agentMaps.description": {
-    "defaultMessage": "Những gì tác nhân đã học về cách mỗi trang hoạt động, các công cụ nó viết cho chính nó, và hướng dẫn riêng của các trang. Xem lại, chỉnh sửa, xóa, xuất hoặc nhập những gì nó lưu giữ."
   },
   "settings.agentMaps.descriptionField": {
     "defaultMessage": "Mô tả"
@@ -5326,9 +5338,6 @@
   },
   "settings.agentMaps.editedByYou": {
     "defaultMessage": "do bạn chỉnh sửa"
-  },
-  "settings.agentMaps.empty": {
-    "defaultMessage": "Tác nhân chưa lưu bản đồ nào hoặc đọc hướng dẫn của trang nào."
   },
   "settings.agentMaps.export": {
     "defaultMessage": "Xuất"
@@ -5404,9 +5413,6 @@
   },
   "settings.agentMaps.textField": {
     "defaultMessage": "Văn bản"
-  },
-  "settings.agentMaps.title": {
-    "defaultMessage": "Bản đồ tác nhân"
   },
   "settings.agentMaps.titleField": {
     "defaultMessage": "Tiêu đề"

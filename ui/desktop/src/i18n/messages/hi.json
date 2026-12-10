@@ -4136,6 +4136,12 @@
   "sessions.toast.updated": {
     "defaultMessage": "सत्र विवरण सफलतापूर्वक अपडेट किया गया"
   },
+  "settings.agentMaps.deleteKept": {
+    "defaultMessage": "{site} के बारे में आपका एजेंट जो रखता है उसे हटाएँ"
+  },
+  "settings.agentMaps.deleteKeptTitle": {
+    "defaultMessage": "{site} के बारे में आपका एजेंट जो रखता है उसे हटाएँ?"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "आपका एजेंट इस्तेमाल कर सकती है"
   },
@@ -4388,26 +4394,38 @@
   "settings.siteHistory.clear": {
     "defaultMessage": "Clear {site}"
   },
-  "settings.siteHistory.description": {
-    "defaultMessage": "What the agent has sent to each site: the latest 500 items per site, kept on this computer until you clear them."
-  },
-  "settings.siteHistory.empty": {
-    "defaultMessage": "No site has received anything from the agent yet."
-  },
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
   },
-  "settings.siteHistory.siteSummary": {
-    "defaultMessage": "{count,plural,one{{site}, # item} other{{site}, # items}}"
-  },
-  "settings.siteHistory.title": {
-    "defaultMessage": "What sites received"
-  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
+  },
+  "settings.sites.description": {
+    "defaultMessage": "हर साइट जिस पर आपका एजेंट गया है या जिसे उसने कुछ भेजा है: साइट को क्या मिला, और आपका एजेंट उसके काम करने के तरीके के बारे में क्या रखता है।"
+  },
+  "settings.sites.empty": {
+    "defaultMessage": "अभी कोई साइट नहीं।"
+  },
+  "settings.sites.hasMap": {
+    "defaultMessage": "एजेंट मैप"
+  },
+  "settings.sites.keptHeading": {
+    "defaultMessage": "आपका एजेंट क्या रखता है"
+  },
+  "settings.sites.received": {
+    "defaultMessage": "{count,plural,one{# आइटम मिला} other{# आइटम मिले}}"
+  },
+  "settings.sites.receivedHeading": {
+    "defaultMessage": "इसे क्या मिला"
+  },
+  "settings.sites.receivedNone": {
+    "defaultMessage": "अभी कुछ नहीं, या आपने इसे साफ़ कर दिया।"
+  },
+  "settings.sites.title": {
+    "defaultMessage": "आपकी साइटें"
   },
   "settings.theme.description": {
     "defaultMessage": "goose के रूप और अनुभव को अनुकूलित करें"
@@ -4447,6 +4465,9 @@
   },
   "settingsView.tabPrompts": {
     "defaultMessage": "संकेत"
+  },
+  "settingsView.tabWebsites": {
+    "defaultMessage": "वेबसाइटें"
   },
   "settingsView.title": {
     "defaultMessage": "Settings"
@@ -5303,20 +5324,11 @@
   "settings.agentMaps.cancel": {
     "defaultMessage": "रद्द करें"
   },
-  "settings.agentMaps.deleteAll": {
-    "defaultMessage": "{site} के बारे में सब कुछ हटाएं"
-  },
   "settings.agentMaps.deleteAllMessage": {
     "defaultMessage": "इससे {site} के लिए एजेंट द्वारा रखे गए सभी सेक्शन, वर्कफ़्लो, गाइड और टूल हट जाएंगे। इसे पूर्ववत नहीं किया जा सकता।"
   },
-  "settings.agentMaps.deleteAllTitle": {
-    "defaultMessage": "{site} के बारे में सब कुछ हटाएं?"
-  },
   "settings.agentMaps.deleteEntry": {
     "defaultMessage": "{title} हटाएं"
-  },
-  "settings.agentMaps.description": {
-    "defaultMessage": "एजेंट ने हर साइट के काम करने के तरीके के बारे में क्या सीखा, खुद के लिए लिखे गए टूल, और साइटों की अपनी गाइड। जो रखा गया है उसे देखें, संपादित करें, हटाएं, निर्यात करें या आयात करें।"
   },
   "settings.agentMaps.descriptionField": {
     "defaultMessage": "विवरण"
@@ -5326,9 +5338,6 @@
   },
   "settings.agentMaps.editedByYou": {
     "defaultMessage": "आपके द्वारा संपादित"
-  },
-  "settings.agentMaps.empty": {
-    "defaultMessage": "एजेंट ने अभी तक कोई मैप नहीं रखा है या किसी साइट की गाइड नहीं पढ़ी है।"
   },
   "settings.agentMaps.export": {
     "defaultMessage": "निर्यात करें"
@@ -5404,9 +5413,6 @@
   },
   "settings.agentMaps.textField": {
     "defaultMessage": "टेक्स्ट"
-  },
-  "settings.agentMaps.title": {
-    "defaultMessage": "एजेंट मैप"
   },
   "settings.agentMaps.titleField": {
     "defaultMessage": "शीर्षक"

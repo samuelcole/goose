@@ -4136,6 +4136,12 @@
   "sessions.toast.updated": {
     "defaultMessage": "Sitzungsbeschreibung erfolgreich aktualisiert"
   },
+  "settings.agentMaps.deleteKept": {
+    "defaultMessage": "Löschen, was Ihr Agent über {site} speichert"
+  },
+  "settings.agentMaps.deleteKeptTitle": {
+    "defaultMessage": "Löschen, was Ihr Agent über {site} speichert?"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "Darf deinen Agenten verwenden"
   },
@@ -4388,26 +4394,38 @@
   "settings.siteHistory.clear": {
     "defaultMessage": "Clear {site}"
   },
-  "settings.siteHistory.description": {
-    "defaultMessage": "What the agent has sent to each site: the latest 500 items per site, kept on this computer until you clear them."
-  },
-  "settings.siteHistory.empty": {
-    "defaultMessage": "No site has received anything from the agent yet."
-  },
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
   },
-  "settings.siteHistory.siteSummary": {
-    "defaultMessage": "{count,plural,one{{site}, # item} other{{site}, # items}}"
-  },
-  "settings.siteHistory.title": {
-    "defaultMessage": "What sites received"
-  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
+  },
+  "settings.sites.description": {
+    "defaultMessage": "Jede Website, die Ihr Agent besucht oder an die er etwas gesendet hat: was die Website erhalten hat und was Ihr Agent darüber speichert, wie sie funktioniert."
+  },
+  "settings.sites.empty": {
+    "defaultMessage": "Noch keine Websites."
+  },
+  "settings.sites.hasMap": {
+    "defaultMessage": "Agent-Karte"
+  },
+  "settings.sites.keptHeading": {
+    "defaultMessage": "Was Ihr Agent speichert"
+  },
+  "settings.sites.received": {
+    "defaultMessage": "{count,plural,one{# Element erhalten} other{# Elemente erhalten}}"
+  },
+  "settings.sites.receivedHeading": {
+    "defaultMessage": "Was sie erhalten hat"
+  },
+  "settings.sites.receivedNone": {
+    "defaultMessage": "Noch nichts, oder Sie haben es gelöscht."
+  },
+  "settings.sites.title": {
+    "defaultMessage": "Ihre Websites"
   },
   "settings.theme.description": {
     "defaultMessage": "Passen Sie das Erscheinungsbild von goose an"
@@ -4447,6 +4465,9 @@
   },
   "settingsView.tabPrompts": {
     "defaultMessage": "Prompts"
+  },
+  "settingsView.tabWebsites": {
+    "defaultMessage": "Websites"
   },
   "settingsView.title": {
     "defaultMessage": "Einstellungen"
@@ -5303,20 +5324,11 @@
   "settings.agentMaps.cancel": {
     "defaultMessage": "Abbrechen"
   },
-  "settings.agentMaps.deleteAll": {
-    "defaultMessage": "Alles über {site} löschen"
-  },
   "settings.agentMaps.deleteAllMessage": {
     "defaultMessage": "Dies entfernt jeden Abschnitt, Workflow, Guide und jedes Tool, das der Agent für {site} gespeichert hat. Das kann nicht rückgängig gemacht werden."
   },
-  "settings.agentMaps.deleteAllTitle": {
-    "defaultMessage": "Alles über {site} löschen?"
-  },
   "settings.agentMaps.deleteEntry": {
     "defaultMessage": "{title} löschen"
-  },
-  "settings.agentMaps.description": {
-    "defaultMessage": "Was der Agent darüber gelernt hat, wie jede Website funktioniert, Tools, die er für sich selbst geschrieben hat, und die eigenen Guides der Websites. Überprüfe, bearbeite, entferne, exportiere oder importiere, was er behält."
   },
   "settings.agentMaps.descriptionField": {
     "defaultMessage": "Beschreibung"
@@ -5326,9 +5338,6 @@
   },
   "settings.agentMaps.editedByYou": {
     "defaultMessage": "von dir bearbeitet"
-  },
-  "settings.agentMaps.empty": {
-    "defaultMessage": "Der Agent hat noch keine Karte gespeichert oder den Guide einer Website gelesen."
   },
   "settings.agentMaps.export": {
     "defaultMessage": "Exportieren"
@@ -5404,9 +5413,6 @@
   },
   "settings.agentMaps.textField": {
     "defaultMessage": "Text"
-  },
-  "settings.agentMaps.title": {
-    "defaultMessage": "Agent-Karten"
   },
   "settings.agentMaps.titleField": {
     "defaultMessage": "Titel"
