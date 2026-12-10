@@ -178,14 +178,133 @@ describe('web pane', () => {
     expect(result.text).toMatch(/goes on past 1,000,000 characters/);
   });
 
-  it('asks for a read first when a part is asked for with none to load', async () => {
+  // Some providers fill in every optional argument, so a model can send a part
+  // on every read; none of these may answer with an error it would repeat.
+  it('reads the page as it is when a part is asked for with nothing split yet', async () => {
     await webPane.attachPagesSession('s1');
-    const result = (await callPaneTool('webpane_read', { part: 2 })) as {
+    electronWebPane.read.mockResolvedValueOnce({
+      url: 'https://www.ebay.com/mye/myebay/purchase',
+      title: 'Purchases',
+      text: 'Orders\nEstimated delivery Tuesday',
+      selection: '',
+    });
+    const result = (await callPaneTool('webpane_read', { part: 1 })) as {
       text: string;
       isError?: boolean;
     };
-    expect(result.isError).toBe(true);
-    expect(result.text).toMatch(/webpane_read/);
+    expect(result.isError).toBeFalsy();
+    expect(result.text).toContain('Estimated delivery Tuesday');
+  });
+
+  it('never serves a part of a page the pane has since left', async () => {
+    await webPane.attachPagesSession('s1');
+    await webPane.openWebPaneByUser('s1', 'https://example.com/long');
+    electronWebPane.read.mockResolvedValueOnce({
+      url: 'https://example.com/long',
+      title: 'Long',
+      text: Array.from({ length: 60 }, (_, i) => `Old ${i}. ${'tide '.repeat(240)}`).join('\n'),
+      selection: '',
+    });
+    expect(((await callPaneTool('webpane_read')) as { text: string }).text).toMatch(/in \d+ parts/);
+    emit({
+      type: 'navigated',
+      sessionId: 's1',
+      url: 'https://example.com/next',
+      title: 'Next',
+      canGoBack: true,
+    });
+    electronWebPane.read.mockResolvedValueOnce({
+      url: 'https://example.com/next',
+      title: 'Next',
+      text: 'The next page.',
+      selection: '',
+    });
+    const result = (await callPaneTool('webpane_read', { part: 1 })) as {
+      text: string;
+      isError?: boolean;
+    };
+    expect(result.isError).toBeFalsy();
+    expect(result.text).toContain('The next page.');
+    expect(result.text).not.toContain('Old 0.');
+  });
+
+  describe('a kept long read', () => {
+    const longPage = (url: string, word: string) => ({
+      url,
+      title: 'Long',
+      text: Array.from({ length: 60 }, (_, i) => `${word} ${i}. ${'tide '.repeat(240)}`).join('\n'),
+      selection: '',
+    });
+    const navigated = (url: string) =>
+      emit({ type: 'navigated', sessionId: 's1', url, title: 'Long', canGoBack: true });
+
+    beforeEach(async () => {
+      await webPane.attachPagesSession('s1');
+      await webPane.openWebPaneByUser('s1', 'https://example.com/long');
+      navigated('https://example.com/long');
+      electronWebPane.read.mockResolvedValueOnce(longPage('https://example.com/long', 'Old'));
+      await callPaneTool('webpane_read');
+      electronWebPane.read.mockClear();
+    });
+
+    it('still serves its parts after a jump to an anchor on the same page', async () => {
+      navigated('https://example.com/long#section-3');
+      const result = (await callPaneTool('webpane_read', { part: 1 })) as { text: string };
+      expect(result.text).toContain('Old 0.');
+      expect(electronWebPane.read).not.toHaveBeenCalled();
+    });
+
+    it('is forgotten when the page loads again', async () => {
+      emit({ type: 'loading', sessionId: 's1', loading: true });
+      electronWebPane.read.mockResolvedValueOnce(longPage('https://example.com/long', 'New'));
+      const result = (await callPaneTool('webpane_read', { part: 1 })) as { text: string };
+      expect(result.text).toContain('New 0.');
+      expect(result.text).not.toContain('Old 0.');
+    });
+
+    it('is forgotten when the pane closes', async () => {
+      emit({ type: 'closed', sessionId: 's1' });
+      electronWebPane.read.mockResolvedValueOnce(null);
+      const result = (await callPaneTool('webpane_read', { part: 1 })) as {
+        text: string;
+        isError?: boolean;
+      };
+      expect(result.isError).toBe(true);
+      expect(result.text).toMatch(/no page is open/i);
+    });
+  });
+
+  it('answers a part past the end with the index, not an error', async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.read.mockResolvedValueOnce({
+      url: 'https://example.com/long',
+      title: 'Long',
+      text: Array.from({ length: 60 }, (_, i) => `Para ${i}. ${'tide '.repeat(240)}`).join('\n'),
+      selection: '',
+    });
+    const result = (await callPaneTool('webpane_read', { part: 999 })) as {
+      text: string;
+      isError?: boolean;
+    };
+    expect(result.isError).toBeFalsy();
+    expect(result.text).toMatch(/too long to show at once/);
+    expect(result.text).toMatch(/Part 1: /);
+  });
+
+  it('outlines the page as it is when a snapshot part is asked for with nothing split yet', async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.snapshot.mockResolvedValueOnce({
+      url: 'https://shop.example/',
+      title: 'Shop',
+      outline: '- document "Shop"\n  - link "Books" [ref=e1]',
+      truncated: false,
+    });
+    const result = (await callPaneTool('webpane_snapshot', { part: 1 })) as {
+      text: string;
+      isError?: boolean;
+    };
+    expect(result.isError).toBeFalsy();
+    expect(result.text).toContain('link "Books"');
   });
 
   it('gives a clear error when the page goes away mid-read', async () => {
