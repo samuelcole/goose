@@ -3155,6 +3155,9 @@
   "question.siteOffer": {
     "defaultMessage": "{host} ofrece sus propias herramientas a tu agente. ¿Dejas que las use?"
   },
+  "question.waiting": {
+    "defaultMessage": "Esperando tu respuesta"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "Los prompts principales y los botones de actividad que se mostrarán en la ventana de chat de la receta."
   },

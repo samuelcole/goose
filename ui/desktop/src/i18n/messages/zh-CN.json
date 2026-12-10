@@ -3155,6 +3155,9 @@
   "question.siteOffer": {
     "defaultMessage": "{host} 向你的智能体提供了自己的工具。允许它使用吗?"
   },
+  "question.waiting": {
+    "defaultMessage": "等待你的回答"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "将在配方聊天窗口中显示的顶部提示和活动按钮。"
   },

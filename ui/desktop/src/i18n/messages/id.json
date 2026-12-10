@@ -3155,6 +3155,9 @@
   "question.siteOffer": {
     "defaultMessage": "{host} menawarkan alatnya sendiri kepada agen Anda. Izinkan agen menggunakannya?"
   },
+  "question.waiting": {
+    "defaultMessage": "Menunggu jawaban Anda"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "Prompt utama dan tombol aktivitas yang akan ditampilkan di jendela obrolan resep."
   },

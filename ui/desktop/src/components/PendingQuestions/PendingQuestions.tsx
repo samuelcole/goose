@@ -1,6 +1,7 @@
 // Every permission question for a chat, asked in the chat itself (SKK-130):
 // pinned above the message box so it can't scroll out of view, and never as a
 // modal over the app or a strip over the page.
+import { MessageCircleQuestion } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import { getAgentPrompt, subscribeToAgentGrants } from '../../acp/agentGrants';
 import { getApprovalPrompt, subscribeToApprovals } from '../../acp/actionGate';
@@ -30,6 +31,7 @@ const i18n = defineMessages({
   always: { id: 'webPane.promptAlways', defaultMessage: 'Always' },
   no: { id: 'webPane.promptNo', defaultMessage: 'No' },
   notNow: { id: 'question.notNow', defaultMessage: 'Not now' },
+  waiting: { id: 'question.waiting', defaultMessage: 'Waiting for your answer' },
 });
 
 export function hasPendingQuestion(sessionId: string): boolean {
@@ -52,6 +54,24 @@ function subscribeToQuestions(listener: () => void): () => void {
 
 export function useHasPendingQuestion(sessionId: string): boolean {
   return useSyncExternalStore(subscribeToQuestions, () => hasPendingQuestion(sessionId));
+}
+
+/** Beside a chat in the sidebar, so a question in a chat out of view isn't missed. */
+export function PendingQuestionMarker({ sessionId }: { sessionId: string }) {
+  const intl = useIntl();
+  if (!useHasPendingQuestion(sessionId)) return null;
+  const label = intl.formatMessage(i18n.waiting);
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className="flex-shrink-0 text-blue-500"
+      data-testid="session-question-marker"
+    >
+      <MessageCircleQuestion className="h-3.5 w-3.5" />
+    </span>
+  );
 }
 
 function SiteOfferQuestion({ sessionId }: { sessionId: string }) {

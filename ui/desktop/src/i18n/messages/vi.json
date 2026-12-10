@@ -3155,6 +3155,9 @@
   "question.siteOffer": {
     "defaultMessage": "{host} cung cấp công cụ riêng cho tác nhân của bạn. Cho phép tác nhân dùng chúng?"
   },
+  "question.waiting": {
+    "defaultMessage": "Đang chờ bạn trả lời"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "Các lời nhắc nổi bật và nút hoạt động sẽ hiển thị trong cửa sổ trò chuyện công thức."
   },

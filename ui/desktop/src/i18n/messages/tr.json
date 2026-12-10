@@ -3155,6 +3155,9 @@
   "question.siteOffer": {
     "defaultMessage": "{host} ajanınıza kendi araçlarını sunuyor. Kullanmasına izin verilsin mi?"
   },
+  "question.waiting": {
+    "defaultMessage": "Yanıtınızı bekliyor"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "Tarif sohbeti penceresinde görüntülenecek üst satırdaki istemler ve etkinlik düğmeleri."
   },

@@ -15,6 +15,7 @@ import {
 import { AppEvents } from '../../constants/events';
 import { InlineEditText } from '../common/InlineEditText';
 import { SessionIndicators } from '../SessionIndicators';
+import { PendingQuestionMarker } from '../PendingQuestions/PendingQuestions';
 import { acpRenameSession, type SessionListItem } from '../../acp/sessions';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/Tooltip';
 import { formatMessageTimestamp } from '../../utils/timeUtils';
@@ -231,6 +232,7 @@ const SessionRow: React.FC<SessionRowProps> = ({
               aria-label={intl.formatMessage(i18n.returnToActiveLiveVoice)}
             />
           )}
+          <PendingQuestionMarker sessionId={session.id} />
           <SessionIndicators isStreaming={isStreaming} hasUnread={hasUnread} hasError={hasError} />
         </div>
       </TooltipTrigger>

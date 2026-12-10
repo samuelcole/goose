@@ -3155,6 +3155,9 @@
   "question.siteOffer": {
     "defaultMessage": "{host}에서 에이전트에게 자체 도구를 제공합니다. 사용하도록 허용할까요?"
   },
+  "question.waiting": {
+    "defaultMessage": "답변을 기다리는 중"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "레시피 채팅 창에 표시되는 상단 프롬프트와 활동 버튼입니다."
   },

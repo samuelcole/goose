@@ -3155,6 +3155,9 @@
   "question.siteOffer": {
     "defaultMessage": "{host} आपके एजेंट को अपने टूल दे रहा है। क्या उसे इनका उपयोग करने दें?"
   },
+  "question.waiting": {
+    "defaultMessage": "आपके जवाब की प्रतीक्षा है"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "शीर्ष-पंक्ति संकेत और गतिविधि बटन जो रेसिपी चैट विंडो में प्रदर्शित होंगे।"
   },

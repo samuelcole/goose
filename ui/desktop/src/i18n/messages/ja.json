@@ -3155,6 +3155,9 @@
   "question.siteOffer": {
     "defaultMessage": "{host} が独自のツールをエージェントに提供しています。使わせますか?"
   },
+  "question.waiting": {
+    "defaultMessage": "回答待ち"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "レシピチャットウィンドウに表示される冒頭プロンプトとアクティビティボタンです。"
   },

@@ -3155,6 +3155,9 @@
   "question.siteOffer": {
     "defaultMessage": "{host} menawarkan alatnya sendiri kepada ejen anda. Benarkan ejen menggunakannya?"
   },
+  "question.waiting": {
+    "defaultMessage": "Menunggu jawapan anda"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "Gesaan utama dan butang aktiviti yang akan dipaparkan dalam tetingkap sembang resipi."
   },

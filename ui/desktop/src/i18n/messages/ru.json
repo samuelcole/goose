@@ -3155,6 +3155,9 @@
   "question.siteOffer": {
     "defaultMessage": "{host} предлагает вашему агенту свои инструменты. Разрешить их использовать?"
   },
+  "question.waiting": {
+    "defaultMessage": "Ждёт вашего ответа"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "Верхнеуровневые промпты и кнопки активностей, которые будут отображаться в окне чата рецепта."
   },
