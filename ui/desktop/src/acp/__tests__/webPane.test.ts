@@ -228,6 +228,52 @@ describe('web pane', () => {
     expect(result.text).not.toContain('Old 0.');
   });
 
+  describe('a kept long read', () => {
+    const longPage = (url: string, word: string) => ({
+      url,
+      title: 'Long',
+      text: Array.from({ length: 60 }, (_, i) => `${word} ${i}. ${'tide '.repeat(240)}`).join('\n'),
+      selection: '',
+    });
+    const navigated = (url: string) =>
+      emit({ type: 'navigated', sessionId: 's1', url, title: 'Long', canGoBack: true });
+
+    beforeEach(async () => {
+      await webPane.attachPagesSession('s1');
+      await webPane.openWebPaneByUser('s1', 'https://example.com/long');
+      navigated('https://example.com/long');
+      electronWebPane.read.mockResolvedValueOnce(longPage('https://example.com/long', 'Old'));
+      await callPaneTool('webpane_read');
+      electronWebPane.read.mockClear();
+    });
+
+    it('still serves its parts after a jump to an anchor on the same page', async () => {
+      navigated('https://example.com/long#section-3');
+      const result = (await callPaneTool('webpane_read', { part: 1 })) as { text: string };
+      expect(result.text).toContain('Old 0.');
+      expect(electronWebPane.read).not.toHaveBeenCalled();
+    });
+
+    it('is forgotten when the page loads again', async () => {
+      emit({ type: 'loading', sessionId: 's1', loading: true });
+      electronWebPane.read.mockResolvedValueOnce(longPage('https://example.com/long', 'New'));
+      const result = (await callPaneTool('webpane_read', { part: 1 })) as { text: string };
+      expect(result.text).toContain('New 0.');
+      expect(result.text).not.toContain('Old 0.');
+    });
+
+    it('is forgotten when the pane closes', async () => {
+      emit({ type: 'closed', sessionId: 's1' });
+      electronWebPane.read.mockResolvedValueOnce(null);
+      const result = (await callPaneTool('webpane_read', { part: 1 })) as {
+        text: string;
+        isError?: boolean;
+      };
+      expect(result.isError).toBe(true);
+      expect(result.text).toMatch(/no page is open/i);
+    });
+  });
+
   it('answers a part past the end with the index, not an error', async () => {
     await webPane.attachPagesSession('s1');
     electronWebPane.read.mockResolvedValueOnce({
