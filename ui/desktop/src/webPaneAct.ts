@@ -114,7 +114,11 @@ export function clickAlwaysAsks(this: Element): boolean {
 // clickAlwaysAsks, and says whether it selected. Checks for select() rather
 // than using instanceof, which fails for a field in a frame with its own globals.
 export function selectFieldContents(this: Element): boolean {
-  const field = this as Element & { select?: () => void };
+  // A custom element hands the focus to the field in its shadow root, and
+  // that's what the typing goes into.
+  const focusedIn = (el: Element): Element =>
+    el.shadowRoot?.activeElement ? focusedIn(el.shadowRoot.activeElement) : el;
+  const field = focusedIn(this) as Element & { select?: () => void };
   if (typeof field.select === 'function') {
     field.select();
     return true;
