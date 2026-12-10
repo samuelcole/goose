@@ -46,7 +46,11 @@ let otari: Partial<{ [K in keyof OtariIpcBridge]: ReturnType<typeof vi.fn> }>;
 beforeEach(() => {
   vi.clearAllMocks();
   otari = {
-    keyInfo: vi.fn().mockResolvedValue({ revocable: true, manageable: true }),
+    keyInfo: vi.fn().mockResolvedValue({
+      provider: 'custom_otari__otari_ai',
+      revocable: true,
+      manageable: true,
+    }),
     openManage: vi.fn().mockResolvedValue(true),
     disconnect: vi.fn().mockResolvedValue('revoked'),
   };
@@ -95,7 +99,11 @@ describe('OtariSettingsCard', () => {
   });
 
   it('hides Manage key when there is no page for it', async () => {
-    otari.keyInfo!.mockResolvedValue({ revocable: false, manageable: false });
+    otari.keyInfo!.mockResolvedValue({
+      provider: 'custom_otari__otari_ai',
+      revocable: false,
+      manageable: false,
+    });
     renderCard([saved]);
     await waitFor(() => expect(otari.keyInfo).toHaveBeenCalled());
     expect(screen.queryByRole('button', { name: 'Manage key' })).not.toBeInTheDocument();
@@ -199,5 +207,32 @@ describe('a hand-made provider named Otari', () => {
     await waitFor(() => expect(acp.acpGetCustomProvider).toHaveBeenCalled());
     expect(screen.getByRole('button', { name: 'Connect Otari' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Disconnect' })).not.toBeInTheDocument();
+  });
+
+  it("is not Skink's Otari, even when it looks exactly like one, unless Skink saved it", async () => {
+    otari.keyInfo!.mockResolvedValue({ provider: null, revocable: false, manageable: false });
+    acp.acpGetCustomProvider.mockResolvedValue({
+      provider: { apiUrl: 'http://localhost:1234/v1/chat/completions' },
+    });
+    renderCard([
+      { name: 'custom_otari', metadata: { display_name: 'Otari' } } as unknown as ProviderDetails,
+    ]);
+    await waitFor(() => expect(otari.keyInfo).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: 'Connect Otari' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Disconnect' })).not.toBeInTheDocument();
+  });
+
+  it('revokes nothing when deleting a look-alike Skink never saved', async () => {
+    otari.keyInfo!.mockResolvedValue({
+      provider: 'custom_otari__otari_ai',
+      revocable: true,
+      manageable: false,
+    });
+    await deleteProviderRevokingOtari({
+      name: 'custom_otari__otari_ai_2',
+      metadata: { display_name: 'Otari (otari.ai)' },
+    } as unknown as ProviderDetails);
+    expect(acp.acpDeleteCustomProvider).toHaveBeenCalledWith('custom_otari__otari_ai_2');
+    expect(otari.disconnect).not.toHaveBeenCalled();
   });
 });

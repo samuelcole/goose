@@ -663,26 +663,39 @@ describe('registerOtariIpc', () => {
     it('keeps it, with where to manage it, once the provider is saved', async () => {
       const otari = fakeOtari({ open: true, manageUrl: `${origin}/dashboard/keys/1` });
       const result = await signIn(otari);
-      expect(await call(OTARI_IPC.keyInfo, api())).toEqual({ revocable: false, manageable: false });
-      await call(OTARI_IPC.saved, api(), result.key);
+      expect(await call(OTARI_IPC.keyInfo, api())).toEqual({
+        provider: null,
+        revocable: false,
+        manageable: false,
+      });
+      await call(OTARI_IPC.saved, api(), result.key, 'custom_otari__otari_ai');
       expect(kept.get(api())).toEqual({
+        provider: 'custom_otari__otari_ai',
         key: 'otari-key-1',
         manageUrl: `${origin}/dashboard/keys/1`,
       });
-      expect(await call(OTARI_IPC.keyInfo, api())).toEqual({ revocable: true, manageable: true });
+      expect(await call(OTARI_IPC.keyInfo, api())).toEqual({
+        provider: 'custom_otari__otari_ai',
+        revocable: true,
+        manageable: true,
+      });
     });
 
     it('never keeps a pasted key', async () => {
       fakeOtari({ open: true });
       register();
-      await call(OTARI_IPC.saved, api(), 'pasted-key');
-      expect(kept.size).toBe(0);
+      await call(OTARI_IPC.saved, api(), 'pasted-key', 'custom_otari__otari_ai');
+      expect(kept.get(api())).toEqual({
+        provider: 'custom_otari__otari_ai',
+        key: null,
+        manageUrl: null,
+      });
       expect(seen.filter((r) => r.url.includes('revoke'))).toEqual([]);
     });
 
     it('revokes the kept key on Disconnect, and forgets it', async () => {
       const otari = fakeOtari({ open: true });
-      await call(OTARI_IPC.saved, api(), (await signIn(otari)).key);
+      await call(OTARI_IPC.saved, api(), (await signIn(otari)).key, 'custom_otari__otari_ai');
       expect(await call(OTARI_IPC.disconnect, api())).toBe('revoked');
       expect(otari.revoked).toEqual(['otari-key-1']);
       expect(seen.at(-1)).toMatchObject({ method: 'POST', url: '/api/v1/oauth/apps/revoke' });
@@ -691,9 +704,18 @@ describe('registerOtariIpc', () => {
 
     it('keeps the key and says so when revoking fails', async () => {
       const otari = fakeOtari({ open: true, revokeStatus: 503 });
-      await call(OTARI_IPC.saved, api(), (await signIn(otari)).key);
+      await call(OTARI_IPC.saved, api(), (await signIn(otari)).key, 'custom_otari__otari_ai');
       expect(await call(OTARI_IPC.disconnect, api())).toBe('failed');
       expect(kept.get(api())?.key).toBe('otari-key-1');
+    });
+
+    it('forgets a provider it saved with a pasted key on Disconnect, revoking nothing', async () => {
+      fakeOtari({ open: true });
+      register();
+      await call(OTARI_IPC.saved, api(), 'pasted-key', 'custom_otari__otari_ai');
+      expect(await call(OTARI_IPC.disconnect, api())).toBe('none');
+      expect(kept.size).toBe(0);
+      expect(seen.filter((r) => r.url.includes('revoke'))).toEqual([]);
     });
 
     it('has nothing to revoke for a key it never issued', async () => {
@@ -705,34 +727,38 @@ describe('registerOtariIpc', () => {
 
     it('revokes the old key after a new sign-in is saved', async () => {
       const otari = fakeOtari({ open: true });
-      await call(OTARI_IPC.saved, api(), (await signIn(otari)).key);
+      await call(OTARI_IPC.saved, api(), (await signIn(otari)).key, 'custom_otari__otari_ai');
       otari.setToken('otari-key-2');
       const again = (await call(OTARI_IPC.connect, api(), 'skink')) as { key: string };
       expect(otari.revoked).toEqual([]);
-      await call(OTARI_IPC.saved, api(), again.key);
+      await call(OTARI_IPC.saved, api(), again.key, 'custom_otari__otari_ai');
       expect(otari.revoked).toEqual(['otari-key-1']);
       expect(kept.get(api())?.key).toBe('otari-key-2');
     });
 
     it('revokes its own key when a pasted key replaces it', async () => {
       const otari = fakeOtari({ open: true });
-      await call(OTARI_IPC.saved, api(), (await signIn(otari)).key);
-      await call(OTARI_IPC.saved, api(), 'pasted-key');
+      await call(OTARI_IPC.saved, api(), (await signIn(otari)).key, 'custom_otari__otari_ai');
+      await call(OTARI_IPC.saved, api(), 'pasted-key', 'custom_otari__otari_ai');
       expect(otari.revoked).toEqual(['otari-key-1']);
-      expect(kept.size).toBe(0);
+      expect(kept.get(api())?.key).toBeNull();
     });
 
     it('opens the manage page on the same server', async () => {
       const otari = fakeOtari({ open: true, manageUrl: `${origin}/dashboard/keys/1` });
-      await call(OTARI_IPC.saved, api(), (await signIn(otari)).key);
+      await call(OTARI_IPC.saved, api(), (await signIn(otari)).key, 'custom_otari__otari_ai');
       expect(await call(OTARI_IPC.openManage, api())).toBe(true);
       expect(opened).toEqual([`${origin}/dashboard/keys/1`]);
     });
 
     it('never opens a manage page on another site', async () => {
       const otari = fakeOtari({ open: true, manageUrl: 'https://elsewhere.example/keys' });
-      await call(OTARI_IPC.saved, api(), (await signIn(otari)).key);
-      expect(await call(OTARI_IPC.keyInfo, api())).toEqual({ revocable: true, manageable: false });
+      await call(OTARI_IPC.saved, api(), (await signIn(otari)).key, 'custom_otari__otari_ai');
+      expect(await call(OTARI_IPC.keyInfo, api())).toEqual({
+        provider: 'custom_otari__otari_ai',
+        revocable: true,
+        manageable: false,
+      });
       expect(await call(OTARI_IPC.openManage, api())).toBe(false);
       expect(opened).toEqual([]);
     });

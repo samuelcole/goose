@@ -315,7 +315,11 @@ describe('OtariConnect', () => {
     const { user, onConfigured } = renderConnect();
     await user.click(await screen.findByRole('button', { name: 'Connect' }));
     await waitFor(() => expect(onConfigured).toHaveBeenCalled());
-    expect(otari.saved).toHaveBeenCalledWith('http://localhost:8000/api/v1', 'otari-key');
+    expect(otari.saved).toHaveBeenCalledWith(
+      'http://localhost:8000/api/v1',
+      'otari-key',
+      'custom_otari'
+    );
     expect(otari.saved.mock.invocationCallOrder[0]).toBeLessThan(
       onConfigured.mock.invocationCallOrder[0]
     );

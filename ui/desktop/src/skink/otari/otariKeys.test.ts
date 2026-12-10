@@ -11,7 +11,11 @@ const cipher = (available = true): OtariKeyCipher => ({
 });
 
 const file = () => join(mkdtempSync(join(tmpdir(), 'otari-keys-')), 'keys.json');
-const record = { key: 'otari-secret-key', manageUrl: 'https://otari.ai/keys/1' };
+const record = {
+  provider: 'custom_otari__otari_ai',
+  key: 'otari-secret-key',
+  manageUrl: 'https://otari.ai/keys/1',
+};
 
 describe('createOtariKeyStore', () => {
   it('keeps a key across restarts, and never writes it in the clear', () => {
@@ -29,11 +33,26 @@ describe('createOtariKeyStore', () => {
     expect(createOtariKeyStore(path, cipher()).get('https://otari.ai/api/v1')).toBeUndefined();
   });
 
-  it('keeps nothing when the system has no encryption', () => {
+  it('keeps no key when the system has no encryption, only which provider it saved', () => {
     const path = file();
     const store = createOtariKeyStore(path, cipher(false));
     store.set('https://otari.ai/api/v1', record);
-    expect(store.get('https://otari.ai/api/v1')).toBeUndefined();
+    expect(readFileSync(path, 'utf8')).not.toContain('otari-secret-key');
+    expect(store.get('https://otari.ai/api/v1')).toEqual({ ...record, key: null });
+  });
+
+  it('remembers a provider saved without a key', () => {
+    const path = file();
+    createOtariKeyStore(path, cipher()).set('http://localhost:8000/api/v1', {
+      provider: 'custom_otari',
+      key: null,
+      manageUrl: null,
+    });
+    expect(createOtariKeyStore(path, cipher()).get('http://localhost:8000/api/v1')).toEqual({
+      provider: 'custom_otari',
+      key: null,
+      manageUrl: null,
+    });
   });
 
   it('treats an unreadable file as empty', () => {
