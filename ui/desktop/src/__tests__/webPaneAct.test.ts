@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { actOn, asActRequest, clickAlwaysAsks, describeRefs } from '../webPaneAct';
+import {
+  actOn,
+  asActRequest,
+  clickAlwaysAsks,
+  describeRefs,
+  selectFieldContents,
+} from '../webPaneAct';
 import { forgetRefs, newInspectState, snapshotPage } from '../webPaneInspect';
 
 interface FakeNode {
@@ -296,13 +302,17 @@ describe('acting on the page, in main', () => {
       method: 'Input.insertText',
       params: { text: 'Mila' },
     });
-    expect(
-      page.sent.some(
-        (entry) =>
-          entry.method === 'Input.dispatchKeyEvent' &&
-          (entry.params?.commands as string[] | undefined)?.includes('selectAll')
-      )
-    ).toBe(true);
+    // Selected inside the page: a Select All key event also reaches the app's
+    // window, whose Edit menu then selects everything in the chat.
+    expect(order).not.toContain('Input.dispatchKeyEvent');
+    const select = page.sent.findIndex(
+      (entry) =>
+        entry.method === 'Runtime.callFunctionOn' &&
+        entry.params?.functionDeclaration === selectFieldContents.toString()
+    );
+    expect(select).toBeGreaterThan(order.indexOf('DOM.focus'));
+    expect(select).toBeLessThan(order.indexOf('Input.insertText'));
+    expect(page.sent[select].params?.objectId).toBe('obj-43');
   });
 
   it('skips, and never substitutes, when the approved target changed or is gone', async () => {
@@ -655,5 +665,44 @@ describe('what makes a click always ask, read from the page', () => {
       true
     );
     expect(asksFromSource('<a href="/x">x</a>', 'a')).toBe(false);
+  });
+});
+
+// Runs inside the page from source, so these use real documents. What it
+// selects is what the inserted text replaces.
+describe('selecting a field before typing, inside the page', () => {
+  function selectFromSource(selector: string): void {
+    const element = document.querySelector(selector);
+    if (!element) throw new Error(`no ${selector}`);
+    const fn = new Function(`return (${selectFieldContents.toString()})`)() as (
+      this: Element
+    ) => void;
+    fn.call(element);
+  }
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+    window.getSelection()?.removeAllRanges();
+  });
+
+  it('selects all of a text input', () => {
+    document.body.innerHTML = '<input value="old text">';
+    selectFromSource('input');
+    const input = document.querySelector('input')!;
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 'old text'.length]);
+  });
+
+  it('selects all of a text area', () => {
+    document.body.innerHTML = '<textarea>first line\nsecond line</textarea>';
+    selectFromSource('textarea');
+    const area = document.querySelector('textarea')!;
+    expect([area.selectionStart, area.selectionEnd]).toEqual([0, area.value.length]);
+  });
+
+  it('selects all of a content-editable field and nothing outside it', () => {
+    document.body.innerHTML =
+      '<p>before</p><div contenteditable="true">old <b>rich</b> text</div><p>after</p>';
+    selectFromSource('[contenteditable]');
+    expect(window.getSelection()?.toString()).toBe('old rich text');
   });
 });
