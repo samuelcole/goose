@@ -9,10 +9,21 @@ const cookie = (name: string, flags: { httpOnly?: boolean; secure?: boolean } = 
 
 describe('telling whether a site in the pane looks signed in, from its cookies', () => {
   it('counts a protected cookie named like a session or sign-in', () => {
-    for (const name of ['_gh_sess', 'sessionid', 'connect.sid', 'auth_token', 'SSID', 'remember_user_token', 'jwt', 'logged_in']) {
+    for (const name of [
+      '_gh_sess',
+      'sessionid',
+      'connect.sid',
+      'auth_token',
+      'SSID',
+      'remember_user_token',
+      'jwt',
+      'logged_in',
+    ]) {
       expect(likelySessionCookie(cookie(name, { httpOnly: true })), name).toBe(true);
     }
-    expect(likelySessionCookie(cookie('__Secure-next-auth.session-token', { secure: true }))).toBe(true);
+    expect(likelySessionCookie(cookie('__Secure-next-auth.session-token', { secure: true }))).toBe(
+      true
+    );
   });
 
   it("doesn't count analytics or preference cookies, or a session-like name a page script can read and set", () => {

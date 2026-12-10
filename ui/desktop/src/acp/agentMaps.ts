@@ -780,7 +780,7 @@ export function saveLearned(
   input: LearnedInput,
   sessionId?: string,
   source: MapChangeSource = 'app_learned',
-  { browsed = false }: { browsed?: boolean } = {}
+  { browsed = false, signedIn = false }: { browsed?: boolean; signedIn?: boolean } = {}
 ): {
   saved: { sections: number; workflows: number; guide: boolean; topics: number };
   dropped: string[];
@@ -852,6 +852,25 @@ export function saveLearned(
     }
   }
   const generalized = generalizeMap(incoming, termsFor(sessionId, origin));
+  // Once learned while the site looked signed in, an entry stays flagged:
+  // its words may still be the user's own.
+  const markSignedIn = <T extends { 'x-skink'?: Provenance }>(entry: T, before?: T) => {
+    if (signedIn || before?.['x-skink']?.signedIn)
+      entry['x-skink'] = { ...entry['x-skink']!, signedIn: true };
+  };
+  for (const section of incoming.sections)
+    markSignedIn(
+      section,
+      current.sections.find((s) => s.id === section.id)
+    );
+  for (const workflow of incoming.workflows)
+    markSignedIn(
+      workflow,
+      current.workflows.find((w) => w.id === workflow.id)
+    );
+  const incomingGuide = incoming['x-skink']?.guide;
+  if (incomingGuide && (signedIn || current['x-skink']?.guide?.signedIn))
+    incomingGuide.signedIn = true;
   const repeated: string[] = [];
   if (source === 'app_learned') {
     for (const workflow of incoming.workflows) {
@@ -1182,6 +1201,15 @@ export function subscribeToMaps(listener: () => void): () => void {
 /** Changes whenever any map does; maps can change in place (markDistilled). */
 export function mapsVersion(): number {
   return mapsVersionNumber;
+}
+
+/** Whether the site looks signed in in the web pane, from main (webPaneSignedIn.ts). */
+export async function siteLooksSignedIn(origin: string): Promise<boolean> {
+  try {
+    return (await window.electron?.webPane?.signedIn?.(origin)) === true;
+  } catch {
+    return false;
+  }
 }
 
 export function mapOrigins(): string[] {

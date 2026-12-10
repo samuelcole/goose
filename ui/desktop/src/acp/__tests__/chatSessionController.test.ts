@@ -633,7 +633,9 @@ describe('distilling after a finished turn', () => {
   });
 
   it('hands what the turn learned to the distill step once the turn succeeds', async () => {
-    const learned = [{ origin: 'https://shop.example', sections: 1, workflows: 1, repeated: ['learned-abc'] }];
+    const learned = [
+      { origin: 'https://shop.example', sections: 1, workflows: 1, repeated: ['learned-abc'] },
+    ];
     vi.mocked(learnMapsAfterTurn).mockResolvedValueOnce(learned);
     vi.mocked(acpChatSessionActions.finishPromptAttemptIfCurrent).mockReturnValue(true);
     vi.mocked(acpPromptSession).mockResolvedValueOnce({ stopReason: 'end_turn' } as never);
