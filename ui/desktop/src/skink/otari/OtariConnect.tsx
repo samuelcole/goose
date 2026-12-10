@@ -251,13 +251,17 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
       toolshim: false,
     };
     const existing = await findSavedOtari(displayName, request.api_url);
+    let providerName: string;
     if (existing) {
       await acpUpdateCustomProviderFromRequest(existing.name, request);
-      await onConfigured(existing.name, chosen);
+      providerName = existing.name;
     } else {
-      const { provider_name } = await acpCreateCustomProviderFromRequest(request);
-      await onConfigured(provider_name, chosen);
+      providerName = (await acpCreateCustomProviderFromRequest(request)).provider_name;
     }
+    // Only now may the main process keep a key it issued, and revoke one
+    // this replaced (otariKeys.ts).
+    await window.electron.otari.saved(`${server.origin}${server.prefix}`, savedKey);
+    await onConfigured(providerName, chosen);
   };
 
   // The model is chosen for the user (otariModels.ts). The picker appears

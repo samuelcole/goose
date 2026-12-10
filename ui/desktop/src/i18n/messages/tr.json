@@ -2663,6 +2663,27 @@
   "otariConnect.useModel": {
     "defaultMessage": "Bu modeli kullan"
   },
+  "otariSettings.connect": {
+    "defaultMessage": "Otari'yi bağla"
+  },
+  "otariSettings.connectAgain": {
+    "defaultMessage": "Yeniden bağla"
+  },
+  "otariSettings.description": {
+    "defaultMessage": "otari.ai'de oturum açın veya bu bilgisayardaki Otari'yi kullanın."
+  },
+  "otariSettings.disconnect": {
+    "defaultMessage": "Bağlantıyı kes"
+  },
+  "otariSettings.manageKey": {
+    "defaultMessage": "Anahtarı yönet"
+  },
+  "otariSettings.revokeFailed": {
+    "defaultMessage": "Anahtar iptal edilemedi, bu yüzden Otari hâlâ bağlı. Tekrar deneyin."
+  },
+  "otariSettings.title": {
+    "defaultMessage": "Otari"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "Varsayılan Değer"
   },

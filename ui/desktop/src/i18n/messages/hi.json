@@ -2663,6 +2663,27 @@
   "otariConnect.useModel": {
     "defaultMessage": "यह मॉडल इस्तेमाल करें"
   },
+  "otariSettings.connect": {
+    "defaultMessage": "Otari कनेक्ट करें"
+  },
+  "otariSettings.connectAgain": {
+    "defaultMessage": "फिर से कनेक्ट करें"
+  },
+  "otariSettings.description": {
+    "defaultMessage": "otari.ai में साइन इन करें, या इस कंप्यूटर पर Otari इस्तेमाल करें।"
+  },
+  "otariSettings.disconnect": {
+    "defaultMessage": "डिस्कनेक्ट करें"
+  },
+  "otariSettings.manageKey": {
+    "defaultMessage": "कुंजी प्रबंधित करें"
+  },
+  "otariSettings.revokeFailed": {
+    "defaultMessage": "कुंजी रद्द नहीं की जा सकी, इसलिए Otari अब भी कनेक्ट है। फिर से कोशिश करें।"
+  },
+  "otariSettings.title": {
+    "defaultMessage": "Otari"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "डिफ़ॉल्ट मान"
   },

@@ -2756,6 +2756,27 @@
   "otariConnect.useModel": {
     "defaultMessage": "Dit model gebruiken"
   },
+  "otariSettings.connect": {
+    "defaultMessage": "Otari verbinden"
+  },
+  "otariSettings.connectAgain": {
+    "defaultMessage": "Opnieuw verbinden"
+  },
+  "otariSettings.description": {
+    "defaultMessage": "Log in bij otari.ai, of gebruik Otari op deze computer."
+  },
+  "otariSettings.disconnect": {
+    "defaultMessage": "Verbinding verbreken"
+  },
+  "otariSettings.manageKey": {
+    "defaultMessage": "Sleutel beheren"
+  },
+  "otariSettings.revokeFailed": {
+    "defaultMessage": "De sleutel kon niet worden ingetrokken, dus Otari is nog verbonden. Probeer het opnieuw."
+  },
+  "otariSettings.title": {
+    "defaultMessage": "Otari"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "Standaardwaarde"
   },

@@ -110,7 +110,7 @@ describe('OtariSettingsCard', () => {
       expect(acp.acpDeleteCustomProvider).toHaveBeenCalledWith('custom_otari__otari_ai')
     );
     expect(otari.disconnect).toHaveBeenCalledWith(ADDRESS);
-    expect(otari.disconnect.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(otari.disconnect!.mock.invocationCallOrder[0]).toBeLessThan(
       acp.acpDeleteCustomProvider.mock.invocationCallOrder[0]
     );
     expect(onChanged).toHaveBeenCalled();

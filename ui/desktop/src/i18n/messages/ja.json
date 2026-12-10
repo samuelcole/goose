@@ -2663,6 +2663,27 @@
   "otariConnect.useModel": {
     "defaultMessage": "このモデルを使う"
   },
+  "otariSettings.connect": {
+    "defaultMessage": "Otari に接続"
+  },
+  "otariSettings.connectAgain": {
+    "defaultMessage": "再接続"
+  },
+  "otariSettings.description": {
+    "defaultMessage": "otari.ai にサインインするか、このコンピューターの Otari を使います。"
+  },
+  "otariSettings.disconnect": {
+    "defaultMessage": "接続を解除"
+  },
+  "otariSettings.manageKey": {
+    "defaultMessage": "キーを管理"
+  },
+  "otariSettings.revokeFailed": {
+    "defaultMessage": "キーを取り消せなかったため、Otari は接続されたままです。もう一度お試しください。"
+  },
+  "otariSettings.title": {
+    "defaultMessage": "Otari"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "デフォルト値"
   },

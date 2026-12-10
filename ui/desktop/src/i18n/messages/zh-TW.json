@@ -2663,6 +2663,27 @@
   "otariConnect.useModel": {
     "defaultMessage": "使用此模型"
   },
+  "otariSettings.connect": {
+    "defaultMessage": "連線 Otari"
+  },
+  "otariSettings.connectAgain": {
+    "defaultMessage": "重新連線"
+  },
+  "otariSettings.description": {
+    "defaultMessage": "登入 otari.ai，或使用這台電腦上的 Otari。"
+  },
+  "otariSettings.disconnect": {
+    "defaultMessage": "中斷連線"
+  },
+  "otariSettings.manageKey": {
+    "defaultMessage": "管理金鑰"
+  },
+  "otariSettings.revokeFailed": {
+    "defaultMessage": "無法撤銷金鑰，因此 Otari 仍保持連線。請再試一次。"
+  },
+  "otariSettings.title": {
+    "defaultMessage": "Otari"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "預設值"
   },

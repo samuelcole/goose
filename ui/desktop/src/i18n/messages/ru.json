@@ -2663,6 +2663,27 @@
   "otariConnect.useModel": {
     "defaultMessage": "Использовать эту модель"
   },
+  "otariSettings.connect": {
+    "defaultMessage": "Подключить Otari"
+  },
+  "otariSettings.connectAgain": {
+    "defaultMessage": "Подключить снова"
+  },
+  "otariSettings.description": {
+    "defaultMessage": "Войдите в otari.ai или используйте Otari на этом компьютере."
+  },
+  "otariSettings.disconnect": {
+    "defaultMessage": "Отключить"
+  },
+  "otariSettings.manageKey": {
+    "defaultMessage": "Управлять ключом"
+  },
+  "otariSettings.revokeFailed": {
+    "defaultMessage": "Не удалось отозвать ключ, поэтому Otari всё ещё подключён. Попробуйте ещё раз."
+  },
+  "otariSettings.title": {
+    "defaultMessage": "Otari"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "Значение по умолчанию"
   },

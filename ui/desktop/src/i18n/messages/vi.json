@@ -2663,6 +2663,27 @@
   "otariConnect.useModel": {
     "defaultMessage": "Dùng mô hình này"
   },
+  "otariSettings.connect": {
+    "defaultMessage": "Kết nối Otari"
+  },
+  "otariSettings.connectAgain": {
+    "defaultMessage": "Kết nối lại"
+  },
+  "otariSettings.description": {
+    "defaultMessage": "Đăng nhập otari.ai hoặc dùng Otari trên máy tính này."
+  },
+  "otariSettings.disconnect": {
+    "defaultMessage": "Ngắt kết nối"
+  },
+  "otariSettings.manageKey": {
+    "defaultMessage": "Quản lý khóa"
+  },
+  "otariSettings.revokeFailed": {
+    "defaultMessage": "Không thể thu hồi khóa nên Otari vẫn đang kết nối. Hãy thử lại."
+  },
+  "otariSettings.title": {
+    "defaultMessage": "Otari"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "Giá trị mặc định"
   },
