@@ -6,11 +6,13 @@ import {
   recordReceipt,
   resetSiteReceiptsForTests,
 } from '../../../acp/siteReceipts';
-import SiteHistoryCard from './SiteHistoryCard';
+import { installFakeMapMemory } from '../../../acp/__tests__/fakeMapMemory';
+import SiteHistoryCard from './SitesCard';
 
-describe('SiteHistoryCard', () => {
+describe('SitesCard: what a site received', () => {
   beforeEach(() => {
     localStorage.clear();
+    installFakeMapMemory();
     resetSiteReceiptsForTests();
   });
 
@@ -46,6 +48,9 @@ describe('SiteHistoryCard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /clear tale\.fyi/i }));
     expect(receiptOrigins()).toEqual(['https://other.example']);
+    // An open entry stays until it's closed, so nothing open in it vanishes.
+    expect(screen.queryByTestId('site-history-https://tale.fyi')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^tale\.fyi/ }));
     expect(screen.queryByRole('button', { name: /^tale\.fyi/ })).toBeNull();
   });
 
@@ -71,12 +76,12 @@ describe('SiteHistoryCard', () => {
     );
   });
 
-  it('says so when no site has received anything', () => {
+  it('says so when there are no sites yet', async () => {
     render(
       <IntlTestWrapper>
         <SiteHistoryCard />
       </IntlTestWrapper>
     );
-    expect(screen.getByText(/no site has received anything/i)).toBeTruthy();
+    expect(await screen.findByText(/no sites yet/i)).toBeTruthy();
   });
 });

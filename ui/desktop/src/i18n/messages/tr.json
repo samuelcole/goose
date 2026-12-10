@@ -4136,6 +4136,12 @@
   "sessions.toast.updated": {
     "defaultMessage": "Oturum açıklaması başarıyla güncellendi"
   },
+  "settings.agentMaps.deleteKept": {
+    "defaultMessage": "Aracınızın {site} hakkında tuttuklarını sil"
+  },
+  "settings.agentMaps.deleteKeptTitle": {
+    "defaultMessage": "Aracınızın {site} hakkında tuttukları silinsin mi?"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "Ajanınızı kullanabilir"
   },
@@ -4388,26 +4394,38 @@
   "settings.siteHistory.clear": {
     "defaultMessage": "Clear {site}"
   },
-  "settings.siteHistory.description": {
-    "defaultMessage": "What the agent has sent to each site: the latest 500 items per site, kept on this computer until you clear them."
-  },
-  "settings.siteHistory.empty": {
-    "defaultMessage": "No site has received anything from the agent yet."
-  },
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
   },
-  "settings.siteHistory.siteSummary": {
-    "defaultMessage": "{count,plural,one{{site}, # item} other{{site}, # items}}"
-  },
-  "settings.siteHistory.title": {
-    "defaultMessage": "What sites received"
-  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
+  },
+  "settings.sites.description": {
+    "defaultMessage": "Aracınızın ziyaret ettiği veya bir şey gönderdiği her site: sitenin ne aldığı ve aracınızın sitenin nasıl çalıştığı hakkında ne tuttuğu."
+  },
+  "settings.sites.empty": {
+    "defaultMessage": "Henüz site yok."
+  },
+  "settings.sites.hasMap": {
+    "defaultMessage": "araç haritası"
+  },
+  "settings.sites.keptHeading": {
+    "defaultMessage": "Aracınızın tuttukları"
+  },
+  "settings.sites.received": {
+    "defaultMessage": "{count,plural,one{# öğe alındı} other{# öğe alındı}}"
+  },
+  "settings.sites.receivedHeading": {
+    "defaultMessage": "Ne aldığı"
+  },
+  "settings.sites.receivedNone": {
+    "defaultMessage": "Henüz bir şey yok veya temizlediniz."
+  },
+  "settings.sites.title": {
+    "defaultMessage": "Siteleriniz"
   },
   "settings.theme.description": {
     "defaultMessage": "goose'nin görünümünü ve hissini özelleştirin"
@@ -4447,6 +4465,9 @@
   },
   "settingsView.tabPrompts": {
     "defaultMessage": "İstemler"
+  },
+  "settingsView.tabWebsites": {
+    "defaultMessage": "Web siteleri"
   },
   "settingsView.title": {
     "defaultMessage": "Ayarlar"
@@ -5303,20 +5324,11 @@
   "settings.agentMaps.cancel": {
     "defaultMessage": "İptal"
   },
-  "settings.agentMaps.deleteAll": {
-    "defaultMessage": "{site} hakkında her şeyi sil"
-  },
   "settings.agentMaps.deleteAllMessage": {
     "defaultMessage": "Bu, aracının {site} için tuttuğu her bölümü, iş akışını, kılavuzu ve aracı siler. Bu geri alınamaz."
   },
-  "settings.agentMaps.deleteAllTitle": {
-    "defaultMessage": "{site} hakkında her şey silinsin mi?"
-  },
   "settings.agentMaps.deleteEntry": {
     "defaultMessage": "{title} sil"
-  },
-  "settings.agentMaps.description": {
-    "defaultMessage": "Aracının her sitenin nasıl çalıştığı hakkında öğrendikleri, kendisi için yazdığı araçlar ve sitelerin kendi kılavuzları. Tuttuklarını incele, düzenle, kaldır, dışa aktar veya içe aktar."
   },
   "settings.agentMaps.descriptionField": {
     "defaultMessage": "Açıklama"
@@ -5326,9 +5338,6 @@
   },
   "settings.agentMaps.editedByYou": {
     "defaultMessage": "senin tarafından düzenlendi"
-  },
-  "settings.agentMaps.empty": {
-    "defaultMessage": "Aracı henüz bir harita tutmadı veya bir sitenin kılavuzunu okumadı."
   },
   "settings.agentMaps.export": {
     "defaultMessage": "Dışa aktar"
@@ -5404,9 +5413,6 @@
   },
   "settings.agentMaps.textField": {
     "defaultMessage": "Metin"
-  },
-  "settings.agentMaps.title": {
-    "defaultMessage": "Aracı haritaları"
   },
   "settings.agentMaps.titleField": {
     "defaultMessage": "Başlık"

@@ -4358,20 +4358,17 @@
   "settings.agentMaps.cancel": {
     "defaultMessage": "Cancel"
   },
-  "settings.agentMaps.deleteAll": {
-    "defaultMessage": "Delete everything about {site}"
-  },
   "settings.agentMaps.deleteAllMessage": {
     "defaultMessage": "This removes every section, workflow, guide and tool the agent has kept for {site}. This can't be undone."
-  },
-  "settings.agentMaps.deleteAllTitle": {
-    "defaultMessage": "Delete everything about {site}?"
   },
   "settings.agentMaps.deleteEntry": {
     "defaultMessage": "Delete {title}"
   },
-  "settings.agentMaps.description": {
-    "defaultMessage": "What the agent has learned about how each site works, tools it wrote for itself, and sites' own guides. Review, edit, remove, export or import what it keeps."
+  "settings.agentMaps.deleteKept": {
+    "defaultMessage": "Delete what your agent keeps about {site}"
+  },
+  "settings.agentMaps.deleteKeptTitle": {
+    "defaultMessage": "Delete what your agent keeps about {site}?"
   },
   "settings.agentMaps.descriptionField": {
     "defaultMessage": "Description"
@@ -4381,9 +4378,6 @@
   },
   "settings.agentMaps.editedByYou": {
     "defaultMessage": "edited by you"
-  },
-  "settings.agentMaps.empty": {
-    "defaultMessage": "The agent hasn't kept a map or read a site's guide yet."
   },
   "settings.agentMaps.export": {
     "defaultMessage": "Export"
@@ -4459,9 +4453,6 @@
   },
   "settings.agentMaps.textField": {
     "defaultMessage": "Text"
-  },
-  "settings.agentMaps.title": {
-    "defaultMessage": "Agent maps"
   },
   "settings.agentMaps.titleField": {
     "defaultMessage": "Title"
@@ -4730,26 +4721,38 @@
   "settings.siteHistory.clear": {
     "defaultMessage": "Clear {site}"
   },
-  "settings.siteHistory.description": {
-    "defaultMessage": "What the agent has sent to each site: the latest 500 items per site, kept on this computer until you clear them."
-  },
-  "settings.siteHistory.empty": {
-    "defaultMessage": "No site has received anything from the agent yet."
-  },
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
   },
-  "settings.siteHistory.siteSummary": {
-    "defaultMessage": "{count,plural,one{{site}, # item} other{{site}, # items}}"
-  },
-  "settings.siteHistory.title": {
-    "defaultMessage": "What sites received"
-  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
+  },
+  "settings.sites.description": {
+    "defaultMessage": "Each site your agent has visited or sent something to: what the site received, and what your agent keeps about how it works."
+  },
+  "settings.sites.empty": {
+    "defaultMessage": "No sites yet."
+  },
+  "settings.sites.hasMap": {
+    "defaultMessage": "agent map"
+  },
+  "settings.sites.keptHeading": {
+    "defaultMessage": "What your agent keeps"
+  },
+  "settings.sites.received": {
+    "defaultMessage": "{count,plural,one{# item received} other{# items received}}"
+  },
+  "settings.sites.receivedHeading": {
+    "defaultMessage": "What it received"
+  },
+  "settings.sites.receivedNone": {
+    "defaultMessage": "Nothing yet, or you cleared it."
+  },
+  "settings.sites.title": {
+    "defaultMessage": "Your sites"
   },
   "settings.theme.description": {
     "defaultMessage": "Customize the look and feel of goose"
@@ -4789,6 +4792,9 @@
   },
   "settingsView.tabPrompts": {
     "defaultMessage": "Prompts"
+  },
+  "settingsView.tabWebsites": {
+    "defaultMessage": "Websites"
   },
   "settingsView.title": {
     "defaultMessage": "Settings"

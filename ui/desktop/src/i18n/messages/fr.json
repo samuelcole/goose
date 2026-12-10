@@ -4136,6 +4136,12 @@
   "sessions.toast.updated": {
     "defaultMessage": "Description de la session mise à jour avec succès"
   },
+  "settings.agentMaps.deleteKept": {
+    "defaultMessage": "Supprimer ce que votre agent conserve sur {site}"
+  },
+  "settings.agentMaps.deleteKeptTitle": {
+    "defaultMessage": "Supprimer ce que votre agent conserve sur {site} ?"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "Peut utiliser votre agent"
   },
@@ -4388,26 +4394,38 @@
   "settings.siteHistory.clear": {
     "defaultMessage": "Clear {site}"
   },
-  "settings.siteHistory.description": {
-    "defaultMessage": "What the agent has sent to each site: the latest 500 items per site, kept on this computer until you clear them."
-  },
-  "settings.siteHistory.empty": {
-    "defaultMessage": "No site has received anything from the agent yet."
-  },
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
   },
-  "settings.siteHistory.siteSummary": {
-    "defaultMessage": "{count,plural,one{{site}, # item} other{{site}, # items}}"
-  },
-  "settings.siteHistory.title": {
-    "defaultMessage": "What sites received"
-  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
+  },
+  "settings.sites.description": {
+    "defaultMessage": "Chaque site que votre agent a visité ou auquel il a envoyé quelque chose : ce que le site a reçu, et ce que votre agent conserve sur son fonctionnement."
+  },
+  "settings.sites.empty": {
+    "defaultMessage": "Aucun site pour l’instant."
+  },
+  "settings.sites.hasMap": {
+    "defaultMessage": "carte de l’agent"
+  },
+  "settings.sites.keptHeading": {
+    "defaultMessage": "Ce que votre agent conserve"
+  },
+  "settings.sites.received": {
+    "defaultMessage": "{count,plural,one{# élément reçu} other{# éléments reçus}}"
+  },
+  "settings.sites.receivedHeading": {
+    "defaultMessage": "Ce qu’il a reçu"
+  },
+  "settings.sites.receivedNone": {
+    "defaultMessage": "Rien pour l’instant, ou vous l’avez effacé."
+  },
+  "settings.sites.title": {
+    "defaultMessage": "Vos sites"
   },
   "settings.theme.description": {
     "defaultMessage": "Personnalisez l'apparence et la convivialité de goose"
@@ -4447,6 +4465,9 @@
   },
   "settingsView.tabPrompts": {
     "defaultMessage": "Invites"
+  },
+  "settingsView.tabWebsites": {
+    "defaultMessage": "Sites web"
   },
   "settingsView.title": {
     "defaultMessage": "Paramètres"
@@ -5303,20 +5324,11 @@
   "settings.agentMaps.cancel": {
     "defaultMessage": "Annuler"
   },
-  "settings.agentMaps.deleteAll": {
-    "defaultMessage": "Supprimer tout sur {site}"
-  },
   "settings.agentMaps.deleteAllMessage": {
     "defaultMessage": "Ceci supprime chaque section, flux de travail, guide et outil que l'agent a conservés pour {site}. Cette action est irréversible."
   },
-  "settings.agentMaps.deleteAllTitle": {
-    "defaultMessage": "Supprimer tout sur {site} ?"
-  },
   "settings.agentMaps.deleteEntry": {
     "defaultMessage": "Supprimer {title}"
-  },
-  "settings.agentMaps.description": {
-    "defaultMessage": "Ce que l'agent a appris sur le fonctionnement de chaque site, les outils qu'il a écrits pour lui-même, et les guides propres aux sites. Consultez, modifiez, supprimez, exportez ou importez ce qu'il conserve."
   },
   "settings.agentMaps.descriptionField": {
     "defaultMessage": "Description"
@@ -5326,9 +5338,6 @@
   },
   "settings.agentMaps.editedByYou": {
     "defaultMessage": "modifié par vous"
-  },
-  "settings.agentMaps.empty": {
-    "defaultMessage": "L'agent n'a pas encore conservé de carte ni lu le guide d'un site."
   },
   "settings.agentMaps.export": {
     "defaultMessage": "Exporter"
@@ -5404,9 +5413,6 @@
   },
   "settings.agentMaps.textField": {
     "defaultMessage": "Texte"
-  },
-  "settings.agentMaps.title": {
-    "defaultMessage": "Cartes de l'agent"
   },
   "settings.agentMaps.titleField": {
     "defaultMessage": "Titre"

@@ -1,9 +1,10 @@
-// What the agent keeps about each site it has visited (distro/web-panes.md,
-// "Agent maps"): what it learned, tools it wrote for itself, and sites' own
-// guides. Lets the user see, edit, remove, export and import what's kept.
+// What the agent keeps about one site (distro/agent-maps.md): what it
+// learned, tools it wrote for itself, and the site's own guide. Lets the user
+// see, edit, remove, export and import what's kept. Shown under the site's
+// entry in Settings → Websites.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ChangeEvent } from 'react';
-import { ChevronRight, Download, Edit2, Trash2, Upload } from 'lucide-react';
+import { Download, Edit2, Trash2, Upload } from 'lucide-react';
 import type { IntlShape } from 'react-intl';
 import {
   clearMap,
@@ -13,12 +14,10 @@ import {
   exportReview,
   importMap,
   mapFor,
-  mapOrigins,
   loadMaps,
   mapsLoaded,
   mapsVersion,
   publisherGuideFor,
-  publisherOrigins,
   publisherTextFor,
   removeMapEntry,
   removeSiteTool,
@@ -34,24 +33,12 @@ import {
 } from '../../../acp/agentMaps';
 import type { SiteToolEntry } from '../../../acp/siteTools';
 import { defineMessages, useIntl } from '../../../i18n';
-import { cn } from '../../../utils';
 import { Button } from '../../ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../ui/card';
 import { ConfirmationModal } from '../../ui/ConfirmationModal';
 import { Input } from '../../ui/input';
 import { siteHost } from '../../siteReceiptFormat';
 
 const i18n = defineMessages({
-  title: { id: 'settings.agentMaps.title', defaultMessage: 'Agent maps' },
-  description: {
-    id: 'settings.agentMaps.description',
-    defaultMessage:
-      "What the agent has learned about how each site works, tools it wrote for itself, and sites' own guides. Review, edit, remove, export or import what it keeps.",
-  },
-  empty: {
-    id: 'settings.agentMaps.empty',
-    defaultMessage: "The agent hasn't kept a map or read a site's guide yet.",
-  },
   notLoaded: {
     id: 'settings.agentMaps.notLoaded',
     defaultMessage: "Site maps are kept only while Skink's memory is on.",
@@ -85,12 +72,12 @@ const i18n = defineMessages({
   descriptionField: { id: 'settings.agentMaps.descriptionField', defaultMessage: 'Description' },
   textField: { id: 'settings.agentMaps.textField', defaultMessage: 'Text' },
   deleteAll: {
-    id: 'settings.agentMaps.deleteAll',
-    defaultMessage: 'Delete everything about {site}',
+    id: 'settings.agentMaps.deleteKept',
+    defaultMessage: 'Delete what your agent keeps about {site}',
   },
   deleteAllTitle: {
-    id: 'settings.agentMaps.deleteAllTitle',
-    defaultMessage: 'Delete everything about {site}?',
+    id: 'settings.agentMaps.deleteKeptTitle',
+    defaultMessage: 'Delete what your agent keeps about {site}?',
   },
   deleteAllMessage: {
     id: 'settings.agentMaps.deleteAllMessage',
@@ -469,9 +456,9 @@ function PublisherGuideBlock({
   );
 }
 
-function SiteMapRow({ origin }: { origin: string }) {
+export function SiteMapPanel({ origin }: { origin: string }) {
   const intl = useIntl();
-  const [open, setOpen] = useState(false);
+  useSyncExternalStore(subscribeToMaps, mapsVersion);
   const [edit, setEdit] = useState<EditState | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [reviewing, setReviewing] = useState(false);
@@ -520,19 +507,36 @@ function SiteMapRow({ origin }: { origin: string }) {
   };
 
   return (
-    <li className="rounded-md border border-border-primary px-3 py-2">
-      <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          className="flex min-w-0 items-center gap-1 text-sm text-text-primary"
+    <div data-testid={`agent-map-${origin}`} className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {map && (
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setReviewing(true)}
+            className="flex items-center gap-1"
+          >
+            <Download className="h-4 w-4" />
+            {intl.formatMessage(i18n.export)}
+          </Button>
+        )}
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => fileInputRef.current?.click()}
+          className="flex items-center gap-1"
         >
-          <ChevronRight
-            className={cn('h-4 w-4 shrink-0 transition-transform', open && 'rotate-90')}
-          />
-          <span className="truncate">{site}</span>
-        </button>
+          <Upload className="h-4 w-4" />
+          {intl.formatMessage(i18n.import)}
+        </Button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="application/json"
+          aria-label={intl.formatMessage(i18n.importFileLabel, { site })}
+          onChange={handleFileChosen}
+          style={{ display: 'none' }}
+        />
         {map && (
           <Button
             variant="ghost"
@@ -546,70 +550,169 @@ function SiteMapRow({ origin }: { origin: string }) {
           </Button>
         )}
       </div>
+      {importMessage && <p className="text-xs text-text-muted">{importMessage}</p>}
 
-      {open && (
-        <div data-testid={`agent-map-${origin}`} className="mt-2 space-y-3 pl-5">
-          <div className="flex items-center gap-2">
-            {map && (
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => setReviewing(true)}
-                className="flex items-center gap-1"
-              >
-                <Download className="h-4 w-4" />
-                {intl.formatMessage(i18n.export)}
-              </Button>
-            )}
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => fileInputRef.current?.click()}
-              className="flex items-center gap-1"
-            >
-              <Upload className="h-4 w-4" />
-              {intl.formatMessage(i18n.import)}
-            </Button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/json"
-              aria-label={intl.formatMessage(i18n.importFileLabel, { site })}
-              onChange={handleFileChosen}
-              style={{ display: 'none' }}
-            />
+      {map && map.sections.length > 0 && (
+        <div className="space-y-2">
+          <div className="text-xs font-medium text-text-muted">
+            {intl.formatMessage(i18n.sectionsHeading)}
           </div>
-          {importMessage && <p className="text-xs text-text-muted">{importMessage}</p>}
+          {map.sections.map((section: MapSection) => {
+            const ref: MapEntryRef = { kind: 'section', id: section.id };
+            return (
+              <div key={section.id} className="rounded-md border border-border-primary p-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium text-text-primary">{section.title}</div>
+                    {(section.url || section.urlPattern) && (
+                      <div className="text-xs text-text-muted">
+                        {section.url ?? section.urlPattern}
+                      </div>
+                    )}
+                    {section.summary && (
+                      <p className="text-sm text-text-primary">{section.summary}</p>
+                    )}
+                    <div className="text-xs text-text-muted">
+                      {provenanceLine(intl, section['x-skink'])}
+                    </div>
+                  </div>
+                  <EntryActions
+                    intl={intl}
+                    title={section.title}
+                    onEdit={() =>
+                      startEdit(ref, { title: section.title, summary: section.summary ?? '' })
+                    }
+                    onDelete={() => removeMapEntry(origin, ref)}
+                  />
+                </div>
+                {isEditing(ref) && edit && (
+                  <EntryEditor
+                    intl={intl}
+                    edit={edit}
+                    fields={['title', 'summary']}
+                    onChange={changeEdit}
+                    onSave={saveEdit}
+                    onCancel={cancelEdit}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
-          {map && map.sections.length > 0 && (
+      {map && map.workflows.length > 0 && (
+        <div className="space-y-2">
+          <div className="text-xs font-medium text-text-muted">
+            {intl.formatMessage(i18n.workflowsHeading)}
+          </div>
+          {map.workflows.map((workflow: MapWorkflow) => {
+            const ref: MapEntryRef = { kind: 'workflow', id: workflow.id };
+            return (
+              <div key={workflow.id} className="rounded-md border border-border-primary p-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium text-text-primary">{workflow.title}</div>
+                    <ol className="list-decimal space-y-0.5 pl-4 text-xs text-text-muted">
+                      {workflow.steps.map((step, i) => (
+                        <li key={i}>{stepPlain(step)}</li>
+                      ))}
+                    </ol>
+                    <div className="text-xs text-text-muted">
+                      {provenanceLine(intl, workflow['x-skink'], {
+                        browsed: workflow['x-skink']?.browsed,
+                      })}
+                    </div>
+                  </div>
+                  <EntryActions
+                    intl={intl}
+                    title={workflow.title}
+                    onEdit={() => startEdit(ref, { title: workflow.title })}
+                    onDelete={() => removeMapEntry(origin, ref)}
+                  />
+                </div>
+                {isEditing(ref) && edit && (
+                  <EntryEditor
+                    intl={intl}
+                    edit={edit}
+                    fields={['title']}
+                    onChange={changeEdit}
+                    onSave={saveEdit}
+                    onCancel={cancelEdit}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {guide && (
+        <div className="space-y-2">
+          {(() => {
+            const ref: MapEntryRef = { kind: 'guide', id: 'guide' };
+            return (
+              <div className="rounded-md border border-border-primary p-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium text-text-primary">
+                      {intl.formatMessage(i18n.guideHeading)}
+                    </div>
+                    <pre className="whitespace-pre-wrap font-sans text-sm text-text-primary">
+                      {guide.text}
+                    </pre>
+                    <div className="text-xs text-text-muted">{provenanceLine(intl, guide)}</div>
+                  </div>
+                  <EntryActions
+                    intl={intl}
+                    title={intl.formatMessage(i18n.guideHeading)}
+                    onEdit={() => startEdit(ref, { text: guide.text })}
+                    onDelete={() => removeMapEntry(origin, ref)}
+                  />
+                </div>
+                {isEditing(ref) && edit && (
+                  <EntryEditor
+                    intl={intl}
+                    edit={edit}
+                    fields={['text']}
+                    onChange={changeEdit}
+                    onSave={saveEdit}
+                    onCancel={cancelEdit}
+                  />
+                )}
+              </div>
+            );
+          })()}
+
+          {(guide.topics ?? []).length > 0 && (
             <div className="space-y-2">
               <div className="text-xs font-medium text-text-muted">
-                {intl.formatMessage(i18n.sectionsHeading)}
+                {intl.formatMessage(i18n.topicsHeading)}
               </div>
-              {map.sections.map((section: MapSection) => {
-                const ref: MapEntryRef = { kind: 'section', id: section.id };
+              {(guide.topics ?? []).map((topic: GuideTopic) => {
+                const ref: MapEntryRef = { kind: 'topic', id: topic.name };
+                const title = topic.title || topic.name;
                 return (
-                  <div key={section.id} className="rounded-md border border-border-primary p-2">
+                  <div key={topic.name} className="rounded-md border border-border-primary p-2">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <div className="font-medium text-text-primary">{section.title}</div>
-                        {(section.url || section.urlPattern) && (
-                          <div className="text-xs text-text-muted">
-                            {section.url ?? section.urlPattern}
-                          </div>
+                        <div className="font-medium text-text-primary">{title}</div>
+                        {topic.description && (
+                          <p className="text-xs text-text-muted">{topic.description}</p>
                         )}
-                        {section.summary && (
-                          <p className="text-sm text-text-primary">{section.summary}</p>
-                        )}
-                        <div className="text-xs text-text-muted">
-                          {provenanceLine(intl, section['x-skink'])}
-                        </div>
+                        <pre className="whitespace-pre-wrap font-sans text-sm text-text-primary">
+                          {topic.text}
+                        </pre>
                       </div>
                       <EntryActions
                         intl={intl}
-                        title={section.title}
+                        title={title}
                         onEdit={() =>
-                          startEdit(ref, { title: section.title, summary: section.summary ?? '' })
+                          startEdit(ref, {
+                            title: topic.title ?? '',
+                            description: topic.description ?? '',
+                            text: topic.text,
+                          })
                         }
                         onDelete={() => removeMapEntry(origin, ref)}
                       />
@@ -618,7 +721,7 @@ function SiteMapRow({ origin }: { origin: string }) {
                       <EntryEditor
                         intl={intl}
                         edit={edit}
-                        fields={['title', 'summary']}
+                        fields={['title', 'description', 'text']}
                         onChange={changeEdit}
                         onSave={saveEdit}
                         onCancel={cancelEdit}
@@ -628,197 +731,58 @@ function SiteMapRow({ origin }: { origin: string }) {
                 );
               })}
             </div>
-          )}
-
-          {map && map.workflows.length > 0 && (
-            <div className="space-y-2">
-              <div className="text-xs font-medium text-text-muted">
-                {intl.formatMessage(i18n.workflowsHeading)}
-              </div>
-              {map.workflows.map((workflow: MapWorkflow) => {
-                const ref: MapEntryRef = { kind: 'workflow', id: workflow.id };
-                return (
-                  <div key={workflow.id} className="rounded-md border border-border-primary p-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="font-medium text-text-primary">{workflow.title}</div>
-                        <ol className="list-decimal space-y-0.5 pl-4 text-xs text-text-muted">
-                          {workflow.steps.map((step, i) => (
-                            <li key={i}>{stepPlain(step)}</li>
-                          ))}
-                        </ol>
-                        <div className="text-xs text-text-muted">
-                          {provenanceLine(intl, workflow['x-skink'], {
-                            browsed: workflow['x-skink']?.browsed,
-                          })}
-                        </div>
-                      </div>
-                      <EntryActions
-                        intl={intl}
-                        title={workflow.title}
-                        onEdit={() => startEdit(ref, { title: workflow.title })}
-                        onDelete={() => removeMapEntry(origin, ref)}
-                      />
-                    </div>
-                    {isEditing(ref) && edit && (
-                      <EntryEditor
-                        intl={intl}
-                        edit={edit}
-                        fields={['title']}
-                        onChange={changeEdit}
-                        onSave={saveEdit}
-                        onCancel={cancelEdit}
-                      />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {guide && (
-            <div className="space-y-2">
-              {(() => {
-                const ref: MapEntryRef = { kind: 'guide', id: 'guide' };
-                return (
-                  <div className="rounded-md border border-border-primary p-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="font-medium text-text-primary">
-                          {intl.formatMessage(i18n.guideHeading)}
-                        </div>
-                        <pre className="whitespace-pre-wrap font-sans text-sm text-text-primary">
-                          {guide.text}
-                        </pre>
-                        <div className="text-xs text-text-muted">{provenanceLine(intl, guide)}</div>
-                      </div>
-                      <EntryActions
-                        intl={intl}
-                        title={intl.formatMessage(i18n.guideHeading)}
-                        onEdit={() => startEdit(ref, { text: guide.text })}
-                        onDelete={() => removeMapEntry(origin, ref)}
-                      />
-                    </div>
-                    {isEditing(ref) && edit && (
-                      <EntryEditor
-                        intl={intl}
-                        edit={edit}
-                        fields={['text']}
-                        onChange={changeEdit}
-                        onSave={saveEdit}
-                        onCancel={cancelEdit}
-                      />
-                    )}
-                  </div>
-                );
-              })()}
-
-              {(guide.topics ?? []).length > 0 && (
-                <div className="space-y-2">
-                  <div className="text-xs font-medium text-text-muted">
-                    {intl.formatMessage(i18n.topicsHeading)}
-                  </div>
-                  {(guide.topics ?? []).map((topic: GuideTopic) => {
-                    const ref: MapEntryRef = { kind: 'topic', id: topic.name };
-                    const title = topic.title || topic.name;
-                    return (
-                      <div key={topic.name} className="rounded-md border border-border-primary p-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <div className="font-medium text-text-primary">{title}</div>
-                            {topic.description && (
-                              <p className="text-xs text-text-muted">{topic.description}</p>
-                            )}
-                            <pre className="whitespace-pre-wrap font-sans text-sm text-text-primary">
-                              {topic.text}
-                            </pre>
-                          </div>
-                          <EntryActions
-                            intl={intl}
-                            title={title}
-                            onEdit={() =>
-                              startEdit(ref, {
-                                title: topic.title ?? '',
-                                description: topic.description ?? '',
-                                text: topic.text,
-                              })
-                            }
-                            onDelete={() => removeMapEntry(origin, ref)}
-                          />
-                        </div>
-                        {isEditing(ref) && edit && (
-                          <EntryEditor
-                            intl={intl}
-                            edit={edit}
-                            fields={['title', 'description', 'text']}
-                            onChange={changeEdit}
-                            onSave={saveEdit}
-                            onCancel={cancelEdit}
-                          />
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          {tools.length > 0 && (
-            <div className="space-y-2">
-              <div className="text-xs font-medium text-text-muted">
-                {intl.formatMessage(i18n.toolsHeading)}
-              </div>
-              {tools.map((tool: SiteToolEntry) => (
-                <div key={tool.name} className="rounded-md border border-border-primary p-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="font-medium text-text-primary">{tool.name}</div>
-                      <p className="text-sm text-text-primary">{tool.description}</p>
-                      {tool.inputs && tool.inputs.length > 0 && (
-                        <div className="text-xs text-text-muted">
-                          {intl.formatMessage(i18n.toolInputs, { inputs: tool.inputs.join(', ') })}
-                        </div>
-                      )}
-                    </div>
-                    <EntryActions
-                      intl={intl}
-                      title={tool.name}
-                      onDelete={() => removeSiteTool(origin, tool.name)}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {(pubGuide || pubText) && (
-            <PublisherGuideBlock intl={intl} site={site} guide={pubGuide} text={pubText} />
-          )}
-
-          {reviewing && map && (
-            <ExportReview
-              intl={intl}
-              origin={origin}
-              site={site}
-              onClose={() => setReviewing(false)}
-            />
-          )}
-          {importDraft && (
-            <ImportReview
-              intl={intl}
-              siteOrigin={origin}
-              draft={importDraft}
-              onClose={() => setImportDraft(null)}
-              onImported={(importedOrigin) => {
-                setImportDraft(null);
-                setImportMessage(
-                  intl.formatMessage(i18n.importSuccess, { site: siteHost(importedOrigin) })
-                );
-              }}
-            />
           )}
         </div>
+      )}
+
+      {tools.length > 0 && (
+        <div className="space-y-2">
+          <div className="text-xs font-medium text-text-muted">
+            {intl.formatMessage(i18n.toolsHeading)}
+          </div>
+          {tools.map((tool: SiteToolEntry) => (
+            <div key={tool.name} className="rounded-md border border-border-primary p-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium text-text-primary">{tool.name}</div>
+                  <p className="text-sm text-text-primary">{tool.description}</p>
+                  {tool.inputs && tool.inputs.length > 0 && (
+                    <div className="text-xs text-text-muted">
+                      {intl.formatMessage(i18n.toolInputs, { inputs: tool.inputs.join(', ') })}
+                    </div>
+                  )}
+                </div>
+                <EntryActions
+                  intl={intl}
+                  title={tool.name}
+                  onDelete={() => removeSiteTool(origin, tool.name)}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {(pubGuide || pubText) && (
+        <PublisherGuideBlock intl={intl} site={site} guide={pubGuide} text={pubText} />
+      )}
+
+      {reviewing && map && (
+        <ExportReview intl={intl} origin={origin} site={site} onClose={() => setReviewing(false)} />
+      )}
+      {importDraft && (
+        <ImportReview
+          intl={intl}
+          siteOrigin={origin}
+          draft={importDraft}
+          onClose={() => setImportDraft(null)}
+          onImported={(importedOrigin) => {
+            setImportDraft(null);
+            setImportMessage(
+              intl.formatMessage(i18n.importSuccess, { site: siteHost(importedOrigin) })
+            );
+          }}
+        />
       )}
 
       <ConfirmationModal
@@ -833,23 +797,21 @@ function SiteMapRow({ origin }: { origin: string }) {
         confirmLabel={intl.formatMessage(i18n.deleteAll, { site })}
         confirmVariant="destructive"
       />
-    </li>
+    </div>
   );
 }
 
 const RETRY_LOAD_MS = 2000;
 
-export default function AgentMapsCard() {
-  const intl = useIntl();
+// Maps otherwise load only when a chat first needs them, and the memory
+// server can still be starting when Settings opens. So keep trying until the
+// maps load or Settings closes; with memory off each try finds no store and
+// costs nothing. loadMaps is safe to repeat (StrictMode runs this twice).
+// Returns whether the first try has finished, and whether maps are loaded.
+export function useSiteMaps(): { checked: boolean; loaded: boolean } {
   useSyncExternalStore(subscribeToMaps, mapsVersion);
-  const origins = [...new Set([...mapOrigins(), ...publisherOrigins()])].sort();
   const loaded = mapsLoaded();
-  // Maps otherwise load only when a chat first needs them. loadMaps is safe
-  // to repeat (StrictMode runs this twice) and finds nothing with memory off.
   const [checked, setChecked] = useState(loaded);
-  // The memory server can still be starting when Settings opens, so try again
-  // until the maps load or Settings closes. With memory off each try finds
-  // no store and costs nothing.
   useEffect(() => {
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -865,28 +827,7 @@ export default function AgentMapsCard() {
       clearTimeout(timer);
     };
   }, []);
-
-  return (
-    <Card className="rounded-lg">
-      <CardHeader className="pb-0">
-        <CardTitle className="mb-1">{intl.formatMessage(i18n.title)}</CardTitle>
-        <CardDescription>{intl.formatMessage(i18n.description)}</CardDescription>
-      </CardHeader>
-      <CardContent className="pt-4 px-4">
-        {origins.length === 0 ? (
-          checked && (
-            <p className="text-sm text-text-muted">
-              {intl.formatMessage(loaded ? i18n.empty : i18n.notLoaded)}
-            </p>
-          )
-        ) : (
-          <ul className="space-y-2">
-            {origins.map((origin) => (
-              <SiteMapRow key={origin} origin={origin} />
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
-  );
+  return { checked, loaded };
 }
+
+export const siteMapMessages = { notLoaded: i18n.notLoaded };

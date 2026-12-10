@@ -53,11 +53,11 @@ async function load() {
   });
   const maps = await import('../../../acp/agentMaps');
   await maps.loadMaps();
-  const { default: AgentMapsCard } = await import('./AgentMapsCard');
+  const { default: AgentMapsCard } = await import('./SitesCard');
   return { maps, fake, AgentMapsCard };
 }
 
-describe('AgentMapsCard before any chat has loaded the maps', () => {
+describe('SitesCard before any chat has loaded the maps', () => {
   it('keeps trying while the memory server is still starting', async () => {
     vi.resetModules();
     const fake = installFakeMapMemory();
@@ -69,7 +69,7 @@ describe('AgentMapsCard before any chat has loaded the maps', () => {
       workflows: [],
     });
     fake.memory.listMaps.mockResolvedValueOnce(null);
-    const { default: AgentMapsCard } = await import('./AgentMapsCard');
+    const { default: AgentMapsCard } = await import('./SitesCard');
     renderCard(AgentMapsCard);
     expect(await screen.findByText('library.example', {}, { timeout: 4000 })).toBeInTheDocument();
   });
@@ -84,7 +84,7 @@ describe('AgentMapsCard before any chat has loaded the maps', () => {
       ],
       workflows: [],
     });
-    const { default: AgentMapsCard } = await import('./AgentMapsCard');
+    const { default: AgentMapsCard } = await import('./SitesCard');
     renderCard(AgentMapsCard);
     expect(await screen.findByText('library.example')).toBeInTheDocument();
     expect(screen.queryByText(/only while Skink's memory is on/)).not.toBeInTheDocument();
@@ -103,7 +103,7 @@ async function expandSite(nameMatch: RegExp) {
   fireEvent.click(screen.getByRole('button', { name: nameMatch }));
 }
 
-describe('AgentMapsCard', () => {
+describe('SitesCard: what the agent keeps about a site', () => {
   beforeEach(() => {
     localStorage.clear();
   });
@@ -236,5 +236,125 @@ describe('AgentMapsCard', () => {
         .mapFor('https://other.example')!
         .sections.every((s) => s['x-skink']?.source === 'community')
     ).toBe(true);
+  });
+});
+
+describe('SitesCard: one entry per site', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('lists a site once, with what it received and what the agent keeps under it', async () => {
+    const { AgentMapsCard } = await load();
+    const receipts = await import('../../../acp/siteReceipts');
+    receipts.recordReceipt({
+      id: 'r1',
+      origin: SHOP,
+      sessionId: 's1',
+      kind: 'visit',
+      tool: 'webpane_open',
+      exposedName: 'webpane_open',
+      received: { url: `${SHOP}/orders` },
+    });
+    renderCard(AgentMapsCard);
+    expect(screen.getAllByRole('button', { name: /^shop\.example/ })).toHaveLength(1);
+    await expandSite(/^shop\.example/);
+    expect(screen.getByTestId(`site-history-${SHOP}`).textContent).toContain(`${SHOP}/orders`);
+    expect(screen.getByTestId(`agent-map-${SHOP}`).textContent).toContain('Your orders');
+  });
+
+  it("clearing a site's activity keeps its map, and deleting its map keeps its activity", async () => {
+    const { AgentMapsCard, maps } = await load();
+    const receipts = await import('../../../acp/siteReceipts');
+    receipts.recordReceipt({
+      id: 'r1',
+      origin: SHOP,
+      sessionId: 's1',
+      kind: 'visit',
+      tool: 'webpane_open',
+      exposedName: 'webpane_open',
+      received: { url: `${SHOP}/` },
+    });
+    renderCard(AgentMapsCard);
+    await expandSite(/^shop\.example/);
+    fireEvent.click(screen.getByRole('button', { name: /clear shop\.example/i }));
+    expect(receipts.receiptOrigins()).toEqual([]);
+    expect(maps.mapFor(SHOP)).toBeDefined();
+    expect(screen.getByRole('button', { name: /^shop\.example/ })).toBeInTheDocument();
+  });
+
+  it('keeps an open import in place when the site loses its last activity', async () => {
+    vi.resetModules();
+    installFakeMapMemory();
+    const receipts = await import('../../../acp/siteReceipts');
+    receipts.recordReceipt({
+      id: 'r1',
+      origin: LIBRARY,
+      sessionId: 's1',
+      kind: 'visit',
+      tool: 'webpane_open',
+      exposedName: 'webpane_open',
+      received: { url: `${LIBRARY}/` },
+    });
+    const { default: SitesCard } = await import('./SitesCard');
+    renderCard(SitesCard);
+    await expandSite(/^library\.example/);
+    const json = JSON.stringify({ origin: LIBRARY, version: 1, sections: [], workflows: [] });
+    const file = new File([json], 'map.json', { type: 'application/json' });
+    Object.defineProperty(file, 'text', { value: vi.fn().mockResolvedValue(json) });
+    fireEvent.change(screen.getByLabelText('Import a map for library.example'), {
+      target: { files: [file] },
+    });
+    await screen.findByTestId(`agent-map-import-${LIBRARY}`);
+    fireEvent.click(screen.getByRole('button', { name: /clear library\.example/i }));
+    expect(receipts.receiptOrigins()).toEqual([]);
+    expect(screen.getByTestId(`agent-map-import-${LIBRARY}`)).toBeInTheDocument();
+  });
+
+  it('deletes what the agent keeps after confirming, leaving the activity', async () => {
+    const { AgentMapsCard, maps } = await load();
+    const receipts = await import('../../../acp/siteReceipts');
+    receipts.recordReceipt({
+      id: 'r1',
+      origin: SHOP,
+      sessionId: 's1',
+      kind: 'visit',
+      tool: 'webpane_open',
+      exposedName: 'webpane_open',
+      received: { url: `${SHOP}/` },
+    });
+    renderCard(AgentMapsCard);
+    await expandSite(/^shop\.example/);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Delete what your agent keeps about shop.example' })
+    );
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(
+      within(dialog).getByRole('button', {
+        name: 'Delete what your agent keeps about shop.example',
+      })
+    );
+    await waitFor(() => expect(maps.mapFor(SHOP)).toBeUndefined());
+    expect(receipts.receiptOrigins()).toEqual([SHOP]);
+    expect(screen.getByTestId(`site-history-${SHOP}`)).toBeInTheDocument();
+  });
+
+  it('keeps the entry open after deleting the map of a site with no activity, until closed', async () => {
+    const { AgentMapsCard, maps } = await load();
+    renderCard(AgentMapsCard);
+    await expandSite(/^shop\.example/);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Delete what your agent keeps about shop.example' })
+    );
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(
+      within(dialog).getByRole('button', {
+        name: 'Delete what your agent keeps about shop.example',
+      })
+    );
+    await waitFor(() => expect(maps.mapFor(SHOP)).toBeUndefined());
+    expect(screen.getByRole('button', { name: /^shop\.example/ })).toBeInTheDocument();
+    await expandSite(/^shop\.example/);
+    expect(screen.queryByRole('button', { name: /^shop\.example/ })).toBeNull();
   });
 });

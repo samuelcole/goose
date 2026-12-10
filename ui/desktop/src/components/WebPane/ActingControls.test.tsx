@@ -6,7 +6,7 @@ import * as gate from '../../acp/actionGate';
 import * as levels from '../../acp/siteLevels';
 import { ApprovalPromptDialog, LevelBadge, LevelStrip } from './ActingControls';
 import LevelChangeNote from '../LevelChangeNote';
-import ActingLevelsCard from '../settings/app/ActingLevelsCard';
+import ActingLevelsCard from '../settings/websites/ActingLevelsCard';
 import CeilingQuestion from '../onboarding/CeilingQuestion';
 
 const ORIGIN = 'https://shop.example';

@@ -4136,6 +4136,12 @@
   "sessions.toast.updated": {
     "defaultMessage": "세션 설명이 업데이트되었습니다."
   },
+  "settings.agentMaps.deleteKept": {
+    "defaultMessage": "{site}에 대해 에이전트가 보관한 내용 삭제"
+  },
+  "settings.agentMaps.deleteKeptTitle": {
+    "defaultMessage": "{site}에 대해 에이전트가 보관한 내용을 삭제할까요?"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "에이전트 사용 가능"
   },
@@ -4388,26 +4394,38 @@
   "settings.siteHistory.clear": {
     "defaultMessage": "Clear {site}"
   },
-  "settings.siteHistory.description": {
-    "defaultMessage": "What the agent has sent to each site: the latest 500 items per site, kept on this computer until you clear them."
-  },
-  "settings.siteHistory.empty": {
-    "defaultMessage": "No site has received anything from the agent yet."
-  },
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
   },
-  "settings.siteHistory.siteSummary": {
-    "defaultMessage": "{count,plural,one{{site}, # item} other{{site}, # items}}"
-  },
-  "settings.siteHistory.title": {
-    "defaultMessage": "What sites received"
-  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
+  },
+  "settings.sites.description": {
+    "defaultMessage": "에이전트가 방문했거나 무언가를 보낸 각 사이트: 사이트가 받은 것과 사이트 작동 방식에 대해 에이전트가 보관하는 것."
+  },
+  "settings.sites.empty": {
+    "defaultMessage": "아직 사이트가 없습니다."
+  },
+  "settings.sites.hasMap": {
+    "defaultMessage": "에이전트 맵"
+  },
+  "settings.sites.keptHeading": {
+    "defaultMessage": "에이전트가 보관하는 것"
+  },
+  "settings.sites.received": {
+    "defaultMessage": "{count,plural,other{#개 항목 받음}}"
+  },
+  "settings.sites.receivedHeading": {
+    "defaultMessage": "받은 것"
+  },
+  "settings.sites.receivedNone": {
+    "defaultMessage": "아직 없거나 지웠습니다."
+  },
+  "settings.sites.title": {
+    "defaultMessage": "내 사이트"
   },
   "settings.theme.description": {
     "defaultMessage": "goose의 모양과 느낌을 맞춤 설정합니다."
@@ -4447,6 +4465,9 @@
   },
   "settingsView.tabPrompts": {
     "defaultMessage": "프롬프트"
+  },
+  "settingsView.tabWebsites": {
+    "defaultMessage": "웹사이트"
   },
   "settingsView.title": {
     "defaultMessage": "설정"
@@ -5303,20 +5324,11 @@
   "settings.agentMaps.cancel": {
     "defaultMessage": "취소"
   },
-  "settings.agentMaps.deleteAll": {
-    "defaultMessage": "{site}에 대한 모든 정보 삭제"
-  },
   "settings.agentMaps.deleteAllMessage": {
     "defaultMessage": "이렇게 하면 에이전트가 {site}에 대해 보관한 모든 섹션, 워크플로, 가이드, 도구가 삭제됩니다. 되돌릴 수 없습니다."
   },
-  "settings.agentMaps.deleteAllTitle": {
-    "defaultMessage": "{site}에 대한 모든 정보를 삭제할까요?"
-  },
   "settings.agentMaps.deleteEntry": {
     "defaultMessage": "{title} 삭제"
-  },
-  "settings.agentMaps.description": {
-    "defaultMessage": "에이전트가 각 사이트의 작동 방식에 대해 학습한 내용, 스스로 작성한 도구, 사이트 자체의 가이드입니다. 보관된 내용을 검토, 편집, 삭제, 내보내기 또는 가져오기할 수 있습니다."
   },
   "settings.agentMaps.descriptionField": {
     "defaultMessage": "설명"
@@ -5326,9 +5338,6 @@
   },
   "settings.agentMaps.editedByYou": {
     "defaultMessage": "회원님이 편집함"
-  },
-  "settings.agentMaps.empty": {
-    "defaultMessage": "에이전트가 아직 맵을 보관하거나 사이트의 가이드를 읽지 않았습니다."
   },
   "settings.agentMaps.export": {
     "defaultMessage": "내보내기"
@@ -5404,9 +5413,6 @@
   },
   "settings.agentMaps.textField": {
     "defaultMessage": "텍스트"
-  },
-  "settings.agentMaps.title": {
-    "defaultMessage": "에이전트 맵"
   },
   "settings.agentMaps.titleField": {
     "defaultMessage": "제목"

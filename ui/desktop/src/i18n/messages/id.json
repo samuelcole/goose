@@ -4136,6 +4136,12 @@
   "sessions.toast.updated": {
     "defaultMessage": "Deskripsi sesi berhasil diperbarui"
   },
+  "settings.agentMaps.deleteKept": {
+    "defaultMessage": "Hapus yang disimpan agen Anda tentang {site}"
+  },
+  "settings.agentMaps.deleteKeptTitle": {
+    "defaultMessage": "Hapus yang disimpan agen Anda tentang {site}?"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "Boleh menggunakan agen Anda"
   },
@@ -4388,26 +4394,38 @@
   "settings.siteHistory.clear": {
     "defaultMessage": "Clear {site}"
   },
-  "settings.siteHistory.description": {
-    "defaultMessage": "What the agent has sent to each site: the latest 500 items per site, kept on this computer until you clear them."
-  },
-  "settings.siteHistory.empty": {
-    "defaultMessage": "No site has received anything from the agent yet."
-  },
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
   },
-  "settings.siteHistory.siteSummary": {
-    "defaultMessage": "{count,plural,one{{site}, # item} other{{site}, # items}}"
-  },
-  "settings.siteHistory.title": {
-    "defaultMessage": "What sites received"
-  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
+  },
+  "settings.sites.description": {
+    "defaultMessage": "Setiap situs yang dikunjungi atau dikirimi sesuatu oleh agen Anda: apa yang diterima situs, dan apa yang disimpan agen Anda tentang cara kerjanya."
+  },
+  "settings.sites.empty": {
+    "defaultMessage": "Belum ada situs."
+  },
+  "settings.sites.hasMap": {
+    "defaultMessage": "peta agen"
+  },
+  "settings.sites.keptHeading": {
+    "defaultMessage": "Yang disimpan agen Anda"
+  },
+  "settings.sites.received": {
+    "defaultMessage": "{count,plural,other{# item diterima}}"
+  },
+  "settings.sites.receivedHeading": {
+    "defaultMessage": "Yang diterimanya"
+  },
+  "settings.sites.receivedNone": {
+    "defaultMessage": "Belum ada, atau sudah Anda hapus."
+  },
+  "settings.sites.title": {
+    "defaultMessage": "Situs Anda"
   },
   "settings.theme.description": {
     "defaultMessage": "Sesuaikan tampilan dan nuansa goose"
@@ -4447,6 +4465,9 @@
   },
   "settingsView.tabPrompts": {
     "defaultMessage": "Prompt"
+  },
+  "settingsView.tabWebsites": {
+    "defaultMessage": "Situs web"
   },
   "settingsView.title": {
     "defaultMessage": "Pengaturan"
@@ -5303,20 +5324,11 @@
   "settings.agentMaps.cancel": {
     "defaultMessage": "Batal"
   },
-  "settings.agentMaps.deleteAll": {
-    "defaultMessage": "Hapus semua tentang {site}"
-  },
   "settings.agentMaps.deleteAllMessage": {
     "defaultMessage": "Ini menghapus setiap bagian, alur kerja, panduan, dan alat yang disimpan agen untuk {site}. Ini tidak dapat dibatalkan."
   },
-  "settings.agentMaps.deleteAllTitle": {
-    "defaultMessage": "Hapus semua tentang {site}?"
-  },
   "settings.agentMaps.deleteEntry": {
     "defaultMessage": "Hapus {title}"
-  },
-  "settings.agentMaps.description": {
-    "defaultMessage": "Apa yang telah dipelajari agen tentang cara kerja setiap situs, alat yang ditulisnya untuk dirinya sendiri, dan panduan situs itu sendiri. Tinjau, edit, hapus, ekspor, atau impor apa yang disimpannya."
   },
   "settings.agentMaps.descriptionField": {
     "defaultMessage": "Deskripsi"
@@ -5326,9 +5338,6 @@
   },
   "settings.agentMaps.editedByYou": {
     "defaultMessage": "diedit oleh Anda"
-  },
-  "settings.agentMaps.empty": {
-    "defaultMessage": "Agen belum menyimpan peta atau membaca panduan situs."
   },
   "settings.agentMaps.export": {
     "defaultMessage": "Ekspor"
@@ -5404,9 +5413,6 @@
   },
   "settings.agentMaps.textField": {
     "defaultMessage": "Teks"
-  },
-  "settings.agentMaps.title": {
-    "defaultMessage": "Peta agen"
   },
   "settings.agentMaps.titleField": {
     "defaultMessage": "Judul"

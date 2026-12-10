@@ -4136,6 +4136,12 @@
   "sessions.toast.updated": {
     "defaultMessage": "会话描述更新成功"
   },
+  "settings.agentMaps.deleteKept": {
+    "defaultMessage": "删除你的智能体保存的关于 {site} 的内容"
+  },
+  "settings.agentMaps.deleteKeptTitle": {
+    "defaultMessage": "删除你的智能体保存的关于 {site} 的内容？"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "可以使用你的智能体"
   },
@@ -4388,26 +4394,38 @@
   "settings.siteHistory.clear": {
     "defaultMessage": "Clear {site}"
   },
-  "settings.siteHistory.description": {
-    "defaultMessage": "What the agent has sent to each site: the latest 500 items per site, kept on this computer until you clear them."
-  },
-  "settings.siteHistory.empty": {
-    "defaultMessage": "No site has received anything from the agent yet."
-  },
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
   },
-  "settings.siteHistory.siteSummary": {
-    "defaultMessage": "{count,plural,one{{site}, # item} other{{site}, # items}}"
-  },
-  "settings.siteHistory.title": {
-    "defaultMessage": "What sites received"
-  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
+  },
+  "settings.sites.description": {
+    "defaultMessage": "你的智能体访问过或向其发送过内容的每个网站：网站收到了什么，以及你的智能体保存了哪些关于它如何运作的信息。"
+  },
+  "settings.sites.empty": {
+    "defaultMessage": "还没有网站。"
+  },
+  "settings.sites.hasMap": {
+    "defaultMessage": "智能体地图"
+  },
+  "settings.sites.keptHeading": {
+    "defaultMessage": "你的智能体保存的内容"
+  },
+  "settings.sites.received": {
+    "defaultMessage": "{count,plural,other{已收到 # 项}}"
+  },
+  "settings.sites.receivedHeading": {
+    "defaultMessage": "它收到的内容"
+  },
+  "settings.sites.receivedNone": {
+    "defaultMessage": "还没有，或你已清除。"
+  },
+  "settings.sites.title": {
+    "defaultMessage": "你的网站"
   },
   "settings.theme.description": {
     "defaultMessage": "自定义 goose 的外观和风格"
@@ -4447,6 +4465,9 @@
   },
   "settingsView.tabPrompts": {
     "defaultMessage": "提示词"
+  },
+  "settingsView.tabWebsites": {
+    "defaultMessage": "网站"
   },
   "settingsView.title": {
     "defaultMessage": "设置"
@@ -5303,20 +5324,11 @@
   "settings.agentMaps.cancel": {
     "defaultMessage": "取消"
   },
-  "settings.agentMaps.deleteAll": {
-    "defaultMessage": "删除关于{site}的所有内容"
-  },
   "settings.agentMaps.deleteAllMessage": {
     "defaultMessage": "这将删除代理为{site}保存的每个版块、工作流程、指南和工具。此操作无法撤销。"
   },
-  "settings.agentMaps.deleteAllTitle": {
-    "defaultMessage": "删除关于{site}的所有内容吗?"
-  },
   "settings.agentMaps.deleteEntry": {
     "defaultMessage": "删除{title}"
-  },
-  "settings.agentMaps.description": {
-    "defaultMessage": "代理了解到的每个网站的运作方式、它为自己编写的工具,以及网站自己的指南。查看、编辑、删除、导出或导入它保存的内容。"
   },
   "settings.agentMaps.descriptionField": {
     "defaultMessage": "描述"
@@ -5326,9 +5338,6 @@
   },
   "settings.agentMaps.editedByYou": {
     "defaultMessage": "由你编辑"
-  },
-  "settings.agentMaps.empty": {
-    "defaultMessage": "代理尚未保存地图,也未读取任何网站的指南。"
   },
   "settings.agentMaps.export": {
     "defaultMessage": "导出"
@@ -5404,9 +5413,6 @@
   },
   "settings.agentMaps.textField": {
     "defaultMessage": "文本"
-  },
-  "settings.agentMaps.title": {
-    "defaultMessage": "代理地图"
   },
   "settings.agentMaps.titleField": {
     "defaultMessage": "标题"

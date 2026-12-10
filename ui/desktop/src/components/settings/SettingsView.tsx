@@ -5,6 +5,7 @@ import ModelsSection from './models/ModelsSection';
 import ExternalBackendSection from './app/ExternalBackendSection';
 import AgentLoopSettings from './AgentLoopSettings';
 import AppSettingsSection from './app/AppSettingsSection';
+import WebsitesSection from './websites/WebsitesSection';
 import ConfigSettings from './config/ConfigSettings';
 import PromptsSettingsSection from './PromptsSettingsSection';
 import type { ExtensionConfig } from '../../types/extensions';
@@ -12,6 +13,7 @@ import {
   Bot,
   Share2,
   Monitor,
+  Globe,
   MessageSquare,
   FileText,
   Keyboard,
@@ -67,6 +69,10 @@ const i18n = defineMessages({
     id: 'settingsView.tabApp',
     defaultMessage: 'App',
   },
+  tabWebsites: {
+    id: 'settingsView.tabWebsites',
+    defaultMessage: 'Websites',
+  },
 });
 
 const settingsTabClass =
@@ -102,6 +108,7 @@ export default function SettingsView({
     keyboard: intl.formatMessage(i18n.tabKeyboard),
     auth: intl.formatMessage(i18n.tabAuth),
     app: intl.formatMessage(i18n.tabApp),
+    websites: intl.formatMessage(i18n.tabWebsites),
   }[activeTab];
 
   const handleTabChange = (tab: string) => {
@@ -122,6 +129,7 @@ export default function SettingsView({
         tools: 'chat',
         agent: 'sharing',
         app: 'app',
+        websites: 'websites',
         chat: 'chat',
         prompts: 'prompts',
         keyboard: 'keyboard',
@@ -245,10 +253,14 @@ export default function SettingsView({
                 {intl.formatMessage(i18n.tabAuth)}
               </TabsTrigger>
               <TabsTrigger
-                value="app"
+                value="websites"
                 className={settingsTabClass}
-                data-testid="settings-app-tab"
+                data-testid="settings-websites-tab"
               >
+                <Globe className="h-5 w-5 text-text-secondary" />
+                {intl.formatMessage(i18n.tabWebsites)}
+              </TabsTrigger>
+              <TabsTrigger value="app" className={settingsTabClass} data-testid="settings-app-tab">
                 <Monitor className="h-5 w-5 text-text-secondary" />
                 {intl.formatMessage(i18n.tabApp)}
               </TabsTrigger>
@@ -317,6 +329,13 @@ export default function SettingsView({
                 className="mt-0 focus-visible:outline-none focus-visible:ring-0"
               >
                 <AuthSettingsSection />
+              </TabsContent>
+
+              <TabsContent
+                value="websites"
+                className="mt-0 focus-visible:outline-none focus-visible:ring-0"
+              >
+                <WebsitesSection />
               </TabsContent>
 
               <TabsContent

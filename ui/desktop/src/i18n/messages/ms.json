@@ -4136,6 +4136,12 @@
   "sessions.toast.updated": {
     "defaultMessage": "Penerangan sesi berjaya dikemas kini"
   },
+  "settings.agentMaps.deleteKept": {
+    "defaultMessage": "Padam apa yang disimpan ejen anda tentang {site}"
+  },
+  "settings.agentMaps.deleteKeptTitle": {
+    "defaultMessage": "Padam apa yang disimpan ejen anda tentang {site}?"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "Boleh menggunakan ejen anda"
   },
@@ -4388,26 +4394,38 @@
   "settings.siteHistory.clear": {
     "defaultMessage": "Clear {site}"
   },
-  "settings.siteHistory.description": {
-    "defaultMessage": "What the agent has sent to each site: the latest 500 items per site, kept on this computer until you clear them."
-  },
-  "settings.siteHistory.empty": {
-    "defaultMessage": "No site has received anything from the agent yet."
-  },
   "settings.siteHistory.failed": {
     "defaultMessage": "(failed; may not have arrived)"
   },
   "settings.siteHistory.nothing": {
     "defaultMessage": "nothing else"
   },
-  "settings.siteHistory.siteSummary": {
-    "defaultMessage": "{count,plural,one{{site}, # item} other{{site}, # items}}"
-  },
-  "settings.siteHistory.title": {
-    "defaultMessage": "What sites received"
-  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
+  },
+  "settings.sites.description": {
+    "defaultMessage": "Setiap tapak yang dilawati atau dihantar sesuatu oleh ejen anda: apa yang diterima tapak itu, dan apa yang disimpan ejen anda tentang cara ia berfungsi."
+  },
+  "settings.sites.empty": {
+    "defaultMessage": "Belum ada tapak."
+  },
+  "settings.sites.hasMap": {
+    "defaultMessage": "peta ejen"
+  },
+  "settings.sites.keptHeading": {
+    "defaultMessage": "Apa yang disimpan ejen anda"
+  },
+  "settings.sites.received": {
+    "defaultMessage": "{count,plural,other{# item diterima}}"
+  },
+  "settings.sites.receivedHeading": {
+    "defaultMessage": "Apa yang diterimanya"
+  },
+  "settings.sites.receivedNone": {
+    "defaultMessage": "Belum ada, atau anda telah mengosongkannya."
+  },
+  "settings.sites.title": {
+    "defaultMessage": "Tapak anda"
   },
   "settings.theme.description": {
     "defaultMessage": "Sesuaikan rupa dan rasa goose"
@@ -4447,6 +4465,9 @@
   },
   "settingsView.tabPrompts": {
     "defaultMessage": "Gesaan"
+  },
+  "settingsView.tabWebsites": {
+    "defaultMessage": "Laman web"
   },
   "settingsView.title": {
     "defaultMessage": "Tetapan"
@@ -5303,20 +5324,11 @@
   "settings.agentMaps.cancel": {
     "defaultMessage": "Batal"
   },
-  "settings.agentMaps.deleteAll": {
-    "defaultMessage": "Padam segala-galanya tentang {site}"
-  },
   "settings.agentMaps.deleteAllMessage": {
     "defaultMessage": "Ini akan memadam setiap seksyen, aliran kerja, panduan dan alat yang disimpan ejen untuk {site}. Tindakan ini tidak boleh dibatalkan."
   },
-  "settings.agentMaps.deleteAllTitle": {
-    "defaultMessage": "Padam segala-galanya tentang {site}?"
-  },
   "settings.agentMaps.deleteEntry": {
     "defaultMessage": "Padam {title}"
-  },
-  "settings.agentMaps.description": {
-    "defaultMessage": "Apa yang telah dipelajari ejen tentang cara setiap laman berfungsi, alat yang ditulisnya untuk dirinya sendiri, dan panduan laman itu sendiri. Semak, sunting, padam, eksport atau import apa yang disimpannya."
   },
   "settings.agentMaps.descriptionField": {
     "defaultMessage": "Penerangan"
@@ -5326,9 +5338,6 @@
   },
   "settings.agentMaps.editedByYou": {
     "defaultMessage": "disunting oleh anda"
-  },
-  "settings.agentMaps.empty": {
-    "defaultMessage": "Ejen belum menyimpan peta atau membaca panduan mana-mana laman."
   },
   "settings.agentMaps.export": {
     "defaultMessage": "Eksport"
@@ -5404,9 +5413,6 @@
   },
   "settings.agentMaps.textField": {
     "defaultMessage": "Teks"
-  },
-  "settings.agentMaps.title": {
-    "defaultMessage": "Peta ejen"
   },
   "settings.agentMaps.titleField": {
     "defaultMessage": "Tajuk"
