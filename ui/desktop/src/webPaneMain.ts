@@ -655,6 +655,9 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
   page.on('did-start-navigation', (details) => {
     if (details.isMainFrame && !details.isSameDocument) forgetRefs(pane.inspect);
   });
+  // The page started this navigation (a link, a form, a script), not the
+  // agent's loadURL, so what it lands on is shown even mid-open.
+  page.on('will-navigate', () => agentOpens.delete(page.id));
   page.on('did-navigate', (_event, url, httpResponseCode) => {
     if (!isPaneUrl(url)) return;
     forgetRefs(pane.inspect);
@@ -739,7 +742,7 @@ export function registerWebPaneIpc(): void {
       } catch (error) {
         if (open.status === undefined) throw error;
       } finally {
-        agentOpens.delete(pane.page.id);
+        if (agentOpens.get(pane.page.id) === open) agentOpens.delete(pane.page.id);
       }
       if (open.status !== undefined) {
         return { url: open.url ?? url, title: '', status: open.status, shown: false };
@@ -753,6 +756,7 @@ export function registerWebPaneIpc(): void {
   // so what it loads is recorded as the user's.
   ipcMain.handle('web-pane:go', async (event, sessionId: string, guestId: number, url: string) => {
     const pane = await paneToLoad(event, sessionId, guestId, url);
+    agentOpens.delete(pane.page.id);
     await pane.page.loadURL(url);
     return loaded(pane);
   });

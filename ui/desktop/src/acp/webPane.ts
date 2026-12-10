@@ -645,7 +645,7 @@ const PANE_TOOLS: PageToolDescriptor[] = [
   {
     name: 'webpane_open',
     description:
-      "Use this to show the user the web: open the page that has the answer or the thing they want, rather than telling them about it. Load an http(s) URL into the web pane beside the chat, opening the pane if it is closed. Opening a site needs no permission; if it offers its own tools, the user is asked in the pane whether you may use them. Returns the page's final URL, title and HTTP status. A page that doesn't exist (404 or 410) is never shown: the pane stays as it was. This and the page's own tools are the only ways to change what the user sees. A site's server tools (site_*) never change what the user sees, even ones named or described as opening something: their frames aren't shown here. To show the user a page, call this tool with its URL, then say you've opened it.",
+      "Use this to show the user the web: open the page that has the answer or the thing they want, rather than telling them about it. Load an http(s) URL into the web pane beside the chat, opening the pane if it is closed. Opening a site needs no permission; if it offers its own tools, the user is asked in the pane whether you may use them. Returns the page's final URL, title and HTTP status. A page that doesn't exist (404 or 410) is never shown: the pane stays as it was, and you get only its URL and status. This and the page's own tools are the only ways to change what the user sees. A site's server tools (site_*) never change what the user sees, even ones named or described as opening something: their frames aren't shown here. To show the user a page, call this tool with its URL, then say you've opened it.",
     inputSchema: {
       type: 'object',
       properties: { url: { type: 'string', description: 'http or https URL' } },
@@ -1543,7 +1543,10 @@ async function openWebPaneTool(
       `The site answered HTTP ${page.status}, so this URL is probably wrong. Open the site's home page or use its search rather than guessing another path.`
     );
   }
-  if (!isBotCheck(page.url, page.title) && getBanner(sessionId)?.origin === parseWebUrl(page.url)?.origin) {
+  if (
+    !isBotCheck(page.url, page.title) &&
+    getBanner(sessionId)?.origin === parseWebUrl(page.url)?.origin
+  ) {
     notes.push(
       "This site offers its own tools. The user is being asked in the pane whether you may use them; you'll get them if they say yes. Until then, use the page as it is."
     );

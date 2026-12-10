@@ -332,14 +332,20 @@ describe('web pane main', () => {
         handlers.get('web-pane:open')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/slow')
       ).catch(() => {});
       statusFor.set('https://tale.fyi/dead-link', 404);
+      await vi.waitFor(() =>
+        expect(owner.sent.some(({ payload }) => (payload as WebPaneEvent).type === 'loading')).toBe(
+          true
+        )
+      );
 
       guest.emit('will-navigate', { preventDefault: () => {} }, 'https://tale.fyi/dead-link');
-      await guest.loadURL('https://tale.fyi/dead-link');
+      const followed = guest.loadURL('https://tale.fyi/dead-link');
+
+      await expect(followed).resolves.toBeUndefined();
+      expect(guest.url).toBe('https://tale.fyi/dead-link');
+      expect(guest.stop).not.toHaveBeenCalled();
       release();
       await agentOpen;
-
-      expect(guest.stop).not.toHaveBeenCalled();
-      expect(guest.url).toBe('https://tale.fyi/dead-link');
     });
 
     it('keeps a later open off-screen when an earlier one settles first', async () => {
