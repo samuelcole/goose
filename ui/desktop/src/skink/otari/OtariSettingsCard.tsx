@@ -170,14 +170,15 @@ export default function OtariSettingsCard({ providers, onChanged }: OtariSetting
             <h3 className="text-base font-medium text-text-primary">
               {intl.formatMessage(i18n.title)}
             </h3>
-            <p className="text-xs text-text-secondary mt-1">
-              {connected
-                ? connected.provider.metadata.display_name
-                : intl.formatMessage(i18n.description)}
-            </p>
-            {problem && (
+            {problem ? (
               <p role="alert" className="text-xs text-text-danger mt-1">
                 {intl.formatMessage(i18n[problem])}
+              </p>
+            ) : (
+              <p className="text-xs text-text-secondary mt-1">
+                {connected
+                  ? connected.provider.metadata.display_name
+                  : intl.formatMessage(i18n.description)}
               </p>
             )}
           </div>
@@ -186,7 +187,7 @@ export default function OtariSettingsCard({ providers, onChanged }: OtariSetting
           connected ? (
             <div className="flex flex-wrap gap-1">
               <Button
-                size="sm"
+                size="xs"
                 variant="outline"
                 disabled={busy}
                 onClick={stop(() => setConnecting(true))}
@@ -195,7 +196,7 @@ export default function OtariSettingsCard({ providers, onChanged }: OtariSetting
               </Button>
               {keyInfo?.manageable && (
                 <Button
-                  size="sm"
+                  size="xs"
                   variant="outline"
                   disabled={busy}
                   onClick={stop(() => void window.electron.otari.openManage(connected.address))}
@@ -204,7 +205,7 @@ export default function OtariSettingsCard({ providers, onChanged }: OtariSetting
                 </Button>
               )}
               <Button
-                size="sm"
+                size="xs"
                 variant="outline"
                 disabled={busy}
                 onClick={stop(() => void disconnect())}
