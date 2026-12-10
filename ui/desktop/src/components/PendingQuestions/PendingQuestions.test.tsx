@@ -33,6 +33,15 @@ describe('permission questions in the chat', () => {
     expect(screen.queryByTestId('question-site-offer')).toBeNull();
   });
 
+  it('names a site that is not https by its full origin, so it never passes for the https one', () => {
+    pageGrants.noteUngrantedOffer('s1', 'http://tale.fyi');
+    renderQuestions();
+    expect(within(card('site-offer')).getByTestId('question-asker')).toHaveTextContent(
+      'http://tale.fyi asks'
+    );
+    expect(card('site-offer')).toHaveTextContent('http://tale.fyi offers its own tools');
+  });
+
   it('remembers Always for the site', () => {
     pageGrants.noteUngrantedOffer('s1', 'https://tale.fyi');
     renderQuestions();

@@ -9,9 +9,11 @@ const i18n = defineMessages({
 
 export type Asker = { site: string } | 'agent';
 
+// Only https gets the short name, so an http origin never reads as the https one.
 export function hostOf(origin: string): string {
   try {
-    return new URL(origin).host;
+    const url = new URL(origin);
+    return url.protocol === 'https:' ? url.host : url.origin;
   } catch {
     return origin;
   }
