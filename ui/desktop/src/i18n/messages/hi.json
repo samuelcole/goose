@@ -4556,6 +4556,72 @@
   "siteReceipt.visit": {
     "defaultMessage": "a visit to {url}"
   },
+  "siteToolsBench.back": {
+    "defaultMessage": "सभी टूल"
+  },
+  "siteToolsBench.cancel": {
+    "defaultMessage": "रद्द करें"
+  },
+  "siteToolsBench.confirm": {
+    "defaultMessage": "यह टूल {site} पर चीज़ें बदल सकता है। चलाएँ?"
+  },
+  "siteToolsBench.confirmYes": {
+    "defaultMessage": "चलाएँ"
+  },
+  "siteToolsBench.cut": {
+    "defaultMessage": "(यहाँ छोटा किया गया)"
+  },
+  "siteToolsBench.failed": {
+    "defaultMessage": "काम नहीं हुआ: {error}"
+  },
+  "siteToolsBench.failing": {
+    "defaultMessage": "हाल में विफल रहा"
+  },
+  "siteToolsBench.heading": {
+    "defaultMessage": "साइटों के लिए आपके टूल"
+  },
+  "siteToolsBench.madeByAgent": {
+    "defaultMessage": "आपके एजेंट ने बनाया। उसके शब्दों में:"
+  },
+  "siteToolsBench.mayChange": {
+    "defaultMessage": "{site} पर भुगतान, पोस्ट, भेज या हटा सकता है"
+  },
+  "siteToolsBench.missing": {
+    "defaultMessage": "यह टूल अब सहेजा नहीं गया है।"
+  },
+  "siteToolsBench.open": {
+    "defaultMessage": "आपके टूल"
+  },
+  "siteToolsBench.refusedChanged": {
+    "defaultMessage": "नहीं चला: आपके खोलने के बाद टूल बदल गया। इसे फिर से देखें।"
+  },
+  "siteToolsBench.refusedGone": {
+    "defaultMessage": "नहीं चला: यह टूल अब सहेजा नहीं गया है।"
+  },
+  "siteToolsBench.refusedLimit": {
+    "defaultMessage": "नहीं चला: {site} पर आप अपने एजेंट को केवल मार्गदर्शन करने या चीज़ों की ओर इशारा करने देते हैं, और यह टूल साइट पर काम करता है। इसे पते के पास वाले स्तर से बदलें।"
+  },
+  "siteToolsBench.refusedMemoryOff": {
+    "defaultMessage": "नहीं चला: आपके टूल केवल तभी सहेजे जाते हैं जब Skink की मेमोरी चालू हो।"
+  },
+  "siteToolsBench.refusedNotShown": {
+    "defaultMessage": "नहीं चला: {site} नहीं खुली।"
+  },
+  "siteToolsBench.returned": {
+    "defaultMessage": "{site} ने क्या लौटाया"
+  },
+  "siteToolsBench.run": {
+    "defaultMessage": "चलाएँ"
+  },
+  "siteToolsBench.running": {
+    "defaultMessage": "{site} पर चल रहा है…"
+  },
+  "siteToolsBench.shown": {
+    "defaultMessage": "जवाब वाला पेज खोला गया।"
+  },
+  "siteToolsBench.unsupported": {
+    "defaultMessage": "यह टूल ऐसे इनपुट लेता है जिन्हें अभी फ़ॉर्म के रूप में नहीं दिखाया जा सकता।"
+  },
   "skillsView.addSkill": {
     "defaultMessage": "कौशल जोड़ें"
   },
@@ -5050,6 +5116,9 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "संदेश से छवि हटाएँ"
+  },
+  "webPane.activityByUser": {
+    "defaultMessage": "आपने {tool} चलाया"
   },
   "webPane.activityYours": {
     "defaultMessage": "एजेंट: उसका अपना टूल {tool}"

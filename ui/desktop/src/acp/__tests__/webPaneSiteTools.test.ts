@@ -687,7 +687,11 @@ describe("the agent's own site tools in the web pane", () => {
         confirmed: false,
       });
       expect(submitHiddenTurn).not.toHaveBeenCalled();
-      expect(electronWebPane.open).not.toHaveBeenCalledWith('s1', expect.any(Number), expect.stringMatching(/^http:/));
+      expect(electronWebPane.open).not.toHaveBeenCalledWith(
+        's1',
+        expect.any(Number),
+        expect.stringMatching(/^http:/)
+      );
     });
 
     it("refuses once Skink's memory is off, and says so", async () => {

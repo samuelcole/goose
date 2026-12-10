@@ -4556,6 +4556,72 @@
   "siteReceipt.visit": {
     "defaultMessage": "a visit to {url}"
   },
+  "siteToolsBench.back": {
+    "defaultMessage": "Alle Werkzeuge"
+  },
+  "siteToolsBench.cancel": {
+    "defaultMessage": "Abbrechen"
+  },
+  "siteToolsBench.confirm": {
+    "defaultMessage": "Dieses Werkzeug kann auf {site} etwas ändern. Ausführen?"
+  },
+  "siteToolsBench.confirmYes": {
+    "defaultMessage": "Ausführen"
+  },
+  "siteToolsBench.cut": {
+    "defaultMessage": "(hier gekürzt)"
+  },
+  "siteToolsBench.failed": {
+    "defaultMessage": "Hat nicht geklappt: {error}"
+  },
+  "siteToolsBench.failing": {
+    "defaultMessage": "Zuletzt fehlgeschlagen"
+  },
+  "siteToolsBench.heading": {
+    "defaultMessage": "Deine Werkzeuge für Websites"
+  },
+  "siteToolsBench.madeByAgent": {
+    "defaultMessage": "Von deinem Agenten gemacht. In seinen Worten:"
+  },
+  "siteToolsBench.mayChange": {
+    "defaultMessage": "Kann auf {site} bezahlen, veröffentlichen, senden oder löschen"
+  },
+  "siteToolsBench.missing": {
+    "defaultMessage": "Dieses Werkzeug ist nicht mehr gespeichert."
+  },
+  "siteToolsBench.open": {
+    "defaultMessage": "Deine Werkzeuge"
+  },
+  "siteToolsBench.refusedChanged": {
+    "defaultMessage": "Nicht ausgeführt: Das Werkzeug hat sich geändert, seit du es geöffnet hast. Sieh es dir noch einmal an."
+  },
+  "siteToolsBench.refusedGone": {
+    "defaultMessage": "Nicht ausgeführt: Dieses Werkzeug ist nicht mehr gespeichert."
+  },
+  "siteToolsBench.refusedLimit": {
+    "defaultMessage": "Nicht ausgeführt: Auf {site} darf dein Agent dich nur anleiten oder auf Dinge zeigen, und dieses Werkzeug handelt auf der Website. Ändere das mit der Stufe neben der Adresse."
+  },
+  "siteToolsBench.refusedMemoryOff": {
+    "defaultMessage": "Nicht ausgeführt: Deine Werkzeuge werden nur gespeichert, solange Skinks Gedächtnis an ist."
+  },
+  "siteToolsBench.refusedNotShown": {
+    "defaultMessage": "Nicht ausgeführt: {site} hat sich nicht geöffnet."
+  },
+  "siteToolsBench.returned": {
+    "defaultMessage": "Was {site} zurückgegeben hat"
+  },
+  "siteToolsBench.run": {
+    "defaultMessage": "Ausführen"
+  },
+  "siteToolsBench.running": {
+    "defaultMessage": "Läuft auf {site} …"
+  },
+  "siteToolsBench.shown": {
+    "defaultMessage": "Die Seite mit der Antwort wurde geöffnet."
+  },
+  "siteToolsBench.unsupported": {
+    "defaultMessage": "Dieses Werkzeug nimmt Eingaben, die noch nicht als Formular gezeigt werden können."
+  },
   "skillsView.addSkill": {
     "defaultMessage": "Skill hinzufügen"
   },
@@ -5050,6 +5116,9 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Bild aus Nachricht entfernen"
+  },
+  "webPane.activityByUser": {
+    "defaultMessage": "Du hast {tool} ausgeführt"
   },
   "webPane.activityYours": {
     "defaultMessage": "Agent: sein eigenes Werkzeug {tool}"

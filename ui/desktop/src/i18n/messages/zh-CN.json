@@ -4556,6 +4556,72 @@
   "siteReceipt.visit": {
     "defaultMessage": "a visit to {url}"
   },
+  "siteToolsBench.back": {
+    "defaultMessage": "所有工具"
+  },
+  "siteToolsBench.cancel": {
+    "defaultMessage": "取消"
+  },
+  "siteToolsBench.confirm": {
+    "defaultMessage": "此工具可能会更改 {site} 上的内容。要运行吗？"
+  },
+  "siteToolsBench.confirmYes": {
+    "defaultMessage": "运行"
+  },
+  "siteToolsBench.cut": {
+    "defaultMessage": "（此处截断）"
+  },
+  "siteToolsBench.failed": {
+    "defaultMessage": "没有成功：{error}"
+  },
+  "siteToolsBench.failing": {
+    "defaultMessage": "最近失败过"
+  },
+  "siteToolsBench.heading": {
+    "defaultMessage": "你的网站工具"
+  },
+  "siteToolsBench.madeByAgent": {
+    "defaultMessage": "由你的智能体制作。它的说明："
+  },
+  "siteToolsBench.mayChange": {
+    "defaultMessage": "可能会在 {site} 上付款、发帖、发送或删除"
+  },
+  "siteToolsBench.missing": {
+    "defaultMessage": "此工具已不再保存。"
+  },
+  "siteToolsBench.open": {
+    "defaultMessage": "你的工具"
+  },
+  "siteToolsBench.refusedChanged": {
+    "defaultMessage": "未运行：自你打开后此工具已更改。请再看一遍。"
+  },
+  "siteToolsBench.refusedGone": {
+    "defaultMessage": "未运行：此工具已不再保存。"
+  },
+  "siteToolsBench.refusedLimit": {
+    "defaultMessage": "未运行：在 {site} 上你只允许智能体引导你或指出内容，而此工具会在网站上执行操作。可用地址旁的级别更改。"
+  },
+  "siteToolsBench.refusedMemoryOff": {
+    "defaultMessage": "未运行：只有在 Skink 的记忆开启时才会保存你的工具。"
+  },
+  "siteToolsBench.refusedNotShown": {
+    "defaultMessage": "未运行：{site} 没有打开。"
+  },
+  "siteToolsBench.returned": {
+    "defaultMessage": "{site} 返回的内容"
+  },
+  "siteToolsBench.run": {
+    "defaultMessage": "运行"
+  },
+  "siteToolsBench.running": {
+    "defaultMessage": "正在 {site} 上运行…"
+  },
+  "siteToolsBench.shown": {
+    "defaultMessage": "已打开包含答案的页面。"
+  },
+  "siteToolsBench.unsupported": {
+    "defaultMessage": "此工具的输入暂时无法以表单显示。"
+  },
   "skillsView.addSkill": {
     "defaultMessage": "添加技能"
   },
@@ -5050,6 +5116,9 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "从消息中移除图片"
+  },
+  "webPane.activityByUser": {
+    "defaultMessage": "你运行了 {tool}"
   },
   "webPane.activityYours": {
     "defaultMessage": "智能体：自己的工具 {tool}"

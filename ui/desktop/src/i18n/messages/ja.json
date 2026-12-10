@@ -4556,6 +4556,72 @@
   "siteReceipt.visit": {
     "defaultMessage": "a visit to {url}"
   },
+  "siteToolsBench.back": {
+    "defaultMessage": "すべてのツール"
+  },
+  "siteToolsBench.cancel": {
+    "defaultMessage": "キャンセル"
+  },
+  "siteToolsBench.confirm": {
+    "defaultMessage": "このツールは {site} で何かを変更する可能性があります。実行しますか？"
+  },
+  "siteToolsBench.confirmYes": {
+    "defaultMessage": "実行する"
+  },
+  "siteToolsBench.cut": {
+    "defaultMessage": "（ここで省略）"
+  },
+  "siteToolsBench.failed": {
+    "defaultMessage": "うまくいきませんでした: {error}"
+  },
+  "siteToolsBench.failing": {
+    "defaultMessage": "最近失敗しています"
+  },
+  "siteToolsBench.heading": {
+    "defaultMessage": "サイト用のあなたのツール"
+  },
+  "siteToolsBench.madeByAgent": {
+    "defaultMessage": "あなたのエージェントが作成。エージェントの説明:"
+  },
+  "siteToolsBench.mayChange": {
+    "defaultMessage": "{site} で支払い、投稿、送信、削除をする可能性があります"
+  },
+  "siteToolsBench.missing": {
+    "defaultMessage": "このツールはもう保存されていません。"
+  },
+  "siteToolsBench.open": {
+    "defaultMessage": "あなたのツール"
+  },
+  "siteToolsBench.refusedChanged": {
+    "defaultMessage": "実行されませんでした: 開いた後でツールが変更されました。もう一度確認してください。"
+  },
+  "siteToolsBench.refusedGone": {
+    "defaultMessage": "実行されませんでした: このツールはもう保存されていません。"
+  },
+  "siteToolsBench.refusedLimit": {
+    "defaultMessage": "実行されませんでした: {site} ではエージェントに案内か指し示すことしか許可しておらず、このツールはサイト上で操作します。アドレスの横のレベルで変更できます。"
+  },
+  "siteToolsBench.refusedMemoryOff": {
+    "defaultMessage": "実行されませんでした: ツールは Skink のメモリーがオンの間だけ保存されます。"
+  },
+  "siteToolsBench.refusedNotShown": {
+    "defaultMessage": "実行されませんでした: {site} が開きませんでした。"
+  },
+  "siteToolsBench.returned": {
+    "defaultMessage": "{site} が返した内容"
+  },
+  "siteToolsBench.run": {
+    "defaultMessage": "実行"
+  },
+  "siteToolsBench.running": {
+    "defaultMessage": "{site} で実行中…"
+  },
+  "siteToolsBench.shown": {
+    "defaultMessage": "答えのあるページを開きました。"
+  },
+  "siteToolsBench.unsupported": {
+    "defaultMessage": "このツールの入力はまだフォームとして表示できません。"
+  },
   "skillsView.addSkill": {
     "defaultMessage": "スキルを追加"
   },
@@ -5050,6 +5116,9 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "メッセージから画像を削除"
+  },
+  "webPane.activityByUser": {
+    "defaultMessage": "{tool} を実行しました"
   },
   "webPane.activityYours": {
     "defaultMessage": "エージェント: 自作ツール {tool}"

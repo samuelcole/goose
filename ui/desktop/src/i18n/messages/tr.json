@@ -4556,6 +4556,72 @@
   "siteReceipt.visit": {
     "defaultMessage": "a visit to {url}"
   },
+  "siteToolsBench.back": {
+    "defaultMessage": "Tüm araçlar"
+  },
+  "siteToolsBench.cancel": {
+    "defaultMessage": "İptal"
+  },
+  "siteToolsBench.confirm": {
+    "defaultMessage": "Bu araç {site} üzerinde bir şeyleri değiştirebilir. Çalıştırılsın mı?"
+  },
+  "siteToolsBench.confirmYes": {
+    "defaultMessage": "Çalıştır"
+  },
+  "siteToolsBench.cut": {
+    "defaultMessage": "(burada kısaltıldı)"
+  },
+  "siteToolsBench.failed": {
+    "defaultMessage": "Olmadı: {error}"
+  },
+  "siteToolsBench.failing": {
+    "defaultMessage": "Son zamanlarda başarısız oldu"
+  },
+  "siteToolsBench.heading": {
+    "defaultMessage": "Siteler için araçlarınız"
+  },
+  "siteToolsBench.madeByAgent": {
+    "defaultMessage": "Ajanınız tarafından yapıldı. Kendi sözleriyle:"
+  },
+  "siteToolsBench.mayChange": {
+    "defaultMessage": "{site} üzerinde ödeme yapabilir, paylaşabilir, gönderebilir veya silebilir"
+  },
+  "siteToolsBench.missing": {
+    "defaultMessage": "Bu araç artık saklanmıyor."
+  },
+  "siteToolsBench.open": {
+    "defaultMessage": "Araçlarınız"
+  },
+  "siteToolsBench.refusedChanged": {
+    "defaultMessage": "Çalıştırılmadı: araç, açtığınızdan beri değişti. Yeniden gözden geçirin."
+  },
+  "siteToolsBench.refusedGone": {
+    "defaultMessage": "Çalıştırılmadı: bu araç artık saklanmıyor."
+  },
+  "siteToolsBench.refusedLimit": {
+    "defaultMessage": "Çalıştırılmadı: {site} üzerinde ajanınızın yalnızca size yol göstermesine veya bir şeyleri işaret etmesine izin veriyorsunuz ve bu araç sitede işlem yapıyor. Bunu adresin yanındaki seviyeden değiştirin."
+  },
+  "siteToolsBench.refusedMemoryOff": {
+    "defaultMessage": "Çalıştırılmadı: araçlarınız yalnızca Skink'in belleği açıkken saklanır."
+  },
+  "siteToolsBench.refusedNotShown": {
+    "defaultMessage": "Çalıştırılmadı: {site} açılmadı."
+  },
+  "siteToolsBench.returned": {
+    "defaultMessage": "{site} tarafından döndürülen"
+  },
+  "siteToolsBench.run": {
+    "defaultMessage": "Çalıştır"
+  },
+  "siteToolsBench.running": {
+    "defaultMessage": "{site} üzerinde çalışıyor…"
+  },
+  "siteToolsBench.shown": {
+    "defaultMessage": "Cevabın olduğu sayfa açıldı."
+  },
+  "siteToolsBench.unsupported": {
+    "defaultMessage": "Bu araç henüz form olarak gösterilemeyen girdiler alıyor."
+  },
   "skillsView.addSkill": {
     "defaultMessage": "Beceri Ekle"
   },
@@ -5050,6 +5116,9 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Görseli mesajdan kaldır"
+  },
+  "webPane.activityByUser": {
+    "defaultMessage": "{tool} aracını çalıştırdınız"
   },
   "webPane.activityYours": {
     "defaultMessage": "Ajan: kendi aracı {tool}"

@@ -4556,6 +4556,72 @@
   "siteReceipt.visit": {
     "defaultMessage": "a visit to {url}"
   },
+  "siteToolsBench.back": {
+    "defaultMessage": "Tất cả công cụ"
+  },
+  "siteToolsBench.cancel": {
+    "defaultMessage": "Hủy"
+  },
+  "siteToolsBench.confirm": {
+    "defaultMessage": "Công cụ này có thể thay đổi nội dung trên {site}. Chạy không?"
+  },
+  "siteToolsBench.confirmYes": {
+    "defaultMessage": "Chạy"
+  },
+  "siteToolsBench.cut": {
+    "defaultMessage": "(cắt bớt tại đây)"
+  },
+  "siteToolsBench.failed": {
+    "defaultMessage": "Không thành công: {error}"
+  },
+  "siteToolsBench.failing": {
+    "defaultMessage": "Gần đây bị lỗi"
+  },
+  "siteToolsBench.heading": {
+    "defaultMessage": "Công cụ của bạn cho các trang"
+  },
+  "siteToolsBench.madeByAgent": {
+    "defaultMessage": "Do tác nhân của bạn tạo. Theo lời nó:"
+  },
+  "siteToolsBench.mayChange": {
+    "defaultMessage": "Có thể thanh toán, đăng, gửi hoặc xóa trên {site}"
+  },
+  "siteToolsBench.missing": {
+    "defaultMessage": "Công cụ này không còn được lưu."
+  },
+  "siteToolsBench.open": {
+    "defaultMessage": "Công cụ của bạn"
+  },
+  "siteToolsBench.refusedChanged": {
+    "defaultMessage": "Không chạy: công cụ đã thay đổi kể từ khi bạn mở. Hãy xem lại."
+  },
+  "siteToolsBench.refusedGone": {
+    "defaultMessage": "Không chạy: công cụ này không còn được lưu."
+  },
+  "siteToolsBench.refusedLimit": {
+    "defaultMessage": "Không chạy: trên {site} bạn chỉ cho phép tác nhân hướng dẫn hoặc chỉ vào mọi thứ, còn công cụ này thao tác trên trang. Thay đổi bằng mức bên cạnh địa chỉ."
+  },
+  "siteToolsBench.refusedMemoryOff": {
+    "defaultMessage": "Không chạy: công cụ của bạn chỉ được lưu khi bộ nhớ của Skink đang bật."
+  },
+  "siteToolsBench.refusedNotShown": {
+    "defaultMessage": "Không chạy: {site} không mở được."
+  },
+  "siteToolsBench.returned": {
+    "defaultMessage": "Nội dung {site} trả về"
+  },
+  "siteToolsBench.run": {
+    "defaultMessage": "Chạy"
+  },
+  "siteToolsBench.running": {
+    "defaultMessage": "Đang chạy trên {site}…"
+  },
+  "siteToolsBench.shown": {
+    "defaultMessage": "Đã mở trang có câu trả lời."
+  },
+  "siteToolsBench.unsupported": {
+    "defaultMessage": "Công cụ này nhận dữ liệu đầu vào chưa thể hiển thị dưới dạng biểu mẫu."
+  },
   "skillsView.addSkill": {
     "defaultMessage": "Thêm kỹ năng"
   },
@@ -5050,6 +5116,9 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Xóa hình ảnh khỏi tin nhắn"
+  },
+  "webPane.activityByUser": {
+    "defaultMessage": "Bạn đã chạy {tool}"
   },
   "webPane.activityYours": {
     "defaultMessage": "Tác tử: công cụ riêng {tool}"

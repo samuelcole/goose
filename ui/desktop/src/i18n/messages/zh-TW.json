@@ -4556,6 +4556,72 @@
   "siteReceipt.visit": {
     "defaultMessage": "a visit to {url}"
   },
+  "siteToolsBench.back": {
+    "defaultMessage": "所有工具"
+  },
+  "siteToolsBench.cancel": {
+    "defaultMessage": "取消"
+  },
+  "siteToolsBench.confirm": {
+    "defaultMessage": "此工具可能會變更 {site} 上的內容。要執行嗎？"
+  },
+  "siteToolsBench.confirmYes": {
+    "defaultMessage": "執行"
+  },
+  "siteToolsBench.cut": {
+    "defaultMessage": "（此處截斷）"
+  },
+  "siteToolsBench.failed": {
+    "defaultMessage": "沒有成功：{error}"
+  },
+  "siteToolsBench.failing": {
+    "defaultMessage": "最近失敗過"
+  },
+  "siteToolsBench.heading": {
+    "defaultMessage": "你的網站工具"
+  },
+  "siteToolsBench.madeByAgent": {
+    "defaultMessage": "由你的代理程式製作。它的說明："
+  },
+  "siteToolsBench.mayChange": {
+    "defaultMessage": "可能會在 {site} 上付款、張貼、傳送或刪除"
+  },
+  "siteToolsBench.missing": {
+    "defaultMessage": "此工具已不再保存。"
+  },
+  "siteToolsBench.open": {
+    "defaultMessage": "你的工具"
+  },
+  "siteToolsBench.refusedChanged": {
+    "defaultMessage": "未執行：自你開啟後此工具已變更。請再看一遍。"
+  },
+  "siteToolsBench.refusedGone": {
+    "defaultMessage": "未執行：此工具已不再保存。"
+  },
+  "siteToolsBench.refusedLimit": {
+    "defaultMessage": "未執行：在 {site} 上你只允許代理程式引導你或指出內容，而此工具會在網站上執行操作。可用網址旁的層級變更。"
+  },
+  "siteToolsBench.refusedMemoryOff": {
+    "defaultMessage": "未執行：只有在 Skink 的記憶開啟時才會保存你的工具。"
+  },
+  "siteToolsBench.refusedNotShown": {
+    "defaultMessage": "未執行：{site} 沒有開啟。"
+  },
+  "siteToolsBench.returned": {
+    "defaultMessage": "{site} 傳回的內容"
+  },
+  "siteToolsBench.run": {
+    "defaultMessage": "執行"
+  },
+  "siteToolsBench.running": {
+    "defaultMessage": "正在 {site} 上執行…"
+  },
+  "siteToolsBench.shown": {
+    "defaultMessage": "已開啟含有答案的頁面。"
+  },
+  "siteToolsBench.unsupported": {
+    "defaultMessage": "此工具的輸入暫時無法以表單顯示。"
+  },
   "skillsView.addSkill": {
     "defaultMessage": "新增技能"
   },
@@ -5050,6 +5116,9 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "從訊息中移除圖片"
+  },
+  "webPane.activityByUser": {
+    "defaultMessage": "你執行了 {tool}"
   },
   "webPane.activityYours": {
     "defaultMessage": "代理：自己的工具 {tool}"

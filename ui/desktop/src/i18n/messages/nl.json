@@ -4883,6 +4883,72 @@
   "siteReceipt.visit": {
     "defaultMessage": "a visit to {url}"
   },
+  "siteToolsBench.back": {
+    "defaultMessage": "Alle tools"
+  },
+  "siteToolsBench.cancel": {
+    "defaultMessage": "Annuleren"
+  },
+  "siteToolsBench.confirm": {
+    "defaultMessage": "Deze tool kan dingen wijzigen op {site}. Uitvoeren?"
+  },
+  "siteToolsBench.confirmYes": {
+    "defaultMessage": "Uitvoeren"
+  },
+  "siteToolsBench.cut": {
+    "defaultMessage": "(hier ingekort)"
+  },
+  "siteToolsBench.failed": {
+    "defaultMessage": "Het werkte niet: {error}"
+  },
+  "siteToolsBench.failing": {
+    "defaultMessage": "Mislukte onlangs"
+  },
+  "siteToolsBench.heading": {
+    "defaultMessage": "Jouw tools voor sites"
+  },
+  "siteToolsBench.madeByAgent": {
+    "defaultMessage": "Gemaakt door je agent. In zijn woorden:"
+  },
+  "siteToolsBench.mayChange": {
+    "defaultMessage": "Kan betalen, plaatsen, verzenden of verwijderen op {site}"
+  },
+  "siteToolsBench.missing": {
+    "defaultMessage": "Deze tool wordt niet meer bewaard."
+  },
+  "siteToolsBench.open": {
+    "defaultMessage": "Jouw tools"
+  },
+  "siteToolsBench.refusedChanged": {
+    "defaultMessage": "Niet uitgevoerd: de tool is veranderd sinds je hem opende. Bekijk hem opnieuw."
+  },
+  "siteToolsBench.refusedGone": {
+    "defaultMessage": "Niet uitgevoerd: deze tool wordt niet meer bewaard."
+  },
+  "siteToolsBench.refusedLimit": {
+    "defaultMessage": "Niet uitgevoerd: op {site} laat je je agent alleen begeleiden of dingen aanwijzen, en deze tool handelt op de site. Wijzig dat met het niveau naast het adres."
+  },
+  "siteToolsBench.refusedMemoryOff": {
+    "defaultMessage": "Niet uitgevoerd: je tools worden alleen bewaard zolang het geheugen van Skink aan staat."
+  },
+  "siteToolsBench.refusedNotShown": {
+    "defaultMessage": "Niet uitgevoerd: {site} ging niet open."
+  },
+  "siteToolsBench.returned": {
+    "defaultMessage": "Wat {site} teruggaf"
+  },
+  "siteToolsBench.run": {
+    "defaultMessage": "Uitvoeren"
+  },
+  "siteToolsBench.running": {
+    "defaultMessage": "Bezig op {site}…"
+  },
+  "siteToolsBench.shown": {
+    "defaultMessage": "De pagina met het antwoord is geopend."
+  },
+  "siteToolsBench.unsupported": {
+    "defaultMessage": "Deze tool vraagt invoer die nog niet als formulier kan worden getoond."
+  },
   "skillsView.addSkill": {
     "defaultMessage": "Vaardigheid toevoegen"
   },
@@ -5380,6 +5446,9 @@
   },
   "webPane.activity": {
     "defaultMessage": "Agent: {tool}"
+  },
+  "webPane.activityByUser": {
+    "defaultMessage": "Je hebt {tool} uitgevoerd"
   },
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"

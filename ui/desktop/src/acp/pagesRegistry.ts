@@ -10,7 +10,7 @@
 import { pageToolsSchema, type PageToolDescriptor } from './pageTool';
 import type { PagesIpcResult, PagesIpcTool } from './pagesIpc';
 import { recordReceipt } from './siteReceipts';
-import { ANSWER_RESULTS, askApproval, classifyTool, decide } from './actionGate';
+import { ANSWER_RESULTS, askApproval, classifyTool, decide, decideUserRun } from './actionGate';
 
 export const MAX_TOOLS_PER_DOCUMENT = 64;
 const MAX_TOOL_NAME_LEN = 128;
@@ -67,6 +67,7 @@ interface PendingCall {
   tool: string;
   origin?: string;
   yours?: boolean;
+  byUser?: boolean;
   request?: SiteActivityRequest;
 }
 const pendingCalls = new Map<string, PendingCall>();
@@ -78,6 +79,8 @@ export interface PageActivity {
   origin?: string;
   // One of the agent's own tools for the site, and the request it made last.
   yours?: boolean;
+  // The user ran it from the pane's toolbar; the agent didn't.
+  byUser?: boolean;
   request?: SiteActivityRequest;
 }
 
@@ -132,6 +135,7 @@ export function getPageActivity(sessionId: string): readonly PageActivity[] {
         tool: call.tool,
         origin: call.origin,
         ...(call.yours ? { yours: true } : {}),
+        ...(call.byUser ? { byUser: true } : {}),
         ...(call.request ? { request: call.request } : {}),
       }));
     snapshot = calls.length > 0 ? calls : NO_ACTIVITY;
@@ -377,7 +381,8 @@ async function callWithTimeout(
   callId: string,
   timeoutMs: number,
   origin: string | undefined,
-  yours = false
+  yours = false,
+  byUser = false
 ): Promise<PagesToolResult> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -396,6 +401,7 @@ async function callWithTimeout(
         tool: toolName,
         origin,
         ...(yours ? { yours } : {}),
+        ...(byUser ? { byUser } : {}),
       });
     });
     return await Promise.race([handler.call(toolName, args, callId), timeout, withdrawn]);
@@ -474,15 +480,22 @@ export async function handleCall(
   return runCall(sessionId, callId, binding, entry, exposed, args);
 }
 
+/** The user ran the tool themselves; `confirmed` once they also confirmed one that may change things. */
+export interface UserRun {
+  confirmed: boolean;
+}
+
 /**
  * Runs one of the agent's own tools for the site in the pane by its name, for
- * webpane_tool_run: through the same gate, receipts and timeout as any call.
+ * webpane_tool_run, or for the user from the pane's toolbar (`byUser`):
+ * through the same gate, receipts and timeout as any call.
  */
 export async function callYourSiteTool(
   sessionId: string,
   callId: string,
   toolName: string,
-  args: Record<string, unknown>
+  args: Record<string, unknown>,
+  byUser?: UserRun
 ): Promise<PagesToolResult> {
   for (const entry of sessions.get(sessionId)?.values() ?? []) {
     if (!entry.yours) continue;
@@ -494,7 +507,7 @@ export async function callYourSiteTool(
       toolName,
       descriptor,
     };
-    return runCall(sessionId, callId, entry.documentId, entry, exposed, args);
+    return runCall(sessionId, callId, entry.documentId, entry, exposed, args, byUser);
   }
   return { text: `There's no tool of yours named ${toolName} on this site.`, isError: true };
 }
@@ -505,8 +518,14 @@ async function runCall(
   binding: string,
   entry: Entry,
   exposed: ExposedTool,
-  args: Record<string, unknown>
+  args: Record<string, unknown>,
+  byUser?: UserRun
 ): Promise<PagesToolResult> {
+  // Only the agent's own tools can be the user's to run.
+  const userRun = entry.yours ? byUser : undefined;
+  if (byUser && !userRun) {
+    return { text: `${exposed.toolName} isn't one of your tools.`, isError: true };
+  }
   if (entry.origin) {
     // The agent's own tool never reads only: its code is the agent's, and
     // the gate is what holds it, so its own claim isn't believed.
@@ -516,7 +535,19 @@ async function runCall(
           destructiveHint: exposed.descriptor.annotations?.destructiveHint === true,
         }
       : exposed.descriptor.annotations;
-    const decision = decide(sessionId, entry.origin, exposed.toolName, annotations);
+    if (userRun) {
+      const decision = decideUserRun(entry.origin, annotations, userRun.confirmed);
+      if (decision.kind === 'refuse') {
+        return {
+          text: `Not run: ${decision.reason}`,
+          isError: true,
+          structuredContent: { userRun: { kind: 'refused', reason: decision.reason } },
+        };
+      }
+    }
+    const decision = userRun
+      ? ({ kind: 'run' } as const)
+      : decide(sessionId, entry.origin, exposed.toolName, annotations);
     if (decision.kind === 'refuse') return { text: decision.text, isError: true };
     if (decision.kind === 'ask') {
       const answer = await askBeforeCall(
@@ -540,6 +571,8 @@ async function runCall(
       tool: exposed.toolName,
       exposedName: exposed.exposedName,
       received: args,
+      ...(entry.yours ? { madeBy: 'agent' as const } : {}),
+      ...(userRun ? { ranBy: 'user' as const } : {}),
     });
   }
   const timeoutMs =
@@ -559,7 +592,8 @@ async function runCall(
     callId,
     timeoutMs,
     entry.origin,
-    entry.yours
+    entry.yours,
+    userRun !== undefined
   );
 }
 
