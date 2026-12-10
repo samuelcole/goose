@@ -199,6 +199,25 @@ describe('listOtariModels', () => {
     expect(seen[0]).toMatchObject({ url: '/api/v1/models', auth: 'Bearer sk-test' });
   });
 
+  it('keeps only chat models that can call tools', async () => {
+    handler = () => ({
+      status: 200,
+      json: {
+        data: [
+          { id: 'mistralai/mistral-large-4', type: 'chat', supported_parameters: ['tools'] },
+          { id: 'alibaba/qwen-image', type: 'image', supported_parameters: [] },
+          { id: 'alibaba/qwen3-tts', type: 'speech' },
+          { id: 'old/no-tools', type: 'chat', supported_parameters: ['temperature'] },
+          { id: 'ollama:qwen3' },
+        ],
+      },
+    });
+    expect(await listOtariModels(otariEndpoints(origin, '/api/v1').api, 'sk')).toEqual({
+      ok: true,
+      models: ['mistralai/mistral-large-4', 'ollama:qwen3'],
+    });
+  });
+
   it('says when the key is refused', async () => {
     handler = () => ({ status: 401 });
     expect(await listOtariModels(otariEndpoints(origin, '/api/v1').api, 'bad')).toEqual({

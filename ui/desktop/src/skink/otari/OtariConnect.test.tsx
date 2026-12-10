@@ -146,7 +146,8 @@ describe('OtariConnect', () => {
     await user.click(await screen.findByRole('button', { name: 'Connect' }));
     expect(otari.connect).toHaveBeenCalledWith('http://localhost:8000/api/v1', 'skink');
 
-    await chooseModel(user, 'ollama:qwen3');
+    expect(screen.queryByLabelText('Model')).not.toBeInTheDocument();
+    await waitFor(() => expect(otari.probeTools).toHaveBeenCalled());
     expect(otari.probeTools).toHaveBeenCalledWith(
       'http://localhost:8000/api/v1',
       'otari-key',
@@ -165,14 +166,27 @@ describe('OtariConnect', () => {
     );
   });
 
-  it('refuses a model that cannot use tools', async () => {
+  it('picks the preferred model the key can use, without asking', async () => {
+    otari.listModels.mockResolvedValueOnce({
+      ok: true,
+      models: ['alibaba/qwen3-14b', 'deepseek/deepseek-v4.1-flash', 'z-ai/glm-5.3'],
+    });
+    const { user, onConfigured } = renderConnect();
+    await user.click(await screen.findByRole('button', { name: 'Connect' }));
+    await waitFor(() => expect(onConfigured).toHaveBeenCalledWith('custom_otari', 'z-ai/glm-5.3'));
+    expect(otari.probeTools).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for a model only when the one it picked cannot use tools', async () => {
     otari.probeTools.mockResolvedValueOnce('unsupported');
     const { user, onConfigured } = renderConnect();
     await user.click(await screen.findByRole('button', { name: 'Connect' }));
-    await chooseModel(user, 'ollama:gemma');
-    expect(await screen.findByText(/ollama:gemma can't use tools/)).toBeInTheDocument();
+    expect(await screen.findByText(/ollama:qwen3 can't use tools/)).toBeInTheDocument();
     expect(acp.acpCreateCustomProviderFromRequest).not.toHaveBeenCalled();
     expect(onConfigured).not.toHaveBeenCalled();
+
+    await chooseModel(user, 'ollama:gemma');
+    await waitFor(() => expect(onConfigured).toHaveBeenCalledWith('custom_otari', 'ollama:gemma'));
   });
 
   it('falls back to a pasted key when signing in fails', async () => {
@@ -184,7 +198,6 @@ describe('OtariConnect', () => {
     await user.type(screen.getByLabelText('API key'), 'sk-pasted');
     await user.click(screen.getByRole('button', { name: 'Use key' }));
     expect(otari.listModels).toHaveBeenCalledWith('http://localhost:8000/api/v1', 'sk-pasted');
-    await chooseModel(user, 'ollama:qwen3');
     await waitFor(() => expect(onConfigured).toHaveBeenCalled());
     expect(acp.acpCreateCustomProviderFromRequest).toHaveBeenCalledWith(
       expect.objectContaining({ api_key: 'sk-pasted' })
@@ -201,7 +214,6 @@ describe('OtariConnect', () => {
 
     await user.type(screen.getByLabelText('API key'), 'sk-team');
     await user.click(screen.getByRole('button', { name: 'Use key' }));
-    await chooseModel(user, 'ollama:qwen3');
     await waitFor(() => expect(onConfigured).toHaveBeenCalledWith('custom_otari', 'ollama:qwen3'));
     expect(otari.connect).not.toHaveBeenCalled();
   });
@@ -242,7 +254,6 @@ describe('OtariConnect', () => {
 
     await user.click(screen.getByRole('button', { name: 'Connect' }));
     expect(otari.connect).toHaveBeenCalledWith('https://otari.example.org/v1', 'skink');
-    await chooseModel(user, 'ollama:qwen3');
     await waitFor(() => expect(onConfigured).toHaveBeenCalled());
     expect(acp.acpCreateCustomProviderFromRequest).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -273,7 +284,6 @@ describe('OtariConnect', () => {
     acp.acpCreateCustomProviderFromRequest.mockResolvedValue({ provider_name: 'custom_otari_1' });
     const { user, onConfigured } = renderConnect();
     await user.click(await screen.findByRole('button', { name: 'Connect' }));
-    await chooseModel(user, 'ollama:qwen3');
     await waitFor(() =>
       expect(onConfigured).toHaveBeenCalledWith('custom_otari_1', 'ollama:qwen3')
     );
@@ -289,7 +299,6 @@ describe('OtariConnect', () => {
     });
     const { user, onConfigured } = renderConnect();
     await user.click(await screen.findByRole('button', { name: 'Connect' }));
-    await chooseModel(user, 'ollama:qwen3');
     await waitFor(() => expect(onConfigured).toHaveBeenCalledWith('custom_otari', 'ollama:qwen3'));
     expect(acp.acpCreateCustomProviderFromRequest).not.toHaveBeenCalled();
     expect(acp.acpUpdateCustomProviderFromRequest).toHaveBeenCalledWith(
