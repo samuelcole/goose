@@ -1,7 +1,7 @@
 // What the agent keeps about each site it has visited (distro/web-panes.md,
 // "Agent maps"): what it learned, tools it wrote for itself, and sites' own
 // guides. Lets the user see, edit, remove, export and import what's kept.
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ChangeEvent } from 'react';
 import { ChevronRight, Download, Edit2, Trash2, Upload } from 'lucide-react';
 import type { IntlShape } from 'react-intl';
@@ -14,6 +14,7 @@ import {
   importMap,
   mapFor,
   mapOrigins,
+  loadMaps,
   mapsLoaded,
   mapsVersion,
   publisherGuideFor,
@@ -83,14 +84,18 @@ const i18n = defineMessages({
   summaryField: { id: 'settings.agentMaps.summaryField', defaultMessage: 'Summary' },
   descriptionField: { id: 'settings.agentMaps.descriptionField', defaultMessage: 'Description' },
   textField: { id: 'settings.agentMaps.textField', defaultMessage: 'Text' },
-  deleteAll: { id: 'settings.agentMaps.deleteAll', defaultMessage: 'Delete everything about {site}' },
+  deleteAll: {
+    id: 'settings.agentMaps.deleteAll',
+    defaultMessage: 'Delete everything about {site}',
+  },
   deleteAllTitle: {
     id: 'settings.agentMaps.deleteAllTitle',
     defaultMessage: 'Delete everything about {site}?',
   },
   deleteAllMessage: {
     id: 'settings.agentMaps.deleteAllMessage',
-    defaultMessage: "This removes every section, workflow, guide and tool the agent has kept for {site}. This can't be undone.",
+    defaultMessage:
+      "This removes every section, workflow, guide and tool the agent has kept for {site}. This can't be undone.",
   },
   export: { id: 'settings.agentMaps.export', defaultMessage: 'Export' },
   import: { id: 'settings.agentMaps.import', defaultMessage: 'Import' },
@@ -286,9 +291,7 @@ function ExportReview({
   onClose: () => void;
 }) {
   const entries = exportReview(origin);
-  const [checked, setChecked] = useState<Set<string>>(
-    () => new Set(entries.map((e) => refKey(e)))
-  );
+  const [checked, setChecked] = useState<Set<string>>(() => new Set(entries.map((e) => refKey(e))));
   const toggle = (key: string) =>
     setChecked((prev) => {
       const next = new Set(prev);
@@ -687,9 +690,7 @@ function SiteMapRow({ origin }: { origin: string }) {
                         <pre className="whitespace-pre-wrap font-sans text-sm text-text-primary">
                           {guide.text}
                         </pre>
-                        <div className="text-xs text-text-muted">
-                          {provenanceLine(intl, guide)}
-                        </div>
+                        <div className="text-xs text-text-muted">{provenanceLine(intl, guide)}</div>
                       </div>
                       <EntryActions
                         intl={intl}
@@ -811,7 +812,9 @@ function SiteMapRow({ origin }: { origin: string }) {
               onClose={() => setImportDraft(null)}
               onImported={(importedOrigin) => {
                 setImportDraft(null);
-                setImportMessage(intl.formatMessage(i18n.importSuccess, { site: siteHost(importedOrigin) }));
+                setImportMessage(
+                  intl.formatMessage(i18n.importSuccess, { site: siteHost(importedOrigin) })
+                );
               }}
             />
           )}
@@ -839,6 +842,16 @@ export default function AgentMapsCard() {
   useSyncExternalStore(subscribeToMaps, mapsVersion);
   const origins = [...new Set([...mapOrigins(), ...publisherOrigins()])].sort();
   const loaded = mapsLoaded();
+  // Maps otherwise load only when a chat first needs them. loadMaps is safe
+  // to repeat (StrictMode runs this twice) and finds nothing with memory off.
+  const [checked, setChecked] = useState(loaded);
+  useEffect(() => {
+    let live = true;
+    void loadMaps().finally(() => live && setChecked(true));
+    return () => {
+      live = false;
+    };
+  }, []);
 
   return (
     <Card className="rounded-lg">
@@ -848,9 +861,11 @@ export default function AgentMapsCard() {
       </CardHeader>
       <CardContent className="pt-4 px-4">
         {origins.length === 0 ? (
-          <p className="text-sm text-text-muted">
-            {intl.formatMessage(loaded ? i18n.empty : i18n.notLoaded)}
-          </p>
+          checked && (
+            <p className="text-sm text-text-muted">
+              {intl.formatMessage(loaded ? i18n.empty : i18n.notLoaded)}
+            </p>
+          )
         ) : (
           <ul className="space-y-2">
             {origins.map((origin) => (

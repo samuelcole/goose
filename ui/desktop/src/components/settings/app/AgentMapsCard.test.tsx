@@ -57,6 +57,24 @@ async function load() {
   return { maps, fake, AgentMapsCard };
 }
 
+describe('AgentMapsCard before any chat has loaded the maps', () => {
+  it('loads them itself, rather than saying memory is off', async () => {
+    vi.resetModules();
+    const fake = installFakeMapMemory();
+    fake.maps.set(LIBRARY, {
+      version: 1,
+      sections: [
+        { id: 'home', title: 'The Library', url: '/', 'x-skink': { source: 'learned', at: 1 } },
+      ],
+      workflows: [],
+    });
+    const { default: AgentMapsCard } = await import('./AgentMapsCard');
+    renderCard(AgentMapsCard);
+    expect(await screen.findByText('library.example')).toBeInTheDocument();
+    expect(screen.queryByText(/only while Skink's memory is on/)).not.toBeInTheDocument();
+  });
+});
+
 function renderCard(AgentMapsCard: React.ComponentType) {
   return render(
     <IntlTestWrapper>
@@ -117,12 +135,12 @@ describe('AgentMapsCard', () => {
     await expandSite(/^news\.example/);
     const panel = screen.getByTestId(`agent-map-${NEWS}`);
     expect(panel.textContent).toContain('Front page');
-    expect(panel.textContent).toContain("own guide");
+    expect(panel.textContent).toContain('own guide');
     // Read-only: no edit or delete control for the publisher's content.
+    expect(screen.queryByRole('button', { name: /^(Edit|Delete) Front page$/ })).toBeNull();
     expect(
-      screen.queryByRole('button', { name: /^(Edit|Delete) Front page$/ })
+      screen.queryByRole('button', { name: /Delete everything about news\.example/ })
     ).toBeNull();
-    expect(screen.queryByRole('button', { name: /Delete everything about news\.example/ })).toBeNull();
   });
 
   it('deletes one entry and one tool', async () => {
@@ -198,7 +216,9 @@ describe('AgentMapsCard', () => {
 
     await waitFor(() => expect(maps.mapFor('https://other.example')).toBeTruthy());
     expect(
-      maps.mapFor('https://other.example')!.sections.every((s) => s['x-skink']?.source === 'community')
+      maps
+        .mapFor('https://other.example')!
+        .sections.every((s) => s['x-skink']?.source === 'community')
     ).toBe(true);
   });
 });
