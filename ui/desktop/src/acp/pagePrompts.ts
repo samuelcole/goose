@@ -44,7 +44,11 @@ async function modelIsSetUp(): Promise<boolean> {
   try {
     const client = await getAcpClient();
     const { providerId, modelId } = await client.goose.defaultsRead_unstable({});
-    return Boolean(providerId && modelId);
+    if (!providerId || !modelId) return false;
+    // goose won't answer a page's prompt with an ACP agent provider, which
+    // has tools of its own, so a page isn't offered one it can't use.
+    const { entries } = await client.goose.providersList_unstable({ providerIds: [providerId] });
+    return !entries.some((entry) => entry.providerId === providerId && entry.acp);
   } catch {
     return false;
   }
