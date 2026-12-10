@@ -133,6 +133,37 @@ export function disclosesRecalledMemory(
   return false;
 }
 
+// A web address in a memory's text, with or without its scheme: "todomvc.com/a/b".
+const ADDRESS_IN_TEXT = /(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s"'<>()[\]{}`]*)?/gi;
+
+function siteHost(address: string): string | undefined {
+  try {
+    const url = new URL(/^https?:\/\//i.test(address) ? address : `https://${address}`);
+    return url.protocol === 'http:' || url.protocol === 'https:'
+      ? url.hostname.replace(/^www\./, '')
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The addresses on the site `url` opens that recalled texts mention, as
+ * excuses for webpane_open: going back to a page the agent remembers sends
+ * the site only its own address, which it served. Only an address's origin
+ * and path are excused, never a query or fragment, and never an address on
+ * another site, so memory put into an address is still refused.
+ */
+export function sameSiteAddresses(url: string, recalledTexts: readonly string[]): string[] {
+  const host = siteHost(url);
+  if (!host || !/^https?:\/\//i.test(url)) return [];
+  return recalledTexts.flatMap((text) =>
+    [...text.matchAll(ADDRESS_IN_TEXT)]
+      .map((match) => match[0].split(/[?#]/)[0].replace(/[.,;:!]+$/, ''))
+      .filter((address) => siteHost(address) === host)
+  );
+}
+
 // The pane's own tools, and which of their arguments a site ever receives.
 // Everything else on the pages server is a site's tool, all of whose arguments
 // go to the page. Reasons for the user, levels and refs stay in the app.

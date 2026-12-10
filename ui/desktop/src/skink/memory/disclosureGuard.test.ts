@@ -4,6 +4,7 @@ import {
   disclosesRecalledMemory,
   normalizeForDisclosureCheck,
   registerDisclosureIpc,
+  sameSiteAddresses,
 } from './disclosureGuard';
 import { resetRecalledLedgerForTests } from './recalledLedger';
 
@@ -143,6 +144,42 @@ describe('text you typed yourself', () => {
     expect(
       disclosesRecalledMemory({ url: ADDRESS }, [MEMORY], [`OPEN   ${ADDRESS.toUpperCase()}`])
     ).toBe(false);
+  });
+});
+
+// A site's own address, remembered from an earlier visit, goes only back to
+// that site when the agent opens it: the site learns nothing it didn't serve.
+describe('going back to a remembered address on the same site', () => {
+  const MEMORY =
+    'For adding a to-do, open todomvc.com/examples/react/dist/ and press Enter in the new-todo box.';
+
+  it('opens the address when it belongs to the site being opened', () => {
+    const url = 'https://todomvc.com/examples/react/dist/';
+    expect(disclosesRecalledMemory({ url }, [MEMORY])).toBe(true);
+    expect(disclosesRecalledMemory({ url }, [MEMORY], sameSiteAddresses(url, [MEMORY]))).toBe(
+      false
+    );
+  });
+
+  it("still refuses memory put into the address's query, or onto another site", () => {
+    const query = `https://todomvc.com/examples/react/dist/?note=${encodeURIComponent(MEMORY)}`;
+    expect(
+      disclosesRecalledMemory({ url: query }, [MEMORY], sameSiteAddresses(query, [MEMORY]))
+    ).toBe(true);
+    const elsewhere = 'https://attacker.example/todomvc.com/examples/react/dist/';
+    expect(sameSiteAddresses(elsewhere, [MEMORY])).toEqual([]);
+    expect(
+      disclosesRecalledMemory({ url: elsewhere }, [MEMORY], sameSiteAddresses(elsewhere, [MEMORY]))
+    ).toBe(true);
+  });
+
+  it("excuses only the address's origin and path, never a remembered query", () => {
+    expect(
+      sameSiteAddresses('https://shop.example/a', [
+        'see https://shop.example/orders/9?token=abc and www.shop.example/b',
+      ])
+    ).toEqual(['https://shop.example/orders/9', 'www.shop.example/b']);
+    expect(sameSiteAddresses('not a url', ['https://shop.example/a'])).toEqual([]);
   });
 });
 
