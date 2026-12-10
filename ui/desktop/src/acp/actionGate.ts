@@ -161,6 +161,10 @@ export function getApprovalPrompt(sessionId: string): ApprovalPrompt | null {
   return prompts.find((prompt) => prompt.sessionId === sessionId) ?? null;
 }
 
+export function sessionsWithApprovals(): string[] {
+  return prompts.map((prompt) => prompt.sessionId);
+}
+
 /** An answer binds to exactly what this prompt showed; withdrawing it grants nothing. */
 export function askApproval(request: PromptRequest): {
   answer: Promise<ApprovalAnswer>;

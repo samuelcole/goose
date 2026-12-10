@@ -13,6 +13,7 @@ import { Z_INDEX } from './constants';
 import { cn } from '../../utils';
 import { UserInput } from '../../types/message';
 import type { LiveVoiceController } from '../../liveVoice/useLiveVoice';
+import { PendingQuestionsElsewhere } from '../PendingQuestions/PendingQuestions';
 
 const i18n = defineMessages({
   openNavigation: {
@@ -137,6 +138,13 @@ const AppLayoutContent: React.FC<AppLayoutContentProps> = ({ activeSessions, liv
         >
           <PanelLeft className="w-5 h-5" />
         </Button>
+        {!isNavExpanded && (
+          <PendingQuestionsElsewhere
+            activeSessionId={
+              new URLSearchParams(location.search).get('resumeSessionId') ?? undefined
+            }
+          />
+        )}
       </div>
 
       {/* Main content with navigation. Shared white canvas; the sidebar is a

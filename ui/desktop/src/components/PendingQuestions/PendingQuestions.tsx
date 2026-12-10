@@ -3,13 +3,22 @@
 // modal over the app or a strip over the page.
 import { MessageCircleQuestion } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
-import { getAgentPrompt, subscribeToAgentGrants } from '../../acp/agentGrants';
-import { getApprovalPrompt, subscribeToApprovals } from '../../acp/actionGate';
+import {
+  getAgentPrompt,
+  sessionsAskingToUseAgent,
+  subscribeToAgentGrants,
+} from '../../acp/agentGrants';
+import {
+  getApprovalPrompt,
+  sessionsWithApprovals,
+  subscribeToApprovals,
+} from '../../acp/actionGate';
 import {
   answerBanner,
   dismissOffer,
   getBanner,
   getGrantPrompt,
+  sessionsWithGrantQuestions,
   subscribeToGrants,
 } from '../../acp/pageGrants';
 import { defineMessages, useIntl } from '../../i18n';
@@ -56,10 +65,16 @@ export function useHasPendingQuestion(sessionId: string): boolean {
   return useSyncExternalStore(subscribeToQuestions, () => hasPendingQuestion(sessionId));
 }
 
-/** Beside a chat in the sidebar, so a question in a chat out of view isn't missed. */
-export function PendingQuestionMarker({ sessionId }: { sessionId: string }) {
+function hasPendingQuestionElsewhere(activeSessionId: string | undefined): boolean {
+  return [
+    ...sessionsWithGrantQuestions(),
+    ...sessionsAskingToUseAgent(),
+    ...sessionsWithApprovals(),
+  ].some((sessionId) => sessionId !== activeSessionId);
+}
+
+function QuestionMarker() {
   const intl = useIntl();
-  if (!useHasPendingQuestion(sessionId)) return null;
   const label = intl.formatMessage(i18n.waiting);
   return (
     <span
@@ -72,6 +87,25 @@ export function PendingQuestionMarker({ sessionId }: { sessionId: string }) {
       <MessageCircleQuestion className="h-3.5 w-3.5" />
     </span>
   );
+}
+
+/**
+ * Beside chats in the sidebar -- a chat's row, or a collapsed list that hides
+ * it -- so a question in a chat out of view isn't missed.
+ */
+export function PendingQuestionMarker({ sessionIds }: { sessionIds: string[] }) {
+  const pending = useSyncExternalStore(subscribeToQuestions, () =>
+    sessionIds.some(hasPendingQuestion)
+  );
+  return pending ? <QuestionMarker /> : null;
+}
+
+/** Beside the sidebar's button while the sidebar is folded away, for any chat but the one in view. */
+export function PendingQuestionsElsewhere({ activeSessionId }: { activeSessionId?: string }) {
+  const pending = useSyncExternalStore(subscribeToQuestions, () =>
+    hasPendingQuestionElsewhere(activeSessionId)
+  );
+  return pending ? <QuestionMarker /> : null;
 }
 
 function SiteOfferQuestion({ sessionId }: { sessionId: string }) {
@@ -126,19 +160,26 @@ function SiteAccessQuestion({ sessionId }: { sessionId: string }) {
   );
 }
 
-/** The questions nearest the message box are the ones holding the agent up. */
+/**
+ * The questions nearest the message box are the ones holding the agent up. The
+ * live region stays mounted while empty, so the first question is announced.
+ */
 export function PendingQuestions({ sessionId }: { sessionId: string }) {
   const pending = useHasPendingQuestion(sessionId);
-  if (!pending) return null;
   return (
     <div
-      className="mx-4 mb-2 flex max-h-[50vh] flex-col gap-2 overflow-y-auto"
+      aria-live="polite"
+      className={pending ? 'mx-4 mb-2 flex max-h-[50vh] flex-col gap-2 overflow-y-auto' : undefined}
       data-pending-questions={sessionId}
     >
-      <SiteOfferQuestion sessionId={sessionId} />
-      <SiteAccessQuestion sessionId={sessionId} />
-      <AgentGrantQuestion sessionId={sessionId} />
-      <ApprovalQuestion sessionId={sessionId} />
+      {pending && (
+        <>
+          <SiteOfferQuestion sessionId={sessionId} />
+          <SiteAccessQuestion sessionId={sessionId} />
+          <AgentGrantQuestion sessionId={sessionId} />
+          <ApprovalQuestion sessionId={sessionId} />
+        </>
+      )}
     </div>
   );
 }

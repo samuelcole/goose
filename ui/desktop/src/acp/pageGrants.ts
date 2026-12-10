@@ -168,6 +168,10 @@ export function noteUngrantedOffer(sessionId: string, origin: string): void {
   notify();
 }
 
+export function sessionsWithGrantQuestions(): string[] {
+  return [...banners.keys(), ...(prompt ? [prompt.sessionId] : [])];
+}
+
 export function clearBanner(sessionId: string): void {
   if (banners.delete(sessionId)) notify();
 }
