@@ -78,6 +78,33 @@ describe('learning a map from what ran in a turn', () => {
     expect(workflow['x-skink']?.source).toBe('learned');
   });
 
+  it('traces a press with its key, distinct from two presses of different keys on the same field', async () => {
+    const { maps, induction } = await load();
+    induction.startMapTurn('s1', createUserMessage('add a todo'));
+    induction.traceOpen('s1', `${SHOP}/todos`, 'Todos', 200);
+    induction.traceAction('s1', SHOP, {
+      do: 'type',
+      role: 'textbox',
+      name: 'New todo',
+      text: 'buy milk',
+    });
+    induction.traceAction('s1', SHOP, {
+      do: 'press',
+      role: 'textbox',
+      name: 'New todo',
+      key: 'Enter',
+    });
+    expect(await induction.learnMapsAfterTurn('s1')).toEqual([
+      { origin: SHOP, sections: 1, workflows: 1 },
+    ]);
+    const steps = maps.mapFor(SHOP)!.workflows[0].steps.map((s) => s['x-skink']?.action);
+    expect(steps).toEqual([
+      { do: 'open', url: '/todos' },
+      { do: 'type', role: 'textbox', name: 'New todo', text: '{text}' },
+      { do: 'press', role: 'textbox', name: 'New todo', key: 'Enter' },
+    ]);
+  });
+
   it('learns nothing from a turn that failed or was stopped', async () => {
     const { maps, induction } = await load();
     induction.startMapTurn('s1', createUserMessage('hi'));

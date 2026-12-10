@@ -173,6 +173,34 @@ describe('agent maps in the web pane', () => {
     ]);
   });
 
+  it('traces a press like a click or type, so a learned workflow can contain "press Enter"', async () => {
+    const opened = await openShop('/search');
+    expect(opened.isError).toBeFalsy();
+    electronWebPane.act.mockResolvedValue({ ok: true });
+    levels.setOriginPrefs(SHOP, { ceiling: 4, askBeforeRaising: false });
+    levels.changeLevel('s1', SHOP, 4, 'user');
+    electronWebPane.targets.mockResolvedValueOnce([
+      { role: 'searchbox', name: 'Search', clickAlwaysAsks: false },
+    ]);
+    await callPaneTool('webpane_act', {
+      actions: [{ ref: 'e1', do: 'type', text: 'dune', why: 'search for the book', effect: 'none' }],
+    });
+    electronWebPane.targets.mockResolvedValueOnce([
+      { role: 'searchbox', name: 'Search', clickAlwaysAsks: false },
+    ]);
+    await callPaneTool('webpane_act', {
+      actions: [{ ref: 'e1', do: 'press', key: 'Enter', why: 'submit the search', effect: 'none' }],
+    });
+
+    await induction.learnMapsAfterTurn('s1');
+    const steps = maps.mapFor(SHOP)!.workflows[0].steps.map((s) => s['x-skink']?.action);
+    expect(steps).toEqual([
+      { do: 'open', url: '/search' },
+      { do: 'type', role: 'searchbox', name: 'Search', text: '{text}' },
+      { do: 'press', role: 'searchbox', name: 'Search', key: 'Enter' },
+    ]);
+  });
+
   it("fetches the site's own guide once when the pane first reaches the site, and shows it as the publisher's", async () => {
     fetchGuide.mockResolvedValue(
       JSON.stringify({
