@@ -407,6 +407,30 @@ describe("the agent's own site tools in the web pane", () => {
     expect(handleCancel).toHaveBeenCalledWith('s1', 'call-7#tool');
   });
 
+  it('runs nothing when the call is stopped while it opens the named site', async () => {
+    await openShop();
+    await callPaneTool('webpane_tool_save', TOOL);
+    await webPane.attachPagesSession('s2');
+    let finishOpen: (page: { url: string; title: string; status: number }) => void = () => {};
+    electronWebPane.open.mockImplementationOnce(
+      () => new Promise((resolve) => (finishOpen = resolve))
+    );
+    const handler = setPaneTools.mock.calls.at(-1)![2] as {
+      call: (n: string, a: Record<string, unknown>, c: string) => Promise<{ isError?: boolean }>;
+      cancel: (c: string) => void;
+    };
+    const running = handler.call(
+      'webpane_tool_run',
+      { site: SHOP, name: 'find_orders', input: {} },
+      'call-8'
+    );
+    await vi.waitFor(() => expect(electronWebPane.open).toHaveBeenCalled());
+    handler.cancel('call-8');
+    finishOpen({ url: `${SHOP}/`, title: 'Shop', status: 200 });
+    expect((await running).isError).toBe(true);
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it('notes in the index when a tool fails, clears it when it works again, and never counts a cancelled run', async () => {
     await openShop();
     await callPaneTool('webpane_tool_save', TOOL);

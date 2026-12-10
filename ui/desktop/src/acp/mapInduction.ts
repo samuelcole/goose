@@ -28,7 +28,7 @@ type Entry =
 // What the agent read, kept apart from the steps: a read changes nothing on
 // the page, so it's never a step, but a turn that only opened a kind of page
 // and read it is a task worth a tool once it repeats.
-const reads = new Map<string, { origin: string; path: string }[]>();
+const reads = new Map<string, { origin: string; path: string; title: string }[]>();
 
 export interface TracedAction {
   do: 'click' | 'type' | 'press';
@@ -115,7 +115,8 @@ export function traceRead(sessionId: string, url: string, title = ''): void {
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return;
   const list = reads.get(sessionId) ?? [];
-  if (list.length < MAX_ENTRIES) list.push({ origin: parsed.origin, path: parsed.pathname || '/' });
+  if (list.length < MAX_ENTRIES)
+    list.push({ origin: parsed.origin, path: parsed.pathname || '/', title });
   reads.set(sessionId, list);
 }
 
@@ -319,7 +320,7 @@ async function learnTrace(
   sessionId: string,
   trace: Entry[],
   browsed: boolean,
-  read: { origin: string; path: string }[] = []
+  read: { origin: string; path: string; title: string }[] = []
 ): Promise<LearnedSite[]> {
   const learned: LearnedSite[] = [];
   for (const origin of new Set([...trace, ...read].map((entry) => entry.origin))) {
@@ -389,7 +390,7 @@ async function learnTrace(
         origin,
         do: 'open' as const,
         path: lastRead.path,
-        title: '',
+        title: lastRead.title,
       });
     const readKind = readOpen && (kinds.get(readOpen) ?? kindOf(readOpen));
     if (readKind && !sections.some((section) => section.id === sectionId(readKind.path)))

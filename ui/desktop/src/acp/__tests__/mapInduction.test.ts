@@ -194,6 +194,17 @@ describe('learning a map from what ran in a turn', () => {
     expect(second[0].repeated).toEqual([workflow.id]);
   });
 
+  it('learns a read of the page already showing, opened in an earlier turn, by its title', async () => {
+    const { maps, induction } = await load();
+    induction.startMapTurn('s1', createUserMessage('and who wrote it?'));
+    induction.traceRead('s1', `${SHOP}/books/Emma`, 'Emma | The Shop');
+    expect(await induction.learnMapsAfterTurn('s1')).toEqual([
+      { origin: SHOP, sections: 1, workflows: 1 },
+    ]);
+    expect(maps.mapFor(SHOP)!.workflows[0].title).toBe('Read Books › {name}');
+    expect(maps.mapFor(SHOP)!.sections[0].urlPattern).toBe('/books/{name}');
+  });
+
   it('learns no reading workflow from a page opened but never read', async () => {
     const { maps, induction } = await load();
     induction.startMapTurn('s1', createUserMessage('open it'));

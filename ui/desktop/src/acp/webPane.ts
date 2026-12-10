@@ -1784,7 +1784,8 @@ async function openSiteForTool(
   if (!siteToolsFor(site).some((tool) => tool.name === name)) {
     return { text: `There's no tool of yours named ${name} for ${site}.`, isError: true };
   }
-  const opened = await openWebPaneTool(sessionId, { url: `${site}/` }, `${callId}#open`, calls);
+  // The call's own id, so stopping the run stops the open too.
+  const opened = await openWebPaneTool(sessionId, { url: `${site}/` }, callId, calls);
   return opened.isError ? opened : undefined;
 }
 
@@ -1816,6 +1817,7 @@ function paneToolHandler(sessionId: string): ToolHandler {
         if (name === 'webpane_tool_run') {
           const refused = await openSiteForTool(sessionId, args, callId, calls);
           if (refused) return refused;
+          if (calls.cancelled.has(callId)) return { text: STOPPED_OPEN, isError: true };
           calls.withdraw.set(callId, () => handleCancel(sessionId, `${callId}#tool`));
           return await runSiteToolTool(sessionId, args, callId, siteToolsHost);
         }
