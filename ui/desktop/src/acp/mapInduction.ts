@@ -8,6 +8,7 @@
 import { getTextAndImageContent, type Message } from '../types/message';
 import { getDisclosureBridge } from '../skink/memory/disclosureGuard';
 import {
+  siteLooksSignedIn,
   inSiteVocabulary,
   learnedMapsOn,
   noteActionRan,
@@ -319,6 +320,7 @@ async function learnTrace(
     if (recall && (await recall.containsRecalled(sessionId, JSON.stringify(input)))) continue;
     const { saved, repeated } = saveLearned(origin, input, sessionId, 'app_learned', {
       browsed,
+      signedIn: await siteLooksSignedIn(origin),
     });
     if (saved.sections + saved.workflows > 0)
       learned.push({

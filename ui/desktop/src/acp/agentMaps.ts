@@ -71,6 +71,11 @@ export type MapSource = 'learned' | 'community' | 'publisher';
 export interface Provenance {
   source: MapSource;
   at: number;
+  // Learned while the site had a likely session cookie (webPaneMain.ts), so
+  // it may hold the user's own words; export review flags it.
+  signedIn?: true;
+  // Changed by the user in Settings.
+  edited?: true;
 }
 
 export interface StepAction {
@@ -342,7 +347,12 @@ function storedProvenance(value: unknown): Provenance | undefined {
   const p = value as Record<string, unknown>;
   return (p.source === 'learned' || p.source === 'community' || p.source === 'publisher') &&
     typeof p.at === 'number'
-    ? { source: p.source, at: p.at }
+    ? {
+        source: p.source,
+        at: p.at,
+        ...(p.signedIn === true ? { signedIn: true as const } : {}),
+        ...(p.edited === true ? { edited: true as const } : {}),
+      }
     : undefined;
 }
 
@@ -606,6 +616,7 @@ export function loadMaps(): Promise<boolean> {
       await moveLegacyMaps();
       dropBotChecks();
       loaded = true;
+      notifyMapListeners();
       return true;
     } catch (error) {
       console.error('[agentMaps] Failed to load site maps:', error);
@@ -702,6 +713,7 @@ function termsFor(sessionId: string | undefined, origin?: string): PersonalTerms
 }
 
 function persist(origin: string, sessionId: string | undefined, source: MapChangeSource): void {
+  notifyMapListeners();
   const bridge = getMemoryBridge();
   if (!bridge) return;
   const map = stored.get(origin);
@@ -768,7 +780,7 @@ export function saveLearned(
   input: LearnedInput,
   sessionId?: string,
   source: MapChangeSource = 'app_learned',
-  { browsed = false }: { browsed?: boolean } = {}
+  { browsed = false, signedIn = false }: { browsed?: boolean; signedIn?: boolean } = {}
 ): {
   saved: { sections: number; workflows: number; guide: boolean; topics: number };
   dropped: string[];
@@ -840,6 +852,25 @@ export function saveLearned(
     }
   }
   const generalized = generalizeMap(incoming, termsFor(sessionId, origin));
+  // Once learned while the site looked signed in, an entry stays flagged:
+  // its words may still be the user's own.
+  const markSignedIn = <T extends { 'x-skink'?: Provenance }>(entry: T, before?: T) => {
+    if (signedIn || before?.['x-skink']?.signedIn)
+      entry['x-skink'] = { ...entry['x-skink']!, signedIn: true };
+  };
+  for (const section of incoming.sections)
+    markSignedIn(
+      section,
+      current.sections.find((s) => s.id === section.id)
+    );
+  for (const workflow of incoming.workflows)
+    markSignedIn(
+      workflow,
+      current.workflows.find((w) => w.id === workflow.id)
+    );
+  const incomingGuide = incoming['x-skink']?.guide;
+  if (incomingGuide && (signedIn || current['x-skink']?.guide?.signedIn))
+    incomingGuide.signedIn = true;
   const repeated: string[] = [];
   if (source === 'app_learned') {
     for (const workflow of incoming.workflows) {
@@ -910,7 +941,8 @@ const bodyKey = (origin: string, name: string) => `${origin}\0${name}`;
 export async function saveSiteTool(
   origin: string,
   input: Record<string, unknown>,
-  sessionId?: string
+  sessionId?: string,
+  removedBy: MapChangeSource = 'agent_saved'
 ): Promise<{ saved?: SiteTool; removed?: boolean; problems: string[] }> {
   if (!loaded) return { problems: [NOT_LOADED] };
   const bridge = getMemoryBridge();
@@ -927,7 +959,7 @@ export async function saveSiteTool(
     const next = withExtras(current, { guide: current['x-skink']?.guide, tools: kept });
     if (isEmpty(next)) stored.delete(origin);
     else stored.set(origin, next);
-    persist(origin, sessionId, 'agent_saved');
+    persist(origin, sessionId, removedBy);
     return { removed: true, problems: [] };
   }
   const problems: string[] = [];
@@ -1066,9 +1098,286 @@ export function setPublisherText(origin: string, text: string | null, sessionId?
   }
 }
 
-export function exportMap(origin: string): string | undefined {
+export type MapEntryKind = 'section' | 'workflow' | 'guide' | 'topic';
+export interface MapEntryRef {
+  kind: MapEntryKind;
+  // A section or workflow id, a topic's name; the guide is 'guide'.
+  id: string;
+}
+export interface ExportEntry extends MapEntryRef {
+  title: string;
+  source: MapSource;
+  signedIn: boolean;
+}
+
+/** Everything an export of the site's map would hold, in the order it's shown. */
+export function exportReview(origin: string): ExportEntry[] {
   const map = stored.get(origin);
-  return map ? JSON.stringify(map, null, 2) : undefined;
+  if (!map) return [];
+  const entry = (kind: MapEntryKind, id: string, title: string, p?: Provenance): ExportEntry => ({
+    kind,
+    id,
+    title,
+    source: p?.source ?? 'learned',
+    signedIn: p?.signedIn === true,
+  });
+  const guide = map['x-skink']?.guide;
+  return [
+    ...map.sections.map((s) => entry('section', s.id, s.title, s['x-skink'])),
+    ...map.workflows.map((w) => entry('workflow', w.id, w.title, w['x-skink'])),
+    ...(guide ? [entry('guide', 'guide', firstLine(guide.text), guide)] : []),
+    ...(guide?.topics ?? []).map((t) =>
+      entry('topic', t.name, t.title ?? t.name, { ...guide!, signedIn: guide!.signedIn })
+    ),
+  ];
+}
+
+const firstLine = (text: string) =>
+  text
+    .split('\n')
+    .find((line) => line.trim())
+    ?.trim() ?? '';
+
+const omitted = (omit: readonly MapEntryRef[], kind: MapEntryKind, id: string) =>
+  omit.some((o) => o.kind === kind && o.id === id);
+
+/**
+ * The site's map as JSON for someone else, without what the user left out
+ * in review. It carries only the map itself: the agent's own tools, and what
+ * the app counts and marks for its own use, stay on this computer.
+ */
+export function exportMap(
+  origin: string,
+  { omit = [] }: { omit?: readonly MapEntryRef[] } = {}
+): string | undefined {
+  const map = stored.get(origin);
+  if (!map) return undefined;
+  const guide = omitted(omit, 'guide', 'guide') ? undefined : map['x-skink']?.guide;
+  const topics = (guide?.topics ?? []).filter((t) => !omitted(omit, 'topic', t.name));
+  const out = {
+    version: 1,
+    origin,
+    sections: map.sections
+      .filter((s) => !omitted(omit, 'section', s.id))
+      .map(({ 'x-skink': _p, ...section }) => section),
+    workflows: map.workflows
+      .filter((w) => !omitted(omit, 'workflow', w.id))
+      .map(({ 'x-skink': _p, ...workflow }) => ({
+        ...workflow,
+        steps: workflow.steps.map((step) => {
+          const action = step['x-skink']?.action;
+          const { 'x-skink': _x, ...rest } = step;
+          return action ? { ...rest, 'x-skink': { action } } : rest;
+        }),
+      })),
+    ...(guide
+      ? {
+          'x-skink': {
+            guide: { text: guide.text, ...(topics.length > 0 ? { topics } : {}) },
+          },
+        }
+      : {}),
+  };
+  return JSON.stringify(out, null, 2);
+}
+
+// --- The user's own view of the store (Settings). ---
+
+const mapListeners = new Set<() => void>();
+let mapsVersionNumber = 0;
+let originsSnapshot: string[] = [];
+
+function notifyMapListeners(): void {
+  mapsVersionNumber++;
+  originsSnapshot = [...stored.keys()].sort();
+  for (const listener of mapListeners) listener();
+}
+
+export function subscribeToMaps(listener: () => void): () => void {
+  mapListeners.add(listener);
+  return () => mapListeners.delete(listener);
+}
+
+/** Changes whenever any map does; maps can change in place (markDistilled). */
+export function mapsVersion(): number {
+  return mapsVersionNumber;
+}
+
+/** Whether the site looks signed in in the web pane, from main (webPaneSignedIn.ts). */
+export async function siteLooksSignedIn(origin: string): Promise<boolean> {
+  try {
+    return (await window.electron?.webPane?.signedIn?.(origin)) === true;
+  } catch {
+    return false;
+  }
+}
+
+export function mapOrigins(): string[] {
+  return originsSnapshot;
+}
+
+/** Whether the store has loaded: false while Skink's memory is off, or hasn't started. */
+export function mapsLoaded(): boolean {
+  return loaded;
+}
+
+/** Sites whose publisher guide (agent-guide.json or llms.txt) was read this run. */
+export function publisherOrigins(): string[] {
+  return [...new Set([...publisherGuides.keys(), ...publisherTexts.keys()])].sort();
+}
+
+function replaceMap(origin: string, next: AgentMap): void {
+  if (isEmpty(next)) stored.delete(origin);
+  else stored.set(origin, next);
+  persist(origin, undefined, 'user_edited');
+}
+
+/** The user's removal of one entry. Like every change, it's a new revision in the store. */
+export function removeMapEntry(origin: string, ref: MapEntryRef): boolean {
+  const current = stored.get(origin);
+  if (!loaded || !current) return false;
+  const guide = current['x-skink']?.guide;
+  switch (ref.kind) {
+    case 'section':
+      if (!current.sections.some((s) => s.id === ref.id)) return false;
+      replaceMap(origin, { ...current, sections: current.sections.filter((s) => s.id !== ref.id) });
+      return true;
+    case 'workflow':
+      if (!current.workflows.some((w) => w.id === ref.id)) return false;
+      replaceMap(origin, {
+        ...current,
+        workflows: current.workflows.filter((w) => w.id !== ref.id),
+      });
+      return true;
+    case 'guide':
+      if (!guide) return false;
+      replaceMap(origin, withGuide(current, null));
+      return true;
+    case 'topic': {
+      if (!guide?.topics?.some((t) => t.name === ref.id)) return false;
+      const topics = guide.topics.filter((t) => t.name !== ref.id);
+      const { topics: _old, ...rest } = guide;
+      replaceMap(origin, withGuide(current, topics.length > 0 ? { ...rest, topics } : rest));
+      return true;
+    }
+  }
+}
+
+export interface MapEntryEdit {
+  title?: string;
+  summary?: string;
+  description?: string;
+  text?: string;
+}
+
+/**
+ * The user's edit of one entry's words. It's checked as any save is: the
+ * same limits, and the same leak check (mapPrivacy.ts), so an account
+ * number or email typed into a title is kept only as a placeholder.
+ */
+export function editMapEntry(
+  origin: string,
+  ref: MapEntryRef,
+  edit: MapEntryEdit
+): { problems: string[] } {
+  const current = stored.get(origin);
+  if (!loaded || !current) return { problems: [NOT_LOADED] };
+  const problems: string[] = [];
+  const blank = (value: string | undefined, what: string) => {
+    if (value !== undefined && !value.trim()) problems.push(`${what} can't be empty`);
+  };
+  const guide = current['x-skink']?.guide;
+  let next: AgentMap | undefined;
+  if (ref.kind === 'section') {
+    const section = current.sections.find((s) => s.id === ref.id);
+    blank(edit.title, 'a title');
+    if (!section || problems.length > 0) return { problems: section ? problems : ['not found'] };
+    const parsed = parseSection(
+      { ...section, ...pick(edit, ['title', 'summary']) },
+      origin,
+      section['x-skink'] ?? { source: 'learned', at: Date.now() },
+      'stored',
+      problems
+    );
+    if (!parsed || problems.length > 0)
+      return { problems: problems.length ? problems : ['invalid'] };
+    parsed['x-skink'] = { ...parsed['x-skink']!, edited: true };
+    next = { ...current, sections: current.sections.map((s) => (s.id === ref.id ? parsed : s)) };
+  } else if (ref.kind === 'workflow') {
+    const workflow = current.workflows.find((w) => w.id === ref.id);
+    blank(edit.title, 'a title');
+    if (!workflow || problems.length > 0) return { problems: workflow ? problems : ['not found'] };
+    const parsed = parseWorkflow(
+      { ...workflow, ...pick(edit, ['title']) },
+      origin,
+      workflow['x-skink'] ?? { source: 'learned', at: Date.now() },
+      'stored',
+      problems
+    );
+    if (!parsed || problems.length > 0)
+      return { problems: problems.length ? problems : ['invalid'] };
+    parsed['x-skink'] = { ...parsed['x-skink']!, edited: true };
+    next = {
+      ...current,
+      workflows: current.workflows.map((w) => (w.id === ref.id ? parsed : w)),
+    };
+  } else if (ref.kind === 'guide') {
+    blank(edit.text, 'the guide');
+    const text = guideText(edit.text, MAX_GUIDE_CHARS, problems);
+    if (!guide) return { problems: ['not found'] };
+    if (!text || problems.length > 0) return { problems };
+    next = withGuide(current, { ...guide, text, edited: true });
+  } else {
+    const topic = guide?.topics?.find((t) => t.name === ref.id);
+    if (!guide || !topic) return { problems: ['not found'] };
+    blank(edit.text, 'a topic');
+    const text =
+      edit.text === undefined
+        ? topic.text
+        : guideText(edit.text, MAX_TOPIC_CHARS, problems, 'topic');
+    if (
+      (edit.title !== undefined && oneLine(edit.title).length > MAX_TOPIC_TITLE) ||
+      (edit.description !== undefined && oneLine(edit.description).length > MAX_TOPIC_DESCRIPTION)
+    )
+      problems.push(
+        `a topic's title is at most ${MAX_TOPIC_TITLE} characters and its description at most ${MAX_TOPIC_DESCRIPTION}`
+      );
+    if (!text || problems.length > 0) return { problems };
+    const changed: GuideTopic = {
+      ...topic,
+      text,
+      ...(edit.title !== undefined ? { title: oneLine(edit.title) || undefined } : {}),
+      ...(edit.description !== undefined
+        ? { description: oneLine(edit.description) || undefined }
+        : {}),
+    };
+    next = withGuide(current, {
+      ...guide,
+      edited: true,
+      topics: guide.topics!.map((t) => (t.name === ref.id ? changed : t)),
+    });
+  }
+  generalizeMap(next, termsFor(undefined, origin));
+  // The memory server refuses a body over its cap, and the write isn't
+  // awaited, so refuse here rather than show an edit that won't be kept.
+  if (storedLength(next) > MAX_MAP_BODY_CHARS)
+    return {
+      problems: [`that would make this site's map bigger than ${MAX_MAP_BODY_CHARS} characters`],
+    };
+  replaceMap(origin, next);
+  return { problems: [] };
+}
+
+function pick(edit: MapEntryEdit, keys: (keyof MapEntryEdit)[]): Partial<MapEntryEdit> {
+  return Object.fromEntries(
+    keys.filter((k) => edit[k] !== undefined).map((k) => [k, edit[k]])
+  ) as Partial<MapEntryEdit>;
+}
+
+/** The user's removal of one of the agent's tools for the site. */
+export async function removeSiteTool(origin: string, name: string): Promise<boolean> {
+  const { removed } = await saveSiteTool(origin, { remove: true, name }, undefined, 'user_edited');
+  return removed === true;
 }
 
 /** Someone else's map for a site, kept as community-provided. */
@@ -1108,7 +1417,8 @@ const AUTHORS: Record<MapSource, string> = {
   learned: 'what was saved on earlier visits, which can repeat what pages said',
 };
 
-function describeAction(action: StepAction): string {
+/** A step's action in plain words, as the agent's settings view shows it. */
+export function describeAction(action: StepAction): string {
   if (action.do === 'open') return `open ${action.url}`;
   const target = [action.role, action.name ? JSON.stringify(action.name) : '']
     .filter(Boolean)

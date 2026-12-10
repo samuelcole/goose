@@ -1,0 +1,224 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { IntlTestWrapper } from '../../../i18n/test-utils';
+import { installFakeMapMemory } from '../../../acp/__tests__/fakeMapMemory';
+
+const SHOP = 'https://shop.example';
+const LIBRARY = 'https://library.example';
+
+async function load() {
+  vi.resetModules();
+  const fake = installFakeMapMemory();
+  fake.maps.set(SHOP, {
+    version: 1,
+    sections: [
+      { id: 'home', title: 'The Shop', url: '/', 'x-skink': { source: 'learned', at: 1 } },
+      {
+        id: 'orders',
+        title: 'Your orders',
+        url: '/orders',
+        'x-skink': { source: 'learned', at: 2, signedIn: true },
+      },
+    ],
+    workflows: [
+      {
+        id: 'learned-abc',
+        title: 'Reach Your orders',
+        steps: [{ section: 'home', 'x-skink': { action: { do: 'open', url: '/' } } }],
+        'x-skink': { source: 'learned', at: 3, runs: 2 },
+      },
+      {
+        id: 'shared-search',
+        title: 'Search the shop',
+        steps: [{ section: 'home', 'x-skink': { action: { do: 'open', url: '/' } } }],
+        'x-skink': { source: 'community', at: 4 },
+      },
+    ],
+    'x-skink': {
+      guide: {
+        source: 'learned',
+        at: 5,
+        text: 'Search is in the header.',
+      },
+      tools: [
+        {
+          name: 'find_orders',
+          description: 'Lists your orders',
+          method: 'GET',
+          source: 'learned',
+          at: 6,
+        },
+      ],
+    },
+  });
+  const maps = await import('../../../acp/agentMaps');
+  await maps.loadMaps();
+  const { default: AgentMapsCard } = await import('./AgentMapsCard');
+  return { maps, fake, AgentMapsCard };
+}
+
+describe('AgentMapsCard before any chat has loaded the maps', () => {
+  it('loads them itself, rather than saying memory is off', async () => {
+    vi.resetModules();
+    const fake = installFakeMapMemory();
+    fake.maps.set(LIBRARY, {
+      version: 1,
+      sections: [
+        { id: 'home', title: 'The Library', url: '/', 'x-skink': { source: 'learned', at: 1 } },
+      ],
+      workflows: [],
+    });
+    const { default: AgentMapsCard } = await import('./AgentMapsCard');
+    renderCard(AgentMapsCard);
+    expect(await screen.findByText('library.example')).toBeInTheDocument();
+    expect(screen.queryByText(/only while Skink's memory is on/)).not.toBeInTheDocument();
+  });
+});
+
+function renderCard(AgentMapsCard: React.ComponentType) {
+  return render(
+    <IntlTestWrapper>
+      <AgentMapsCard />
+    </IntlTestWrapper>
+  );
+}
+
+async function expandSite(nameMatch: RegExp) {
+  fireEvent.click(screen.getByRole('button', { name: nameMatch }));
+}
+
+describe('AgentMapsCard', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('lists a learned map with provenance labels', async () => {
+    const { AgentMapsCard } = await load();
+    renderCard(AgentMapsCard);
+    await expandSite(/^shop\.example/);
+    const panel = screen.getByTestId(`agent-map-${SHOP}`);
+    expect(panel.textContent).toContain('The Shop');
+    expect(panel.textContent).toContain('Your orders');
+    expect(panel.textContent).toMatch(/Learned.*signed in/s);
+    expect(panel.textContent).toContain('Search is in the header.');
+    expect(panel.textContent).toContain('find_orders');
+  });
+
+  it('shows a shared (imported) map as Shared', async () => {
+    const { maps, AgentMapsCard } = await load();
+    const json = maps.exportMap(SHOP, { omit: [] })!;
+    maps.importMap(LIBRARY, json);
+    renderCard(AgentMapsCard);
+    await expandSite(/^library\.example/);
+    const panel = screen.getByTestId(`agent-map-${LIBRARY}`);
+    expect(panel.textContent).toContain('Shared');
+    expect(panel.textContent).not.toContain('Learned');
+  });
+
+  it('shows a publisher guide read-only, and never lists it as a stored map', async () => {
+    const { maps, AgentMapsCard } = await load();
+    const NEWS = 'https://news.example';
+    maps.setPublisherGuide(
+      NEWS,
+      maps.parseGuide(
+        JSON.stringify({
+          version: 1,
+          sections: [{ id: 'front', title: 'Front page', url: '/' }],
+          workflows: [],
+        }),
+        'publisher',
+        NEWS
+      )
+    );
+    expect(maps.mapOrigins()).not.toContain(NEWS);
+    renderCard(AgentMapsCard);
+    await expandSite(/^news\.example/);
+    const panel = screen.getByTestId(`agent-map-${NEWS}`);
+    expect(panel.textContent).toContain('Front page');
+    expect(panel.textContent).toContain('own guide');
+    // Read-only: no edit or delete control for the publisher's content.
+    expect(screen.queryByRole('button', { name: /^(Edit|Delete) Front page$/ })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: /Delete everything about news\.example/ })
+    ).toBeNull();
+  });
+
+  it('deletes one entry and one tool', async () => {
+    const { maps, AgentMapsCard } = await load();
+    renderCard(AgentMapsCard);
+    await expandSite(/^shop\.example/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Your orders' }));
+    expect(maps.mapFor(SHOP)!.sections.map((s) => s.id)).toEqual(['home']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete find_orders' }));
+    await waitFor(() => expect(maps.siteToolsFor(SHOP)).toEqual([]));
+  });
+
+  it('edits a title, and shows the problem when the edit is refused', async () => {
+    const { maps, AgentMapsCard } = await load();
+    renderCard(AgentMapsCard);
+    await expandSite(/^shop\.example/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit The Shop' }));
+    const titleInput = screen.getByLabelText('Title');
+    fireEvent.change(titleInput, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByText(/can't be empty/)).toBeTruthy();
+    expect(maps.mapFor(SHOP)!.sections[0].title).toBe('The Shop');
+
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Shop home' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(maps.mapFor(SHOP)!.sections[0].title).toBe('Shop home');
+  });
+
+  it('export review omits an unchecked entry and flags a signed-in one', async () => {
+    const { AgentMapsCard } = await load();
+    const createObjectURLSpy = vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:x');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    renderCard(AgentMapsCard);
+    await expandSite(/^shop\.example/);
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+
+    const ordersCheckbox = screen.getByRole('checkbox', { name: 'Your orders' });
+    expect((ordersCheckbox as HTMLInputElement).checked).toBe(true);
+    const ordersItem = ordersCheckbox.closest('li')!;
+    expect(ordersItem.textContent).toContain('Learned while you were signed in');
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Reach Your orders' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save file' }));
+
+    expect(createObjectURLSpy).toHaveBeenCalled();
+    const blob = createObjectURLSpy.mock.calls[0][0] as Blob;
+    const text = await blob.text();
+    const exported = JSON.parse(text);
+    expect(exported.workflows.map((w: { id: string }) => w.id)).toEqual(['shared-search']);
+    expect(exported.sections.map((s: { id: string }) => s.id)).toEqual(['home', 'orders']);
+  });
+
+  it('imports a file and marks its entries Shared', async () => {
+    const { maps, AgentMapsCard } = await load();
+    const json = maps.exportMap(SHOP, { omit: [] })!;
+    const file = new File([json], 'shop-agent-map.json', { type: 'application/json' });
+    Object.defineProperty(file, 'text', { value: vi.fn().mockResolvedValue(json) });
+
+    renderCard(AgentMapsCard);
+    await expandSite(/^shop\.example/);
+    fireEvent.change(screen.getByLabelText('Import a map for shop.example'), {
+      target: { files: [file] },
+    });
+
+    const originInput = await screen.findByLabelText('Site address');
+    expect((originInput as HTMLInputElement).value).toBe(SHOP);
+    fireEvent.change(originInput, { target: { value: 'https://other.example' } });
+    const importPanel = screen.getByTestId(`agent-map-import-${SHOP}`);
+    fireEvent.click(within(importPanel).getByRole('button', { name: 'Import' }));
+
+    await waitFor(() => expect(maps.mapFor('https://other.example')).toBeTruthy());
+    expect(
+      maps
+        .mapFor('https://other.example')!
+        .sections.every((s) => s['x-skink']?.source === 'community')
+    ).toBe(true);
+  });
+});

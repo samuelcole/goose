@@ -5300,6 +5300,129 @@
   "settings.agentLoop.title": {
     "defaultMessage": "एजेंट लूप"
   },
+  "settings.agentMaps.cancel": {
+    "defaultMessage": "रद्द करें"
+  },
+  "settings.agentMaps.deleteAll": {
+    "defaultMessage": "{site} के बारे में सब कुछ हटाएं"
+  },
+  "settings.agentMaps.deleteAllMessage": {
+    "defaultMessage": "इससे {site} के लिए एजेंट द्वारा रखे गए सभी सेक्शन, वर्कफ़्लो, गाइड और टूल हट जाएंगे। इसे पूर्ववत नहीं किया जा सकता।"
+  },
+  "settings.agentMaps.deleteAllTitle": {
+    "defaultMessage": "{site} के बारे में सब कुछ हटाएं?"
+  },
+  "settings.agentMaps.deleteEntry": {
+    "defaultMessage": "{title} हटाएं"
+  },
+  "settings.agentMaps.description": {
+    "defaultMessage": "एजेंट ने हर साइट के काम करने के तरीके के बारे में क्या सीखा, खुद के लिए लिखे गए टूल, और साइटों की अपनी गाइड। जो रखा गया है उसे देखें, संपादित करें, हटाएं, निर्यात करें या आयात करें।"
+  },
+  "settings.agentMaps.descriptionField": {
+    "defaultMessage": "विवरण"
+  },
+  "settings.agentMaps.editEntry": {
+    "defaultMessage": "{title} संपादित करें"
+  },
+  "settings.agentMaps.editedByYou": {
+    "defaultMessage": "आपके द्वारा संपादित"
+  },
+  "settings.agentMaps.empty": {
+    "defaultMessage": "एजेंट ने अभी तक कोई मैप नहीं रखा है या किसी साइट की गाइड नहीं पढ़ी है।"
+  },
+  "settings.agentMaps.export": {
+    "defaultMessage": "निर्यात करें"
+  },
+  "settings.agentMaps.exportCancel": {
+    "defaultMessage": "रद्द करें"
+  },
+  "settings.agentMaps.exportConfirm": {
+    "defaultMessage": "फ़ाइल सहेजें"
+  },
+  "settings.agentMaps.exportReviewNote": {
+    "defaultMessage": "इस साइट के लिए एजेंट के अपने टूल निर्यात नहीं किए जाते।"
+  },
+  "settings.agentMaps.exportReviewSignedIn": {
+    "defaultMessage": "साइन इन रहते हुए सीखा गया: इसमें आपके अपने शब्द हो सकते हैं"
+  },
+  "settings.agentMaps.exportReviewTitle": {
+    "defaultMessage": "चुनें कि क्या निर्यात करना है"
+  },
+  "settings.agentMaps.fromBrowsing": {
+    "defaultMessage": "आपकी अपनी ब्राउज़िंग से"
+  },
+  "settings.agentMaps.guideHeading": {
+    "defaultMessage": "सहेजी गई गाइड"
+  },
+  "settings.agentMaps.import": {
+    "defaultMessage": "आयात करें"
+  },
+  "settings.agentMaps.importCancel": {
+    "defaultMessage": "रद्द करें"
+  },
+  "settings.agentMaps.importConfirm": {
+    "defaultMessage": "आयात करें"
+  },
+  "settings.agentMaps.importFailure": {
+    "defaultMessage": "वह फ़ाइल ऐसा मैप नहीं है जिसे Skink आयात कर सके।"
+  },
+  "settings.agentMaps.importFileLabel": {
+    "defaultMessage": "{site} के लिए मैप आयात करें"
+  },
+  "settings.agentMaps.importInvalidOrigin": {
+    "defaultMessage": "उस साइट का http:// या https:// पता दर्ज करें जिसके लिए यह मैप है।"
+  },
+  "settings.agentMaps.importOriginLabel": {
+    "defaultMessage": "साइट का पता"
+  },
+  "settings.agentMaps.importSuccess": {
+    "defaultMessage": "{site} के लिए साझा मैप के रूप में आयात किया गया।"
+  },
+  "settings.agentMaps.learned": {
+    "defaultMessage": "सीखा गया"
+  },
+  "settings.agentMaps.notLoaded": {
+    "defaultMessage": "साइट मैप केवल तब रखे जाते हैं जब Skink की मेमोरी चालू हो।"
+  },
+  "settings.agentMaps.publisherGuideHeading": {
+    "defaultMessage": "{site} की अपनी गाइड (साइट से पढ़ी गई, यहां सहेजी नहीं गई)"
+  },
+  "settings.agentMaps.save": {
+    "defaultMessage": "सहेजें"
+  },
+  "settings.agentMaps.sectionsHeading": {
+    "defaultMessage": "सेक्शन"
+  },
+  "settings.agentMaps.shared": {
+    "defaultMessage": "साझा किया गया"
+  },
+  "settings.agentMaps.signedIn": {
+    "defaultMessage": "साइन इन"
+  },
+  "settings.agentMaps.summaryField": {
+    "defaultMessage": "सारांश"
+  },
+  "settings.agentMaps.textField": {
+    "defaultMessage": "टेक्स्ट"
+  },
+  "settings.agentMaps.title": {
+    "defaultMessage": "एजेंट मैप"
+  },
+  "settings.agentMaps.titleField": {
+    "defaultMessage": "शीर्षक"
+  },
+  "settings.agentMaps.toolInputs": {
+    "defaultMessage": "इनपुट: {inputs}"
+  },
+  "settings.agentMaps.toolsHeading": {
+    "defaultMessage": "इस साइट के लिए एजेंट के अपने टूल"
+  },
+  "settings.agentMaps.topicsHeading": {
+    "defaultMessage": "गाइड विषय"
+  },
+  "settings.agentMaps.workflowsHeading": {
+    "defaultMessage": "वर्कफ़्लो"
+  },
   "contextXray.providerManagesContext": {
     "defaultMessage": "{provider} अपना स्वयं का वार्तालाप इतिहास रखता है और goose से केवल नवीनतम प्रॉम्प्ट प्राप्त करता है, इसलिए विश्लेषण के लिए कोई अनुरोध नहीं है।"
   },

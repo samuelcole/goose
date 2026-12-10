@@ -5300,6 +5300,129 @@
   "settings.agentLoop.title": {
     "defaultMessage": "エージェントループ"
   },
+  "settings.agentMaps.cancel": {
+    "defaultMessage": "キャンセル"
+  },
+  "settings.agentMaps.deleteAll": {
+    "defaultMessage": "{site}についての情報をすべて削除"
+  },
+  "settings.agentMaps.deleteAllMessage": {
+    "defaultMessage": "これにより、エージェントが{site}のために保存したすべてのセクション、ワークフロー、ガイド、ツールが削除されます。元に戻せません。"
+  },
+  "settings.agentMaps.deleteAllTitle": {
+    "defaultMessage": "{site}についての情報をすべて削除しますか?"
+  },
+  "settings.agentMaps.deleteEntry": {
+    "defaultMessage": "{title}を削除"
+  },
+  "settings.agentMaps.description": {
+    "defaultMessage": "エージェントが各サイトの仕組みについて学んだこと、自分用に書いたツール、サイト自身のガイド。保存されているものを確認、編集、削除、書き出し、または読み込みできます。"
+  },
+  "settings.agentMaps.descriptionField": {
+    "defaultMessage": "説明"
+  },
+  "settings.agentMaps.editEntry": {
+    "defaultMessage": "{title}を編集"
+  },
+  "settings.agentMaps.editedByYou": {
+    "defaultMessage": "あなたが編集済み"
+  },
+  "settings.agentMaps.empty": {
+    "defaultMessage": "エージェントはまだマップを保存しておらず、サイトのガイドも読んでいません。"
+  },
+  "settings.agentMaps.export": {
+    "defaultMessage": "書き出し"
+  },
+  "settings.agentMaps.exportCancel": {
+    "defaultMessage": "キャンセル"
+  },
+  "settings.agentMaps.exportConfirm": {
+    "defaultMessage": "ファイルを保存"
+  },
+  "settings.agentMaps.exportReviewNote": {
+    "defaultMessage": "このサイト用のエージェント自身のツールは書き出されません。"
+  },
+  "settings.agentMaps.exportReviewSignedIn": {
+    "defaultMessage": "サインイン中に学習: あなた自身の言葉が含まれている可能性があります"
+  },
+  "settings.agentMaps.exportReviewTitle": {
+    "defaultMessage": "書き出す内容を選択"
+  },
+  "settings.agentMaps.fromBrowsing": {
+    "defaultMessage": "あなた自身の閲覧から"
+  },
+  "settings.agentMaps.guideHeading": {
+    "defaultMessage": "保存されたガイド"
+  },
+  "settings.agentMaps.import": {
+    "defaultMessage": "読み込み"
+  },
+  "settings.agentMaps.importCancel": {
+    "defaultMessage": "キャンセル"
+  },
+  "settings.agentMaps.importConfirm": {
+    "defaultMessage": "読み込み"
+  },
+  "settings.agentMaps.importFailure": {
+    "defaultMessage": "そのファイルはSkinkが読み込めるマップではありません。"
+  },
+  "settings.agentMaps.importFileLabel": {
+    "defaultMessage": "{site}用のマップを読み込み"
+  },
+  "settings.agentMaps.importInvalidOrigin": {
+    "defaultMessage": "このマップが対象とするサイトのhttp://またはhttps://アドレスを入力してください。"
+  },
+  "settings.agentMaps.importOriginLabel": {
+    "defaultMessage": "サイトのアドレス"
+  },
+  "settings.agentMaps.importSuccess": {
+    "defaultMessage": "{site}用の共有マップとして読み込みました。"
+  },
+  "settings.agentMaps.learned": {
+    "defaultMessage": "学習済み"
+  },
+  "settings.agentMaps.notLoaded": {
+    "defaultMessage": "サイトマップはSkinkのメモリがオンのときのみ保存されます。"
+  },
+  "settings.agentMaps.publisherGuideHeading": {
+    "defaultMessage": "{site}自身のガイド(サイトから読み取られたもので、ここには保存されません)"
+  },
+  "settings.agentMaps.save": {
+    "defaultMessage": "保存"
+  },
+  "settings.agentMaps.sectionsHeading": {
+    "defaultMessage": "セクション"
+  },
+  "settings.agentMaps.shared": {
+    "defaultMessage": "共有済み"
+  },
+  "settings.agentMaps.signedIn": {
+    "defaultMessage": "サインイン中"
+  },
+  "settings.agentMaps.summaryField": {
+    "defaultMessage": "概要"
+  },
+  "settings.agentMaps.textField": {
+    "defaultMessage": "テキスト"
+  },
+  "settings.agentMaps.title": {
+    "defaultMessage": "エージェントマップ"
+  },
+  "settings.agentMaps.titleField": {
+    "defaultMessage": "タイトル"
+  },
+  "settings.agentMaps.toolInputs": {
+    "defaultMessage": "入力: {inputs}"
+  },
+  "settings.agentMaps.toolsHeading": {
+    "defaultMessage": "このサイト用のエージェント自身のツール"
+  },
+  "settings.agentMaps.topicsHeading": {
+    "defaultMessage": "ガイドのトピック"
+  },
+  "settings.agentMaps.workflowsHeading": {
+    "defaultMessage": "ワークフロー"
+  },
   "contextXray.providerManagesContext": {
     "defaultMessage": "{provider} は独自の会話履歴を保持し、goose からは最新のプロンプトのみを受け取るため、内訳を表示するリクエストはありません。"
   },

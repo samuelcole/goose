@@ -5300,6 +5300,129 @@
   "settings.agentLoop.title": {
     "defaultMessage": "Agentenschleife"
   },
+  "settings.agentMaps.cancel": {
+    "defaultMessage": "Abbrechen"
+  },
+  "settings.agentMaps.deleteAll": {
+    "defaultMessage": "Alles über {site} löschen"
+  },
+  "settings.agentMaps.deleteAllMessage": {
+    "defaultMessage": "Dies entfernt jeden Abschnitt, Workflow, Guide und jedes Tool, das der Agent für {site} gespeichert hat. Das kann nicht rückgängig gemacht werden."
+  },
+  "settings.agentMaps.deleteAllTitle": {
+    "defaultMessage": "Alles über {site} löschen?"
+  },
+  "settings.agentMaps.deleteEntry": {
+    "defaultMessage": "{title} löschen"
+  },
+  "settings.agentMaps.description": {
+    "defaultMessage": "Was der Agent darüber gelernt hat, wie jede Website funktioniert, Tools, die er für sich selbst geschrieben hat, und die eigenen Guides der Websites. Überprüfe, bearbeite, entferne, exportiere oder importiere, was er behält."
+  },
+  "settings.agentMaps.descriptionField": {
+    "defaultMessage": "Beschreibung"
+  },
+  "settings.agentMaps.editEntry": {
+    "defaultMessage": "{title} bearbeiten"
+  },
+  "settings.agentMaps.editedByYou": {
+    "defaultMessage": "von dir bearbeitet"
+  },
+  "settings.agentMaps.empty": {
+    "defaultMessage": "Der Agent hat noch keine Karte gespeichert oder den Guide einer Website gelesen."
+  },
+  "settings.agentMaps.export": {
+    "defaultMessage": "Exportieren"
+  },
+  "settings.agentMaps.exportCancel": {
+    "defaultMessage": "Abbrechen"
+  },
+  "settings.agentMaps.exportConfirm": {
+    "defaultMessage": "Datei speichern"
+  },
+  "settings.agentMaps.exportReviewNote": {
+    "defaultMessage": "Die eigenen Tools des Agenten für diese Website werden nicht exportiert."
+  },
+  "settings.agentMaps.exportReviewSignedIn": {
+    "defaultMessage": "Gelernt, während du angemeldet warst: kann deine eigenen Worte enthalten"
+  },
+  "settings.agentMaps.exportReviewTitle": {
+    "defaultMessage": "Wähle, was exportiert werden soll"
+  },
+  "settings.agentMaps.fromBrowsing": {
+    "defaultMessage": "aus deinem eigenen Browsen"
+  },
+  "settings.agentMaps.guideHeading": {
+    "defaultMessage": "Gespeicherter Guide"
+  },
+  "settings.agentMaps.import": {
+    "defaultMessage": "Importieren"
+  },
+  "settings.agentMaps.importCancel": {
+    "defaultMessage": "Abbrechen"
+  },
+  "settings.agentMaps.importConfirm": {
+    "defaultMessage": "Importieren"
+  },
+  "settings.agentMaps.importFailure": {
+    "defaultMessage": "Diese Datei ist keine Karte, die Skink importieren kann."
+  },
+  "settings.agentMaps.importFileLabel": {
+    "defaultMessage": "Eine Karte für {site} importieren"
+  },
+  "settings.agentMaps.importInvalidOrigin": {
+    "defaultMessage": "Gib die http:// oder https:// Adresse der Website ein, für die diese Karte ist."
+  },
+  "settings.agentMaps.importOriginLabel": {
+    "defaultMessage": "Website-Adresse"
+  },
+  "settings.agentMaps.importSuccess": {
+    "defaultMessage": "Als geteilte Karte für {site} importiert."
+  },
+  "settings.agentMaps.learned": {
+    "defaultMessage": "Gelernt"
+  },
+  "settings.agentMaps.notLoaded": {
+    "defaultMessage": "Website-Karten werden nur gespeichert, während Skinks Gedächtnis eingeschaltet ist."
+  },
+  "settings.agentMaps.publisherGuideHeading": {
+    "defaultMessage": "{site}s eigener Guide (von der Website gelesen, hier nicht gespeichert)"
+  },
+  "settings.agentMaps.save": {
+    "defaultMessage": "Speichern"
+  },
+  "settings.agentMaps.sectionsHeading": {
+    "defaultMessage": "Abschnitte"
+  },
+  "settings.agentMaps.shared": {
+    "defaultMessage": "Geteilt"
+  },
+  "settings.agentMaps.signedIn": {
+    "defaultMessage": "angemeldet"
+  },
+  "settings.agentMaps.summaryField": {
+    "defaultMessage": "Zusammenfassung"
+  },
+  "settings.agentMaps.textField": {
+    "defaultMessage": "Text"
+  },
+  "settings.agentMaps.title": {
+    "defaultMessage": "Agent-Karten"
+  },
+  "settings.agentMaps.titleField": {
+    "defaultMessage": "Titel"
+  },
+  "settings.agentMaps.toolInputs": {
+    "defaultMessage": "Eingaben: {inputs}"
+  },
+  "settings.agentMaps.toolsHeading": {
+    "defaultMessage": "Die eigenen Tools des Agenten für diese Website"
+  },
+  "settings.agentMaps.topicsHeading": {
+    "defaultMessage": "Guide-Themen"
+  },
+  "settings.agentMaps.workflowsHeading": {
+    "defaultMessage": "Workflows"
+  },
   "contextXray.providerManagesContext": {
     "defaultMessage": "{provider} führt einen eigenen Gesprächsverlauf und erhält von goose nur den neuesten Prompt, daher gibt es keine Anfrage aufzuschlüsseln."
   },

@@ -4355,6 +4355,129 @@
   "settings.agentLoop.title": {
     "defaultMessage": "Agent Loop"
   },
+  "settings.agentMaps.cancel": {
+    "defaultMessage": "Cancel"
+  },
+  "settings.agentMaps.deleteAll": {
+    "defaultMessage": "Delete everything about {site}"
+  },
+  "settings.agentMaps.deleteAllMessage": {
+    "defaultMessage": "This removes every section, workflow, guide and tool the agent has kept for {site}. This can't be undone."
+  },
+  "settings.agentMaps.deleteAllTitle": {
+    "defaultMessage": "Delete everything about {site}?"
+  },
+  "settings.agentMaps.deleteEntry": {
+    "defaultMessage": "Delete {title}"
+  },
+  "settings.agentMaps.description": {
+    "defaultMessage": "What the agent has learned about how each site works, tools it wrote for itself, and sites' own guides. Review, edit, remove, export or import what it keeps."
+  },
+  "settings.agentMaps.descriptionField": {
+    "defaultMessage": "Description"
+  },
+  "settings.agentMaps.editEntry": {
+    "defaultMessage": "Edit {title}"
+  },
+  "settings.agentMaps.editedByYou": {
+    "defaultMessage": "edited by you"
+  },
+  "settings.agentMaps.empty": {
+    "defaultMessage": "The agent hasn't kept a map or read a site's guide yet."
+  },
+  "settings.agentMaps.export": {
+    "defaultMessage": "Export"
+  },
+  "settings.agentMaps.exportCancel": {
+    "defaultMessage": "Cancel"
+  },
+  "settings.agentMaps.exportConfirm": {
+    "defaultMessage": "Save file"
+  },
+  "settings.agentMaps.exportReviewNote": {
+    "defaultMessage": "The agent's own tools for this site aren't exported."
+  },
+  "settings.agentMaps.exportReviewSignedIn": {
+    "defaultMessage": "Learned while you were signed in: may include your own words"
+  },
+  "settings.agentMaps.exportReviewTitle": {
+    "defaultMessage": "Choose what to export"
+  },
+  "settings.agentMaps.fromBrowsing": {
+    "defaultMessage": "from your browsing"
+  },
+  "settings.agentMaps.guideHeading": {
+    "defaultMessage": "Saved guide"
+  },
+  "settings.agentMaps.import": {
+    "defaultMessage": "Import"
+  },
+  "settings.agentMaps.importCancel": {
+    "defaultMessage": "Cancel"
+  },
+  "settings.agentMaps.importConfirm": {
+    "defaultMessage": "Import"
+  },
+  "settings.agentMaps.importFailure": {
+    "defaultMessage": "That file isn't a map Skink can import."
+  },
+  "settings.agentMaps.importFileLabel": {
+    "defaultMessage": "Import a map for {site}"
+  },
+  "settings.agentMaps.importInvalidOrigin": {
+    "defaultMessage": "Enter the http:// or https:// address of the site this map is for."
+  },
+  "settings.agentMaps.importOriginLabel": {
+    "defaultMessage": "Site address"
+  },
+  "settings.agentMaps.importSuccess": {
+    "defaultMessage": "Imported as a shared map for {site}."
+  },
+  "settings.agentMaps.learned": {
+    "defaultMessage": "Learned"
+  },
+  "settings.agentMaps.notLoaded": {
+    "defaultMessage": "Site maps are kept only while Skink's memory is on."
+  },
+  "settings.agentMaps.publisherGuideHeading": {
+    "defaultMessage": "{site}'s own guide (read from the site, not stored here)"
+  },
+  "settings.agentMaps.save": {
+    "defaultMessage": "Save"
+  },
+  "settings.agentMaps.sectionsHeading": {
+    "defaultMessage": "Sections"
+  },
+  "settings.agentMaps.shared": {
+    "defaultMessage": "Shared"
+  },
+  "settings.agentMaps.signedIn": {
+    "defaultMessage": "signed in"
+  },
+  "settings.agentMaps.summaryField": {
+    "defaultMessage": "Summary"
+  },
+  "settings.agentMaps.textField": {
+    "defaultMessage": "Text"
+  },
+  "settings.agentMaps.title": {
+    "defaultMessage": "Agent maps"
+  },
+  "settings.agentMaps.titleField": {
+    "defaultMessage": "Title"
+  },
+  "settings.agentMaps.toolInputs": {
+    "defaultMessage": "Inputs: {inputs}"
+  },
+  "settings.agentMaps.toolsHeading": {
+    "defaultMessage": "The agent's own tools for this site"
+  },
+  "settings.agentMaps.topicsHeading": {
+    "defaultMessage": "Guide topics"
+  },
+  "settings.agentMaps.workflowsHeading": {
+    "defaultMessage": "Workflows"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "Can use your agent"
   },

@@ -59,12 +59,13 @@ export const RECALL_QUERY_MAX_CHARS = 1000;
 
 // Who changed a site's agent map. The memory server refuses any other
 // source from the app; 'import' belongs to its own import command.
-export type MapChangeSource = 'app_learned' | 'agent_saved' | 'community';
+export type MapChangeSource = 'app_learned' | 'agent_saved' | 'community' | 'user_edited';
 
 export const MAP_CHANGE_SOURCES: readonly MapChangeSource[] = [
   'app_learned',
   'agent_saved',
   'community',
+  'user_edited',
 ];
 
 export interface MemorySettings {

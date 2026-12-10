@@ -5300,6 +5300,129 @@
   "settings.agentLoop.title": {
     "defaultMessage": "Цикл агента"
   },
+  "settings.agentMaps.cancel": {
+    "defaultMessage": "Отмена"
+  },
+  "settings.agentMaps.deleteAll": {
+    "defaultMessage": "Удалить всё о {site}"
+  },
+  "settings.agentMaps.deleteAllMessage": {
+    "defaultMessage": "Это удалит все разделы, сценарии, руководство и инструменты, которые агент сохранил для {site}. Это нельзя отменить."
+  },
+  "settings.agentMaps.deleteAllTitle": {
+    "defaultMessage": "Удалить всё о {site}?"
+  },
+  "settings.agentMaps.deleteEntry": {
+    "defaultMessage": "Удалить {title}"
+  },
+  "settings.agentMaps.description": {
+    "defaultMessage": "Что агент узнал о работе каждого сайта, инструменты, которые он написал для себя, и собственные руководства сайтов. Просматривайте, редактируйте, удаляйте, экспортируйте или импортируйте то, что он хранит."
+  },
+  "settings.agentMaps.descriptionField": {
+    "defaultMessage": "Описание"
+  },
+  "settings.agentMaps.editEntry": {
+    "defaultMessage": "Изменить {title}"
+  },
+  "settings.agentMaps.editedByYou": {
+    "defaultMessage": "изменено вами"
+  },
+  "settings.agentMaps.empty": {
+    "defaultMessage": "Агент пока не сохранил карту и не читал руководство сайта."
+  },
+  "settings.agentMaps.export": {
+    "defaultMessage": "Экспорт"
+  },
+  "settings.agentMaps.exportCancel": {
+    "defaultMessage": "Отмена"
+  },
+  "settings.agentMaps.exportConfirm": {
+    "defaultMessage": "Сохранить файл"
+  },
+  "settings.agentMaps.exportReviewNote": {
+    "defaultMessage": "Собственные инструменты агента для этого сайта не экспортируются."
+  },
+  "settings.agentMaps.exportReviewSignedIn": {
+    "defaultMessage": "Изучено, когда вы были в системе: может содержать ваши собственные слова"
+  },
+  "settings.agentMaps.exportReviewTitle": {
+    "defaultMessage": "Выберите, что экспортировать"
+  },
+  "settings.agentMaps.fromBrowsing": {
+    "defaultMessage": "из вашего собственного просмотра"
+  },
+  "settings.agentMaps.guideHeading": {
+    "defaultMessage": "Сохранённое руководство"
+  },
+  "settings.agentMaps.import": {
+    "defaultMessage": "Импорт"
+  },
+  "settings.agentMaps.importCancel": {
+    "defaultMessage": "Отмена"
+  },
+  "settings.agentMaps.importConfirm": {
+    "defaultMessage": "Импортировать"
+  },
+  "settings.agentMaps.importFailure": {
+    "defaultMessage": "Этот файл не является картой, которую Skink может импортировать."
+  },
+  "settings.agentMaps.importFileLabel": {
+    "defaultMessage": "Импортировать карту для {site}"
+  },
+  "settings.agentMaps.importInvalidOrigin": {
+    "defaultMessage": "Введите адрес http:// или https:// сайта, для которого эта карта."
+  },
+  "settings.agentMaps.importOriginLabel": {
+    "defaultMessage": "Адрес сайта"
+  },
+  "settings.agentMaps.importSuccess": {
+    "defaultMessage": "Импортировано как общая карта для {site}."
+  },
+  "settings.agentMaps.learned": {
+    "defaultMessage": "Изучено"
+  },
+  "settings.agentMaps.notLoaded": {
+    "defaultMessage": "Карты сайтов хранятся только пока включена память Skink."
+  },
+  "settings.agentMaps.publisherGuideHeading": {
+    "defaultMessage": "Собственное руководство {site} (читается с сайта, здесь не хранится)"
+  },
+  "settings.agentMaps.save": {
+    "defaultMessage": "Сохранить"
+  },
+  "settings.agentMaps.sectionsHeading": {
+    "defaultMessage": "Разделы"
+  },
+  "settings.agentMaps.shared": {
+    "defaultMessage": "Общее"
+  },
+  "settings.agentMaps.signedIn": {
+    "defaultMessage": "в системе"
+  },
+  "settings.agentMaps.summaryField": {
+    "defaultMessage": "Сводка"
+  },
+  "settings.agentMaps.textField": {
+    "defaultMessage": "Текст"
+  },
+  "settings.agentMaps.title": {
+    "defaultMessage": "Карты агента"
+  },
+  "settings.agentMaps.titleField": {
+    "defaultMessage": "Заголовок"
+  },
+  "settings.agentMaps.toolInputs": {
+    "defaultMessage": "Входные данные: {inputs}"
+  },
+  "settings.agentMaps.toolsHeading": {
+    "defaultMessage": "Собственные инструменты агента для этого сайта"
+  },
+  "settings.agentMaps.topicsHeading": {
+    "defaultMessage": "Темы руководства"
+  },
+  "settings.agentMaps.workflowsHeading": {
+    "defaultMessage": "Сценарии"
+  },
   "contextXray.providerManagesContext": {
     "defaultMessage": "{provider} хранит собственную историю разговора и получает от goose только последний запрос, поэтому разбирать нечего."
   },

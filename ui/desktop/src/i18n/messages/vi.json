@@ -5300,6 +5300,129 @@
   "settings.agentLoop.title": {
     "defaultMessage": "Vòng lặp tác nhân"
   },
+  "settings.agentMaps.cancel": {
+    "defaultMessage": "Hủy"
+  },
+  "settings.agentMaps.deleteAll": {
+    "defaultMessage": "Xóa mọi thứ về {site}"
+  },
+  "settings.agentMaps.deleteAllMessage": {
+    "defaultMessage": "Điều này sẽ xóa mọi phần, quy trình, hướng dẫn và công cụ mà tác nhân đã lưu cho {site}. Không thể hoàn tác."
+  },
+  "settings.agentMaps.deleteAllTitle": {
+    "defaultMessage": "Xóa mọi thứ về {site}?"
+  },
+  "settings.agentMaps.deleteEntry": {
+    "defaultMessage": "Xóa {title}"
+  },
+  "settings.agentMaps.description": {
+    "defaultMessage": "Những gì tác nhân đã học về cách mỗi trang hoạt động, các công cụ nó viết cho chính nó, và hướng dẫn riêng của các trang. Xem lại, chỉnh sửa, xóa, xuất hoặc nhập những gì nó lưu giữ."
+  },
+  "settings.agentMaps.descriptionField": {
+    "defaultMessage": "Mô tả"
+  },
+  "settings.agentMaps.editEntry": {
+    "defaultMessage": "Chỉnh sửa {title}"
+  },
+  "settings.agentMaps.editedByYou": {
+    "defaultMessage": "do bạn chỉnh sửa"
+  },
+  "settings.agentMaps.empty": {
+    "defaultMessage": "Tác nhân chưa lưu bản đồ nào hoặc đọc hướng dẫn của trang nào."
+  },
+  "settings.agentMaps.export": {
+    "defaultMessage": "Xuất"
+  },
+  "settings.agentMaps.exportCancel": {
+    "defaultMessage": "Hủy"
+  },
+  "settings.agentMaps.exportConfirm": {
+    "defaultMessage": "Lưu tệp"
+  },
+  "settings.agentMaps.exportReviewNote": {
+    "defaultMessage": "Các công cụ riêng của tác nhân cho trang này không được xuất."
+  },
+  "settings.agentMaps.exportReviewSignedIn": {
+    "defaultMessage": "Được học khi bạn đã đăng nhập: có thể chứa lời của chính bạn"
+  },
+  "settings.agentMaps.exportReviewTitle": {
+    "defaultMessage": "Chọn những gì cần xuất"
+  },
+  "settings.agentMaps.fromBrowsing": {
+    "defaultMessage": "từ việc bạn tự duyệt web"
+  },
+  "settings.agentMaps.guideHeading": {
+    "defaultMessage": "Hướng dẫn đã lưu"
+  },
+  "settings.agentMaps.import": {
+    "defaultMessage": "Nhập"
+  },
+  "settings.agentMaps.importCancel": {
+    "defaultMessage": "Hủy"
+  },
+  "settings.agentMaps.importConfirm": {
+    "defaultMessage": "Nhập"
+  },
+  "settings.agentMaps.importFailure": {
+    "defaultMessage": "Tệp đó không phải là bản đồ mà Skink có thể nhập."
+  },
+  "settings.agentMaps.importFileLabel": {
+    "defaultMessage": "Nhập bản đồ cho {site}"
+  },
+  "settings.agentMaps.importInvalidOrigin": {
+    "defaultMessage": "Nhập địa chỉ http:// hoặc https:// của trang mà bản đồ này dành cho."
+  },
+  "settings.agentMaps.importOriginLabel": {
+    "defaultMessage": "Địa chỉ trang"
+  },
+  "settings.agentMaps.importSuccess": {
+    "defaultMessage": "Đã nhập làm bản đồ chia sẻ cho {site}."
+  },
+  "settings.agentMaps.learned": {
+    "defaultMessage": "Đã học"
+  },
+  "settings.agentMaps.notLoaded": {
+    "defaultMessage": "Bản đồ trang chỉ được lưu khi bộ nhớ của Skink đang mở."
+  },
+  "settings.agentMaps.publisherGuideHeading": {
+    "defaultMessage": "Hướng dẫn riêng của {site} (đọc từ trang, không lưu ở đây)"
+  },
+  "settings.agentMaps.save": {
+    "defaultMessage": "Lưu"
+  },
+  "settings.agentMaps.sectionsHeading": {
+    "defaultMessage": "Các phần"
+  },
+  "settings.agentMaps.shared": {
+    "defaultMessage": "Đã chia sẻ"
+  },
+  "settings.agentMaps.signedIn": {
+    "defaultMessage": "đã đăng nhập"
+  },
+  "settings.agentMaps.summaryField": {
+    "defaultMessage": "Tóm tắt"
+  },
+  "settings.agentMaps.textField": {
+    "defaultMessage": "Văn bản"
+  },
+  "settings.agentMaps.title": {
+    "defaultMessage": "Bản đồ tác nhân"
+  },
+  "settings.agentMaps.titleField": {
+    "defaultMessage": "Tiêu đề"
+  },
+  "settings.agentMaps.toolInputs": {
+    "defaultMessage": "Đầu vào: {inputs}"
+  },
+  "settings.agentMaps.toolsHeading": {
+    "defaultMessage": "Các công cụ riêng của tác nhân cho trang này"
+  },
+  "settings.agentMaps.topicsHeading": {
+    "defaultMessage": "Chủ đề hướng dẫn"
+  },
+  "settings.agentMaps.workflowsHeading": {
+    "defaultMessage": "Quy trình"
+  },
   "contextXray.providerManagesContext": {
     "defaultMessage": "{provider} giữ lịch sử hội thoại riêng và chỉ nhận lời nhắc mới nhất từ goose, nên không có yêu cầu nào để phân tích."
   },

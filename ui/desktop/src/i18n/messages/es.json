@@ -5300,6 +5300,129 @@
   "settings.agentLoop.title": {
     "defaultMessage": "Bucle del agente"
   },
+  "settings.agentMaps.cancel": {
+    "defaultMessage": "Cancelar"
+  },
+  "settings.agentMaps.deleteAll": {
+    "defaultMessage": "Eliminar todo sobre {site}"
+  },
+  "settings.agentMaps.deleteAllMessage": {
+    "defaultMessage": "Esto elimina cada sección, flujo de trabajo, guía y herramienta que el agente ha guardado para {site}. Esto no se puede deshacer."
+  },
+  "settings.agentMaps.deleteAllTitle": {
+    "defaultMessage": "¿Eliminar todo sobre {site}?"
+  },
+  "settings.agentMaps.deleteEntry": {
+    "defaultMessage": "Eliminar {title}"
+  },
+  "settings.agentMaps.description": {
+    "defaultMessage": "Lo que el agente ha aprendido sobre cómo funciona cada sitio, las herramientas que escribió para sí mismo y las guías propias de los sitios. Revisa, edita, elimina, exporta o importa lo que guarda."
+  },
+  "settings.agentMaps.descriptionField": {
+    "defaultMessage": "Descripción"
+  },
+  "settings.agentMaps.editEntry": {
+    "defaultMessage": "Editar {title}"
+  },
+  "settings.agentMaps.editedByYou": {
+    "defaultMessage": "editado por ti"
+  },
+  "settings.agentMaps.empty": {
+    "defaultMessage": "El agente aún no ha guardado un mapa ni leído la guía de un sitio."
+  },
+  "settings.agentMaps.export": {
+    "defaultMessage": "Exportar"
+  },
+  "settings.agentMaps.exportCancel": {
+    "defaultMessage": "Cancelar"
+  },
+  "settings.agentMaps.exportConfirm": {
+    "defaultMessage": "Guardar archivo"
+  },
+  "settings.agentMaps.exportReviewNote": {
+    "defaultMessage": "Las herramientas propias del agente para este sitio no se exportan."
+  },
+  "settings.agentMaps.exportReviewSignedIn": {
+    "defaultMessage": "Aprendido mientras habías iniciado sesión: puede incluir tus propias palabras"
+  },
+  "settings.agentMaps.exportReviewTitle": {
+    "defaultMessage": "Elige qué exportar"
+  },
+  "settings.agentMaps.fromBrowsing": {
+    "defaultMessage": "de tu propia navegación"
+  },
+  "settings.agentMaps.guideHeading": {
+    "defaultMessage": "Guía guardada"
+  },
+  "settings.agentMaps.import": {
+    "defaultMessage": "Importar"
+  },
+  "settings.agentMaps.importCancel": {
+    "defaultMessage": "Cancelar"
+  },
+  "settings.agentMaps.importConfirm": {
+    "defaultMessage": "Importar"
+  },
+  "settings.agentMaps.importFailure": {
+    "defaultMessage": "Ese archivo no es un mapa que Skink pueda importar."
+  },
+  "settings.agentMaps.importFileLabel": {
+    "defaultMessage": "Importar un mapa para {site}"
+  },
+  "settings.agentMaps.importInvalidOrigin": {
+    "defaultMessage": "Introduce la dirección http:// o https:// del sitio al que pertenece este mapa."
+  },
+  "settings.agentMaps.importOriginLabel": {
+    "defaultMessage": "Dirección del sitio"
+  },
+  "settings.agentMaps.importSuccess": {
+    "defaultMessage": "Importado como mapa compartido para {site}."
+  },
+  "settings.agentMaps.learned": {
+    "defaultMessage": "Aprendido"
+  },
+  "settings.agentMaps.notLoaded": {
+    "defaultMessage": "Los mapas de sitios solo se guardan mientras la memoria de Skink está activada."
+  },
+  "settings.agentMaps.publisherGuideHeading": {
+    "defaultMessage": "La propia guía de {site} (leída del sitio, no guardada aquí)"
+  },
+  "settings.agentMaps.save": {
+    "defaultMessage": "Guardar"
+  },
+  "settings.agentMaps.sectionsHeading": {
+    "defaultMessage": "Secciones"
+  },
+  "settings.agentMaps.shared": {
+    "defaultMessage": "Compartido"
+  },
+  "settings.agentMaps.signedIn": {
+    "defaultMessage": "con sesión iniciada"
+  },
+  "settings.agentMaps.summaryField": {
+    "defaultMessage": "Resumen"
+  },
+  "settings.agentMaps.textField": {
+    "defaultMessage": "Texto"
+  },
+  "settings.agentMaps.title": {
+    "defaultMessage": "Mapas del agente"
+  },
+  "settings.agentMaps.titleField": {
+    "defaultMessage": "Título"
+  },
+  "settings.agentMaps.toolInputs": {
+    "defaultMessage": "Entradas: {inputs}"
+  },
+  "settings.agentMaps.toolsHeading": {
+    "defaultMessage": "Las herramientas propias del agente para este sitio"
+  },
+  "settings.agentMaps.topicsHeading": {
+    "defaultMessage": "Temas de la guía"
+  },
+  "settings.agentMaps.workflowsHeading": {
+    "defaultMessage": "Flujos de trabajo"
+  },
   "contextXray.providerManagesContext": {
     "defaultMessage": "{provider} mantiene su propio historial de conversación y solo recibe de goose el último mensaje, así que no hay ninguna solicitud que desglosar."
   },

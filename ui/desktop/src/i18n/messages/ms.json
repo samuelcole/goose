@@ -5300,6 +5300,129 @@
   "settings.agentLoop.title": {
     "defaultMessage": "Gelung ejen"
   },
+  "settings.agentMaps.cancel": {
+    "defaultMessage": "Batal"
+  },
+  "settings.agentMaps.deleteAll": {
+    "defaultMessage": "Padam segala-galanya tentang {site}"
+  },
+  "settings.agentMaps.deleteAllMessage": {
+    "defaultMessage": "Ini akan memadam setiap seksyen, aliran kerja, panduan dan alat yang disimpan ejen untuk {site}. Tindakan ini tidak boleh dibatalkan."
+  },
+  "settings.agentMaps.deleteAllTitle": {
+    "defaultMessage": "Padam segala-galanya tentang {site}?"
+  },
+  "settings.agentMaps.deleteEntry": {
+    "defaultMessage": "Padam {title}"
+  },
+  "settings.agentMaps.description": {
+    "defaultMessage": "Apa yang telah dipelajari ejen tentang cara setiap laman berfungsi, alat yang ditulisnya untuk dirinya sendiri, dan panduan laman itu sendiri. Semak, sunting, padam, eksport atau import apa yang disimpannya."
+  },
+  "settings.agentMaps.descriptionField": {
+    "defaultMessage": "Penerangan"
+  },
+  "settings.agentMaps.editEntry": {
+    "defaultMessage": "Sunting {title}"
+  },
+  "settings.agentMaps.editedByYou": {
+    "defaultMessage": "disunting oleh anda"
+  },
+  "settings.agentMaps.empty": {
+    "defaultMessage": "Ejen belum menyimpan peta atau membaca panduan mana-mana laman."
+  },
+  "settings.agentMaps.export": {
+    "defaultMessage": "Eksport"
+  },
+  "settings.agentMaps.exportCancel": {
+    "defaultMessage": "Batal"
+  },
+  "settings.agentMaps.exportConfirm": {
+    "defaultMessage": "Simpan fail"
+  },
+  "settings.agentMaps.exportReviewNote": {
+    "defaultMessage": "Alat ejen sendiri untuk laman ini tidak dieksport."
+  },
+  "settings.agentMaps.exportReviewSignedIn": {
+    "defaultMessage": "Dipelajari semasa anda log masuk: mungkin mengandungi kata-kata anda sendiri"
+  },
+  "settings.agentMaps.exportReviewTitle": {
+    "defaultMessage": "Pilih apa yang hendak dieksport"
+  },
+  "settings.agentMaps.fromBrowsing": {
+    "defaultMessage": "daripada penyemakan imbas anda sendiri"
+  },
+  "settings.agentMaps.guideHeading": {
+    "defaultMessage": "Panduan yang disimpan"
+  },
+  "settings.agentMaps.import": {
+    "defaultMessage": "Import"
+  },
+  "settings.agentMaps.importCancel": {
+    "defaultMessage": "Batal"
+  },
+  "settings.agentMaps.importConfirm": {
+    "defaultMessage": "Import"
+  },
+  "settings.agentMaps.importFailure": {
+    "defaultMessage": "Fail itu bukan peta yang boleh diimport oleh Skink."
+  },
+  "settings.agentMaps.importFileLabel": {
+    "defaultMessage": "Import peta untuk {site}"
+  },
+  "settings.agentMaps.importInvalidOrigin": {
+    "defaultMessage": "Masukkan alamat http:// atau https:// laman yang menjadi tujuan peta ini."
+  },
+  "settings.agentMaps.importOriginLabel": {
+    "defaultMessage": "Alamat laman"
+  },
+  "settings.agentMaps.importSuccess": {
+    "defaultMessage": "Diimport sebagai peta dikongsi untuk {site}."
+  },
+  "settings.agentMaps.learned": {
+    "defaultMessage": "Dipelajari"
+  },
+  "settings.agentMaps.notLoaded": {
+    "defaultMessage": "Peta laman hanya disimpan semasa memori Skink dihidupkan."
+  },
+  "settings.agentMaps.publisherGuideHeading": {
+    "defaultMessage": "Panduan {site} sendiri (dibaca daripada laman, tidak disimpan di sini)"
+  },
+  "settings.agentMaps.save": {
+    "defaultMessage": "Simpan"
+  },
+  "settings.agentMaps.sectionsHeading": {
+    "defaultMessage": "Seksyen"
+  },
+  "settings.agentMaps.shared": {
+    "defaultMessage": "Dikongsi"
+  },
+  "settings.agentMaps.signedIn": {
+    "defaultMessage": "log masuk"
+  },
+  "settings.agentMaps.summaryField": {
+    "defaultMessage": "Ringkasan"
+  },
+  "settings.agentMaps.textField": {
+    "defaultMessage": "Teks"
+  },
+  "settings.agentMaps.title": {
+    "defaultMessage": "Peta ejen"
+  },
+  "settings.agentMaps.titleField": {
+    "defaultMessage": "Tajuk"
+  },
+  "settings.agentMaps.toolInputs": {
+    "defaultMessage": "Input: {inputs}"
+  },
+  "settings.agentMaps.toolsHeading": {
+    "defaultMessage": "Alat ejen sendiri untuk laman ini"
+  },
+  "settings.agentMaps.topicsHeading": {
+    "defaultMessage": "Topik panduan"
+  },
+  "settings.agentMaps.workflowsHeading": {
+    "defaultMessage": "Aliran kerja"
+  },
   "contextXray.providerManagesContext": {
     "defaultMessage": "{provider} menyimpan sejarah perbualannya sendiri dan hanya menerima gesaan terkini daripada goose, jadi tiada permintaan untuk dipecahkan."
   },

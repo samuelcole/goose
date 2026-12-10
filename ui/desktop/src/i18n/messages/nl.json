@@ -4355,6 +4355,129 @@
   "settings.agentLoop.title": {
     "defaultMessage": "Agent-loop"
   },
+  "settings.agentMaps.cancel": {
+    "defaultMessage": "Annuleren"
+  },
+  "settings.agentMaps.deleteAll": {
+    "defaultMessage": "Alles over {site} verwijderen"
+  },
+  "settings.agentMaps.deleteAllMessage": {
+    "defaultMessage": "Dit verwijdert elke sectie, workflow, gids en tool die de agent heeft bewaard voor {site}. Dit kan niet ongedaan worden gemaakt."
+  },
+  "settings.agentMaps.deleteAllTitle": {
+    "defaultMessage": "Alles over {site} verwijderen?"
+  },
+  "settings.agentMaps.deleteEntry": {
+    "defaultMessage": "{title} verwijderen"
+  },
+  "settings.agentMaps.description": {
+    "defaultMessage": "Wat de agent heeft geleerd over hoe elke site werkt, tools die hij voor zichzelf heeft geschreven, en de eigen gidsen van sites. Bekijk, bewerk, verwijder, exporteer of importeer wat hij bewaart."
+  },
+  "settings.agentMaps.descriptionField": {
+    "defaultMessage": "Beschrijving"
+  },
+  "settings.agentMaps.editEntry": {
+    "defaultMessage": "{title} bewerken"
+  },
+  "settings.agentMaps.editedByYou": {
+    "defaultMessage": "door jou bewerkt"
+  },
+  "settings.agentMaps.empty": {
+    "defaultMessage": "De agent heeft nog geen kaart bewaard of de gids van een site gelezen."
+  },
+  "settings.agentMaps.export": {
+    "defaultMessage": "Exporteren"
+  },
+  "settings.agentMaps.exportCancel": {
+    "defaultMessage": "Annuleren"
+  },
+  "settings.agentMaps.exportConfirm": {
+    "defaultMessage": "Bestand opslaan"
+  },
+  "settings.agentMaps.exportReviewNote": {
+    "defaultMessage": "De eigen tools van de agent voor deze site worden niet geëxporteerd."
+  },
+  "settings.agentMaps.exportReviewSignedIn": {
+    "defaultMessage": "Geleerd terwijl je was ingelogd: kan je eigen woorden bevatten"
+  },
+  "settings.agentMaps.exportReviewTitle": {
+    "defaultMessage": "Kies wat je wilt exporteren"
+  },
+  "settings.agentMaps.fromBrowsing": {
+    "defaultMessage": "van je eigen surfen"
+  },
+  "settings.agentMaps.guideHeading": {
+    "defaultMessage": "Opgeslagen gids"
+  },
+  "settings.agentMaps.import": {
+    "defaultMessage": "Importeren"
+  },
+  "settings.agentMaps.importCancel": {
+    "defaultMessage": "Annuleren"
+  },
+  "settings.agentMaps.importConfirm": {
+    "defaultMessage": "Importeren"
+  },
+  "settings.agentMaps.importFailure": {
+    "defaultMessage": "Dat bestand is geen kaart die Skink kan importeren."
+  },
+  "settings.agentMaps.importFileLabel": {
+    "defaultMessage": "Een kaart importeren voor {site}"
+  },
+  "settings.agentMaps.importInvalidOrigin": {
+    "defaultMessage": "Voer het http:// of https:// adres in van de site waarvoor deze kaart is."
+  },
+  "settings.agentMaps.importOriginLabel": {
+    "defaultMessage": "Siteadres"
+  },
+  "settings.agentMaps.importSuccess": {
+    "defaultMessage": "Geïmporteerd als gedeelde kaart voor {site}."
+  },
+  "settings.agentMaps.learned": {
+    "defaultMessage": "Geleerd"
+  },
+  "settings.agentMaps.notLoaded": {
+    "defaultMessage": "Sitekaarten worden alleen bewaard terwijl het geheugen van Skink aan staat."
+  },
+  "settings.agentMaps.publisherGuideHeading": {
+    "defaultMessage": "De eigen gids van {site} (gelezen van de site, hier niet bewaard)"
+  },
+  "settings.agentMaps.save": {
+    "defaultMessage": "Opslaan"
+  },
+  "settings.agentMaps.sectionsHeading": {
+    "defaultMessage": "Secties"
+  },
+  "settings.agentMaps.shared": {
+    "defaultMessage": "Gedeeld"
+  },
+  "settings.agentMaps.signedIn": {
+    "defaultMessage": "ingelogd"
+  },
+  "settings.agentMaps.summaryField": {
+    "defaultMessage": "Samenvatting"
+  },
+  "settings.agentMaps.textField": {
+    "defaultMessage": "Tekst"
+  },
+  "settings.agentMaps.title": {
+    "defaultMessage": "Agentkaarten"
+  },
+  "settings.agentMaps.titleField": {
+    "defaultMessage": "Titel"
+  },
+  "settings.agentMaps.toolInputs": {
+    "defaultMessage": "Invoer: {inputs}"
+  },
+  "settings.agentMaps.toolsHeading": {
+    "defaultMessage": "De eigen tools van de agent voor deze site"
+  },
+  "settings.agentMaps.topicsHeading": {
+    "defaultMessage": "Gidsonderwerpen"
+  },
+  "settings.agentMaps.workflowsHeading": {
+    "defaultMessage": "Workflows"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "Mag je agent gebruiken"
   },

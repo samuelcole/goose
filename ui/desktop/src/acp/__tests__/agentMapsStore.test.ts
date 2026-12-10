@@ -91,6 +91,21 @@ describe('agent maps kept in the memory server', () => {
     });
   });
 
+  it('reports whether the store has loaded, and lists sites whose publisher guide was read', async () => {
+    installFakeMapMemory();
+    const { maps } = await load();
+    expect(maps.mapsLoaded()).toBe(false);
+    expect(maps.publisherOrigins()).toEqual([]);
+    maps.setPublisherText('https://library.example', '# Library\nHow it works.');
+    maps.setPublisherGuide(
+      SHOP,
+      maps.parseGuide(JSON.stringify(LEARNED), 'publisher', SHOP)
+    );
+    expect(maps.publisherOrigins()).toEqual(['https://library.example', SHOP]);
+    await maps.learnedMapsOn('s1');
+    expect(maps.mapsLoaded()).toBe(true);
+  });
+
   it('moves maps kept in local storage into the memory server once, then forgets the local copy', async () => {
     const old = {
       version: 1,

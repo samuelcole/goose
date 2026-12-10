@@ -298,7 +298,9 @@ describe("the agent's own site tools in the web pane", () => {
       grants.getGrantPrompt()!.answer('always');
     }
     const opened = await callPaneTool('webpane_open', { url: `${SHOP}/` });
-    expect(opened.text).toMatch(/webpane_tool_run[\s\S]*find_orders\(year\?\): Looks up your recent orders/);
+    expect(opened.text).toMatch(
+      /webpane_tool_run[\s\S]*find_orders\(year\?\): Looks up your recent orders/
+    );
     expect(opened.text).not.toMatch(/api\/orders/);
 
     run.mockResolvedValue({ ok: true, runner: 'page', value: '{"orders":[]}', requests: [] });

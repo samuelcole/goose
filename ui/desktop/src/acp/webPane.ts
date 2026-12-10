@@ -30,6 +30,7 @@ import {
   parseGuide,
   renderMap,
   saveLearned,
+  siteLooksSignedIn,
   sectionAt,
   setPublisherGuide,
   noteSiteNavigation,
@@ -1616,7 +1617,9 @@ async function saveMapTool(
     Promise.all([loadGuide(origin, sessionId), noteNavigation(sessionId)]),
     new Promise((resolve) => setTimeout(resolve, GUIDE_WAIT_MS)),
   ]);
-  const { saved, dropped } = saveLearned(origin, args, sessionId, 'agent_saved');
+  const { saved, dropped } = saveLearned(origin, args, sessionId, 'agent_saved', {
+    signedIn: await siteLooksSignedIn(origin),
+  });
   return {
     text: [
       `Saved to the map of ${origin}: ${saved.sections} section(s), ${saved.workflows} workflow(s)${saved.guide ? ', and its guide' : ''}${saved.topics ? `, ${saved.topics} topic(s)` : ''}.`,

@@ -31,6 +31,7 @@ import {
   type DescribedTarget,
 } from './webPaneAct';
 import { sanitizeIncomingPayload, type ObservedAction, type ObservedField } from './webPaneObserve';
+import { looksSignedIn } from './webPaneSignedIn';
 
 export type { ActRequest, ActResult, ActTarget, DescribedTarget, PointResult, WebPaneSnapshot };
 export type { ObservedAction, ObservedField };
@@ -737,6 +738,23 @@ export function registerWebPaneIpc(): void {
 
   // The text of the page's navigation landmarks, which tells a word the site
   // uses from one only the user said (acp/agentMaps.ts).
+  // Only a yes or no about the pane's own cookies for a web origin; the
+  // cookies themselves never leave main.
+  ipcMain.handle('web-pane:signed-in', async (_event, origin: unknown) => {
+    if (typeof origin !== 'string') return false;
+    let url: URL;
+    try {
+      url = new URL(origin);
+    } catch {
+      return false;
+    }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
+    const cookies = await session.fromPartition(PARTITION).cookies.get({ url: url.origin });
+    return looksSignedIn(
+      cookies.map((c) => ({ name: c.name, httpOnly: !!c.httpOnly, secure: !!c.secure }))
+    );
+  });
+
   ipcMain.handle('web-pane:navigation', async (event, sessionId: string) => {
     const page = paneFor(event, sessionId)?.page;
     if (!page) return null;

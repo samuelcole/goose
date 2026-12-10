@@ -172,6 +172,16 @@ describe("learning how a site works from the user's own browsing", () => {
     ]);
   });
 
+  it('asks main whether the site looks signed in, and marks what it learns if so', async () => {
+    const { maps, induction } = await load();
+    const signedIn = vi.fn(async (_origin: string) => true);
+    (window as unknown as { electron: Record<string, unknown> }).electron.webPane = { signedIn };
+    await induction.learnMapsFromBrowsing('s1', searchByHand('Dracula'));
+    expect(signedIn).toHaveBeenCalledWith(SHOP);
+    expect(maps.mapFor(SHOP)!.workflows[0]['x-skink']?.signedIn).toBe(true);
+    delete (window as unknown as { electron: Record<string, unknown> }).electron.webPane;
+  });
+
   it('learns nothing while memory is off', async () => {
     const { maps, induction } = await load('off');
     expect(await induction.learnMapsFromBrowsing('s1', searchByHand('Dracula'))).toEqual([]);
