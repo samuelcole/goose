@@ -8,6 +8,20 @@ const handlers = new Map<string, Handler>();
 const appListeners = new Map<string, (...args: unknown[]) => void>();
 const contentsById = new Map<number, FakeContents>();
 
+type HeadersDetails = {
+  resourceType: string;
+  webContentsId: number;
+  statusCode: number;
+  url: string;
+};
+type HeadersListener = (
+  details: HeadersDetails,
+  callback: (response: { cancel?: boolean }) => void
+) => void;
+let onHeadersReceived: HeadersListener | null = null;
+// What each address answers; anything not listed answers 200.
+const statusFor = new Map<string, number>();
+
 class FakeContents extends EventEmitter {
   static nextId = 1;
   readonly id = FakeContents.nextId++;
@@ -37,13 +51,26 @@ class FakeContents extends EventEmitter {
     this.sent.push({ channel, payload });
   }
   setWindowOpenHandler() {}
-  stop() {}
+  stop = vi.fn();
   reload() {}
   async loadURL(url: string) {
     this.emit('did-start-loading');
+    const statusCode = statusFor.get(url) ?? 200;
+    const response = await new Promise<{ cancel?: boolean }>((resolve) =>
+      onHeadersReceived
+        ? onHeadersReceived(
+            { resourceType: 'mainFrame', webContentsId: this.id, statusCode, url },
+            resolve
+          )
+        : resolve({})
+    );
+    if (response.cancel) {
+      this.emit('did-stop-loading');
+      throw Object.assign(new Error(`ERR_FAILED (-2) loading '${url}'`), { code: 'ERR_FAILED' });
+    }
     this.url = url;
     this.title = new URL(url).hostname;
-    this.emit('did-navigate', {}, url, 200);
+    this.emit('did-navigate', {}, url, statusCode);
     this.emit('did-stop-loading');
   }
 }
@@ -61,6 +88,9 @@ vi.mock('electron', () => ({
       setPermissionRequestHandler: () => {},
       setPermissionCheckHandler: () => {},
       protocol: { handle: () => {} },
+      webRequest: {
+        onHeadersReceived: (listener: HeadersListener) => (onHeadersReceived = listener),
+      },
     }),
   },
   webContents: { fromId: (id: number) => contentsById.get(id) },
@@ -90,6 +120,8 @@ function observedBy(owner: FakeContents): Array<string> {
 describe('web pane main', () => {
   beforeEach(() => {
     contentsById.clear();
+    statusFor.clear();
+    onHeadersReceived = null;
   });
 
   it("records a page the user goes to as the user's, not the agent's", async () => {
@@ -179,5 +211,101 @@ describe('web pane main', () => {
       .filter((event) => event.type === 'loading')
       .map((event) => (event.type === 'loading' ? event.loading : null));
     expect(loading).toEqual([true, false]);
+  });
+
+  describe('an address the agent got wrong', () => {
+    it('never shows the error page: the pane keeps the page it was showing', async () => {
+      const { owner, guest } = await setUp();
+      await handlers.get('web-pane:open')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/');
+      statusFor.set('https://tale.fyi/guessed-slug', 404);
+
+      const page = await handlers.get('web-pane:open')!(
+        { sender: owner },
+        's1',
+        guest.id,
+        'https://tale.fyi/guessed-slug'
+      );
+
+      expect(page).toEqual({
+        url: 'https://tale.fyi/guessed-slug',
+        title: '',
+        status: 404,
+        shown: false,
+      });
+      expect(guest.stop).toHaveBeenCalled();
+      expect(guest.url).toBe('https://tale.fyi/');
+    });
+
+    it.each([410])('treats %i, a page that is gone, the same way', async (status) => {
+      const { owner, guest } = await setUp();
+      statusFor.set('https://tale.fyi/old', status);
+
+      const page = await handlers.get('web-pane:open')!(
+        { sender: owner },
+        's1',
+        guest.id,
+        'https://tale.fyi/old'
+      );
+
+      expect(page).toMatchObject({ status, shown: false });
+      expect(guest.url).toBe('about:blank');
+    });
+
+    it.each([403, 429, 500, 503])(
+      'still shows a %i, which can be a bot check or an outage the user should see',
+      async (status) => {
+        const { owner, guest } = await setUp();
+        statusFor.set('https://papers.example/paper', status);
+
+        const page = await handlers.get('web-pane:open')!(
+          { sender: owner },
+          's1',
+          guest.id,
+          'https://papers.example/paper'
+        );
+
+        expect(page).toEqual({
+          url: 'https://papers.example/paper',
+          title: 'papers.example',
+          status,
+        });
+        expect(guest.url).toBe('https://papers.example/paper');
+      }
+    );
+
+    it('still shows the user a missing page they went to themselves', async () => {
+      const { owner, guest } = await setUp();
+      statusFor.set('https://tale.fyi/typo', 404);
+
+      const page = await handlers.get('web-pane:go')!(
+        { sender: owner },
+        's1',
+        guest.id,
+        'https://tale.fyi/typo'
+      );
+
+      expect(page).toMatchObject({ url: 'https://tale.fyi/typo', status: 404 });
+      expect(page).not.toHaveProperty('shown');
+      expect(guest.url).toBe('https://tale.fyi/typo');
+    });
+
+    it('leaves a missing image or script on the page alone', async () => {
+      const { owner, guest } = await setUp();
+      await handlers.get('web-pane:open')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/');
+      const respond = vi.fn();
+
+      onHeadersReceived!(
+        {
+          resourceType: 'image',
+          webContentsId: guest.id,
+          statusCode: 404,
+          url: 'https://tale.fyi/missing.png',
+        },
+        respond
+      );
+
+      expect(respond).toHaveBeenCalledWith({});
+      expect(guest.stop).not.toHaveBeenCalled();
+    });
   });
 });
