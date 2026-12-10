@@ -260,7 +260,7 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
     }
     // Only now may the main process keep a key it issued, and revoke one
     // this replaced (otariKeys.ts).
-    await window.electron.otari.saved(`${server.origin}${server.prefix}`, savedKey);
+    await window.electron.otari.saved(`${server.origin}${server.prefix}`, savedKey, providerName);
     await onConfigured(providerName, chosen);
   };
 

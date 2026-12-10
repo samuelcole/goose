@@ -38,7 +38,7 @@ describe('createOtariKeyStore', () => {
     const store = createOtariKeyStore(path, cipher(false));
     store.set('https://otari.ai/api/v1', record);
     expect(readFileSync(path, 'utf8')).not.toContain('otari-secret-key');
-    expect(store.get('https://otari.ai/api/v1')).toEqual({ ...record, key: null });
+    expect(store.get('https://otari.ai/api/v1')).toEqual({ ...record, key: null, manageUrl: null });
   });
 
   it('remembers a provider saved without a key', () => {

@@ -401,7 +401,8 @@ function sameOrigin(url: string | null, endpoints: OtariEndpoints): url is strin
   }
 }
 
-export type OtariKeyInfo = { revocable: boolean; manageable: boolean };
+/** `provider` is the provider Skink saved for this Otari, if any. */
+export type OtariKeyInfo = { provider: string | null; revocable: boolean; manageable: boolean };
 export type OtariDisconnect = 'revoked' | 'none' | 'failed';
 
 export type OtariServerCheck =
@@ -421,7 +422,7 @@ export interface OtariIpcBridge {
   cancelConnect: () => Promise<void>;
   listModels: (address: string, key: string) => Promise<OtariModelList>;
   probeTools: (address: string, key: string, model: string) => Promise<OtariToolSupport>;
-  saved: (address: string, key: string) => Promise<void>;
+  saved: (address: string, key: string, provider: string) => Promise<void>;
   keyInfo: (address: string) => Promise<OtariKeyInfo>;
   openManage: (address: string) => Promise<boolean>;
   disconnect: (address: string) => Promise<OtariDisconnect>;
@@ -542,35 +543,39 @@ export function registerOtariIpc(
     }
   );
 
-  ipcMain.handle(OTARI_IPC.saved, async (_event, address: string, key: string) => {
-    const endpoints = await resolveEndpoints(String(address));
-    if (!endpoints) return;
-    const savedKey = String(key);
-    const previous = keys.get(endpoints.api);
-    const fresh = issued.get(endpoints.api);
-    if (fresh?.key === savedKey) {
-      issued.delete(endpoints.api);
-      keys.set(endpoints.api, fresh);
-    } else if (previous && previous.key !== savedKey) {
-      keys.delete(endpoints.api);
+  ipcMain.handle(
+    OTARI_IPC.saved,
+    async (_event, address: string, key: string, provider: string) => {
+      const endpoints = await resolveEndpoints(String(address));
+      if (!endpoints) return;
+      const savedKey = String(key);
+      const previous = keys.get(endpoints.api);
+      const fresh = issued.get(endpoints.api);
+      if (fresh?.key === savedKey) issued.delete(endpoints.api);
+      keys.set(endpoints.api, {
+        provider: String(provider),
+        key: fresh?.key === savedKey ? fresh.key : null,
+        manageUrl: fresh?.key === savedKey ? fresh.manageUrl : null,
+      });
+      // The replaced key is no longer used by anything Skink saved.
+      if (previous?.key && previous.key !== savedKey) await revokeOtariKey(endpoints, previous.key);
     }
-    // The replaced key is no longer used by anything Skink saved.
-    if (previous && previous.key !== savedKey) await revokeOtariKey(endpoints, previous.key);
-  });
+  );
 
   ipcMain.handle(OTARI_IPC.keyInfo, async (_event, address: string): Promise<OtariKeyInfo> => {
     const endpoints = await resolveEndpoints(String(address));
     const record = endpoints ? keys.get(endpoints.api) : undefined;
     return {
-      revocable: Boolean(record),
-      manageable: Boolean(record && endpoints && sameOrigin(record.manageUrl, endpoints)),
+      provider: record?.provider ?? null,
+      revocable: Boolean(record?.key),
+      manageable: Boolean(record?.key && endpoints && sameOrigin(record.manageUrl, endpoints)),
     };
   });
 
   ipcMain.handle(OTARI_IPC.openManage, async (_event, address: string): Promise<boolean> => {
     const endpoints = await resolveEndpoints(String(address));
     const record = endpoints ? keys.get(endpoints.api) : undefined;
-    if (!endpoints || !record || !sameOrigin(record.manageUrl, endpoints)) return false;
+    if (!endpoints || !record?.key || !sameOrigin(record.manageUrl, endpoints)) return false;
     await openUrl(record.manageUrl);
     return true;
   });
@@ -581,9 +586,9 @@ export function registerOtariIpc(
       const endpoints = await resolveEndpoints(String(address));
       const record = endpoints ? keys.get(endpoints.api) : undefined;
       if (!endpoints || !record) return 'none';
-      if (!(await revokeOtariKey(endpoints, record.key))) return 'failed';
+      if (record.key && !(await revokeOtariKey(endpoints, record.key))) return 'failed';
       keys.delete(endpoints.api);
-      return 'revoked';
+      return record.key ? 'revoked' : 'none';
     }
   );
 }

@@ -1,12 +1,15 @@
-// The keys Skink's Otari sign-in issued, kept only so Skink can revoke them
-// later. goose holds the working copy as a secret and hands the app back
-// only a masked value, so revoking needs a copy of its own. It's encrypted
-// with the system keychain (Electron's safeStorage), and lives in the main
-// process: the renderer never reads it. Keys the user pasted are never kept.
+// Which Otari providers Skink saved, one per Otari API, so Settings never
+// mistakes a provider the user made by hand for one of them. With each, the
+// key Skink's sign-in issued, kept only so Skink can revoke it later: goose
+// holds the working copy as a secret and hands the app back only a masked
+// value. The key is encrypted with the system keychain (Electron's
+// safeStorage) and lives in the main process; the renderer never reads it.
+// Keys the user pasted are never kept.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 export interface OtariKeyRecord {
-  key: string;
+  provider: string;
+  key: string | null;
   manageUrl: string | null;
 }
 
@@ -22,7 +25,7 @@ export interface OtariKeyCipher {
   decryptString(data: Buffer): string;
 }
 
-type StoredRecord = { key: string; manageUrl: string | null };
+type StoredRecord = { provider: string; key: string | null; manageUrl: string | null };
 
 /** `file` may be a function, so the path is found only when a key is used. */
 export function createOtariKeyStore(
@@ -44,22 +47,28 @@ export function createOtariKeyStore(
   return {
     get(api) {
       const stored = read()[api];
-      if (!stored || typeof stored.key !== 'string' || !cipher.isEncryptionAvailable()) return;
-      try {
-        return {
-          key: cipher.decryptString(Buffer.from(stored.key, 'base64')),
-          manageUrl: typeof stored.manageUrl === 'string' ? stored.manageUrl : null,
-        };
-      } catch {
-        return undefined;
+      if (!stored || typeof stored.provider !== 'string') return undefined;
+      let key: string | null = null;
+      if (typeof stored.key === 'string' && cipher.isEncryptionAvailable()) {
+        try {
+          key = cipher.decryptString(Buffer.from(stored.key, 'base64'));
+        } catch {
+          key = null;
+        }
       }
+      return {
+        provider: stored.provider,
+        key,
+        manageUrl: typeof stored.manageUrl === 'string' ? stored.manageUrl : null,
+      };
     },
     set(api, record) {
-      if (!cipher.isEncryptionAvailable()) return;
       const records = read();
+      const encrypt = record.key !== null && cipher.isEncryptionAvailable();
       records[api] = {
-        key: cipher.encryptString(record.key).toString('base64'),
-        manageUrl: record.manageUrl,
+        provider: record.provider,
+        key: encrypt ? cipher.encryptString(record.key!).toString('base64') : null,
+        manageUrl: encrypt ? record.manageUrl : null,
       };
       write(records);
     },

@@ -70,8 +70,10 @@ export async function savedOtariAddress(provider: ProviderDetails): Promise<stri
  */
 export async function deleteProviderRevokingOtari(provider: ProviderDetails): Promise<void> {
   const address = await savedOtariAddress(provider).catch(() => null);
+  const ours =
+    address !== null && (await window.electron.otari.keyInfo(address)).provider === provider.name;
   await acpDeleteCustomProvider(provider.name);
-  if (address) await window.electron.otari.disconnect(address);
+  if (ours) await window.electron.otari.disconnect(address);
 }
 
 export function otariCardMatches(query: string): boolean {
@@ -98,20 +100,20 @@ export default function OtariSettingsCard({ providers, onChanged }: OtariSetting
   useEffect(() => {
     let current = true;
     void (async () => {
-      let found: { provider: ProviderDetails; address: string } | null = null;
+      let found: { provider: ProviderDetails; address: string; info: OtariKeyInfo } | null = null;
       for (const provider of providers.filter(isSavedOtari)) {
         const address = await savedOtariAddress(provider).catch(() => null);
-        if (address) {
-          found = { provider, address };
+        if (!address) continue;
+        // Only a provider Skink saved counts; a look-alike made by hand doesn't.
+        const info = await window.electron.otari.keyInfo(address);
+        if (info.provider === provider.name) {
+          found = { provider, address, info };
           break;
         }
       }
       if (!current) return;
-      setConnected(found);
-      setKeyInfo(null);
-      if (!found) return;
-      const info = await window.electron.otari.keyInfo(found.address);
-      if (current) setKeyInfo(info);
+      setConnected(found && { provider: found.provider, address: found.address });
+      setKeyInfo(found?.info ?? null);
     })().catch((error) => console.error('Failed to read the saved Otari:', error));
     return () => {
       current = false;
