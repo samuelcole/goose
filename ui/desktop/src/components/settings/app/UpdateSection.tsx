@@ -87,7 +87,13 @@ const i18n = defineMessages({
 });
 
 type UpdateStatus =
-  'idle' | 'checking' | 'downloading' | 'installing' | 'success' | 'error' | 'ready';
+  | 'idle'
+  | 'checking'
+  | 'downloading'
+  | 'installing'
+  | 'success'
+  | 'error'
+  | 'ready';
 
 interface UpdateInfo {
   currentVersion: string;

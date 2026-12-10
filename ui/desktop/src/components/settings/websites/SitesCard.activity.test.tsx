@@ -48,6 +48,9 @@ describe('SitesCard: what a site received', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /clear tale\.fyi/i }));
     expect(receiptOrigins()).toEqual(['https://other.example']);
+    // An open entry stays until it's closed, so nothing open in it vanishes.
+    expect(screen.queryByTestId('site-history-https://tale.fyi')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^tale\.fyi/ }));
     expect(screen.queryByRole('button', { name: /^tale\.fyi/ })).toBeNull();
   });
 
