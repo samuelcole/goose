@@ -2756,6 +2756,30 @@
   "otariConnect.useModel": {
     "defaultMessage": "Use this model"
   },
+  "otariSettings.connect": {
+    "defaultMessage": "Connect Otari"
+  },
+  "otariSettings.connectAgain": {
+    "defaultMessage": "Connect again"
+  },
+  "otariSettings.description": {
+    "defaultMessage": "Sign in to otari.ai, or use Otari on this computer."
+  },
+  "otariSettings.disconnect": {
+    "defaultMessage": "Disconnect"
+  },
+  "otariSettings.inUse": {
+    "defaultMessage": "Otari is the provider in use. Choose another provider first."
+  },
+  "otariSettings.manageKey": {
+    "defaultMessage": "Manage key"
+  },
+  "otariSettings.revokeFailed": {
+    "defaultMessage": "Couldn't revoke the key, so Otari is still connected. Try again."
+  },
+  "otariSettings.title": {
+    "defaultMessage": "Otari"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "Default Value"
   },

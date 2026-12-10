@@ -99,6 +99,10 @@ Object.defineProperty(window, 'electron', {
       cancelConnect: vi.fn(() => Promise.resolve()),
       listModels: vi.fn(() => Promise.resolve({ ok: false, reason: 'error' })),
       probeTools: vi.fn(() => Promise.resolve('error')),
+      saved: vi.fn(() => Promise.resolve()),
+      keyInfo: vi.fn(() => Promise.resolve({ revocable: false, manageable: false })),
+      openManage: vi.fn(() => Promise.resolve(false)),
+      disconnect: vi.fn(() => Promise.resolve('none')),
     },
   },
 });

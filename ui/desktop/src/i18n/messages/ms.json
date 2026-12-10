@@ -2663,6 +2663,30 @@
   "otariConnect.useModel": {
     "defaultMessage": "Guna model ini"
   },
+  "otariSettings.connect": {
+    "defaultMessage": "Sambungkan Otari"
+  },
+  "otariSettings.connectAgain": {
+    "defaultMessage": "Sambung semula"
+  },
+  "otariSettings.description": {
+    "defaultMessage": "Log masuk ke otari.ai, atau gunakan Otari pada komputer ini."
+  },
+  "otariSettings.disconnect": {
+    "defaultMessage": "Putuskan sambungan"
+  },
+  "otariSettings.inUse": {
+    "defaultMessage": "Otari ialah penyedia yang sedang digunakan. Pilih penyedia lain dahulu."
+  },
+  "otariSettings.manageKey": {
+    "defaultMessage": "Urus kunci"
+  },
+  "otariSettings.revokeFailed": {
+    "defaultMessage": "Kunci tidak dapat dibatalkan, jadi Otari masih bersambung. Cuba lagi."
+  },
+  "otariSettings.title": {
+    "defaultMessage": "Otari"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "Nilai Lalai"
   },

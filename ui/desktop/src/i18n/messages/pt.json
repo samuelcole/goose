@@ -2663,6 +2663,30 @@
   "otariConnect.useModel": {
     "defaultMessage": "Usar este modelo"
   },
+  "otariSettings.connect": {
+    "defaultMessage": "Conectar Otari"
+  },
+  "otariSettings.connectAgain": {
+    "defaultMessage": "Conectar novamente"
+  },
+  "otariSettings.description": {
+    "defaultMessage": "Entre no otari.ai ou use o Otari neste computador."
+  },
+  "otariSettings.disconnect": {
+    "defaultMessage": "Desconectar"
+  },
+  "otariSettings.inUse": {
+    "defaultMessage": "O Otari é o provedor em uso. Escolha outro provedor primeiro."
+  },
+  "otariSettings.manageKey": {
+    "defaultMessage": "Gerenciar chave"
+  },
+  "otariSettings.revokeFailed": {
+    "defaultMessage": "Não foi possível revogar a chave, então o Otari continua conectado. Tente novamente."
+  },
+  "otariSettings.title": {
+    "defaultMessage": "Otari"
+  },
   "parameterInput.defaultValue": {
     "defaultMessage": "Valor predefinido"
   },

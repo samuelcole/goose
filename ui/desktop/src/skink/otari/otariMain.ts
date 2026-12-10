@@ -17,6 +17,7 @@ import {
   type OtariEndpoints,
   type OtariOperator,
 } from './otariAddress';
+import type { OtariKeyStore } from './otariKeys';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const PROBE_TIMEOUT_MS = 60_000;
@@ -31,7 +32,7 @@ export type OtariModelList =
 export type OtariToolSupport = 'supported' | 'unsupported' | 'unauthorized' | 'error';
 
 export type OtariOAuthResult =
-  | { ok: true; key: string }
+  | { ok: true; key: string; manageUrl: string | null }
   | { ok: false; reason: 'denied' | 'token' | 'timeout' | 'cancelled' | 'error' };
 
 function otariFetch(
@@ -359,14 +360,50 @@ async function exchangeCode(
       REQUEST_TIMEOUT_MS
     );
     if (!response.ok) return { ok: false, reason: 'token' };
-    const body = (await response.json()) as { access_token?: unknown };
-    return typeof body.access_token === 'string' && body.access_token.length > 0
-      ? { ok: true, key: body.access_token }
-      : { ok: false, reason: 'token' };
+    const body = (await response.json()) as { access_token?: unknown; manage_url?: unknown };
+    if (typeof body.access_token !== 'string' || body.access_token.length === 0)
+      return { ok: false, reason: 'token' };
+    return {
+      ok: true,
+      key: body.access_token,
+      manageUrl: typeof body.manage_url === 'string' ? body.manage_url : null,
+    };
   } catch {
     return { ok: false, reason: 'token' };
   }
 }
+
+/** RFC 7009: an unknown or already revoked key also succeeds. */
+export async function revokeOtariKey(endpoints: OtariEndpoints, key: string): Promise<boolean> {
+  try {
+    const response = await otariFetch(
+      endpoints.revoke,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ token: key, token_type_hint: 'access_token' }).toString(),
+      },
+      REQUEST_TIMEOUT_MS
+    );
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** A manage page is opened only on the server that issued the key. */
+function sameOrigin(url: string | null, endpoints: OtariEndpoints): url is string {
+  if (!url) return false;
+  try {
+    return new URL(url).origin === new URL(endpoints.api).origin;
+  } catch {
+    return false;
+  }
+}
+
+/** `provider` is the provider Skink saved for this Otari, if any. */
+export type OtariKeyInfo = { provider: string | null; revocable: boolean; manageable: boolean };
+export type OtariDisconnect = 'revoked' | 'none' | 'failed';
 
 export type OtariServerCheck =
   | {
@@ -385,6 +422,10 @@ export interface OtariIpcBridge {
   cancelConnect: () => Promise<void>;
   listModels: (address: string, key: string) => Promise<OtariModelList>;
   probeTools: (address: string, key: string, model: string) => Promise<OtariToolSupport>;
+  saved: (address: string, key: string, provider: string) => Promise<void>;
+  keyInfo: (address: string) => Promise<OtariKeyInfo>;
+  openManage: (address: string) => Promise<boolean>;
+  disconnect: (address: string) => Promise<OtariDisconnect>;
 }
 
 export const OTARI_IPC = {
@@ -393,21 +434,36 @@ export const OTARI_IPC = {
   cancelConnect: 'skink-otari:cancel-connect',
   listModels: 'skink-otari:list-models',
   probeTools: 'skink-otari:probe-tools',
+  saved: 'skink-otari:saved',
+  keyInfo: 'skink-otari:key-info',
+  openManage: 'skink-otari:open-manage',
+  disconnect: 'skink-otari:disconnect',
 } as const;
 
 /**
  * Every handler re-parses the address it's given, so the renderer can only
  * reach an HTTPS server or one on this machine, and only Otari's endpoints.
  */
-export function registerOtariIpc(ipcMain: IpcMain, openUrl: (url: string) => Promise<void>): void {
+export function registerOtariIpc(
+  ipcMain: IpcMain,
+  openUrl: (url: string) => Promise<void>,
+  keys: OtariKeyStore
+): void {
   let pending: AbortController | null = null;
+  // A key a sign-in issued waits here until the renderer has saved the
+  // provider with it, so an abandoned sign-in never replaces a kept key.
+  const issued = new Map<string, { key: string; manageUrl: string | null }>();
+
+  async function resolveEndpoints(address: string): Promise<OtariEndpoints | null> {
+    const parsed = parseOtariAddress(String(address));
+    if (!parsed.ok) return null;
+    if (parsed.prefix) return otariEndpoints(parsed.origin, parsed.prefix);
+    const found = await detectOtari(parsed.origin, null);
+    return found.status === 'found' ? otariEndpoints(parsed.origin, found.prefix) : null;
+  }
 
   async function resolveApi(address: string): Promise<string | null> {
-    const parsed = parseOtariAddress(address);
-    if (!parsed.ok) return null;
-    if (parsed.prefix) return otariEndpoints(parsed.origin, parsed.prefix).api;
-    const found = await detectOtari(parsed.origin, null);
-    return found.status === 'found' ? otariEndpoints(parsed.origin, found.prefix).api : null;
+    return (await resolveEndpoints(address))?.api ?? null;
   }
 
   ipcMain.handle(
@@ -453,13 +509,15 @@ export function registerOtariIpc(ipcMain: IpcMain, openUrl: (url: string) => Pro
       const signIn = await otariSignIn(endpoints, id);
       if (controller.signal.aborted) return cancelled;
       if (signIn === 'none') return { ok: false, reason: 'error' } satisfies OtariOAuthResult;
-      return await runOtariOAuth({
+      const result = await runOtariOAuth({
         endpoints,
         client: signIn === 'registered' ? { kind: 'registered', id } : { kind: 'open' },
         timeoutMs: OAUTH_TIMEOUT_MS,
         openUrl,
         signal: controller.signal,
       });
+      if (result.ok) issued.set(endpoints.api, { key: result.key, manageUrl: result.manageUrl });
+      return result;
     } finally {
       if (pending === controller) pending = null;
     }
@@ -482,6 +540,55 @@ export function registerOtariIpc(ipcMain: IpcMain, openUrl: (url: string) => Pro
     async (_event, address: string, key: string, model: string): Promise<OtariToolSupport> => {
       const api = await resolveApi(String(address));
       return api ? probeOtariToolCalling(api, String(key), String(model)) : 'error';
+    }
+  );
+
+  ipcMain.handle(
+    OTARI_IPC.saved,
+    async (_event, address: string, key: string, provider: string) => {
+      const endpoints = await resolveEndpoints(String(address));
+      if (!endpoints) return;
+      const savedKey = String(key);
+      const previous = keys.get(endpoints.api);
+      const fresh = issued.get(endpoints.api);
+      if (fresh?.key === savedKey) issued.delete(endpoints.api);
+      keys.set(endpoints.api, {
+        provider: String(provider),
+        key: fresh?.key === savedKey ? fresh.key : null,
+        manageUrl: fresh?.key === savedKey ? fresh.manageUrl : null,
+      });
+      // The replaced key is no longer used by anything Skink saved.
+      if (previous?.key && previous.key !== savedKey) await revokeOtariKey(endpoints, previous.key);
+    }
+  );
+
+  ipcMain.handle(OTARI_IPC.keyInfo, async (_event, address: string): Promise<OtariKeyInfo> => {
+    const endpoints = await resolveEndpoints(String(address));
+    const record = endpoints ? keys.get(endpoints.api) : undefined;
+    return {
+      provider: record?.provider ?? null,
+      revocable: Boolean(record?.key),
+      manageable: Boolean(record?.key && endpoints && sameOrigin(record.manageUrl, endpoints)),
+    };
+  });
+
+  ipcMain.handle(OTARI_IPC.openManage, async (_event, address: string): Promise<boolean> => {
+    const endpoints = await resolveEndpoints(String(address));
+    const record = endpoints ? keys.get(endpoints.api) : undefined;
+    if (!endpoints || !record?.key || !sameOrigin(record.manageUrl, endpoints)) return false;
+    await openUrl(record.manageUrl);
+    return true;
+  });
+
+  ipcMain.handle(
+    OTARI_IPC.disconnect,
+    async (_event, address: string): Promise<OtariDisconnect> => {
+      const endpoints = await resolveEndpoints(String(address));
+      const record = endpoints ? keys.get(endpoints.api) : undefined;
+      if (!endpoints || !record) return 'none';
+      if (record.key && !(await revokeOtariKey(endpoints, record.key))) return 'failed';
+      keys.delete(endpoints.api);
+      return record.key ? 'revoked' : 'none';
     }
   );
 }

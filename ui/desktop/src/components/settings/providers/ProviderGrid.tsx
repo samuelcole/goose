@@ -18,6 +18,10 @@ import { SwitchModelModal } from '../models/subcomponents/SwitchModelModal';
 import { useModelAndProvider } from '../../ModelAndProviderContext';
 import type { View } from '../../../utils/navigationUtils';
 import { defineMessages, useIntl } from '../../../i18n';
+import OtariSettingsCard, {
+  deleteProviderRevokingOtari,
+  otariCardMatches,
+} from '../../../skink/otari/OtariSettingsCard';
 
 const i18n = defineMessages({
   addProvider: {
@@ -176,12 +180,15 @@ function ProviderCards({
   const handleDeleteCustomProvider = useCallback(async () => {
     if (!editingProvider) return;
 
-    await acpDeleteCustomProvider(editingProvider.id);
+    // Skink: also revokes the key Otari's sign-in issued for this provider.
+    const deleted = providers.find((provider) => provider.name === editingProvider.id);
+    if (deleted) await deleteProviderRevokingOtari(deleted);
+    else await acpDeleteCustomProvider(editingProvider.id);
     setShowCustomProviderModal(false);
     setEditingProvider(null);
     setIsActiveProvider(false);
     refreshProviders();
-  }, [editingProvider, refreshProviders]);
+  }, [editingProvider, providers, refreshProviders]);
 
   const handleCloseModal = useCallback(() => {
     setShowCustomProviderModal(false);
@@ -255,6 +262,11 @@ function ProviderCards({
       />
     ));
 
+    if (!isOnboarding && otariCardMatches(query)) {
+      cards.unshift(
+        <OtariSettingsCard key="otari" providers={providersArray} onChanged={refreshProviders} />
+      );
+    }
     cards.push(
       <CustomProviderCard key="add-custom" onClick={() => setShowCustomProviderModal(true)} />
     );
@@ -266,6 +278,7 @@ function ProviderCards({
     isOnboarding,
     configureProviderViaModal,
     handleProviderLaunchWithModelSelection,
+    refreshProviders,
   ]);
 
   const hasNoMatches =

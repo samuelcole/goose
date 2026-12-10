@@ -1,6 +1,6 @@
 # Otari
 
-[Otari](https://github.com/mozilla-ai/otari) is Mozilla.ai's model gateway. It speaks the OpenAI API in front of local models (Ollama) and hosted providers. Skink offers it first in onboarding.
+[Otari](https://github.com/mozilla-ai/otari) is Mozilla.ai's model gateway. It speaks the OpenAI API in front of local models (Ollama) and hosted providers. Skink offers it first in onboarding, and in Settings → Providers.
 
 The design follows [Thunderbolt](https://github.com/thunderbird/thunderbolt)'s Otari provider (`docs/internals/architecture/standalone-mode.md`, "Otari").
 
@@ -26,22 +26,36 @@ Before saving, it checks the model can call tools: a one-line chat request offer
 
 Skink then saves a custom OpenAI-compatible provider through goose (`providersCustomCreate`): **Otari** for a local server, **Otari (*host*)** for a remote one, with `base_url` `<origin><prefix>/chat/completions`, the models it kept, and the key, which goose keeps in its secret store (the keychain, or `secrets.yaml` when the keychain is off). Connecting again to the same server updates that provider instead of adding another; a custom provider that only shares the name, pointed elsewhere, is left alone. It becomes the default provider and model.
 
-If Otari later refuses the key, chats fail with goose's provider error. Connect again from onboarding, or edit the custom provider's key in Settings.
+If Otari later refuses the key, chats fail with goose's provider error. Connect again from Settings, or edit the custom provider's key there.
+
+## In Settings
+
+Settings → Providers starts with an **Otari** card (also found by searching "otari"; onboarding has its own). Not connected, it opens the same connect flow as onboarding in a dialog, and the result becomes the default provider and model. Connected, it names the saved Otari and offers the actions below. Only a provider Skink's connect saved counts: Skink records it, per Otari API, when it saves it (`otariKeys.ts`), and the card also checks that its URL is that Otari's chat endpoint and its name the one Skink gives that server. A provider the user made by hand and named Otari is never disconnected or revoked, however much it looks like Skink's. An Otari connected before Skink kept this record shows as not connected until it's connected again, which updates the same provider. The record is forgotten by Disconnect and by deleting the provider in Settings; if the provider's file is removed outside the app, the record stays, and a new provider made by hand with the same name for the same Otari (goose derives the ID from the name) would count as Skink's.
+
+- **Connect again**: the same flow; it updates the saved provider.
+- **Manage key**: opens the page where otari.ai shows and revokes the key (`manage_url` from the token response). Shown only for a key Skink's sign-in issued, and only when that page is on the same server as the API. The main process opens it; the renderer never sees the URL.
+- **Disconnect**: revokes the key Skink's sign-in issued (`POST <api>/oauth/apps/revoke`, RFC 7009), then removes the provider. goose refuses to delete the provider in use, so when Otari is the default the card asks for another provider first and revokes nothing; otherwise goose would keep using a dead key. If revoking fails, nothing is removed and the card says so. A key the user pasted was never kept, so it isn't revoked: it may be in use elsewhere. Deleting the Otari provider Skink saved from its edit dialog revokes too, but only after goose has deleted it.
+
+### The kept key
+
+goose keeps the working key as a secret and hands the app back only a masked value, so revoking needs a copy of its own (maintainer's decision, 2026-12-10). `otariKeys.ts` keeps, per Otari API, the provider Skink saved and, for a key Skink's sign-in issued, the key and its `manage_url`. It lives in the main process, in `skink-otari-keys.json` in the app's user data directory; the key is encrypted with the system keychain (Electron `safeStorage`), and the renderer only ever learns which provider it is and whether there's a key to revoke or a page to open. A pasted key is never kept. Without system encryption, no key is kept, and Disconnect just removes the provider. A sign-in's key is kept only after the provider is saved with it, so an abandoned sign-in never replaces it. When a new key replaces a kept one (a new sign-in, or a pasted key), the old one is revoked. The development app asks for the keychain the first time, because it isn't the signed Skink that owns the "Skink Safe Storage" item.
 
 ## Where it lives
 
 - `ui/desktop/src/skink/otari/otariAddress.ts`: address rules, endpoints, local or remote.
 - `ui/desktop/src/skink/otari/otariMain.ts`: the main process side: finding Otari, the sign-in check, OAuth with the loopback listener, the model list, the tool probe, and IPC. Each handler re-parses the address it's given, so the renderer can only reach an HTTPS server or one on this computer, and only Otari's endpoints. It runs in main so requests aren't subject to the page's CORS and the listener can exist.
 - `ui/desktop/src/skink/otari/otariModels.ts`: the model Skink chooses for the user.
-- `ui/desktop/src/skink/otari/OtariConnect.tsx`: the onboarding screen.
-- Upstream files touched: `ProviderSelector.tsx` (the Otari card, selected by default), `main.ts` and `preload.ts` (the IPC bridge), `test/setup.ts` and `App.test.tsx` (the bridge's mock).
+- `ui/desktop/src/skink/otari/OtariConnect.tsx`: the connect screen, in onboarding and in Settings.
+- `ui/desktop/src/skink/otari/OtariSettingsCard.tsx`: the Settings card.
+- `ui/desktop/src/skink/otari/otariKeys.ts`, `otariElectron.ts`: the kept keys, and wiring them into the main process.
+- Upstream files touched: `ProviderSelector.tsx` (the Otari card, selected by default), `ProviderGrid.tsx` (the Settings card, and revoking when an Otari provider is deleted), `main.ts` and `preload.ts` (the IPC bridge), `test/setup.ts` and `App.test.tsx` (the bridge's mock).
 - `ui/desktop/tests/e2e/otari-onboarding.spec.ts`: onboarding through a running Otari to one reply. It skips unless given a key and a throwaway goose directory; the command is at the top of the file.
 - `crates/oi-kit-provider-types/src/formats/openai.rs`: Otari 0.54 gives every streamed chunk a new `id`, and goose took each message's ID from it, so replies rendered one message per token. The decoder keeps the stream's first `id`. See [stock-binary-ledger.md](stock-binary-ledger.md).
 
 ## Not here
 
 - Which upstream provider served a request is shown by receipts (SKK-30), not here.
-- Otari's web search and fetch tools, and revoking the key on disconnect.
-- The token response's `manage_url` (where the key is shown and revoked), and the `limit` and `expiration` suggestions the authorize request can carry.
+- Otari's web search and fetch tools.
+- The `limit` and `expiration` suggestions the authorize request can carry. Skink sends neither (maintainer's decision, 2026-12-10), so otari.ai starts the consent screen at no limit and no expiry, and the user can set both there.
 - Registering `skink` as a client at otari.ai, so its consent screen names Skink. That's on the Otari side; until then Skink signs in as an open app.
 - The key passes through the renderer once, on its way to goose's secret store, because the ACP client lives there.

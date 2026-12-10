@@ -46,6 +46,10 @@ beforeEach(() => {
     cancelConnect: vi.fn().mockResolvedValue(undefined),
     listModels: vi.fn().mockResolvedValue({ ok: true, models: ['ollama:qwen3', 'ollama:gemma'] }),
     probeTools: vi.fn().mockResolvedValue('supported'),
+    saved: vi.fn().mockResolvedValue(undefined),
+    keyInfo: vi.fn(),
+    openManage: vi.fn(),
+    disconnect: vi.fn(),
   };
   (window.electron as unknown as { otari: typeof otari }).otari = otari;
   acp.acpListProviderDetails.mockResolvedValue([]);
@@ -305,5 +309,28 @@ describe('OtariConnect', () => {
       'custom_otari',
       expect.objectContaining({ api_key: 'otari-key' })
     );
+  });
+
+  it('tells the main process which key it saved, before handing over', async () => {
+    const { user, onConfigured } = renderConnect();
+    await user.click(await screen.findByRole('button', { name: 'Connect' }));
+    await waitFor(() => expect(onConfigured).toHaveBeenCalled());
+    expect(otari.saved).toHaveBeenCalledWith(
+      'http://localhost:8000/api/v1',
+      'otari-key',
+      'custom_otari'
+    );
+    expect(otari.saved.mock.invocationCallOrder[0]).toBeLessThan(
+      onConfigured.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('says nothing was saved when saving the provider fails', async () => {
+    acp.acpCreateCustomProviderFromRequest.mockRejectedValue(new Error('nope'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { user } = renderConnect();
+    await user.click(await screen.findByRole('button', { name: 'Connect' }));
+    expect(await screen.findByText(/Couldn't save Otari/)).toBeInTheDocument();
+    expect(otari.saved).not.toHaveBeenCalled();
   });
 });

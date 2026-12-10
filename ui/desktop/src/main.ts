@@ -86,7 +86,7 @@ import { createMemoryRuntime } from './skink/memory/memoryRuntime';
 import { registerMemoryAgentServer } from './skink/memory/memoryAgentServer';
 import { registerDisclosureIpc } from './skink/memory/disclosureGuard';
 import { recalledTexts } from './skink/memory/recalledLedger';
-import { registerOtariIpc } from './skink/otari/otariMain';
+import { registerSkinkOtari } from './skink/otari/otariElectron';
 import { gooseConfigDir, installWebSearchSkill } from './skink/webSearchSkill';
 
 const windowIconPath = path.join(__dirname, '../images', getWindowIconFilename(process.platform));
@@ -1991,7 +1991,7 @@ registerMemoryIpc(ipcMain, memoryHost, memoryRuntime);
 registerMemoryAgentServer(ipcMain, memoryHost);
 registerDisclosureIpc(ipcMain, recalledTexts);
 // Connecting to an Otari gateway (distro/otari.md).
-registerOtariIpc(ipcMain, (url) => shell.openExternal(url));
+registerSkinkOtari(ipcMain);
 app.whenReady().then(() => {
   void memoryHost.start();
 });
