@@ -277,7 +277,7 @@ describe('learning a map from what ran in a turn', () => {
     induction.traceOpen('s1', `${SHOP}/search/site/internet`, 'Search: internet', 200);
     await induction.learnMapsAfterTurn('s1');
     expect(maps.mapFor(WIKI)!.sections.map((s) => [s.urlPattern, s.title])).toEqual([
-      ['/wiki/{value}', 'Wikipedia page'],
+      ['/wiki/{name}', 'Wiki › {name}'],
     ]);
     expect(maps.mapFor(SHOP)!.sections[0].title).toBe('Search: {value}');
   });

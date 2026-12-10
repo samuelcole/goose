@@ -193,6 +193,55 @@ describe('telling a numbered part of an address from an ordinary word', () => {
     expect(kind('/watch/8812')).toBe('/watch/{n}');
     expect(kind('/v/3f9a2c4e1b7d')).toBe('/v/{n}');
     expect(kind('/item/ab12cd34ef')).toBe('/item/{n}');
+    expect(kind('/menu/Caf%C3%A9_cr%C3%A8me')).toBe('/menu/Caf%C3%A9_cr%C3%A8me');
+  });
+});
+
+describe("telling a page's subject in its address from a section of the site", () => {
+  const kind = async (path: string, title: string) => {
+    const { pageKind } = await import('../pageKinds');
+    return pageKind('https://en.wikipedia.org', path, title, {
+      signedIn: false,
+      siteWords: () => false,
+    });
+  };
+
+  it('makes the part of an address that the title names as its subject a {name}', async () => {
+    expect(await kind('/wiki/Firefox', 'Firefox - Wikipedia')).toEqual({
+      path: '/wiki/{name}',
+      pattern: true,
+      title: 'Wiki › {name}',
+    });
+    expect((await kind('/wiki/Tim_Berners-Lee', 'Tim Berners-Lee - Wikipedia')).path).toBe(
+      '/wiki/{name}'
+    );
+    expect((await kind('/wiki/Caf%C3%A9', 'Café – Wikipedia')).path).toBe('/wiki/{name}');
+  });
+
+  it("keeps a section whose title is only the section's own name, and pages with no subject in their title", async () => {
+    expect((await kind('/news', 'News | The Site')).path).toBe('/news');
+    expect((await kind('/', 'Wikipedia')).path).toBe('/');
+    expect((await kind('/wiki/Firefox', 'Wikipedia, the free encyclopedia')).path).toBe(
+      '/wiki/Firefox'
+    );
+  });
+
+  it('learns two articles read in turn as one kind of page, so the second is a repeat', async () => {
+    const { maps, induction } = await load(false);
+    const ids = [];
+    for (const [slug, title] of [
+      ['Firefox', 'Firefox - Wikipedia'],
+      ['Mozilla_Foundation', 'Mozilla Foundation - Wikipedia'],
+    ]) {
+      induction.startMapTurn('s1', createUserMessage('summarize it'));
+      induction.traceOpen('s1', `https://en.wikipedia.org/wiki/${slug}`, title, 200);
+      induction.traceRead('s1', `https://en.wikipedia.org/wiki/${slug}`, title);
+      ids.push(await induction.learnMapsAfterTurn('s1'));
+    }
+    expect(ids[1][0].repeated).toHaveLength(1);
+    expect(maps.mapFor('https://en.wikipedia.org')!.sections.map((s) => s.urlPattern)).toEqual([
+      '/wiki/{name}',
+    ]);
   });
 });
 
