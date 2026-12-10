@@ -268,7 +268,6 @@ describe('agentMaps', () => {
     expect(map.workflows[0].steps.map((s) => s['x-skink']?.action)).toEqual([
       { do: 'open', url: '/' },
       { do: 'press', role: 'textbox', name: 'New todo', key: 'Enter' },
-      undefined,
     ]);
     expect(dropped.join(' ')).toMatch(/step 3: its key must be one of/);
   });

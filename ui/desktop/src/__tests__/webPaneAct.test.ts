@@ -344,7 +344,9 @@ describe('acting on the page, in main', () => {
     expect(order.indexOf('pane.focus')).toBeGreaterThan(-1);
     expect(order.indexOf('pane.focus')).toBeLessThan(order.indexOf('DOM.focus'));
     expect(order.indexOf('DOM.focus')).toBeLessThan(order.indexOf('Input.dispatchKeyEvent'));
-    expect(order.indexOf('host.focus')).toBeGreaterThan(order.lastIndexOf('Input.dispatchKeyEvent'));
+    expect(order.indexOf('host.focus')).toBeGreaterThan(
+      order.lastIndexOf('Input.dispatchKeyEvent')
+    );
     const keyEvents = page.sent.filter((entry) => entry.method === 'Input.dispatchKeyEvent');
     expect(keyEvents.map((entry) => entry.params?.type)).toEqual(['keyDown', 'keyUp']);
     expect(keyEvents[0].params).toMatchObject({ key: 'Enter', code: 'Enter' });
@@ -370,7 +372,7 @@ describe('acting on the page, in main', () => {
     expect(methods(page)).not.toContain('Input.dispatchKeyEvent');
   });
 
-  it("asks when pressing Enter on a field whose form now always asks, like a click on its submit button", async () => {
+  it('asks when pressing Enter on a field whose form now always asks, like a click on its submit button', async () => {
     const page = chromium({ 43: { role: 'textbox', name: 'Name for the hold', editable: true } });
     const state = newInspectState();
     await snapshotPage(page, state, 10_000);
@@ -638,9 +640,7 @@ describe('acting on the page, in main', () => {
     });
     expect(asActRequest({ ref: 'e1', do: 'press', key: 'F5', expect: expect_ })).toBeNull();
     expect(asActRequest({ ref: 'e1', do: 'press', key: 'a', expect: expect_ })).toBeNull();
-    expect(
-      asActRequest({ ref: 'e1', do: 'press', key: 'Ctrl+Enter', expect: expect_ })
-    ).toBeNull();
+    expect(asActRequest({ ref: 'e1', do: 'press', key: 'Ctrl+Enter', expect: expect_ })).toBeNull();
     expect(asActRequest({ ref: 'e1', do: 'press', expect: expect_ })).toBeNull();
   });
 });

@@ -183,7 +183,9 @@ describe('agent maps in the web pane', () => {
       { role: 'searchbox', name: 'Search', clickAlwaysAsks: false },
     ]);
     await callPaneTool('webpane_act', {
-      actions: [{ ref: 'e1', do: 'type', text: 'dune', why: 'search for the book', effect: 'none' }],
+      actions: [
+        { ref: 'e1', do: 'type', text: 'dune', why: 'search for the book', effect: 'none' },
+      ],
     });
     electronWebPane.targets.mockResolvedValueOnce([
       { role: 'searchbox', name: 'Search', clickAlwaysAsks: false },

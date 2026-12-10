@@ -9,7 +9,7 @@ A map uses the shape of WebMCP's proposed site guide ([webmachinelearning/webmcp
 That shape assumes the site has WebMCP tools. Most sites don't, so Skink adds an `x-skink` key that readers of the proposal can ignore:
 
 - **On a step:**
-  - `action`: open a path, or click or type into an element named by its role and accessible name, with the heading it sits under;
+  - `action`: open a path, click or type into an element named by its role and accessible name, or press a key (from the fixed set `webpane_act` allows, such as `Enter`) on one, with the heading it sits under;
   - `expect`: what the page should show afterwards;
   - `seen`: whether that action actually ran on the site in the chat that saved the step.
 - **On a section or workflow:** who wrote it (`learned`, `community` or `publisher`) and when.
@@ -33,7 +33,7 @@ A publisher's guide in the plain #340 shape works as it is.
   - Each entry says who wrote it: the publisher's own guide, a shared map, or what was saved on earlier visits. That last label also warns that a learned entry can repeat what a page said.
   - If the site's guide hasn't arrived yet (the agent waits at most 2 seconds), the full map is shown again on the next read rather than lost.
   - The map is framed as untrusted hints that never grant permission, and it tells the agent that the live page wins.
-- **Learning from what ran** (`acp/mapInduction.ts`). While the agent works, the app keeps an ordered trace of what it did on each site: the pages it opened (path and title) and the clicks and typing that ran (role, name and the heading above). When the turn completes, the app saves the opened pages as sections and the steps as a workflow, all marked `seen`. A workflow starts at the first page the agent opened on the site, and is saved only with at least two steps after it; one click from a page teaches nothing its section doesn't. No model call is made and the agent isn't asked to do anything.
+- **Learning from what ran** (`acp/mapInduction.ts`). While the agent works, the app keeps an ordered trace of what it did on each site: the pages it opened (path and title) and the clicks, typing and key presses that ran (role, name and the heading above, plus the key for a press). When the turn completes, the app saves the opened pages as sections and the steps as a workflow, all marked `seen`. A workflow starts at the first page the agent opened on the site, and is saved only with at least two steps after it; one click from a page teaches nothing its section doesn't. No model call is made and the agent isn't asked to do anything.
   - A turn that fails or is stopped teaches nothing. Pages that answered with an error aren't learned, and neither are actions that were skipped or declined.
   - Typed text becomes `{text}`. Repeating the same steps replaces that workflow rather than adding another, and the workflow counts the turns it was learned from (`x-skink.runs`).
   - **A page's own content stays out of the steps.** A control (a button, tab, menu item, search box and the like) keeps its name, since the site's interface names it. Anything else, such as a link, list item or cell, is named by the page's content, which on a signed-in page is your own: your events, files and orders. Its name is kept only when the site publishes every word of it, in its navigation or its guides, and a name too short to check, such as "Jo", isn't kept; otherwise it becomes a placeholder such as `{link}`. The heading a step sits under gets the same check and becomes `{heading}`.

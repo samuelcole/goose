@@ -18,10 +18,12 @@ import {
 } from './agentMaps';
 import { isBotCheck } from './botCheck';
 import type { ObservedAction } from '../webPaneObserve';
+import type { PressKey } from '../webPaneAct';
 
 type Entry =
   | { origin: string; do: 'open'; path: string; title: string }
-  | { origin: string; do: 'click' | 'type'; role: string; name: string; under?: string };
+  | { origin: string; do: 'click' | 'type'; role: string; name: string; under?: string }
+  | { origin: string; do: 'press'; role: string; name: string; key: PressKey; under?: string };
 
 // What the agent read, kept apart from the steps: a read changes nothing on
 // the page, so it's never a step, but a turn that only opened a kind of page
@@ -29,11 +31,13 @@ type Entry =
 const reads = new Map<string, { origin: string; path: string }[]>();
 
 export interface TracedAction {
-  do: 'click' | 'type';
+  do: 'click' | 'type' | 'press';
   role: string;
   name: string;
   under?: string;
   text?: string;
+  // For a press: which key, from the fixed set webPaneAct.ts allows.
+  key?: PressKey;
 }
 
 const MAX_ENTRIES = 60;
@@ -67,17 +71,37 @@ export function traceOpen(sessionId: string, url: string, title: string, status?
   push(sessionId, { origin: parsed.origin, do: 'open', path: parsed.pathname || '/', title });
 }
 
-/** A click or typing that ran on the page. */
+/** A click, typing or key press that ran on the page. */
 export function traceAction(sessionId: string, origin: string, action: TracedAction): void {
+  // A press with no key is malformed; nothing webPane.ts sends should hit
+  // this, but it's never worth learning.
+  if (action.do === 'press' && !action.key) return;
   if (action.do === 'type' && action.text) notePersonalText(sessionId, action.text, 'typed');
-  noteActionRan(sessionId, origin, { do: action.do, role: action.role, name: action.name });
-  push(sessionId, {
-    origin,
+  noteActionRan(sessionId, origin, {
     do: action.do,
     role: action.role,
     name: action.name,
-    ...(action.under ? { under: action.under } : {}),
+    ...(action.do === 'press' ? { key: action.key } : {}),
   });
+  push(
+    sessionId,
+    action.do === 'press'
+      ? {
+          origin,
+          do: 'press',
+          role: action.role,
+          name: action.name,
+          key: action.key!,
+          ...(action.under ? { under: action.under } : {}),
+        }
+      : {
+          origin,
+          do: action.do,
+          role: action.role,
+          name: action.name,
+          ...(action.under ? { under: action.under } : {}),
+        }
+  );
 }
 
 /** A page the agent read with webpane_read or webpane_snapshot. */
@@ -130,10 +154,10 @@ function sectionId(path: string): string {
 }
 
 function sameEntry(a: Entry, b: Entry): boolean {
-  if (a.do === 'open' && b.do === 'open') return a.path === b.path;
-  return (
-    a.do === b.do && a.do !== 'open' && b.do !== 'open' && a.role === b.role && a.name === b.name
-  );
+  if (a.do === 'open' || b.do === 'open')
+    return a.do === 'open' && b.do === 'open' && a.path === b.path;
+  if (a.do !== b.do || a.role !== b.role || a.name !== b.name) return false;
+  return a.do === 'press' && b.do === 'press' ? a.key === b.key : true;
 }
 
 // The heading above a step is a hint the agent may or may not pass, and the
@@ -346,6 +370,9 @@ async function learnTrace(
                       ? { under: inSiteVocabulary(origin, entry.under) ? entry.under : '{heading}' }
                       : {}),
                     ...(entry.do === 'type' ? { text: '{text}' } : {}),
+                    // The key is from webPaneAct's fixed set, never the
+                    // page's own words, so it's kept as-is like a role.
+                    ...(entry.do === 'press' ? { key: entry.key } : {}),
                   },
                 }
           );
