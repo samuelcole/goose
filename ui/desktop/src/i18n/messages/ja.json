@@ -3143,6 +3143,18 @@
   "providerSetupActions.submit": {
     "defaultMessage": "送信"
   },
+  "question.fromAgent": {
+    "defaultMessage": "エージェントからの確認"
+  },
+  "question.fromSite": {
+    "defaultMessage": "{host} からの確認"
+  },
+  "question.notNow": {
+    "defaultMessage": "今はしない"
+  },
+  "question.siteOffer": {
+    "defaultMessage": "{host} が独自のツールをエージェントに提供しています。使わせますか?"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "レシピチャットウィンドウに表示される冒頭プロンプトとアクティビティボタンです。"
   },
@@ -5141,15 +5153,6 @@
   "webPane.back": {
     "defaultMessage": "戻る"
   },
-  "webPane.bannerAlways": {
-    "defaultMessage": "Always"
-  },
-  "webPane.bannerOffer": {
-    "defaultMessage": "{origin} offers tools to the agent. Allow?"
-  },
-  "webPane.bannerSession": {
-    "defaultMessage": "This session"
-  },
   "webPane.close": {
     "defaultMessage": "Web パネルを閉じる"
   },
@@ -5170,6 +5173,9 @@
   },
   "webPane.promptUseTitle": {
     "defaultMessage": "{origin} が提供する機能をエージェントに使わせますか?"
+  },
+  "webPane.questionPointer": {
+    "defaultMessage": "チャットで回答"
   },
   "webPane.reload": {
     "defaultMessage": "再読み込み"

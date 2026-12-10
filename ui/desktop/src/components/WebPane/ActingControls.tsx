@@ -13,6 +13,7 @@ import {
 } from '../../acp/siteLevels';
 import { defineMessages, useIntl } from '../../i18n';
 import { Button } from '../ui/button';
+import { hostOf, QuestionCard } from '../PendingQuestions/QuestionCard';
 
 const i18n = defineMessages({
   level1: { id: 'acting.level1', defaultMessage: 'Only guide me' },
@@ -60,75 +61,65 @@ function formatArgs(args: Record<string, unknown>): string {
   return text.length > 2000 ? `${text.slice(0, 2000)}…` : text;
 }
 
-export function ApprovalPromptDialog({ sessionId }: { sessionId: string }) {
+export function ApprovalQuestion({ sessionId }: { sessionId: string }) {
   const intl = useIntl();
   const label = useLevelLabel();
   const prompt = useApprovalPrompt(sessionId);
   if (!prompt) return null;
+  const host = hostOf(prompt.origin);
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="acting-approval-title"
-        className="w-full max-w-md rounded-lg bg-background-primary p-4 shadow-lg"
-        data-testid="acting-approval"
-      >
-        {prompt.kind === 'actions' ? (
-          <>
-            <p id="acting-approval-title" className="text-sm text-text-primary">
-              {intl.formatMessage(i18n.actionsTitle, { origin: prompt.origin })}
-            </p>
-            <ol className="mt-3 max-h-80 space-y-2 overflow-y-auto">
-              {prompt.actions.map((action, index) => (
-                <li key={index} className="rounded-md border border-border-primary p-2">
-                  <div className="text-sm font-medium text-text-primary">{action.tool}</div>
-                  {action.yours && (
-                    <div
-                      className="mt-1 text-xs text-text-secondary"
-                      data-testid="acting-your-tool"
-                    >
-                      {intl.formatMessage(i18n.yourTool)}{' '}
-                      <span className="italic text-text-primary">“{action.description}”</span>
-                    </div>
-                  )}
-                  {action.destructive && (
-                    <div className="text-xs text-amber-600 dark:text-amber-400">
-                      {intl.formatMessage(i18n.destructive)}
-                    </div>
-                  )}
-                  <pre className="mt-1 whitespace-pre-wrap break-words text-xs text-text-secondary">
-                    {formatArgs(action.args)}
-                  </pre>
-                </li>
-              ))}
-            </ol>
-          </>
-        ) : (
-          <>
-            <p id="acting-approval-title" className="text-sm text-text-primary">
-              {intl.formatMessage(i18n.moveUpTitle, {
-                from: label(prompt.from),
-                to: label(prompt.to),
-                origin: prompt.origin,
-              })}
-            </p>
-            <p className="mt-2 text-sm italic text-text-primary">“{prompt.reason}”</p>
-          </>
-        )}
-        <div className="mt-4 flex justify-end gap-2">
+    <QuestionCard
+      kind="acting-approval"
+      asker="agent"
+      title={
+        prompt.kind === 'actions'
+          ? intl.formatMessage(i18n.actionsTitle, { origin: host })
+          : intl.formatMessage(i18n.moveUpTitle, {
+              from: label(prompt.from),
+              to: label(prompt.to),
+              origin: host,
+            })
+      }
+      actions={
+        <>
           <Button variant="ghost" size="sm" onClick={() => prompt.answer('talk')}>
             {intl.formatMessage(i18n.talk)}
           </Button>
-          <Button variant="secondary" size="sm" autoFocus onClick={() => prompt.answer('no')}>
+          <Button variant="secondary" size="sm" onClick={() => prompt.answer('no')}>
             {intl.formatMessage(i18n.no)}
           </Button>
           <Button size="sm" onClick={() => prompt.answer('yes')}>
             {intl.formatMessage(i18n.yes)}
           </Button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      {prompt.kind === 'actions' ? (
+        <ol className="mt-2 max-h-80 space-y-2 overflow-y-auto">
+          {prompt.actions.map((action, index) => (
+            <li key={index} className="rounded-md border border-border-primary p-2">
+              <div className="text-sm font-medium text-text-primary">{action.tool}</div>
+              {action.yours && (
+                <div className="mt-1 text-xs text-text-secondary" data-testid="acting-your-tool">
+                  {intl.formatMessage(i18n.yourTool)}{' '}
+                  <span className="italic text-text-primary">“{action.description}”</span>
+                </div>
+              )}
+              {action.destructive && (
+                <div className="text-xs text-amber-600 dark:text-amber-400">
+                  {intl.formatMessage(i18n.destructive)}
+                </div>
+              )}
+              <pre className="mt-1 whitespace-pre-wrap break-words text-xs text-text-secondary">
+                {formatArgs(action.args)}
+              </pre>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-2 text-sm italic text-text-primary">“{prompt.reason}”</p>
+      )}
+    </QuestionCard>
   );
 }
 

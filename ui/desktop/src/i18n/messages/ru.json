@@ -3143,6 +3143,18 @@
   "providerSetupActions.submit": {
     "defaultMessage": "Отправить"
   },
+  "question.fromAgent": {
+    "defaultMessage": "Ваш агент спрашивает"
+  },
+  "question.fromSite": {
+    "defaultMessage": "{host} спрашивает"
+  },
+  "question.notNow": {
+    "defaultMessage": "Не сейчас"
+  },
+  "question.siteOffer": {
+    "defaultMessage": "{host} предлагает вашему агенту свои инструменты. Разрешить их использовать?"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "Верхнеуровневые промпты и кнопки активностей, которые будут отображаться в окне чата рецепта."
   },
@@ -5141,15 +5153,6 @@
   "webPane.back": {
     "defaultMessage": "Назад"
   },
-  "webPane.bannerAlways": {
-    "defaultMessage": "Always"
-  },
-  "webPane.bannerOffer": {
-    "defaultMessage": "{origin} offers tools to the agent. Allow?"
-  },
-  "webPane.bannerSession": {
-    "defaultMessage": "This session"
-  },
   "webPane.close": {
     "defaultMessage": "Закрыть веб-панель"
   },
@@ -5170,6 +5173,9 @@
   },
   "webPane.promptUseTitle": {
     "defaultMessage": "Разрешить агенту использовать то, что предлагает {origin}?"
+  },
+  "webPane.questionPointer": {
+    "defaultMessage": "Ответьте в чате"
   },
   "webPane.reload": {
     "defaultMessage": "Обновить"

@@ -3143,6 +3143,18 @@
   "providerSetupActions.submit": {
     "defaultMessage": "Gönder"
   },
+  "question.fromAgent": {
+    "defaultMessage": "Ajanınız soruyor"
+  },
+  "question.fromSite": {
+    "defaultMessage": "{host} soruyor"
+  },
+  "question.notNow": {
+    "defaultMessage": "Şimdi değil"
+  },
+  "question.siteOffer": {
+    "defaultMessage": "{host} ajanınıza kendi araçlarını sunuyor. Kullanmasına izin verilsin mi?"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "Tarif sohbeti penceresinde görüntülenecek üst satırdaki istemler ve etkinlik düğmeleri."
   },
@@ -5141,15 +5153,6 @@
   "webPane.back": {
     "defaultMessage": "Geri"
   },
-  "webPane.bannerAlways": {
-    "defaultMessage": "Always"
-  },
-  "webPane.bannerOffer": {
-    "defaultMessage": "{origin} offers tools to the agent. Allow?"
-  },
-  "webPane.bannerSession": {
-    "defaultMessage": "This session"
-  },
   "webPane.close": {
     "defaultMessage": "Web panelini kapat"
   },
@@ -5170,6 +5173,9 @@
   },
   "webPane.promptUseTitle": {
     "defaultMessage": "Ajanın {origin} tarafından sunulanları kullanmasına izin verilsin mi?"
+  },
+  "webPane.questionPointer": {
+    "defaultMessage": "Sohbette yanıtlayın"
   },
   "webPane.reload": {
     "defaultMessage": "Yeniden yükle"

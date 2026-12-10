@@ -3143,6 +3143,18 @@
   "providerSetupActions.submit": {
     "defaultMessage": "Kirim"
   },
+  "question.fromAgent": {
+    "defaultMessage": "Agen Anda bertanya"
+  },
+  "question.fromSite": {
+    "defaultMessage": "{host} bertanya"
+  },
+  "question.notNow": {
+    "defaultMessage": "Jangan sekarang"
+  },
+  "question.siteOffer": {
+    "defaultMessage": "{host} menawarkan alatnya sendiri kepada agen Anda. Izinkan agen menggunakannya?"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "Prompt utama dan tombol aktivitas yang akan ditampilkan di jendela obrolan resep."
   },
@@ -5141,15 +5153,6 @@
   "webPane.back": {
     "defaultMessage": "Kembali"
   },
-  "webPane.bannerAlways": {
-    "defaultMessage": "Always"
-  },
-  "webPane.bannerOffer": {
-    "defaultMessage": "{origin} offers tools to the agent. Allow?"
-  },
-  "webPane.bannerSession": {
-    "defaultMessage": "This session"
-  },
   "webPane.close": {
     "defaultMessage": "Tutup panel web"
   },
@@ -5170,6 +5173,9 @@
   },
   "webPane.promptUseTitle": {
     "defaultMessage": "Izinkan agen menggunakan apa yang ditawarkan {origin}?"
+  },
+  "webPane.questionPointer": {
+    "defaultMessage": "Jawab di obrolan"
   },
   "webPane.reload": {
     "defaultMessage": "Muat ulang"

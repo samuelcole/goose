@@ -3143,6 +3143,18 @@
   "providerSetupActions.submit": {
     "defaultMessage": "सबमिट करें"
   },
+  "question.fromAgent": {
+    "defaultMessage": "आपका एजेंट पूछ रहा है"
+  },
+  "question.fromSite": {
+    "defaultMessage": "{host} पूछ रहा है"
+  },
+  "question.notNow": {
+    "defaultMessage": "अभी नहीं"
+  },
+  "question.siteOffer": {
+    "defaultMessage": "{host} आपके एजेंट को अपने टूल दे रहा है। क्या उसे इनका उपयोग करने दें?"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "शीर्ष-पंक्ति संकेत और गतिविधि बटन जो रेसिपी चैट विंडो में प्रदर्शित होंगे।"
   },
@@ -5141,15 +5153,6 @@
   "webPane.back": {
     "defaultMessage": "वापस"
   },
-  "webPane.bannerAlways": {
-    "defaultMessage": "Always"
-  },
-  "webPane.bannerOffer": {
-    "defaultMessage": "{origin} offers tools to the agent. Allow?"
-  },
-  "webPane.bannerSession": {
-    "defaultMessage": "This session"
-  },
   "webPane.close": {
     "defaultMessage": "वेब पैनल बंद करें"
   },
@@ -5170,6 +5173,9 @@
   },
   "webPane.promptUseTitle": {
     "defaultMessage": "क्या एजेंट को {origin} की सुविधाओं का उपयोग करने दें?"
+  },
+  "webPane.questionPointer": {
+    "defaultMessage": "चैट में जवाब दें"
   },
   "webPane.reload": {
     "defaultMessage": "फिर से लोड करें"

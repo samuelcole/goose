@@ -3143,6 +3143,18 @@
   "providerSetupActions.submit": {
     "defaultMessage": "Absenden"
   },
+  "question.fromAgent": {
+    "defaultMessage": "Dein Agent fragt"
+  },
+  "question.fromSite": {
+    "defaultMessage": "{host} fragt"
+  },
+  "question.notNow": {
+    "defaultMessage": "Nicht jetzt"
+  },
+  "question.siteOffer": {
+    "defaultMessage": "{host} bietet deinem Agenten eigene Werkzeuge an. Darf er sie nutzen?"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "Die einleitenden Prompts und Aktivitätsschaltflächen, die im Rezept-Chatfenster angezeigt werden."
   },
@@ -5141,15 +5153,6 @@
   "webPane.back": {
     "defaultMessage": "Zurück"
   },
-  "webPane.bannerAlways": {
-    "defaultMessage": "Always"
-  },
-  "webPane.bannerOffer": {
-    "defaultMessage": "{origin} offers tools to the agent. Allow?"
-  },
-  "webPane.bannerSession": {
-    "defaultMessage": "This session"
-  },
   "webPane.close": {
     "defaultMessage": "Webbereich schließen"
   },
@@ -5170,6 +5173,9 @@
   },
   "webPane.promptUseTitle": {
     "defaultMessage": "Darf der Agent nutzen, was {origin} anbietet?"
+  },
+  "webPane.questionPointer": {
+    "defaultMessage": "Im Chat antworten"
   },
   "webPane.reload": {
     "defaultMessage": "Neu laden"

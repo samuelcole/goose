@@ -64,7 +64,7 @@ describe('permission questions in the chat', () => {
     expect(screen.queryByTestId('question-site-access')).toBeNull();
   });
 
-  it("shows a site asking to use your agent alongside the site-access question, each answered on its own", async () => {
+  it('shows a site asking to use your agent alongside the site-access question, each answered on its own', async () => {
     void pageGrants.requestGrant('s1', 'https://tale.fyi');
     const asked = agentGrants.requestAgentPermissions(
       's1',

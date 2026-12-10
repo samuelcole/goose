@@ -37,7 +37,8 @@ import { isAcpRecovering, subscribeToAcpRecovery } from '../acp/acpConnection';
 import type { LiveVoiceAvailabilityResponse_unstable } from '@aaif/goose-acp-client';
 import { acpGetLiveVoiceAvailability } from '../acp/liveVoice';
 import { attachPagesSession, whenPagesAttached } from '../acp/webPane';
-import WebPanePanel, { useWebPane, WebPaneOriginPrompt } from './WebPane/WebPanePanel';
+import WebPanePanel, { useWebPane } from './WebPane/WebPanePanel';
+import { PendingQuestions } from './PendingQuestions/PendingQuestions';
 import OpenWebPaneButton from './WebPane/OpenWebPaneButton';
 import { WebPaneLinks } from './WebPane/webPaneLinks';
 import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
@@ -617,66 +618,69 @@ export default function BaseChat({
               onRefresh={() => void refreshSession()}
             />
           ) : (
-            <ChatInputCard
-              className={cn(
-                'relative z-30 mx-4 mb-4',
-                !disableAnimation && 'animate-[fadein_400ms_ease-in_forwards]'
-              )}
-            >
-              <ChatInput
-                inputRef={chatInputRef}
-                sessionId={sessionId}
-                handleSubmit={chatInputSubmit}
-                chatState={chatState}
-                hasActiveRun={hasActiveRun}
-                onStop={stopStreaming}
-                stopRef={chatStopRef}
-                onSteerQueuedMessage={onSteerQueuedMessage}
-                pauseQueueOnStop={pauseQueueOnStop}
-                queueProcessingBlocked={queueProcessingBlocked || acpRecovering}
-                commandHistory={commandHistory}
-                initialValue={initialPrompt}
-                setView={setView}
-                totalTokens={tokenState?.totalTokens ?? session?.usage?.total_tokens ?? undefined}
-                contextLimit={tokenState?.contextLimit}
-                accumulatedInputTokens={
-                  tokenState?.accumulatedInputTokens ??
-                  session?.accumulated_usage?.input_tokens ??
-                  undefined
-                }
-                accumulatedOutputTokens={
-                  tokenState?.accumulatedOutputTokens ??
-                  session?.accumulated_usage?.output_tokens ??
-                  undefined
-                }
-                accumulatedCost={
-                  tokenState?.accumulatedCost ?? session?.accumulated_cost ?? undefined
-                }
-                droppedFiles={droppedFiles}
-                onFilesProcessed={() => setDroppedFiles([])} // Clear dropped files after processing
-                messages={messages}
-                disableAnimation={disableAnimation}
-                recipe={recipe}
-                initialPrompt={initialPrompt}
-                sessionModel={sessionModel}
-                sessionProvider={sessionProvider}
-                sessionLoaded={sessionLoaded}
-                workingDir={session?.working_dir}
-                onWorkingDirChange={handleWorkingDirChange}
-                latestInference={latestInference}
-                liveVoice={{
-                  availability: liveVoiceAvailability,
-                  phase: ownsLiveVoice ? liveVoice.phase : 'idle',
-                  muted: ownsLiveVoice ? liveVoice.muted : false,
-                  activeInAnotherSession: liveVoiceActiveInAnotherSession,
-                  start: () => startLiveVoice(),
-                  stop: liveVoice.stop,
-                  toggleMute: liveVoice.toggleMute,
-                }}
-                appendQuote={pendingQuote}
-                onAppendQuoteConsumed={() => setPendingQuote(null)}
-              />
-            </ChatInputCard>
+            <>
+              <PendingQuestions sessionId={sessionId} />
+              <ChatInputCard
+                className={cn(
+                  'relative z-30 mx-4 mb-4',
+                  !disableAnimation && 'animate-[fadein_400ms_ease-in_forwards]'
+                )}
+              >
+                <ChatInput
+                  inputRef={chatInputRef}
+                  sessionId={sessionId}
+                  handleSubmit={chatInputSubmit}
+                  chatState={chatState}
+                  hasActiveRun={hasActiveRun}
+                  onStop={stopStreaming}
+                  stopRef={chatStopRef}
+                  onSteerQueuedMessage={onSteerQueuedMessage}
+                  pauseQueueOnStop={pauseQueueOnStop}
+                  queueProcessingBlocked={queueProcessingBlocked || acpRecovering}
+                  commandHistory={commandHistory}
+                  initialValue={initialPrompt}
+                  setView={setView}
+                  totalTokens={tokenState?.totalTokens ?? session?.usage?.total_tokens ?? undefined}
+                  contextLimit={tokenState?.contextLimit}
+                  accumulatedInputTokens={
+                    tokenState?.accumulatedInputTokens ??
+                    session?.accumulated_usage?.input_tokens ??
+                    undefined
+                  }
+                  accumulatedOutputTokens={
+                    tokenState?.accumulatedOutputTokens ??
+                    session?.accumulated_usage?.output_tokens ??
+                    undefined
+                  }
+                  accumulatedCost={
+                    tokenState?.accumulatedCost ?? session?.accumulated_cost ?? undefined
+                  }
+                  droppedFiles={droppedFiles}
+                  onFilesProcessed={() => setDroppedFiles([])} // Clear dropped files after processing
+                  messages={messages}
+                  disableAnimation={disableAnimation}
+                  recipe={recipe}
+                  initialPrompt={initialPrompt}
+                  sessionModel={sessionModel}
+                  sessionProvider={sessionProvider}
+                  sessionLoaded={sessionLoaded}
+                  workingDir={session?.working_dir}
+                  onWorkingDirChange={handleWorkingDirChange}
+                  latestInference={latestInference}
+                  liveVoice={{
+                    availability: liveVoiceAvailability,
+                    phase: ownsLiveVoice ? liveVoice.phase : 'idle',
+                    muted: ownsLiveVoice ? liveVoice.muted : false,
+                    activeInAnotherSession: liveVoiceActiveInAnotherSession,
+                    start: () => startLiveVoice(),
+                    stop: liveVoice.stop,
+                    toggleMute: liveVoice.toggleMute,
+                  }}
+                  appendQuote={pendingQuote}
+                  onAppendQuoteConsumed={() => setPendingQuote(null)}
+                />
+              </ChatInputCard>
+            </>
           )}
         </MainPanelLayout>
       </div>
@@ -687,7 +691,6 @@ export default function BaseChat({
           onStop={() => (chatStopRef.current ?? stopStreaming)()}
         />
       )}
-      {!isSubagentSession && <WebPaneOriginPrompt sessionId={sessionId} />}
     </div>
   );
 

@@ -3248,6 +3248,18 @@
   "providerSetupActions.submit": {
     "defaultMessage": "Versturen"
   },
+  "question.fromAgent": {
+    "defaultMessage": "Je agent vraagt"
+  },
+  "question.fromSite": {
+    "defaultMessage": "{host} vraagt"
+  },
+  "question.notNow": {
+    "defaultMessage": "Niet nu"
+  },
+  "question.siteOffer": {
+    "defaultMessage": "{host} biedt je agent eigen tools aan. Mag hij ze gebruiken?"
+  },
   "recipeActivityEditor.activitiesDescription": {
     "defaultMessage": "De prompts bovenaan en de activiteitsknoppen die in het chatvenster van het recept verschijnen."
   },
@@ -5474,15 +5486,6 @@
   "webPane.back": {
     "defaultMessage": "Terug"
   },
-  "webPane.bannerAlways": {
-    "defaultMessage": "Always"
-  },
-  "webPane.bannerOffer": {
-    "defaultMessage": "{origin} offers tools to the agent. Allow?"
-  },
-  "webPane.bannerSession": {
-    "defaultMessage": "This session"
-  },
   "webPane.close": {
     "defaultMessage": "Webpaneel sluiten"
   },
@@ -5503,6 +5506,9 @@
   },
   "webPane.promptUseTitle": {
     "defaultMessage": "De agent laten gebruiken wat {origin} aanbiedt?"
+  },
+  "webPane.questionPointer": {
+    "defaultMessage": "Antwoord in de chat"
   },
   "webPane.reload": {
     "defaultMessage": "Opnieuw laden"
