@@ -907,10 +907,17 @@ const PANE_TOOLS: PageToolDescriptor[] = [
   {
     name: 'webpane_tool_read',
     description:
-      'Show one of your own tools for the site open in the pane: its description, input schema and code, to call it right or fix it with webpane_tool_save. It changes nothing.',
+      'Show one of your own tools for a site: its description, input schema and code, to call it right or fix it with webpane_tool_save. It changes nothing and opens nothing.',
     inputSchema: {
       type: 'object',
-      properties: { name: { type: 'string', description: "The tool's name." } },
+      properties: {
+        site: {
+          type: 'string',
+          description:
+            "The tool's site, as listed with your tools. Leave it out for the site open in the pane.",
+        },
+        name: { type: 'string', description: "The tool's name." },
+      },
       required: ['name'],
     },
   },

@@ -246,14 +246,17 @@ export async function runSiteToolTool(
   return callYourSiteTool(sessionId, `${callId}#tool`, name, input);
 }
 
-/** webpane_tool_read: one of the agent's own tools for the site in the pane, with its input schema and code. */
+/** webpane_tool_read: one of the agent's own tools for a site it names, or the site in the pane, with its input schema and code. */
 export async function readSiteToolTool(
   sessionId: string,
   args: Record<string, unknown>,
   host: SiteToolsPaneHost
 ): Promise<PagesToolResult> {
-  const origin = originShown(sessionId, host);
-  if (!origin) return { text: 'Open the site in the web pane first.', isError: true };
+  const named = typeof args.site === 'string' ? args.site.trim() : '';
+  const origin = named
+    ? (originOf(named) ?? originOf(`https://${named}`))
+    : originShown(sessionId, host);
+  if (!origin) return { text: 'Name the site, or open it in the web pane.', isError: true };
   const name = typeof args.name === 'string' ? args.name : '';
   const tool = await loadSiteTool(origin, name);
   if (!tool) return noSuchTool(origin, name);

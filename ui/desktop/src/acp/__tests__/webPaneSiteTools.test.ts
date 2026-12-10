@@ -353,6 +353,17 @@ describe("the agent's own site tools in the web pane", () => {
     expect(electronWebPane.open).not.toHaveBeenCalled();
   });
 
+  it('shows a tool for a site it names without opening the site, so it can call it right first', async () => {
+    await openShop();
+    await callPaneTool('webpane_tool_save', TOOL);
+    await webPane.attachPagesSession('s2');
+    electronWebPane.open.mockClear();
+    const shown = await callPaneTool('webpane_tool_read', { site: SHOP, name: 'find_orders' });
+    expect(shown.isError).toBeFalsy();
+    expect(JSON.parse(shown.text).inputSchema).toEqual(TOOL.inputSchema);
+    expect(electronWebPane.open).not.toHaveBeenCalled();
+  });
+
   it('lists your tools for every site at the start of a turn, so you can run one before opening anything', async () => {
     const { siteToolsModelContext } = await import('../siteToolsIndex');
     expect(await siteToolsModelContext('s1')).toEqual([]);
