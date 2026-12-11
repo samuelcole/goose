@@ -1051,7 +1051,7 @@ function longReadPart(
       `Title: ${read.title}`,
       ...(tool === 'webpane_snapshot'
         ? [
-            'Refs like [ref=e7] name elements on this page until it changes; use them with webpane_point.',
+            'Refs like [ref=e7] name elements on this page until it changes; use them with webpane_point or webpane_act.',
           ]
         : []),
       `Part ${n} of ${read.parts.length}, from the ${part.of} of your last ${tool}; the page may have changed since:\n${part.text}`,
@@ -1193,7 +1193,7 @@ async function snapshotWebPaneTool(
       ...(settled ? [] : [STILL_LOADING_NOTE]),
       levelLine(sessionId, origin),
       ...(isBotCheck(snapshot.url, snapshot.title) ? [BOT_CHECK_NOTE] : []),
-      'Refs like [ref=e7] name elements on this page until it changes; use them with webpane_point.',
+      'Refs like [ref=e7] name elements on this page until it changes; use them with webpane_point or webpane_act.',
       outline,
       ...(snapshot.truncated
         ? [
