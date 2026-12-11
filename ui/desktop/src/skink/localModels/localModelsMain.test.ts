@@ -31,12 +31,34 @@ describe('listInstalledOllamaModels', () => {
     globalThis.fetch = originalFetch;
   });
 
-  it('lists installed model names', async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ models: [{ name: 'gemma3:4b' }, { name: 'qwen3:8b' }] }),
-    }) as unknown as typeof fetch;
+  // Answers like a port at 127.0.0.1:11434: `routes` maps a path to its JSON body.
+  function answering(routes: Record<string, unknown>) {
+    const fetchMock = vi.fn(async (url: string) => {
+      const path = new URL(url).pathname;
+      if (!(path in routes)) return { ok: false, json: async () => ({}) };
+      return { ok: true, json: async () => routes[path] };
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    return fetchMock;
+  }
+
+  it('lists installed model names when Ollama answers', async () => {
+    answering({
+      '/api/version': { version: '0.40.15' },
+      '/api/tags': { models: [{ name: 'gemma3:4b' }, { name: 'qwen3:8b' }] },
+    });
     expect(await listInstalledOllamaModels()).toEqual(['gemma3:4b', 'qwen3:8b']);
+  });
+
+  it("trusts no model list from something on Ollama's port that isn't Ollama", async () => {
+    answering({ '/api/tags': { models: [{ name: 'gemma4:e4b' }] } });
+    expect(await listInstalledOllamaModels()).toEqual([]);
+
+    answering({
+      '/api/version': { name: 'some other server' },
+      '/api/tags': { models: [{ name: 'gemma4:e4b' }] },
+    });
+    expect(await listInstalledOllamaModels()).toEqual([]);
   });
 
   it('never throws when Ollama is not running', async () => {
@@ -46,18 +68,19 @@ describe('listInstalledOllamaModels', () => {
     expect(await listInstalledOllamaModels()).toEqual([]);
   });
 
-  it('returns nothing on a non-ok response', async () => {
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValue({ ok: false, json: async () => ({}) }) as unknown as typeof fetch;
+  it('returns nothing when the model list fails', async () => {
+    answering({ '/api/version': { version: '0.40.15' } });
     expect(await listInstalledOllamaModels()).toEqual([]);
   });
 
   it('only reaches the local Ollama port', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ models: [] }) });
-    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    const fetchMock = answering({
+      '/api/version': { version: '0.40.15' },
+      '/api/tags': { models: [] },
+    });
     await listInstalledOllamaModels();
-    expect(fetchMock).toHaveBeenCalledWith('http://127.0.0.1:11434/api/tags', expect.anything());
+    const urls = fetchMock.mock.calls.map((call) => call[0]);
+    expect(urls).toEqual(['http://127.0.0.1:11434/api/version', 'http://127.0.0.1:11434/api/tags']);
   });
 });
 
