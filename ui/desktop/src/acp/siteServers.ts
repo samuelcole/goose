@@ -35,17 +35,17 @@ export async function withoutLeftoverSiteServers(
       const url = siteRelayUrl(entry.extension);
       if (url && !(await window.electron.siteRelay.isOpen(url))) leftovers.push(entry.extensionKey);
     }
-    const outcomes = await Promise.allSettled(
-      leftovers.map((extensionKey) =>
-        client.goose.sessionExtensionsRemove_unstable({ sessionId, extensionKey })
-      )
-    );
-    outcomes.forEach((outcome, i) => {
-      if (outcome.status === 'rejected') {
-        console.error(`Failed to remove the site server ${leftovers[i]}:`, outcome.reason);
+    // One at a time: goose rewrites the chat's whole extension list on each
+    // removal, so two at once could put one back.
+    removed = [];
+    for (const extensionKey of leftovers) {
+      try {
+        await client.goose.sessionExtensionsRemove_unstable({ sessionId, extensionKey });
+        removed.push(extensionKey);
+      } catch (error) {
+        console.error(`Failed to remove the site server ${extensionKey}:`, error);
       }
-    });
-    removed = leftovers.filter((_, i) => outcomes[i].status === 'fulfilled');
+    }
   } catch (error) {
     console.error("Failed to read this chat's site servers from an earlier run:", error);
     return results;

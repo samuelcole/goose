@@ -153,6 +153,36 @@ describe("a chat's site servers from an earlier run", () => {
     ]);
   });
 
+  // goose rewrites the chat's whole extension list on each removal.
+  it('removes leftovers one at a time', async () => {
+    const otherRelay = RELAY.replace('0b7e6f43', '1c8f7a54');
+    const client = loadClient({
+      saved: [
+        staleSite,
+        {
+          extensionKey: 'site_news_example',
+          extension: httpExtension('site_news.example', otherRelay),
+        },
+      ],
+      extensionResults: [],
+    });
+    let finishFirst!: () => void;
+    client.goose.sessionExtensionsRemove_unstable
+      .mockImplementationOnce(() => new Promise((resolve) => (finishFirst = () => resolve({}))))
+      .mockResolvedValue({});
+
+    const loading = acpLoadSession('session-1');
+    await vi.waitFor(() =>
+      expect(client.goose.sessionExtensionsRemove_unstable).toHaveBeenCalledTimes(1)
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(client.goose.sessionExtensionsRemove_unstable).toHaveBeenCalledTimes(1);
+    finishFirst();
+    await loading;
+
+    expect(client.goose.sessionExtensionsRemove_unstable).toHaveBeenCalledTimes(2);
+  });
+
   it('still loads the chat when the saved extensions cannot be listed', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const failure = { name: 'site_shop.example', success: false, error: 'error sending request' };
