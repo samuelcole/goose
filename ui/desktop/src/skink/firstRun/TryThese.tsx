@@ -25,7 +25,7 @@ interface TryTheseProps {
 export default function TryThese({ onPick }: TryTheseProps) {
   const intl = useIntl();
   return (
-    <section className="max-w-xl pt-[12vh]" data-testid="try-these">
+    <section className="mt-6" data-testid="try-these">
       <h2 className="text-sm font-medium text-text-muted mb-3">{intl.formatMessage(i18n.title)}</h2>
       <ul className="flex flex-col gap-2">
         {PROMPTS.map((message) => {

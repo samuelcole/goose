@@ -47,7 +47,6 @@ import { syncMemoryAgentExtension } from '../skink/memory/memoryAgentAttach';
 import { whenMemoryAttached } from '../skink/memory/memoryAttachWait';
 import { applySkinkIdentity, whenIdentityApplied } from '../skink/identity';
 import { markNonTypedSubmission, markTypedSubmission } from '../skink/memory/turnMemory';
-import TryThese from '../skink/firstRun/TryThese';
 
 const NEW_LIVE_VOICE_GREETING = 'Hello! What can I help you with?';
 
@@ -480,14 +479,6 @@ export default function BaseChat({
 
   const recipePrompt = messages.length === 0 ? (recipe?.prompt ?? '') : '';
 
-  const showTryThese =
-    sessionLoaded &&
-    !isSubagentSession &&
-    !recipe &&
-    !initialMessage &&
-    messages.length === 0 &&
-    chatState === ChatState.Idle;
-
   const initialPrompt =
     noAutoSubmit && messages.length === 0 && initialMessage?.msg
       ? initialMessage.msg
@@ -595,8 +586,6 @@ export default function BaseChat({
 
                   <div className="block h-8" />
                 </>
-              ) : showTryThese ? (
-                <TryThese onPick={appendToChat} />
               ) : null}
             </ScrollArea>
 
