@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AgentMap } from '../agentMaps';
+import { generalizeMap, NO_TERMS } from '../mapPrivacy';
 import { installFakeMapMemory } from './fakeMapMemory';
 
 async function load() {
@@ -159,5 +161,40 @@ describe('what a learned map keeps about the user', () => {
     expect(text).toMatch(/\/search\/site\/\{value\}, and events at \/events\./);
     expect(text).toMatch(/\/search\?q=\{term\}&page=\{value\}/);
     expect(text).toMatch(/https:\/\/shop\.example\/track\?n=\{value\}&email=\{value\}/);
+  });
+});
+
+describe('generalizing a guide', () => {
+  const mapWithGuide = (text: string): AgentMap => ({
+    version: 1,
+    sections: [],
+    workflows: [],
+    'x-skink': {
+      guide: {
+        text: 'Index.',
+        topics: [{ name: 't', title: 'A topic', description: 'What it covers.', text }],
+        source: 'learned',
+        at: 0,
+      },
+    },
+  });
+
+  // Each check used to rescan the rest of an unbroken run from every character in it, so a
+  // long token (a pasted blob, minified text) stalled the app for seconds on save.
+  it('takes time in proportion to the text, even in one long run without spaces', () => {
+    const map = mapWithGuide('x'.repeat(40_000));
+    const started = performance.now();
+    generalizeMap(map, NO_TERMS);
+    expect(performance.now() - started).toBeLessThan(250);
+  });
+
+  it('still finds emails and ids inside punctuation', () => {
+    const map = mapWithGuide(
+      'Mail me:bob@shop.example, or a.b.c@x.org; order ABC12345xyz and 9999 items; keep x@y and plain words.'
+    );
+    generalizeMap(map, NO_TERMS);
+    expect(map['x-skink']!.guide!.topics![0].text).toBe(
+      'Mail {email}, or {email}; order {id} and {id} items; keep x@y and plain words.'
+    );
   });
 });
