@@ -8,7 +8,7 @@ That link is the one to share. Coworkers download `Skink.zip`, open it, and drag
 
 ## When it runs
 
-- At 23:00 UTC every day: 6pm Eastern in winter, 7pm in summer. It skips the build when `skink` hasn't changed since the last nightly; the `nightly` tag records the commit it was built from.
+- At 23:17 UTC every day: 6:17pm Eastern in winter, 7:17pm in summer. It runs off the hour because GitHub delays, and sometimes drops, scheduled runs at busy times like the top of the hour; on 2026-12-10 the 23:00 run never started. A scheduled run is never guaranteed, so run the workflow by hand if a nightly is missing. It skips the build when `skink` hasn't changed since the last nightly; the `nightly` tag records the commit it was built from.
 - On demand: **Actions → Skink nightly → Run workflow**, with **force** to rebuild an unchanged `skink`.
 - On a pull request into `skink` that changes the workflow, `forge.config.ts`, `package.json` or the update feed: it builds and launch-tests the app but publishes nothing.
 - GitHub runs scheduled workflows only from the repository's default branch, so the workflow has to be on that branch for the schedule to fire.
