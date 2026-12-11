@@ -6,8 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { launchSwapScript, prepareUpdateInstall } from './githubUpdater';
 import { verifyUpdateSignature } from './updateSignature';
 
-// The swap tests use unsigned stand-in apps; signature checks have their own tests.
-vi.mock('./updateSignature', () => ({ verifyUpdateSignature: vi.fn() }));
+// The swap tests use unsigned stand-in apps; signature checks have their own tests. The version
+// check runs for real against each stand-in's Info.plist.
+vi.mock(import('./updateSignature'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  verifyUpdateSignature: vi.fn(),
+}));
 
 const tempDirs: string[] = [];
 
@@ -386,27 +390,33 @@ describe('prepareUpdateInstall', () => {
     }
 
     it.each([
-      ['older than the running app', '1.60.0', '1.60.0', '1.61.0'],
-      ['the same as the running app', '1.61.0', '1.61.0', '1.61.0'],
+      ['older than the running app', '1.60.0', '1.60.0', '1.61.0', /not newer/],
+      ['the same as the running app', '1.61.0', '1.61.0', '1.61.0', /not newer/],
       [
         'an older nightly of the same release',
         '1.61.0-nightly.202612090300',
         '1.61.0-nightly.202612090300',
         '1.61.0-nightly.202612100300',
+        /not newer/,
       ],
-      ['not the version the release advertised', '1.62.0', '1.63.0', '1.61.0'],
-      ['missing', null, '1.62.0', '1.61.0'],
-      ['not a version', 'latest', 'latest', '1.61.0'],
+      ['not the version the release advertised', '1.62.0', '1.63.0', '1.61.0', /was offered/],
+      ['missing', null, '1.62.0', '1.61.0', /no readable version/],
+      ['not a version', 'latest', 'latest', '1.61.0', /no readable version/],
     ])(
       'refuses an update whose bundle version is %s, before preparing the swap',
-      async (_case, bundleVersion, advertisedVersion, runningVersion) => {
+      async (_case, bundleVersion, advertisedVersion, runningVersion, cause) => {
         const { result, stagingDir, installedRoot } = await prepareWithBundleVersion(
           bundleVersion,
           advertisedVersion,
           runningVersion
         );
 
-        await expect(result).rejects.toThrow("This update couldn't be verified.");
+        const error = await result.then(
+          () => null,
+          (rejection: Error) => rejection
+        );
+        expect(error?.message).toBe("This update couldn't be verified.");
+        expect((error?.cause as Error | undefined)?.message).toMatch(cause);
         expect(verifyUpdateSignature).toHaveBeenCalled();
         expect((await fs.readdir(stagingDir)).sort()).toEqual(['Goose-update.zip', 'extracted']);
         expect(await fs.readFile(path.join(installedRoot, 'version.txt'), 'utf8')).toBe('old');
