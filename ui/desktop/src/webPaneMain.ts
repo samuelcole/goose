@@ -824,7 +824,12 @@ export function registerWebPaneIpc(): void {
     async (event, sessionId: string, ref: string, origin: string): Promise<PointResult | null> => {
       const pane = paneFor(event, sessionId);
       if (!pane) return null;
-      return pointAt(pane.page, pane.inspect, String(ref), String(origin));
+      const result = await pointAt(pane.page, pane.inspect, String(ref), String(origin));
+      if (!result.ok && result.reason === 'failed') {
+        log.error(`webpane_point failed inside Skink: ${result.error}`);
+        return { ok: false, reason: 'failed' };
+      }
+      return result;
     }
   );
 

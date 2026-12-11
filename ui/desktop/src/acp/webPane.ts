@@ -1235,6 +1235,12 @@ async function pointWebPaneTool(
     return { text: "Couldn't reach the page to point. Try again.", isError: true };
   }
   if (!result) return { text: 'No page is open in the web pane.', isError: true };
+  if (!result.ok && result.reason === 'failed') {
+    return {
+      text: `An error in Skink stopped the pointing, not anything on the page. Tell the user ${args.ref} wasn't shown.`,
+      isError: true,
+    };
+  }
   if (!result.ok) {
     return {
       text: `${args.ref} doesn't name anything on the page now. Take a fresh webpane_snapshot and use a ref from it.`,
