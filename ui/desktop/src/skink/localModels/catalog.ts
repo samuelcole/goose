@@ -23,6 +23,9 @@ export const SUGGESTED_LOCAL_MODELS: SuggestedModel[] = [
   },
 ];
 
+// Where onboarding looks for Ollama, and the address it gives goose for it.
+export const OLLAMA_URL = 'http://127.0.0.1:11434';
+
 // Models Skink offers as-is when Ollama already has them, by Ollama name,
 // with the plain name the user sees.
 export const OLLAMA_ALLOWLIST: Record<string, string> = { 'gemma4:e4b': 'Gemma 4' };

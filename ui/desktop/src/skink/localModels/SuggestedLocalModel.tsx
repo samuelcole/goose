@@ -11,11 +11,13 @@ import {
   type DownloadProgress,
   type LocalModelResponse,
 } from '../../acp/local-inference';
+import { acpEnableProvider, acpSaveProviderConfig } from '../../acp/providers';
 import { defineMessages, useIntl } from '../../i18n';
 import { errorMessage as formatErrorMessage } from '../../utils/conversionUtils';
 import {
   chooseSuggestion,
   OLLAMA_ALLOWLIST,
+  OLLAMA_URL,
   plainModelName,
   type SuggestionResult,
 } from './catalog';
@@ -154,6 +156,11 @@ export default function SuggestedLocalModel({
   const finishSetup = useCallback(
     async (providerName: string, modelId: string) => {
       try {
+        if (providerName === 'ollama') {
+          // goose won't select a provider it considers unconfigured.
+          await acpSaveProviderConfig('ollama', [{ key: 'OLLAMA_HOST', value: OLLAMA_URL }]);
+          await acpEnableProvider('ollama');
+        }
         await onConfigured(providerName, modelId);
       } catch (error) {
         console.error('Failed to finish local model setup:', error);
@@ -394,6 +401,8 @@ export default function SuggestedLocalModel({
   );
 
   if (ollamaModel) {
+    const sameAsOllama =
+      suggestion?.kind === 'suggest' && suggestion.model.name === OLLAMA_ALLOWLIST[ollamaModel];
     return (
       <div className="space-y-3">
         <div className="p-4 border rounded-xl bg-background-muted space-y-3">
@@ -405,7 +414,7 @@ export default function SuggestedLocalModel({
             {intl.formatMessage(i18n.useOllamaModel, { modelName: OLLAMA_ALLOWLIST[ollamaModel] })}
           </button>
         </div>
-        {suggestionCard && (
+        {suggestionCard && !sameAsOllama && (
           <div className="space-y-2">
             <p className="text-sm text-text-muted">{intl.formatMessage(i18n.orDownloadInstead)}</p>
             {suggestionCard}

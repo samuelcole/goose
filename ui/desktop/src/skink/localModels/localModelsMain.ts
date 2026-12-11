@@ -5,13 +5,14 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import type { IpcMain } from 'electron';
+import { OLLAMA_URL } from './catalog';
 
 export interface LocalModelsMachineInfo {
   totalMemoryBytes: number;
   freeDiskBytes: number;
 }
 
-const OLLAMA_TAGS_URL = 'http://127.0.0.1:11434/api/tags';
+const OLLAMA_TAGS_URL = `${OLLAMA_URL}/api/tags`;
 const OLLAMA_TIMEOUT_MS = 1_000;
 
 export async function getMachineInfo(): Promise<LocalModelsMachineInfo> {
