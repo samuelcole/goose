@@ -2180,6 +2180,12 @@
   "meeting.error": {
     "defaultMessage": "Couldn't listen: {error}"
   },
+  "meeting.errorPairing": {
+    "defaultMessage": "Pairing with Solstone didn’t finish. Try again, and enter the pairing code within 5 minutes."
+  },
+  "meeting.errorUnreachable": {
+    "defaultMessage": "Couldn’t reach your Solstone journal. Is Solstone running?"
+  },
   "meeting.listen": {
     "defaultMessage": "Listen to a meeting"
   },

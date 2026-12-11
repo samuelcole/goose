@@ -57,14 +57,31 @@ describe('openSolstoneJournal', () => {
     });
   });
 
+  it.each([
+    [
+      'failed to initialize MCP client: Send message error Transport [rmcp::transport::worker::WorkerTransport<…>] error: Auth required, when send discover request',
+      "Pairing with Solstone didn't finish. Try again, and enter the pairing code within 5 minutes.",
+    ],
+    [
+      'failed to initialize MCP client: error sending request: Connection refused (os error 61)',
+      "Couldn't reach your Solstone journal. Is Solstone running?",
+    ],
+  ])('explains a failed connection in plain words', async (error, message) => {
+    request.mockResolvedValueOnce({
+      sessionId: 's-1',
+      _meta: { extensionResults: [{ name: 'solstone', success: false, error }] },
+    });
+    await expect(openSolstoneJournal('/tmp/work')).rejects.toThrow(message);
+  });
+
   it('fails with the reason when the journal did not connect', async () => {
     request.mockResolvedValueOnce({
       sessionId: 's-1',
       _meta: {
-        extensionResults: [{ name: 'solstone', success: false, error: 'connection refused' }],
+        extensionResults: [{ name: 'solstone', success: false, error: 'server said 500' }],
       },
     });
-    await expect(openSolstoneJournal('/tmp/work')).rejects.toThrow(/connection refused/);
+    await expect(openSolstoneJournal('/tmp/work')).rejects.toThrow(/server said 500/);
   });
 
   it('only calls the journal’s read tools', async () => {

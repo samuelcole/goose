@@ -2102,6 +2102,12 @@
   "meeting.error": {
     "defaultMessage": "聞き取れませんでした: {error}"
   },
+  "meeting.errorPairing": {
+    "defaultMessage": "Solstone とのペアリングが完了しませんでした。もう一度試し、5 分以内にペアリングコードを入力してください。"
+  },
+  "meeting.errorUnreachable": {
+    "defaultMessage": "Solstone のジャーナルに接続できません。Solstone は起動していますか？"
+  },
   "meeting.listen": {
     "defaultMessage": "会議を聞き取る"
   },

@@ -2102,6 +2102,12 @@
   "meeting.error": {
     "defaultMessage": "Zuhören nicht möglich: {error}"
   },
+  "meeting.errorPairing": {
+    "defaultMessage": "Die Kopplung mit Solstone wurde nicht abgeschlossen. Versuche es erneut und gib den Kopplungscode innerhalb von 5 Minuten ein."
+  },
+  "meeting.errorUnreachable": {
+    "defaultMessage": "Dein Solstone-Journal ist nicht erreichbar. Läuft Solstone?"
+  },
   "meeting.listen": {
     "defaultMessage": "Einem Meeting zuhören"
   },

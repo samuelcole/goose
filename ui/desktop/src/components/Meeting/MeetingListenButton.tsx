@@ -18,6 +18,15 @@ const i18n = defineMessages({
   stop: { id: 'meeting.stop', defaultMessage: 'Stop listening' },
   stopping: { id: 'meeting.stopping', defaultMessage: 'Thinking it over…' },
   error: { id: 'meeting.error', defaultMessage: "Couldn't listen: {error}" },
+  errorPairing: {
+    id: 'meeting.errorPairing',
+    defaultMessage:
+      'Pairing with Solstone didn’t finish. Try again, and enter the pairing code within 5 minutes.',
+  },
+  errorUnreachable: {
+    id: 'meeting.errorUnreachable',
+    defaultMessage: 'Couldn’t reach your Solstone journal. Is Solstone running?',
+  },
   recollection: { id: 'meeting.recollection', defaultMessage: 'From before' },
   reflection: { id: 'meeting.reflection', defaultMessage: 'After {meeting}' },
   talk: { id: 'meeting.talk', defaultMessage: 'Talk it through' },
@@ -135,7 +144,11 @@ export default function MeetingListenButton() {
           )}
           {state.phase === 'error' && (
             <p className="rounded-lg bg-background-secondary p-2 text-xs text-text-secondary">
-              {intl.formatMessage(i18n.error, { error: state.error ?? '' })}
+              {state.errorReason === 'pairing'
+                ? intl.formatMessage(i18n.errorPairing)
+                : state.errorReason === 'unreachable'
+                  ? intl.formatMessage(i18n.errorUnreachable)
+                  : intl.formatMessage(i18n.error, { error: state.error ?? '' })}
             </p>
           )}
           {state.notes.map((note) => (

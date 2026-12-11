@@ -2102,6 +2102,12 @@
   "meeting.error": {
     "defaultMessage": "सुन नहीं सका: {error}"
   },
+  "meeting.errorPairing": {
+    "defaultMessage": "Solstone के साथ पेयरिंग पूरी नहीं हुई। फिर से कोशिश करें और 5 मिनट के भीतर पेयरिंग कोड डालें।"
+  },
+  "meeting.errorUnreachable": {
+    "defaultMessage": "आपके Solstone जर्नल तक नहीं पहुँच सका। क्या Solstone चल रहा है?"
+  },
   "meeting.listen": {
     "defaultMessage": "किसी मीटिंग को सुनें"
   },

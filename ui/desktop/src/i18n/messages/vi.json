@@ -2102,6 +2102,12 @@
   "meeting.error": {
     "defaultMessage": "Không thể nghe: {error}"
   },
+  "meeting.errorPairing": {
+    "defaultMessage": "Ghép nối với Solstone chưa hoàn tất. Hãy thử lại và nhập mã ghép nối trong vòng 5 phút."
+  },
+  "meeting.errorUnreachable": {
+    "defaultMessage": "Không thể kết nối với nhật ký Solstone của bạn. Solstone có đang chạy không?"
+  },
   "meeting.listen": {
     "defaultMessage": "Nghe một cuộc họp"
   },

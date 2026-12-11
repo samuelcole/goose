@@ -22,6 +22,32 @@ export const SOLSTONE_EXTENSION = {
 
 const READ_TOOLS = new Set(['get_transcript']);
 
+/** Why the journal couldn't be opened, for the app to explain in the user's language. */
+export class JournalError extends Error {
+  constructor(
+    readonly reason: 'pairing' | 'unreachable' | 'other',
+    message: string
+  ) {
+    super(message);
+  }
+}
+
+function journalError(detail: string): JournalError {
+  if (/auth required|oauth|timed out/i.test(detail)) {
+    return new JournalError(
+      'pairing',
+      "Pairing with Solstone didn't finish. Try again, and enter the pairing code within 5 minutes."
+    );
+  }
+  if (/connection refused|error sending request|connect error/i.test(detail)) {
+    return new JournalError(
+      'unreachable',
+      "Couldn't reach your Solstone journal. Is Solstone running?"
+    );
+  }
+  return new JournalError('other', `Couldn't connect to your Solstone journal: ${detail}`);
+}
+
 interface ExtensionResult {
   name: string;
   success: boolean;
@@ -38,11 +64,7 @@ export async function openSolstoneJournal(cwd: string): Promise<SolstoneCall> {
   const results = ((session._meta ?? {}) as { extensionResults?: ExtensionResult[] })
     .extensionResults;
   const solstone = results?.find((r) => r.name === 'solstone');
-  if (!solstone?.success) {
-    throw new Error(
-      `Couldn't connect to your Solstone journal: ${solstone?.error ?? 'not loaded'}`
-    );
-  }
+  if (!solstone?.success) throw journalError(solstone?.error ?? 'not loaded');
   const sessionId = String(session.sessionId);
   // goose lets the app call an extension's tools only in auto mode.
   await client.connection.agent.request(methods.agent.session.setMode, {

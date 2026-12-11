@@ -2102,6 +2102,12 @@
   "meeting.error": {
     "defaultMessage": "Tidak dapat mendengar: {error}"
   },
+  "meeting.errorPairing": {
+    "defaultMessage": "Gandingan dengan Solstone tidak selesai. Cuba lagi, dan masukkan kod gandingan dalam masa 5 minit."
+  },
+  "meeting.errorUnreachable": {
+    "defaultMessage": "Tidak dapat mencapai jurnal Solstone anda. Adakah Solstone sedang berjalan?"
+  },
   "meeting.listen": {
     "defaultMessage": "Dengar mesyuarat"
   },

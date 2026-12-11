@@ -2180,6 +2180,12 @@
   "meeting.error": {
     "defaultMessage": "Kon niet luisteren: {error}"
   },
+  "meeting.errorPairing": {
+    "defaultMessage": "Koppelen met Solstone is niet voltooid. Probeer het opnieuw en voer de koppelcode binnen 5 minuten in."
+  },
+  "meeting.errorUnreachable": {
+    "defaultMessage": "Je Solstone-journaal is niet bereikbaar. Draait Solstone?"
+  },
   "meeting.listen": {
     "defaultMessage": "Naar een vergadering luisteren"
   },

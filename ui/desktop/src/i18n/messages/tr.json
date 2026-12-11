@@ -2102,6 +2102,12 @@
   "meeting.error": {
     "defaultMessage": "Dinlenemedi: {error}"
   },
+  "meeting.errorPairing": {
+    "defaultMessage": "Solstone ile eşleme tamamlanmadı. Tekrar deneyin ve eşleme kodunu 5 dakika içinde girin."
+  },
+  "meeting.errorUnreachable": {
+    "defaultMessage": "Solstone günlüğünüze ulaşılamıyor. Solstone çalışıyor mu?"
+  },
   "meeting.listen": {
     "defaultMessage": "Bir toplantıyı dinle"
   },

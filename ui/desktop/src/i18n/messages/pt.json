@@ -2102,6 +2102,12 @@
   "meeting.error": {
     "defaultMessage": "Não foi possível ouvir: {error}"
   },
+  "meeting.errorPairing": {
+    "defaultMessage": "O pareamento com o Solstone não terminou. Tente novamente e insira o código em até 5 minutos."
+  },
+  "meeting.errorUnreachable": {
+    "defaultMessage": "Não foi possível acessar seu diário do Solstone. O Solstone está em execução?"
+  },
   "meeting.listen": {
     "defaultMessage": "Ouvir uma reunião"
   },

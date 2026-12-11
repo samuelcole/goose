@@ -98,6 +98,18 @@ describe('meetingStore', () => {
     expect(journalCall).not.toHaveBeenCalled();
   });
 
+  it('keeps the reason a connection failed, for the app to explain', async () => {
+    openSolstoneJournal.mockRejectedValueOnce(
+      Object.assign(new Error('pairing timed out'), { reason: 'pairing' })
+    );
+    const store = createMeetingStore({ pollMs: 20_000 });
+    await store.start();
+    expect(store.get()).toMatchObject({ phase: 'error', errorReason: 'pairing' });
+    openSolstoneJournal.mockRejectedValueOnce(new Error('something else'));
+    await store.start();
+    expect(store.get().errorReason).toBeUndefined();
+  });
+
   it('dismisses a note', async () => {
     const store = createMeetingStore({ pollMs: 20_000 });
     await store.start();

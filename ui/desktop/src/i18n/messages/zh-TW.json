@@ -2102,6 +2102,12 @@
   "meeting.error": {
     "defaultMessage": "無法收聽：{error}"
   },
+  "meeting.errorPairing": {
+    "defaultMessage": "與 Solstone 的配對未完成。請重試，並在 5 分鐘內輸入配對碼。"
+  },
+  "meeting.errorUnreachable": {
+    "defaultMessage": "無法連線到你的 Solstone 日誌。Solstone 是否正在執行？"
+  },
   "meeting.listen": {
     "defaultMessage": "收聽會議"
   },

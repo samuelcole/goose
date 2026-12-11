@@ -25,6 +25,8 @@ export interface MeetingSnapshot {
   title?: string;
   since?: string;
   error?: string;
+  /** Set when the journal said why it couldn't connect (solstoneJournal.ts). */
+  errorReason?: 'pairing' | 'unreachable';
   notes: MeetingNote[];
 }
 
@@ -101,11 +103,16 @@ export function createMeetingStore({ pollMs = 20_000 }: { pollMs?: number } = {}
 
     async start(title?: string): Promise<void> {
       if (snapshot.phase !== 'idle' && snapshot.phase !== 'error') return;
-      set({ phase: 'connecting', error: undefined });
+      set({ phase: 'connecting', error: undefined, errorReason: undefined });
       try {
         await controller.start(title?.trim() || defaultTitle(new Date()));
       } catch (error) {
-        set({ phase: 'error', error: error instanceof Error ? error.message : String(error) });
+        const reason = (error as { reason?: unknown } | null)?.reason;
+        set({
+          phase: 'error',
+          error: error instanceof Error ? error.message : String(error),
+          errorReason: reason === 'pairing' || reason === 'unreachable' ? reason : undefined,
+        });
         return;
       }
       const state = controller.state();

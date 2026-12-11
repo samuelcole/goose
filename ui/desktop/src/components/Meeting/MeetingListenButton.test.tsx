@@ -67,6 +67,15 @@ describe('MeetingListenButton', () => {
     expect(screen.getByText(/journal not running/)).toBeInTheDocument();
   });
 
+  it('explains a failed pairing or an unreachable journal in plain words', () => {
+    renderWithIntl(<MeetingListenButton />);
+    act(() => store.set({ phase: 'error', error: 'raw', errorReason: 'pairing', notes: [] }));
+    expect(screen.getByText(/Pairing with Solstone didn’t finish/)).toBeInTheDocument();
+    expect(screen.queryByText(/raw/)).not.toBeInTheDocument();
+    act(() => store.set({ phase: 'error', error: 'raw', errorReason: 'unreachable', notes: [] }));
+    expect(screen.getByText(/Is Solstone running/)).toBeInTheDocument();
+  });
+
   it('shows each note with its sources, and opens a chat about a reflection only when asked', async () => {
     const user = userEvent.setup({ delay: null });
     renderWithIntl(<MeetingListenButton />);
