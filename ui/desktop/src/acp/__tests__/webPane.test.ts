@@ -1562,9 +1562,19 @@ describe('web pane', () => {
       await callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' });
     }
 
+    // Each chat's own handler: callPaneTool takes the last one attached.
+    function callIn(sessionId: string, name: string, args: Record<string, unknown> = {}) {
+      const handler = [...setPaneTools.mock.calls]
+        .reverse()
+        .find((call) => call[0] === sessionId)![2] as {
+        call: (name: string, args: Record<string, unknown>, callId: string) => Promise<unknown>;
+      };
+      return handler.call(name, args, 'call-1');
+    }
+
     async function readText(): Promise<string> {
       electronWebPane.read.mockResolvedValueOnce(page);
-      return ((await callPaneTool('webpane_read')) as { text: string }).text;
+      return ((await callIn('s1', 'webpane_read')) as { text: string }).text;
     }
 
     it.each(['session', 'always'] as const)(
@@ -1597,10 +1607,51 @@ describe('web pane', () => {
       expect(await readText()).not.toMatch(/allowed/);
     });
 
+    it('says nothing if the user takes the grant back before the next call', async () => {
+      await openAskedSite();
+      grants.answerBanner('s1', 'session');
+      grants.revokeGrant('https://tale.fyi');
+      expect(await readText()).not.toMatch(/allowed/);
+    });
+
+    it('waits past an error result for the next one that worked', async () => {
+      await openAskedSite();
+      grants.answerBanner('s1', 'session');
+      electronWebPane.read.mockRejectedValueOnce(new Error('page crashed'));
+      const failed = (await callIn('s1', 'webpane_read')) as { text: string; isError?: boolean };
+      expect(failed.isError).toBe(true);
+      expect(failed.text).not.toMatch(/allowed/);
+      expect(await readText()).toMatch(/The user allowed https:\/\/tale\.fyi's own tools/);
+    });
+
+    it('speaks only for the site the agent was last told about', async () => {
+      await openAskedSite();
+      electronWebPane.open.mockImplementationOnce(async (sessionId: string, _guestId, url) => {
+        loadPage(sessionId, url);
+        grants.noteUngrantedOffer(sessionId, 'https://second.example');
+        return { url, title: 'Second', status: 200 };
+      });
+      const second = (await callIn('s1', 'webpane_open', { url: 'https://second.example/' })) as {
+        text: string;
+      };
+      expect(JSON.parse(second.text).note).toMatch(/offers its own tools/);
+      grants.requestGrant('s1', 'https://tale.fyi');
+      grants.getGrantPrompt()!.answer('session');
+      expect(await readText()).not.toMatch(/allowed/);
+    });
+
+    it('counts an Always the user gave from another chat, since it covers this one', async () => {
+      await openAskedSite();
+      await webPane.attachPagesSession('s2');
+      grants.noteUngrantedOffer('s2', 'https://tale.fyi');
+      grants.answerBanner('s2', 'always');
+      expect(await readText()).toMatch(/The user allowed https:\/\/tale\.fyi's own tools/);
+    });
+
     it('keeps the open result parseable when it carries the note', async () => {
       await openAskedSite();
       grants.answerBanner('s1', 'session');
-      const result = (await callPaneTool('webpane_open', {
+      const result = (await callIn('s1', 'webpane_open', {
         url: 'https://tale.fyi/walden',
       })) as { text: string };
       const parsed = JSON.parse(result.text);

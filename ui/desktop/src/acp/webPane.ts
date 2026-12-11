@@ -2016,7 +2016,8 @@ const toldAsked = new Map<string, string>();
 
 function withGrantNote(sessionId: string, result: PagesToolResult): PagesToolResult {
   const origin = toldAsked.get(sessionId);
-  if (!origin || !hasGrant(sessionId, origin)) return result;
+  // A failed or stopped call keeps the note for the next one that worked.
+  if (result.isError || !origin || !hasGrant(sessionId, origin)) return result;
   toldAsked.delete(sessionId);
   const note = `The user allowed ${origin}'s own tools. They're in your tools while one of its pages is open in the pane: use them, and don't ask for them again.`;
   try {
