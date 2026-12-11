@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import OnboardingSuccess from './OnboardingSuccess';
 import { IntlTestWrapper } from '../../i18n/test-utils';
@@ -93,6 +93,33 @@ describe('OnboardingSuccess', () => {
     expect(getActingPrefs().ceiling).toBe(4);
     expect(slider).toHaveAttribute('aria-valuenow', '4');
     expect(slider).toHaveAttribute('aria-valuetext', 'Just do it');
+  });
+
+  it('moves the slider to the nearest level where it is clicked or dragged', () => {
+    renderSuccess();
+    const slider = screen.getByRole('slider');
+    vi.spyOn(slider, 'getBoundingClientRect').mockReturnValue({
+      left: 100,
+      width: 300,
+      top: 0,
+      right: 400,
+      bottom: 24,
+      height: 24,
+      x: 100,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    slider.setPointerCapture = vi.fn();
+
+    fireEvent.pointerDown(slider, { clientX: 110, pointerId: 1 });
+    expect(getActingPrefs().ceiling).toBe(1);
+
+    fireEvent.pointerMove(slider, { clientX: 290, pointerId: 1, buttons: 1 });
+    expect(getActingPrefs().ceiling).toBe(3);
+
+    fireEvent.pointerUp(slider, { clientX: 290, pointerId: 1 });
+    fireEvent.pointerMove(slider, { clientX: 400, pointerId: 1, buttons: 0 });
+    expect(getActingPrefs().ceiling).toBe(3);
   });
 
   it('asks about memory on its own step, after the first, when the app can install it', async () => {

@@ -1,6 +1,6 @@
 // Onboarding asks only the ceiling (distro/web-panes.md, "Acting levels"), as
 // a slider over the four levels. What always asks is explained in Settings.
-import { useSyncExternalStore, type KeyboardEvent } from 'react';
+import { useRef, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react';
 import {
   getActingPrefs,
   setOverallPrefs,
@@ -37,7 +37,29 @@ export default function CeilingQuestion() {
   const { ceiling } = useSyncExternalStore(subscribeToLevels, getActingPrefs);
   const question = intl.formatMessage(i18n.question);
 
-  const choose = (level: ActingLevel) => setOverallPrefs({ ceiling: level });
+  const choose = (level: ActingLevel) => {
+    if (level !== getActingPrefs().ceiling) setOverallPrefs({ ceiling: level });
+  };
+  const dragging = useRef(false);
+
+  const chooseAt = (event: PointerEvent<HTMLDivElement>) => {
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    if (width <= 0) return;
+    const fraction = Math.min(1, Math.max(0, (event.clientX - left) / width));
+    choose(clamp(Math.round(MIN + fraction * (MAX - MIN))));
+  };
+
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    dragging.current = true;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    chooseAt(event);
+  };
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (dragging.current) chooseAt(event);
+  };
+  const stopDragging = () => {
+    dragging.current = false;
+  };
 
   const onKeyDown = (event: KeyboardEvent) => {
     const next: Record<string, ActingLevel> = {
@@ -65,26 +87,29 @@ export default function CeilingQuestion() {
         aria-valuenow={ceiling}
         aria-valuetext={label(ceiling)}
         onKeyDown={onKeyDown}
-        className="relative mx-3 h-6 cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={stopDragging}
+        onPointerCancel={stopDragging}
+        className="relative mx-3 h-6 cursor-pointer touch-none select-none rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
       >
-        <div className="absolute left-0 right-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-border-default" />
+        <div className="absolute left-0 right-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-border-primary" />
         <div
-          className="absolute left-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-text-default"
+          className="absolute left-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-background-inverse"
           style={{ width: position(ceiling) }}
         />
         {LEVELS.map((level) => (
           <span
             key={level}
             aria-hidden
-            onClick={() => choose(level)}
             className="absolute top-1/2 flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
             style={{ left: position(level) }}
           >
             <span
               className={`block rounded-full ${
                 level === ceiling
-                  ? 'h-5 w-5 bg-text-default shadow'
-                  : `h-2 w-2 ${level < ceiling ? 'bg-text-default' : 'bg-border-default'}`
+                  ? 'h-5 w-5 bg-background-inverse shadow'
+                  : `h-2 w-2 ${level < ceiling ? 'bg-background-inverse' : 'bg-border-primary'}`
               }`}
             />
           </span>
