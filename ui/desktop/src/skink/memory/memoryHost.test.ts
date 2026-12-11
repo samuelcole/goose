@@ -68,6 +68,7 @@ function makeHost(opts: HostTestOptions = {}): { host: MemoryHost; storageDir: s
     logger: opts.logger ?? { info: () => {}, error: () => {} },
     connectTimeoutMs: opts.connectTimeoutMs,
     runtime: opts.runtime,
+    restartBackoff: opts.restartBackoff,
   });
   hosts.push(host);
   return { host, storageDir };
@@ -1147,5 +1148,206 @@ describe('memory state for Settings and onboarding', () => {
       server: 'idle',
       install: null,
     });
+  });
+});
+
+describe('memoryHost after the server stops unexpectedly', () => {
+  const backoff = { initialMs: 100, maxMs: 400, stableMs: 60_000 };
+
+  function readStarts(startsFile: string): number[] {
+    if (!fs.existsSync(startsFile)) return [];
+    return fs.readFileSync(startsFile, 'utf8').split('\n').filter(Boolean).map(Number);
+  }
+
+  function crashableHost(
+    extraArgs: string[] = [],
+    backend: () => MemoryBackend = () => 'milamem',
+    logger?: MemoryHostOptions['logger'],
+    restartBackoff = backoff
+  ) {
+    const storageDir = makeTmpDir();
+    const pidFile = path.join(storageDir, 'server.pid');
+    const startsFile = path.join(storageDir, 'starts');
+    const resultPath = path.join(storageDir, 'recall-result.json');
+    const provenance = {
+      source: 'user_turn',
+      chat_id: 'session-1',
+      at: new Date().toISOString(),
+      site: null,
+      fragment: null,
+    };
+    fs.writeFileSync(
+      resultPath,
+      JSON.stringify({ memories: [{ content: 'remembered', provenance }] })
+    );
+    const { host } = makeHost({
+      storageDir,
+      readMemorySettings: () => ({ backend: backend(), mode: 'turn' }),
+      restartBackoff,
+      logger,
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand([
+          '--pid-file',
+          pidFile,
+          '--starts-file',
+          startsFile,
+          '--recall-result-file',
+          resultPath,
+          ...extraArgs,
+        ]),
+      },
+    });
+    return { host, pidFile, startsFile, provenance };
+  }
+
+  it('restarts a killed server, and turns go without memory until it is back', async () => {
+    const { host, pidFile, startsFile, provenance } = crashableHost();
+    await host.start();
+    const firstPid = Number(fs.readFileSync(pidFile, 'utf8'));
+
+    process.kill(firstPid, 'SIGKILL');
+    await expect.poll(() => host.getStatus(), { timeout: 3000 }).not.toBe('ready');
+    expect(await host.getStatus()).toBe('connecting');
+    await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([]);
+    await expect(host.retainUserTurn('session-1', 'while down')).resolves.toBeUndefined();
+
+    await expect.poll(() => host.getStatus(), { timeout: 5000 }).toBe('ready');
+    const secondPid = Number(fs.readFileSync(pidFile, 'utf8'));
+    expect(secondPid).not.toBe(firstPid);
+    expect(isAlive(secondPid)).toBe(true);
+    expect(readStarts(startsFile)).toHaveLength(2);
+    await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([
+      { content: 'remembered', provenance },
+    ]);
+  });
+
+  it('backs off between restarts when the server keeps crashing', async () => {
+    const infos: string[] = [];
+    const { host, startsFile } = crashableHost(['--exit-after-ms', '50'], () => 'milamem', {
+      info: (...args) => infos.push(args.join(' ')),
+      error: () => {},
+    });
+    await host.start();
+
+    await expect
+      .poll(() => readStarts(startsFile).length, { timeout: 20_000 })
+      .toBeGreaterThanOrEqual(5);
+    const delays = infos
+      .map((line) => /restarting the memory server in (\d+)ms/.exec(line)?.[1])
+      .filter(Boolean)
+      .map(Number);
+    expect(delays.slice(0, 4)).toEqual([100, 200, 400, 400]);
+    const starts = readStarts(startsFile);
+    for (let i = 1; i < 4; i += 1) {
+      expect(starts[i] - starts[i - 1]).toBeGreaterThanOrEqual(delays[i - 1]);
+    }
+  }, 30_000);
+
+  it('restarts promptly again after a server that stayed up crashes, and backs off only in a loop', async () => {
+    const infos: string[] = [];
+    const { host, pidFile } = crashableHost(
+      [],
+      () => 'milamem',
+      { info: (...args) => infos.push(args.join(' ')), error: () => {} },
+      { initialMs: 100, maxMs: 400, stableMs: 1000 }
+    );
+    const delays = () =>
+      infos
+        .map((line) => /restarting the memory server in (\d+)ms/.exec(line)?.[1])
+        .filter(Boolean)
+        .map(Number);
+    const killAndAwaitRestart = async (count: number) => {
+      process.kill(Number(fs.readFileSync(pidFile, 'utf8')), 'SIGKILL');
+      await expect.poll(() => delays().length, { timeout: 5000 }).toBe(count);
+      await expect.poll(() => host.getStatus(), { timeout: 10_000 }).toBe('ready');
+    };
+    await host.start();
+
+    await killAndAwaitRestart(1);
+    await killAndAwaitRestart(2);
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await killAndAwaitRestart(3);
+
+    expect(delays()).toEqual([100, 200, 100]);
+  }, 40_000);
+
+  it('closes a restarting server when the app stops before it is up, and restarts nothing', async () => {
+    const { host, pidFile, startsFile } = crashableHost(['--init-delay-ms', '500']);
+    await host.start();
+    const firstPid = Number(fs.readFileSync(pidFile, 'utf8'));
+
+    process.kill(firstPid, 'SIGKILL');
+    await expect.poll(() => readStarts(startsFile).length, { timeout: 5000 }).toBe(2);
+    const secondPid = Number(fs.readFileSync(pidFile, 'utf8'));
+    await host.stop();
+
+    await expect.poll(() => isAlive(secondPid), { timeout: 5000 }).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(readStarts(startsFile)).toHaveLength(2);
+    expect(await host.getStatus()).not.toBe('ready');
+  }, 15_000);
+
+  it('keeps backing off when a restart itself fails, and recovers once the server starts again', async () => {
+    const storageDir = makeTmpDir();
+    const pidFile = path.join(storageDir, 'server.pid');
+    let command = fakeServerCommand(['--pid-file', pidFile]);
+    const env: Record<string, string | undefined> = { ...process.env };
+    Object.defineProperty(env, 'SKINK_MEMORY_COMMAND', { get: () => command, enumerable: true });
+    const { host } = makeHost({ storageDir, env, restartBackoff: backoff });
+    await host.start();
+    const firstPid = Number(fs.readFileSync(pidFile, 'utf8'));
+
+    command = JSON.stringify(['/no/such/binary']);
+    process.kill(firstPid, 'SIGKILL');
+    await expect.poll(() => host.getStatus(), { timeout: 3000 }).not.toBe('ready');
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(await host.getStatus()).not.toBe('ready');
+
+    command = fakeServerCommand(['--pid-file', pidFile]);
+    await expect.poll(() => host.getStatus(), { timeout: 5000 }).toBe('ready');
+    expect(Number(fs.readFileSync(pidFile, 'utf8'))).not.toBe(firstPid);
+  });
+
+  it('never restarts a server that the app stopped itself', async () => {
+    const { host, pidFile, startsFile } = crashableHost();
+    await host.start();
+    const pid = Number(fs.readFileSync(pidFile, 'utf8'));
+
+    await host.stop();
+    await expect.poll(() => isAlive(pid), { timeout: 3000 }).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    expect(readStarts(startsFile)).toHaveLength(1);
+  });
+
+  it('never restarts a server stopped by switching memory away from milamem', async () => {
+    let backend: MemoryBackend = 'milamem';
+    const { host, pidFile, startsFile } = crashableHost([], () => backend);
+    await host.start();
+    const pid = Number(fs.readFileSync(pidFile, 'utf8'));
+
+    backend = 'off';
+    await host.applySettings();
+    await expect.poll(() => isAlive(pid), { timeout: 3000 }).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    expect(readStarts(startsFile)).toHaveLength(1);
+    expect(await host.getStatus()).toBe('disabled');
+  });
+
+  it('cancels a pending restart when memory is switched away while it waits', async () => {
+    let backend: MemoryBackend = 'milamem';
+    const { host, pidFile, startsFile } = crashableHost([], () => backend);
+    await host.start();
+
+    process.kill(Number(fs.readFileSync(pidFile, 'utf8')), 'SIGKILL');
+    await expect.poll(() => host.getStatus(), { timeout: 3000 }).toBe('connecting');
+    backend = 'off';
+    await host.applySettings();
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    expect(readStarts(startsFile)).toHaveLength(1);
+    expect(await host.getStatus()).toBe('disabled');
   });
 });

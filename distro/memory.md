@@ -25,6 +25,8 @@ Skink remembers what you tell it across chats, through a memory system that sits
 
 Switching away from `milamem` stops the memory server, or, if it's still starting, stops it as soon as it's up. Switching back starts it again.
 
+If the memory server stops on its own after it's up, the app starts it again: after 1 second, then doubling up to once a minute while it keeps failing. A server that stayed up for a minute before stopping starts again after 1 second. Messages sent in the meantime get no memories and aren't stored, and Settings shows memory as starting. Switching away from `milamem`, or quitting, cancels a pending restart.
+
 `mode` applies to `milamem`: `turn` (the default), `tools`, or `both`. In every mode, what you type is stored after the turn.
 
 Only one memory system is active in a chat, so the same conversation can be compared with and without MilaMem.
@@ -96,7 +98,6 @@ Set `SKINK_MEMORY_COMMAND` to a JSON array with the command that starts your ser
 - A retraction worded very differently from your question can rank too low to be recalled. For a question about dating, "never bring up Jan again" scores well below "went on a date with Jan", so it may not make the five memories recalled.
 - Imported memories are dated when they were imported, so they're listed ahead of things you said before the import.
 - The quick launcher's message doesn't recall or store.
-- If the memory server stops unexpectedly, memory stays off until the app restarts.
 - Packaged builds install memory on macOS only.
 - Turning memory off in a packaged app doesn't remove the installed runtime (about 1.3 GB in the app's data folder); turning it back on reuses it.
 - Typed messages are matched to their turn by text. If a page's message and one you typed are identical and sent at the same moment, either one can take the other's recall.
