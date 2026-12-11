@@ -217,6 +217,23 @@ describe('ProviderSelector', () => {
       expect(screen.queryByText(/^Picked/)).not.toBeInTheDocument();
     });
 
+    it('gives no reason for a card the user picked themselves, even when the check agrees', async () => {
+      let finish: (check: LocalModelCheck) => void = () => {};
+      localCheck.checkLocalModels.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      const { user } = renderSelector();
+
+      await user.click(screen.getByRole('button', { name: /On this computer/ }));
+      finish(FITS);
+
+      await screen.findByTestId('suggested-local-model');
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: /On this computer/ })).toHaveTextContent(
+          '4.6 GB download.'
+        )
+      );
+      expect(screen.queryByText(/^Picked/)).not.toBeInTheDocument();
+    });
+
     it('drops the reason once the user picks another card', async () => {
       const { user } = renderSelector();
       await screen.findByText('Picked because this computer can run it.');

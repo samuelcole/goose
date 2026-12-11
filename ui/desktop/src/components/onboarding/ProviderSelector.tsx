@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, type ReactNode } from 'react';
+import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import {
   acpCreateCustomProviderFromRequest,
   acpListSetupProviderDetails,
@@ -127,6 +127,7 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
   const [selectedPath, setSelectedPath] = useState<SelectedPath | null>(null);
   const [pickedPath, setPickedPath] = useState<SelectedPath | null>(null);
   const [localCheck, setLocalCheck] = useState<LocalModelCheck | null>(null);
+  const userChoseRef = useRef(false);
   const [showMoreProviders, setShowMoreProviders] = useState(false);
   const [showCustomModal, setShowCustomModal] = useState(false);
 
@@ -146,7 +147,8 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
     if (featuresLoading) return;
     // Online is Skink's default (distro/otari.md) whenever no local model suits.
     const preselect = (path: SelectedPath, picked: boolean) => {
-      setSelectedPath((current) => current ?? path);
+      if (userChoseRef.current) return;
+      setSelectedPath(path);
       if (picked) setPickedPath(path);
     };
     if (!localInference) {
@@ -208,6 +210,7 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
   };
 
   const choosePath = (path: SelectedPath) => {
+    userChoseRef.current = true;
     setSelectedPath(path);
     setSelectedOption(null);
   };
