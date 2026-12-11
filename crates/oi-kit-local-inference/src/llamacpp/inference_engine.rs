@@ -35,6 +35,8 @@ pub(super) struct LoadedModel {
     /// borrows the model.
     pub cached_context: Mutex<Option<CachedContext>>,
     /// Boxed so the cached context's borrow stays valid when this struct moves.
+    /// Never replaced or mutated after loading: the cached context holds a
+    /// shared borrow of it for as long as it lives.
     pub model: Box<LlamaModel>,
     pub templates: LoadedChatTemplates,
     /// Multimodal context for vision models. None for text-only models.
