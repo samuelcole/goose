@@ -354,7 +354,9 @@ export default function ModelsBottomBar({
             <div className="flex items-center justify-between px-4 py-3 border-b border-border-subtle">
               <h3 className="text-sm font-medium text-text-default">
                 {intl.formatMessage(i18n.localModelSettingsTitle, {
-                  modelName: getModelDisplayName(currentModel),
+                  modelName:
+                    (currentProvider && suggestedModelName(currentProvider, currentModel)) ||
+                    getModelDisplayName(currentModel),
                 })}
               </h3>
               <button
