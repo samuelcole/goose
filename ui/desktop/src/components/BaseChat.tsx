@@ -45,6 +45,7 @@ import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
 import { syncGooseMemoryExtension } from '../skink/memory/gooseMemoryExtension';
 import { syncMemoryAgentExtension } from '../skink/memory/memoryAgentAttach';
 import { whenMemoryAttached } from '../skink/memory/memoryAttachWait';
+import { applySkinkIdentity, whenIdentityApplied } from '../skink/identity';
 import { markNonTypedSubmission, markTypedSubmission } from '../skink/memory/turnMemory';
 
 const NEW_LIVE_VOICE_GREETING = 'Hello! What can I help you with?';
@@ -178,6 +179,7 @@ export default function BaseChat({
     async (input: UserInput) => {
       await whenPagesAttached(sessionId);
       await whenMemoryAttached(sessionId);
+      await whenIdentityApplied(sessionId);
       return submitNow(input);
     },
     [sessionId, submitNow]
@@ -202,6 +204,13 @@ export default function BaseChat({
     if (!sessionLoaded || isSubagentSession) return;
     attachPagesSession(sessionId).catch((error: unknown) => {
       console.error('Failed to attach the pages MCP server for this chat:', error);
+    });
+  }, [sessionId, sessionLoaded, isSubagentSession]);
+
+  useEffect(() => {
+    if (!sessionLoaded || isSubagentSession) return;
+    applySkinkIdentity(sessionId).catch((error: unknown) => {
+      console.error("Failed to give this chat's agent Skink's name:", error);
     });
   }, [sessionId, sessionLoaded, isSubagentSession]);
 

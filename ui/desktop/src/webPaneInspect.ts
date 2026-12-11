@@ -33,7 +33,38 @@ export interface WebPaneSnapshot {
   truncated: boolean;
 }
 
-export type PointResult = { ok: true } | { ok: false; reason: 'stale' };
+// `error` comes with `failed` only, for main's log; it never reaches the agent.
+export type Unexpected =
+  { ok: false; reason: 'stale' } | { ok: false; reason: 'failed'; error?: string };
+export type PointResult = { ok: true } | Unexpected;
+
+// What Chromium's debugger, or Electron's, says when the element, its page's
+// script world or the page itself went away under a command. Anything else
+// thrown while pointing or acting is Skink's own failure: calling it a changed
+// page hid one for days (clicks below the first screen were all skipped).
+const GONE = new RegExp(
+  [
+    'no node with given id',
+    'could not find node with given id',
+    'does not belong to the document',
+    'could not compute content quads',
+    'cannot find context with specified id',
+    'execution context was destroyed',
+    'could not find object with given id',
+    'debugger is not attached',
+    'no target with given id',
+    'inspected target navigated or closed',
+    'target closed',
+  ].join('|'),
+  'i'
+);
+
+/** A thrown error is a stale ref when the page moved on or the element went away. */
+export function staleOrFailed(error: unknown, pageMovedOn: boolean): Unexpected {
+  const message = error instanceof Error ? error.message : String(error);
+  if (pageMovedOn || GONE.test(message)) return { ok: false, reason: 'stale' };
+  return { ok: false, reason: 'failed', error: message };
+}
 
 const HIGHLIGHT_MS = 6_000;
 // Chromium paints each CSS box separately, so content, padding and border all
@@ -134,10 +165,11 @@ export async function pointAt(
 ): Promise<PointResult> {
   const entry = liveRef(target, state, ref, origin);
   if (!entry) return { ok: false, reason: 'stale' };
+  const generation = state.generation;
   try {
     await highlight(target, state, entry.backendId);
-  } catch {
-    return { ok: false, reason: 'stale' };
+  } catch (error) {
+    return staleOrFailed(error, state.generation !== generation || target.isDestroyed());
   }
   return { ok: true };
 }

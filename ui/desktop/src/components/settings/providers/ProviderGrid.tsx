@@ -114,6 +114,8 @@ function ProviderCards({
   const [showSwitchModelModal, setShowSwitchModelModal] = useState(false);
   const [switchModelProvider, setSwitchModelProvider] = useState<string | null>(null);
   const [isActiveProvider, setIsActiveProvider] = useState(false);
+  // Skink: the provider Otari's card shows, so it isn't listed twice.
+  const [otariProvider, setOtariProvider] = useState<string | null>(null);
   const { getCurrentModelAndProvider } = useModelAndProvider();
   const [editingProvider, setEditingProvider] = useState<{
     id: string;
@@ -240,7 +242,11 @@ function ProviderCards({
   const providerCards = useMemo(() => {
     // providers needs to be an array
     const providersArray = Array.isArray(providers) ? providers : [];
-    const sortedProviders = [...providersArray].sort(
+    const showOtariCard = !isOnboarding && otariCardMatches(query);
+    const sortedProviders = providersArray.filter(
+      (provider) => !showOtariCard || provider.name !== otariProvider
+    );
+    sortedProviders.sort(
       (a, b) =>
         Number(b.is_configured) - Number(a.is_configured) ||
         a.metadata.display_name.localeCompare(b.metadata.display_name)
@@ -262,9 +268,14 @@ function ProviderCards({
       />
     ));
 
-    if (!isOnboarding && otariCardMatches(query)) {
+    if (showOtariCard) {
       cards.unshift(
-        <OtariSettingsCard key="otari" providers={providersArray} onChanged={refreshProviders} />
+        <OtariSettingsCard
+          key="otari"
+          providers={providersArray}
+          onChanged={refreshProviders}
+          onConnectedChange={setOtariProvider}
+        />
       );
     }
     cards.push(
@@ -274,6 +285,7 @@ function ProviderCards({
     return cards;
   }, [
     providers,
+    otariProvider,
     query,
     isOnboarding,
     configureProviderViaModal,

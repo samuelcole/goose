@@ -312,6 +312,7 @@ describe('web pane', () => {
     };
     expect(result.isError).toBeFalsy();
     expect(result.text).toContain('link "Books"');
+    expect(result.text).toMatch(/webpane_point or webpane_act/);
   });
 
   it('gives a clear error when the page goes away mid-read', async () => {
@@ -335,6 +336,18 @@ describe('web pane', () => {
       by: 'agent',
       reason: 'just reading here',
     });
+  });
+
+  it('takes a blank origin as the site open in the pane, as models fill in every argument', async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    const result = (await callPaneTool('set_site_level', {
+      origin: ' ',
+      level: 'guide',
+      reason: 'just reading here',
+    })) as { text: string; isError?: boolean };
+    expect(result.isError).toBeFalsy();
+    expect(levels.currentLevel('s1', 'https://shop.example')).toBe(1);
   });
 
   it("won't let the agent go past the user's ceiling", async () => {
@@ -479,6 +492,54 @@ describe('web pane', () => {
     };
     expect(result.isError).toBeFalsy();
     expect(electronWebPane.act).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses a key sent with a type action, and does nothing, instead of dropping the key', async () => {
+    await onTheShop([NAME]);
+    actOnOwn();
+    const result = (await callPaneTool('webpane_act', {
+      actions: [
+        { ref: 'e2', do: 'type', text: 'Mila', key: 'Enter', why: 'search', effect: 'none' },
+      ],
+    })) as { text: string; isError?: boolean };
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/Action 1/);
+    expect(result.text).toMatch(/separate press action/);
+    expect(result.text).toMatch(/Nothing was done/);
+    expect(electronWebPane.act).not.toHaveBeenCalled();
+    expect(gate.getApprovalPrompt('s1')).toBeNull();
+  });
+
+  it.each([
+    ['text on a click', { do: 'click', text: 'Mila' }, /text is only for type/],
+    ['text on a press', { do: 'press', key: 'Enter', text: 'Mila' }, /text is only for type/],
+    ['a key on a click', { do: 'click', key: 'Enter' }, /separate press action/],
+  ])('refuses %s instead of ignoring it', async (_, fields, message) => {
+    await onTheShop([HOLD, NAME]);
+    actOnOwn();
+    const result = (await callPaneTool('webpane_act', {
+      actions: [HOLD_FLOW[0], { ref: 'e2', why: 'next', effect: 'none', ...fields }],
+    })) as { text: string; isError?: boolean };
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/Action 2/);
+    expect(result.text).toMatch(message);
+    expect(electronWebPane.act).not.toHaveBeenCalled();
+  });
+
+  it('takes a blank misplaced field as not sent', async () => {
+    await onTheShop([HOLD, NAME]);
+    actOnOwn();
+    const result = (await callPaneTool('webpane_act', {
+      actions: [
+        { ...HOLD_FLOW[0], text: '', key: null },
+        { ...HOLD_FLOW[1], key: '  ' },
+      ],
+    })) as { isError?: boolean };
+    expect(result.isError).toBeFalsy();
+    expect(electronWebPane.act.mock.calls).toEqual([
+      ['s1', SHOP, { ref: 'e1', do: 'click', expect: HOLD, approved: false }],
+      ['s1', SHOP, { ref: 'e2', do: 'type', text: 'Mila', expect: NAME, approved: false }],
+    ]);
   });
 
   it('still asks for a click main says always asks when acting on its own, even if the agent calls it harmless', async () => {
@@ -678,6 +739,30 @@ describe('web pane', () => {
     expect(result.text).not.toMatch(/undefined/);
   });
 
+  it("says the page won't let a target take the keyboard, without blaming Skink", async () => {
+    await onTheShop([HOLD, NAME]);
+    actOnOwn();
+    electronWebPane.act
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce({ ok: false, reason: 'unfocusable' });
+    const result = (await callPaneTool('webpane_act', { actions: HOLD_FLOW })) as { text: string };
+    expect(result.text).toMatch(/2\. Skipped .*keyboard/);
+    expect(result.text).not.toMatch(/error in Skink|undefined/);
+  });
+
+  it('says Skink itself failed, not that the page changed, when acting breaks', async () => {
+    await onTheShop([HOLD, NAME]);
+    actOnOwn();
+    electronWebPane.act
+      .mockResolvedValueOnce({ ok: false, reason: 'failed' })
+      .mockRejectedValueOnce(new Error('IPC handler threw'));
+    const result = (await callPaneTool('webpane_act', { actions: HOLD_FLOW })) as { text: string };
+    expect(result.text).toMatch(/1\. Skipped .*error in Skink/);
+    expect(result.text).toMatch(/2\. Skipped .*error in Skink/);
+    expect(result.text).not.toMatch(/page changed/);
+    expect(result.text).not.toMatch(/undefined/);
+  });
+
   it('asks for a fresh snapshot, and asks the user nothing, when a ref names nothing', async () => {
     await onTheShop([HOLD, null]);
     const result = (await callPaneTool('webpane_act', { actions: HOLD_FLOW })) as {
@@ -822,6 +907,7 @@ describe('web pane', () => {
     const last = (await callPaneTool('webpane_snapshot', { part: count })) as { text: string };
     expect(last.text).toContain('Book 899');
     expect(last.text).toMatch(/webpane_point/);
+    expect(last.text).toMatch(/webpane_act/);
     expect(electronWebPane.snapshot).toHaveBeenCalledTimes(1);
   });
 
@@ -885,6 +971,19 @@ describe('web pane', () => {
     };
     expect(result.isError).toBe(true);
     expect(result.text).toMatch(/webpane_snapshot/);
+  });
+
+  it('says Skink itself failed, not that the ref is stale, when pointing breaks', async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    electronWebPane.point.mockResolvedValueOnce({ ok: false, reason: 'failed' });
+    const result = (await callPaneTool('webpane_point', { ref: 'e1' })) as {
+      text: string;
+      isError?: boolean;
+    };
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/error in Skink/);
+    expect(result.text).not.toMatch(/doesn't name anything/);
   });
 
   it('says so when no page is open', async () => {

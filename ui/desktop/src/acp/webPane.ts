@@ -43,6 +43,7 @@ import {
   mapWorkflow,
   siteToolsFor,
   splitGuide,
+  isSent,
   type GuidePart,
 } from './agentMaps';
 import { preferSiteTools } from './siteTools';
@@ -718,11 +719,12 @@ export const PANE_TOOLS: PageToolDescriptor[] = [
             properties: {
               ref: { type: 'string', description: 'A ref from webpane_snapshot, like e7.' },
               do: { type: 'string', enum: ['click', 'type', 'press'] },
-              text: { type: 'string', description: 'For type: the text to put in the field.' },
+              text: { type: 'string', description: 'For type only: the text to put in the field.' },
               key: {
                 type: 'string',
                 enum: [...PRESS_KEYS],
-                description: 'For press: the key to send to the focused ref.',
+                description:
+                  'For press only: the key to send to the focused ref. To press a key after typing, add a press action after the type.',
               },
               why: { type: 'string', description: 'Shown to the user.' },
               effect: {
@@ -1051,7 +1053,7 @@ function longReadPart(
       `Title: ${read.title}`,
       ...(tool === 'webpane_snapshot'
         ? [
-            'Refs like [ref=e7] name elements on this page until it changes; use them with webpane_point.',
+            'Refs like [ref=e7] name elements on this page until it changes; use them with webpane_point or webpane_act.',
           ]
         : []),
       `Part ${n} of ${read.parts.length}, from the ${part.of} of your last ${tool}; the page may have changed since:\n${part.text}`,
@@ -1193,7 +1195,7 @@ async function snapshotWebPaneTool(
       ...(settled ? [] : [STILL_LOADING_NOTE]),
       levelLine(sessionId, origin),
       ...(isBotCheck(snapshot.url, snapshot.title) ? [BOT_CHECK_NOTE] : []),
-      'Refs like [ref=e7] name elements on this page until it changes; use them with webpane_point.',
+      'Refs like [ref=e7] name elements on this page until it changes; use them with webpane_point or webpane_act.',
       outline,
       ...(snapshot.truncated
         ? [
@@ -1235,6 +1237,12 @@ async function pointWebPaneTool(
     return { text: "Couldn't reach the page to point. Try again.", isError: true };
   }
   if (!result) return { text: 'No page is open in the web pane.', isError: true };
+  if (!result.ok && result.reason === 'failed') {
+    return {
+      text: `An error in Skink stopped the pointing, not anything on the page. Tell the user ${args.ref} wasn't shown.`,
+      isError: true,
+    };
+  }
   if (!result.ok) {
     return {
       text: `${args.ref} doesn't name anything on the page now. Take a fresh webpane_snapshot and use a ref from it.`,
@@ -1253,12 +1261,15 @@ const ACT_SKIPS: Record<import('../webPaneAct').ActSkip, string> = {
   covered:
     'something else on the page, like a banner, dialog or menu, is on top of it; deal with that first or ask the user',
   unfocused: 'the page moved the typing focus somewhere else',
+  unfocusable: "the page doesn't let it take the keyboard, so typing and keys can't reach it",
   stale: 'the page changed, or the element is gone',
   changed: 'the element there is no longer the one approved',
   disabled: 'it is disabled',
   not_text: "it isn't a text field",
   now_asks:
     "it now needs the user's OK, since the page changed the form around it; take a fresh webpane_snapshot and propose it again",
+  failed:
+    'an error in Skink stopped it partway, not anything on the page; tell the user it may not have happened, rather than trying another way',
 };
 
 interface PageAction {
@@ -1290,6 +1301,15 @@ function parseActions(value: unknown): ParsedAction[] | string {
     }
     if (a.do === 'press' && !(typeof a.key === 'string' && isPressKey(a.key))) {
       return `Action ${n}: key must be one of ${PRESS_KEYS.join(', ')}.`;
+    }
+    // A dropped field would report success for something that never happened,
+    // like a search typed but never sent. Blank ones are models filling in
+    // every argument, so they count as not sent.
+    if (a.do !== 'press' && isSent(a.key)) {
+      return `Action ${n}: key is only for press. To press a key after typing or clicking, send a separate press action on the same ref next in this batch. Nothing was done.`;
+    }
+    if (a.do !== 'type' && isSent(a.text)) {
+      return `Action ${n}: text is only for type. Nothing was done.`;
     }
     if (typeof a.why !== 'string' || !a.why.trim()) {
       return `Action ${n} needs a short why; the user sees it.`;
@@ -1460,7 +1480,7 @@ async function actWebPaneTool(
         approved: asked,
       });
     } catch {
-      result = { ok: false, reason: 'stale' };
+      result = { ok: false, reason: 'failed' };
     }
     const what =
       action.do === 'click'
@@ -1524,7 +1544,7 @@ async function setSiteLevelTool(
   if (typeof reason !== 'string' || !reason.trim()) {
     return { text: 'Give a short reason; the user sees it.', isError: true };
   }
-  const named = typeof args.origin === 'string' ? args.origin : getWebPane(sessionId)?.url;
+  const named = sentString(args.origin) ?? getWebPane(sessionId)?.url;
   const origin = named ? parseWebUrl(named)?.origin : undefined;
   if (!origin) {
     return { text: 'Name the site, or open it in the web pane first.', isError: true };
@@ -1844,6 +1864,11 @@ async function saveMapTool(
   };
 }
 
+/** An optional string argument, or undefined when it's missing or blank: some models send "" for every argument they don't mean. */
+function sentString(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
 async function readGuideTool(
   sessionId: string,
   args: Record<string, unknown>
@@ -1851,32 +1876,41 @@ async function readGuideTool(
   const url = getWebPane(sessionId)?.url;
   const origin = url ? parseWebUrl(url)?.origin : undefined;
   if (!origin) return { text: 'Open the site in the web pane first.', isError: true };
-  if (typeof args.topic === 'string') {
-    const text = guideTopic(origin, args.topic, await learnedMapsOn(sessionId));
+  const topic = sentString(args.topic);
+  const workflow = sentString(args.workflow);
+  const link = sentString(args.link);
+  if (topic) {
+    const text = guideTopic(origin, topic, await learnedMapsOn(sessionId));
     return text
       ? { text }
-      : { text: `Your guide for ${origin} has no topic "${args.topic}".`, isError: true };
+      : { text: `Your guide for ${origin} has no topic "${topic}".`, isError: true };
   }
-  if (typeof args.workflow === 'string') {
-    const text = mapWorkflow(origin, await learnedMapsOn(sessionId), args.workflow);
+  if (workflow) {
+    const text = mapWorkflow(origin, await learnedMapsOn(sessionId), workflow);
     return text
       ? { text }
-      : { text: `The map of ${origin} has no workflow "${args.workflow}".`, isError: true };
+      : { text: `The map of ${origin} has no workflow "${workflow}".`, isError: true };
   }
-  if (typeof args.link !== 'string' && args.part !== undefined) {
-    const text = mapIndexPart(origin, await learnedMapsOn(sessionId), Number(args.part));
-    return text
-      ? { text }
-      : { text: `The map of ${origin} has no index part ${String(args.part)}.`, isError: true };
-  }
-  if (typeof args.link !== 'string') {
-    return { text: 'Name a topic, a workflow, a part of the map, or a link.', isError: true };
+  if (!link) {
+    // Like a page part (see readWebPaneTool), a call naming nothing, or a
+    // part the index doesn't have, gets the map rather than an error a model
+    // that always sends a part would repeat.
+    const includeLearned = await learnedMapsOn(sessionId);
+    const part =
+      args.part === undefined ? undefined : mapIndexPart(origin, includeLearned, Number(args.part));
+    const map = renderMap(origin, includeLearned, sessionId, pageToolNamesFor(sessionId));
+    return {
+      text:
+        part ??
+        map ??
+        `There's no map or guide for ${origin} yet. Read the page with webpane_read or webpane_snapshot.`,
+    };
   }
   let target: URL;
   try {
-    target = new URL(args.link, origin);
+    target = new URL(link, origin);
   } catch {
-    return { text: `Not a link: ${args.link}`, isError: true };
+    return { text: `Not a link: ${link}`, isError: true };
   }
   if (target.origin !== origin) {
     return {
@@ -1884,9 +1918,9 @@ async function readGuideTool(
       isError: true,
     };
   }
-  const link = `${target.pathname}${target.search}`;
+  const path = `${target.pathname}${target.search}`;
   const page =
-    link === '/llms.txt'
+    path === '/llms.txt'
       ? (publisherTextFor(origin, sessionId) ??
         (await window.electron.agentMaps?.fetchLlmsTxt?.(origin).catch(() => null)))
       : await window.electron.agentMaps?.fetchGuidePage?.(origin, target.href);
@@ -1897,7 +1931,7 @@ async function readGuideTool(
     };
   }
   const part = args.part === undefined ? undefined : Number(args.part);
-  return renderGuidePage(page, link, part);
+  return renderGuidePage(page, path, part);
 }
 
 /**

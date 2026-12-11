@@ -1,13 +1,15 @@
 // Otari's card in the upstream provider grid (components/settings/providers).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IntlTestWrapper } from '../../i18n/test-utils';
 import type { ProviderDetails } from '../../types/providers';
 
 vi.mock('../../acp/providers', () => ({
   acpCreateCustomProviderFromRequest: vi.fn(),
-  acpGetCustomProvider: vi.fn(),
+  acpGetCustomProvider: vi.fn().mockResolvedValue({
+    provider: { apiUrl: 'https://otari.ai/api/v1/chat/completions' },
+  }),
   acpDeleteCustomProvider: vi.fn(),
   acpUpdateCustomProviderFromRequest: vi.fn(),
   acpSaveDefaults: vi.fn(),
@@ -38,10 +40,16 @@ beforeEach(() => {
   };
 });
 
-function renderGrid(isOnboarding: boolean) {
+const savedOtari = {
+  name: 'custom_otari__otari_ai',
+  is_configured: true,
+  metadata: { display_name: 'Otari (otari.ai)', description: 'Custom provider' },
+} as unknown as ProviderDetails;
+
+function renderGrid(isOnboarding: boolean, providers = [anthropic]) {
   render(
     <ProviderGrid
-      providers={[anthropic]}
+      providers={providers}
       isOnboarding={isOnboarding}
       refreshProviders={vi.fn()}
       setView={vi.fn()}
@@ -73,5 +81,29 @@ describe('Otari in the provider grid', () => {
   it('leaves onboarding alone, which has its own Otari path', () => {
     renderGrid(true);
     expect(screen.queryByTestId('otari-settings-card')).not.toBeInTheDocument();
+  });
+
+  it('shows a saved Otari once, on its own card', async () => {
+    (window.electron as unknown as { otari: unknown }).otari = {
+      keyInfo: vi
+        .fn()
+        .mockResolvedValue({
+          provider: 'custom_otari__otari_ai',
+          revocable: true,
+          manageable: false,
+        }),
+    };
+    renderGrid(false, [anthropic, savedOtari]);
+    expect(await screen.findByRole('button', { name: 'Disconnect' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByText('Otari (otari.ai)')).toHaveLength(1));
+    expect(screen.getByText('Anthropic')).toBeInTheDocument();
+  });
+
+  it('still lists a provider named Otari that Skink did not save', async () => {
+    renderGrid(false, [anthropic, savedOtari]);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Connect Otari' })).toBeInTheDocument()
+    );
+    expect(screen.getByText('Otari (otari.ai)')).toBeInTheDocument();
   });
 });

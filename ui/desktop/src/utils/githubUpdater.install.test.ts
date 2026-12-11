@@ -2,8 +2,16 @@ import { spawn } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { launchSwapScript, prepareUpdateInstall } from './githubUpdater';
+import { verifyUpdateSignature } from './updateSignature';
+
+// The swap tests use unsigned stand-in apps; signature checks have their own tests. The version
+// check runs for real against each stand-in's Info.plist.
+vi.mock(import('./updateSignature'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  verifyUpdateSignature: vi.fn(),
+}));
 
 const tempDirs: string[] = [];
 
@@ -42,8 +50,17 @@ function executableRelativePath(): string {
   return process.platform === 'win32' ? 'Goose.cmd' : 'Goose';
 }
 
-async function makePayload(root: string, version: string, markerPath: string): Promise<string> {
+async function makePayload(
+  root: string,
+  version: string,
+  markerPath: string,
+  bundleVersion: string | null = version
+): Promise<string> {
   if (process.platform === 'darwin') {
+    const versionEntry =
+      bundleVersion === null
+        ? ''
+        : `<key>CFBundleShortVersionString</key><string>${bundleVersion}</string>\n`;
     const bundle = path.join(root, 'Goose.app');
     const macOsDir = path.join(bundle, 'Contents', 'MacOS');
     await fs.mkdir(macOsDir, { recursive: true });
@@ -55,7 +72,7 @@ async function makePayload(root: string, version: string, markerPath: string): P
 <key>CFBundleExecutable</key><string>Goose</string>
 <key>CFBundleIdentifier</key><string>dev.goose.updater.test.${version}</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-</dict></plist>
+${versionEntry}</dict></plist>
 `
     );
     await writeLauncher(macOsDir, markerPath);
@@ -159,6 +176,10 @@ afterEach(async () => {
   );
 });
 
+beforeEach(() => {
+  vi.mocked(verifyUpdateSignature).mockReset().mockResolvedValue(undefined);
+});
+
 describe('prepareUpdateInstall', () => {
   it('waits for the app to exit, swaps in the new version, and relaunches it', async () => {
     const workspace = await makeTempDir('goose-update-test-');
@@ -194,6 +215,8 @@ describe('prepareUpdateInstall', () => {
       relaunchPath,
       executableRelativePath: executableRelativePath(),
       pid: runningApp.pid!,
+      advertisedVersion: '2.0.0',
+      runningVersion: '1.0.0',
     });
 
     await launchSwapScript(swap);
@@ -250,6 +273,8 @@ describe('prepareUpdateInstall', () => {
       relaunchPath,
       executableRelativePath: executableRelativePath(),
       pid: exitedApp.pid!,
+      advertisedVersion: '2.0.0',
+      runningVersion: '1.0.0',
     });
 
     // Deleting the extracted payload makes the copy step fail, exercising the rollback path.
@@ -284,7 +309,130 @@ describe('prepareUpdateInstall', () => {
         relaunchPath: path.join(workspace, 'install', 'Goose'),
         executableRelativePath: executableRelativePath(),
         pid: process.pid,
+        advertisedVersion: '2.0.0',
+        runningVersion: '1.0.0',
       })
     ).rejects.toThrow(/missing its executable/);
   }, 60000);
+
+  it.skipIf(process.platform !== 'darwin')(
+    'refuses an update whose signature cannot be verified, before preparing the swap',
+    async () => {
+      const workspace = await makeTempDir('goose-update-unverified-');
+      const stagingDir = path.join(workspace, 'staging');
+      const payloadSource = path.join(workspace, 'payload');
+      const installRoot = path.join(workspace, 'install');
+      const markerPath = path.join(workspace, 'relaunched.txt');
+      await fs.mkdir(stagingDir, { recursive: true });
+      await fs.mkdir(payloadSource, { recursive: true });
+      await fs.mkdir(installRoot, { recursive: true });
+
+      const payload = await makePayload(payloadSource, '2.0.0', markerPath);
+      const archivePath = path.join(stagingDir, 'Goose-2.0.0.zip');
+      await zip(payload, archivePath);
+      const installedRoot = await makePayload(installRoot, '1.0.0', markerPath);
+
+      vi.mocked(verifyUpdateSignature).mockRejectedValue(new Error('signed by team none'));
+
+      await expect(
+        prepareUpdateInstall({
+          archivePath,
+          targetPath: installedRoot,
+          relaunchPath: installedRoot,
+          executableRelativePath: executableRelativePath(),
+          pid: process.pid,
+          advertisedVersion: '2.0.0',
+          runningVersion: '1.0.0',
+        })
+      ).rejects.toThrow("This update couldn't be verified.");
+
+      expect(verifyUpdateSignature).toHaveBeenCalledWith(
+        path.join(stagingDir, 'extracted', 'Goose.app'),
+        installedRoot
+      );
+      expect((await fs.readdir(stagingDir)).sort()).toEqual(['Goose-2.0.0.zip', 'extracted']);
+      expect(await fs.readFile(path.join(installedRoot, 'version.txt'), 'utf8')).toBe('1.0.0');
+    },
+    60000
+  );
+  // A genuinely signed but older build would roll users back, so the version inside the signed
+  // bundle must be the one the release advertised and newer than the running app.
+  describe.skipIf(process.platform !== 'darwin')('the version inside the signed update', () => {
+    async function prepareWithBundleVersion(
+      bundleVersion: string | null,
+      advertisedVersion: string,
+      runningVersion: string
+    ) {
+      const workspace = await makeTempDir('goose-update-version-');
+      const stagingDir = path.join(workspace, 'staging');
+      const payloadSource = path.join(workspace, 'payload');
+      const installRoot = path.join(workspace, 'install');
+      const markerPath = path.join(workspace, 'relaunched.txt');
+      await fs.mkdir(stagingDir, { recursive: true });
+      await fs.mkdir(payloadSource, { recursive: true });
+      await fs.mkdir(installRoot, { recursive: true });
+
+      const payload = await makePayload(payloadSource, 'new', markerPath, bundleVersion);
+      const archivePath = path.join(stagingDir, 'Goose-update.zip');
+      await zip(payload, archivePath);
+      const installedRoot = await makePayload(installRoot, 'old', markerPath, runningVersion);
+
+      const result = prepareUpdateInstall({
+        archivePath,
+        targetPath: installedRoot,
+        relaunchPath: installedRoot,
+        executableRelativePath: executableRelativePath(),
+        pid: process.pid,
+        advertisedVersion,
+        runningVersion,
+      });
+      return { result, stagingDir, installedRoot };
+    }
+
+    it.each([
+      ['older than the running app', '1.60.0', '1.60.0', '1.61.0', /not newer/],
+      ['the same as the running app', '1.61.0', '1.61.0', '1.61.0', /not newer/],
+      [
+        'an older nightly of the same release',
+        '1.61.0-nightly.202612090300',
+        '1.61.0-nightly.202612090300',
+        '1.61.0-nightly.202612100300',
+        /not newer/,
+      ],
+      ['not the version the release advertised', '1.62.0', '1.63.0', '1.61.0', /was offered/],
+      ['missing', null, '1.62.0', '1.61.0', /no readable version/],
+      ['not a version', 'latest', 'latest', '1.61.0', /no readable version/],
+    ])(
+      'refuses an update whose bundle version is %s, before preparing the swap',
+      async (_case, bundleVersion, advertisedVersion, runningVersion, cause) => {
+        const { result, stagingDir, installedRoot } = await prepareWithBundleVersion(
+          bundleVersion,
+          advertisedVersion,
+          runningVersion
+        );
+
+        const error = await result.then(
+          () => null,
+          (rejection: Error) => rejection
+        );
+        expect(error?.message).toBe("This update couldn't be verified.");
+        expect((error?.cause as Error | undefined)?.message).toMatch(cause);
+        expect(verifyUpdateSignature).toHaveBeenCalled();
+        expect((await fs.readdir(stagingDir)).sort()).toEqual(['Goose-update.zip', 'extracted']);
+        expect(await fs.readFile(path.join(installedRoot, 'version.txt'), 'utf8')).toBe('old');
+      },
+      60000
+    );
+
+    it('prepares the swap for a newer nightly that matches the advertised version', async () => {
+      const { result, stagingDir } = await prepareWithBundleVersion(
+        '1.61.0-nightly.202612110300',
+        '1.61.0-nightly.202612110300',
+        '1.61.0-nightly.202612100300'
+      );
+
+      await expect(result).resolves.toMatchObject({ command: '/bin/sh' });
+      expect(await fs.readdir(stagingDir)).toContain('swap-and-relaunch.sh');
+    }, 60000);
+  });
 });

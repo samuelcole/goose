@@ -211,6 +211,11 @@ const i18n = defineMessages({
     defaultMessage:
       'Are you sure you want to delete this custom provider? This will permanently remove the provider and its stored API key. This action cannot be undone.',
   },
+  deleteError: {
+    id: 'customProviderForm.deleteError',
+    defaultMessage:
+      "Failed to delete provider. If it's the provider in use, switch to a different model first.",
+  },
   confirmDelete: {
     id: 'customProviderForm.confirmDelete',
     defaultMessage: 'Confirm Delete',
@@ -369,6 +374,16 @@ export default function CustomProviderForm({
   const handleCancel = () => {
     clearSensitiveState();
     onCancel();
+  };
+
+  const handleDelete = async () => {
+    setSubmitError(null);
+    try {
+      await onDelete?.();
+    } catch (error) {
+      console.error('Failed to delete custom provider:', error);
+      setSubmitError(intl.formatMessage(i18n.deleteError));
+    }
   };
 
   const handleRequiresAuthChange = (checked: boolean) => {
@@ -973,7 +988,7 @@ export default function CustomProviderForm({
               {intl.formatMessage(i18n.cancel)}
             </Button>
             {!isActiveProvider && (
-              <Button type="button" variant="destructive" onClick={onDelete}>
+              <Button type="button" variant="destructive" onClick={handleDelete}>
                 <Trash2 className="h-4 w-4 mr-2" />
                 {intl.formatMessage(i18n.confirmDelete)}
               </Button>

@@ -280,8 +280,8 @@ export function registerUpdateIpcHandlers() {
       if (isUsingGitHubFallback) {
         log.info('Installing update from GitHub fallback...');
 
-        const downloadPath = githubUpdateInfo.downloadPath;
-        if (!downloadPath) {
+        const { downloadPath, latestVersion } = githubUpdateInfo;
+        if (!downloadPath || !latestVersion) {
           throw new Error('Update file path not found. Please download the update first.');
         }
 
@@ -291,13 +291,9 @@ export function registerUpdateIpcHandlers() {
           throw new Error('Update file not found. Please download the update first.');
         }
 
-        trackUpdateInstallInitiated(
-          githubUpdateInfo.latestVersion || 'unknown',
-          'github-fallback',
-          'auto_swap_and_relaunch'
-        );
+        trackUpdateInstallInitiated(latestVersion, 'github-fallback', 'auto_swap_and_relaunch');
 
-        const result = await githubUpdater.installUpdate(downloadPath);
+        const result = await githubUpdater.installUpdate(downloadPath, latestVersion);
         if (!result.success) {
           throw new Error(result.error || 'Failed to install update');
         }

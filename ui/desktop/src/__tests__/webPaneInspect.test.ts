@@ -11,12 +11,14 @@ function target(nodes: unknown[]) {
   const sent: Array<{ method: string; params?: Record<string, unknown> }> = [];
   let attached = false;
   const failing = new Set<string>();
+  const failure = { message: 'No node with given id found' };
   // Chromium refuses the overlay until the DOM agent is on, and the highlight
   // until the overlay is.
   const enabled = new Set<string>();
   return {
     sent,
     failing,
+    failure,
     url: 'https://shop.example/books/ghost-squad',
     debugger: {
       isAttached: () => attached,
@@ -25,7 +27,7 @@ function target(nodes: unknown[]) {
       }),
       sendCommand: vi.fn(async (method: string, params?: Record<string, unknown>) => {
         sent.push({ method, params });
-        if (failing.has(method)) throw new Error('No node with given id found');
+        if (failing.has(method)) throw new Error(failure.message);
         if (method === 'Overlay.enable' && !enabled.has('DOM')) {
           throw new Error('DOM should be enabled first');
         }
@@ -109,6 +111,33 @@ describe('reading the tree and pointing, in main', () => {
     expect(await pointAt(page, state, 'e1')).toEqual({ ok: false, reason: 'stale' });
     page.failing.clear();
     forgetRefs(state);
+    expect(await pointAt(page, state, 'e1')).toEqual({ ok: false, reason: 'stale' });
+  });
+
+  it("reports Skink's own failure, not a stale ref, when pointing breaks unexpectedly", async () => {
+    const page = target(NODES);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    page.failing.add('Overlay.highlightNode');
+    page.failure.message = 'Internal error';
+    expect(await pointAt(page, state, 'e1')).toEqual({
+      ok: false,
+      reason: 'failed',
+      error: 'Internal error',
+    });
+  });
+
+  it('still calls a ref stale when the pane closes while pointing, whatever the error says', async () => {
+    const page = target(NODES);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    page.failing.add('Overlay.highlightNode');
+    page.failure.message = 'Internal error';
+    const original = page.debugger.sendCommand.getMockImplementation()!;
+    page.debugger.sendCommand.mockImplementation(async (method, params) => {
+      if (method === 'Overlay.highlightNode') page.destroyed = true;
+      return original(method, params);
+    });
     expect(await pointAt(page, state, 'e1')).toEqual({ ok: false, reason: 'stale' });
   });
 

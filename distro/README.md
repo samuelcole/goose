@@ -22,10 +22,12 @@ To bring in upstream goose, use the [sync-upstream](../.agents/skills/sync-upstr
 
 ## Pieces
 
+- **Name**: the agent introduces itself as Skink. goose's prompt opens by calling it goose, so the desktop app appends a short identity section to each chat's system prompt (`ui/desktop/src/skink/identity.ts`, goose's `_goose/unstable/session/system-prompt/set` in `append` mode). The name comes from `productName` in `ui/desktop/package.json`. Appending, not replacing, keeps the rest of goose's prompt and its updates. goose stores the section with the session, and a chat's first message waits briefly for it.
 - **Consumer mode**: goose's developer tooling hidden and the agent kept away from your shell and files until you turn on Developer mode. See [consumer-mode.md](consumer-mode.md).
 - **Web panes**: real pages and MCP App fragments beside the chat, with page tools offered to the agent once you let a site in. See [web-panes.md](web-panes.md).
 - **Agent maps**: what the agent knows about how a site works, learned, shared or published by the site, in WebMCP's proposed site-guide shape. Maps guide the agent but never grant anything. See [agent-maps.md](agent-maps.md).
 - **Otari**: Mozilla.ai's model gateway, the first choice in onboarding. See [otari.md](otari.md).
+- **Its own goose data**: Skink's goose keeps its config, sessions, memory and caches in `goose/` inside Skink's user data directory (`~/Library/Application Support/Skink/goose` on macOS), and its secrets in the keychain item "Skink". An installed goose keeps `~/.config/goose` and its "goose" keychain item to itself; nothing moves between them. The desktop app sets `GOOSE_PATH_ROOT` and `GOOSE_KEYRING_SERVICE` for goose, and keeps an explicit `GOOSE_PATH_ROOT`, so checks can still use a throwaway one.
 - **Memory**: a memory system outside goose, behind a small MCP contract with the four HEAMS operations (retain, recall, delete, consolidate) and provenance. MilaMem is the first; goose's built-in memory can be switched in to compare. See [memory.md](memory.md). Retention and recall policies come later.
 
 Heartbeats are deferred, and computer use isn't planned.

@@ -314,6 +314,11 @@ function sitePath(
   }
 }
 
+// Blank is how some models leave an argument out, so it counts as not sent.
+export function isSent(value: unknown): boolean {
+  return value != null && !(typeof value === 'string' && !value.trim());
+}
+
 function stepAction(
   value: unknown,
   origin: string,
@@ -322,6 +327,10 @@ function stepAction(
 ): StepAction | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const a = value as Record<string, unknown>;
+  if (a.do !== 'press' && isSent(a.key)) {
+    dropped?.push(`${where}: key is only for press; add a press step after it`);
+  }
+  if (a.do !== 'type' && isSent(a.text)) dropped?.push(`${where}: text is only for type`);
   if (a.do === 'open') {
     const url = sitePath(a.url, origin, dropped, `${where}: its address`);
     return url ? { do: 'open', url } : undefined;

@@ -9,6 +9,7 @@ import * as path from 'path';
 import * as os from 'os';
 import log from './logger';
 import { safeJsonParse, errorMessage } from './conversionUtils';
+import { verifyUpdateSignature, verifyUpdateVersion } from './updateSignature';
 
 interface GitHubRelease {
   tag_name: string;
@@ -477,6 +478,8 @@ export async function prepareUpdateInstall(options: {
   relaunchPath: string;
   executableRelativePath: string;
   pid: number;
+  advertisedVersion: string;
+  runningVersion: string;
 }): Promise<SwapCommand> {
   const stagingDir = path.dirname(options.archivePath);
   const extractDir = path.join(stagingDir, 'extracted');
@@ -489,6 +492,16 @@ export async function prepareUpdateInstall(options: {
   log.info(`GitHubUpdater: Update payload: ${payloadPath}`);
 
   await assertPayloadIsRunnable(payloadPath, options.executableRelativePath);
+
+  if (process.platform === 'darwin') {
+    try {
+      await verifyUpdateSignature(payloadPath, options.targetPath);
+      await verifyUpdateVersion(payloadPath, options.advertisedVersion, options.runningVersion);
+    } catch (error) {
+      log.error(`GitHubUpdater: Refusing update: ${errorMessage(error, 'unknown reason')}`);
+      throw new Error("This update couldn't be verified.", { cause: error });
+    }
+  }
 
   return writeSwapScript({
     stagingDir,
@@ -782,7 +795,10 @@ export class GitHubUpdater {
     }
   }
 
-  async installUpdate(downloadPath: string): Promise<{ success: boolean; error?: string }> {
+  async installUpdate(
+    downloadPath: string,
+    advertisedVersion: string
+  ): Promise<{ success: boolean; error?: string }> {
     try {
       log.info('=== GitHubUpdater: STARTING AUTOMATIC INSTALL ===');
       log.info(`GitHubUpdater: Download path: ${downloadPath}`);
@@ -800,6 +816,8 @@ export class GitHubUpdater {
         relaunchPath,
         executableRelativePath,
         pid: process.pid,
+        advertisedVersion,
+        runningVersion: app.getVersion(),
       });
 
       await launchSwapScript(swap);

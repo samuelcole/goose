@@ -28,7 +28,8 @@ Releases on the fork are public. The release notes say which commit was built an
 Skink's updater checks the `nightly` release, never upstream goose, whose releases would replace Skink with stock goose and drop consumer mode. The feed is set in [`ui/desktop/src/skinkUpdateFeed.ts`](../ui/desktop/src/skinkUpdateFeed.ts).
 
 - The native updater (Squirrel.Mac) looks for `latest-mac.yml` on the release. Nightlies don't publish one, so it falls back to goose's GitHub updater, which downloads `Skink.zip`, swaps the app in place and relaunches.
-- That fallback clears the quarantine flag on the new copy, so it doesn't depend on the build being notarized.
+- Before the swap, the fallback checks the downloaded app ([`updateSignature.ts`](../ui/desktop/src/utils/updateSignature.ts)): `codesign` must verify it, its Developer ID team must match the running app's, Gatekeeper (`spctl`) must accept it as notarized, and the version in its own `Info.plist` must be the one the release advertised and newer than the running app's. The release's title is never trusted on its own, so an older, genuinely signed build can't be installed as the latest. Anything else is refused, the reason is logged, and the user sees "This update couldn't be verified." The installed app is left alone. Only after those checks pass does it clear the quarantine flag on the new copy.
+- The team comes from the running app, not from a fixed ID. So an ad hoc signed build (one made without the signing secrets, or a dev build) never updates itself. Installs from before nightlies were signed have to download the signed build once by hand.
 
 ## Signing
 

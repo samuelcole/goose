@@ -43,12 +43,17 @@ function chromium(nodes: Record<number, FakeNode>) {
     live,
     // What's under the click point; by default the element itself.
     hitAt: undefined as number | undefined,
+    // How far the page is scrolled. Quads are in viewport coordinates, but
+    // DOM.getNodeForLocation takes document ones, as in Chromium.
+    scroll: { x: 0, y: 0 },
     stealFocus: false,
     // While the field was selected: the page went away, its script threw, or
     // it had nothing to select with.
     selectFails: undefined as undefined | 'gone' | 'threw' | 'unselected',
     focused: undefined as number | undefined,
     renameDuringWait: undefined as { id: number; node: FakeNode } | undefined,
+    // A command that throws: Skink's own fault, or the page going away under it.
+    breaks: undefined as undefined | { method: string; message: string; closesPage?: boolean },
     url: 'https://shop.example/books/ghost-squad',
     destroyed: false,
     debugger: {
@@ -58,6 +63,10 @@ function chromium(nodes: Record<number, FakeNode>) {
       },
       sendCommand: vi.fn(async (method: string, params: Record<string, unknown> = {}) => {
         sent.push({ method, params });
+        if (page.breaks?.method === method) {
+          if (page.breaks.closesPage) page.destroyed = true;
+          throw new Error(page.breaks.message);
+        }
         if (method.endsWith('.enable')) {
           if (method === 'Overlay.enable' && !enabled.has('DOM')) {
             throw new Error('DOM should be enabled first');
@@ -89,7 +98,15 @@ function chromium(nodes: Record<number, FakeNode>) {
           );
           return { result: { value: self === hit } };
         }
+        if (method === 'Page.getLayoutMetrics') {
+          return { cssVisualViewport: { pageX: page.scroll.x, pageY: page.scroll.y } };
+        }
         if (method === 'DOM.getNodeForLocation') {
+          const x = (params.x as number) - page.scroll.x;
+          const y = (params.y as number) - page.scroll.y;
+          if (x < 10 || x > 110 || y < 20 || y > 60) {
+            throw new Error('No node found at given location');
+          }
           return { backendNodeId: page.hitAt ?? lastQuadsFor };
         }
         const id = params.backendNodeId as number | undefined;
@@ -535,6 +552,49 @@ describe('acting on the page, in main', () => {
     ).not.toContain('mousePressed');
   });
 
+  it('clicks an element the page had to scroll to, checking what is on top in page coordinates', async () => {
+    const page = chromium(SHOP);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    page.scroll = { x: 0, y: 1104 };
+    const result = await settle(
+      actOn(page, state, {
+        ref: 'e1',
+        do: 'click',
+        expect: { role: 'link', name: 'Hold for pickup' },
+        approved: true,
+      })
+    );
+    expect(result).toEqual({ ok: true });
+    const hitTest = page.sent.find((entry) => entry.method === 'DOM.getNodeForLocation');
+    expect(hitTest?.params).toMatchObject({ x: 60, y: 1144 });
+    const mouse = page.sent.filter((entry) => entry.method === 'Input.dispatchMouseEvent');
+    expect(mouse[1].params).toMatchObject({ type: 'mousePressed', x: 60, y: 40 });
+  });
+
+  it("still won't click when something covers an element the page scrolled to", async () => {
+    const page = chromium({ ...SHOP, 99: { role: 'menuitem', name: 'Delete' } });
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    page.scroll = { x: 30, y: 1104 };
+    page.hitAt = 99;
+    expect(
+      await settle(
+        actOn(page, state, {
+          ref: 'e1',
+          do: 'click',
+          expect: { role: 'link', name: 'Hold for pickup' },
+          approved: true,
+        })
+      )
+    ).toEqual({ ok: false, reason: 'covered' });
+    expect(
+      page.sent
+        .filter((entry) => entry.method === 'Input.dispatchMouseEvent')
+        .map((e) => e.params?.type)
+    ).not.toContain('mousePressed');
+  });
+
   it("won't type when the page moved the focus somewhere else", async () => {
     const page = chromium(SHOP);
     const state = newInspectState();
@@ -592,6 +652,132 @@ describe('acting on the page, in main', () => {
       expect(methods(page)).not.toContain('Input.insertText');
     }
   );
+
+  it.each([
+    ['click', 'Input.dispatchMouseEvent'],
+    ['click', 'DOM.getNodeForLocation'],
+    ['type', 'Input.insertText'],
+    ['press', 'Input.dispatchKeyEvent'],
+  ] as const)(
+    "reports Skink's own failure, not a changed page, when a %s breaks at %s",
+    async (action, method) => {
+      const page = chromium(SHOP);
+      const state = newInspectState();
+      await snapshotPage(page, state, 10_000);
+      page.breaks = { method, message: 'Internal error' };
+      const result = await settle(
+        actOn(page, state, {
+          ref: action === 'click' ? 'e1' : 'e2',
+          do: action,
+          ...(action === 'type' ? { text: 'Mila' } : {}),
+          ...(action === 'press' ? { key: 'Tab' as const } : {}),
+          expect:
+            action === 'click'
+              ? { role: 'link', name: 'Hold for pickup' }
+              : { role: 'textbox', name: 'Name for the hold' },
+          approved: true,
+        })
+      );
+      expect(result).toEqual({ ok: false, reason: 'failed', error: 'Internal error' });
+    }
+  );
+
+  it.each(['type', 'press'] as const)(
+    "says a %s target can't take the keyboard, rather than blaming Skink, when the page won't let it be focused",
+    async (action) => {
+      const page = chromium(SHOP);
+      const state = newInspectState();
+      await snapshotPage(page, state, 10_000);
+      page.breaks = { method: 'DOM.focus', message: 'Element is not focusable' };
+      expect(
+        await settle(
+          actOn(page, state, {
+            ref: 'e2',
+            do: action,
+            ...(action === 'type' ? { text: 'Mila' } : { key: 'Tab' as const }),
+            expect: { role: 'textbox', name: 'Name for the hold' },
+            approved: true,
+          })
+        )
+      ).toEqual({ ok: false, reason: 'unfocusable' });
+      expect(methods(page)).not.toContain('Input.insertText');
+      expect(methods(page)).not.toContain('Input.dispatchKeyEvent');
+    }
+  );
+
+  it.each([
+    'No node with given id found',
+    'Could not find node with given id',
+    'Node with given id does not belong to the document',
+    'Cannot find context with specified id',
+    'Execution context was destroyed.',
+    'Could not find object with given id',
+    'Could not compute content quads.',
+    'Debugger is not attached to the target.',
+    'No target with given id found',
+    'Inspected target navigated or closed',
+    'Target closed.',
+  ])('still calls it stale when Chromium says the element is gone: %s', async (message) => {
+    const page = chromium(SHOP);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    page.breaks = { method: 'Input.dispatchMouseEvent', message };
+    expect(
+      await settle(
+        actOn(page, state, {
+          ref: 'e1',
+          do: 'click',
+          expect: { role: 'link', name: 'Hold for pickup' },
+          approved: true,
+        })
+      )
+    ).toEqual({ ok: false, reason: 'stale' });
+  });
+
+  it('still calls it stale when the page closes mid-action, whatever the error says', async () => {
+    const page = chromium(SHOP);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    page.breaks = {
+      method: 'Input.dispatchMouseEvent',
+      message: 'Target closed',
+      closesPage: true,
+    };
+    expect(
+      await settle(
+        actOn(page, state, {
+          ref: 'e1',
+          do: 'click',
+          expect: { role: 'link', name: 'Hold for pickup' },
+          approved: true,
+        })
+      )
+    ).toEqual({ ok: false, reason: 'stale' });
+  });
+
+  it('still calls it stale when the page navigates mid-action, whatever the error says', async () => {
+    const page = chromium(SHOP);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    const original = page.debugger.sendCommand.getMockImplementation()!;
+    page.debugger.sendCommand.mockImplementation(async (method, params) => {
+      if (method === 'Input.dispatchMouseEvent') {
+        forgetRefs(state);
+        throw new Error('Internal error');
+      }
+      return original(method, params);
+    });
+    expect(
+      await settle(
+        actOn(page, state, {
+          ref: 'e1',
+          do: 'click',
+          expect: { role: 'link', name: 'Hold for pickup' },
+          approved: true,
+        })
+      )
+    ).toEqual({ ok: false, reason: 'stale' });
+  });
 
   it("skips a click that wasn't approved if it now always asks, since an earlier action may have changed the form", async () => {
     const page = chromium({ 42: { role: 'button', name: 'Weiter' } });

@@ -2,7 +2,6 @@
 use crate::subprocess::merged_path;
 #[cfg(target_os = "macos")]
 use base64::Engine;
-use etcetera::{choose_app_strategy, AppStrategy};
 use indoc::{formatdoc, indoc};
 use rmcp::{
     handler::server::{router::tool::ToolRouter, wrapper::Parameters},
@@ -247,11 +246,10 @@ impl Default for ComputerControllerServer {
 #[tool_router(router = tool_router)]
 impl ComputerControllerServer {
     pub fn new() -> Self {
-        // choose_app_strategy().cache_dir()
+        // GOOSE_PATH_ROOT/cache when set, otherwise choose_app_strategy().cache_dir()
         // - macOS/Linux: ~/.cache/goose/computer_controller/
         // - Windows:     ~\AppData\Local\Block\goose\cache\computer_controller\
-        let app_cache_dir = choose_app_strategy(crate::APP_STRATEGY.clone())
-            .map(|strategy| strategy.in_cache_dir("computer_controller"));
+        let app_cache_dir = crate::in_cache_dir("computer_controller");
         let (cache_dir, fallback_cache_dir) = match app_cache_dir {
             Ok(dir) => (dir, None),
             Err(_) => match private_fallback_cache_dir() {

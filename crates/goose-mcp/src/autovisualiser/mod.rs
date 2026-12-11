@@ -1,4 +1,3 @@
-use etcetera::{choose_app_strategy, AppStrategy};
 use indoc::formatdoc;
 use rmcp::{
     handler::server::{router::tool::ToolRouter, wrapper::Parameters},
@@ -705,13 +704,10 @@ impl ServerHandler for AutoVisualiserRouter {
 #[tool_router(router = tool_router)]
 impl AutoVisualiserRouter {
     pub fn new() -> Self {
-        // choose_app_strategy().cache_dir()
+        // GOOSE_PATH_ROOT/cache when set, otherwise choose_app_strategy().cache_dir()
         // - macOS/Linux: ~/.cache/goose/autovisualiser/
         // - Windows:     ~\AppData\Local\Block\goose\cache\autovisualiser\
-        let cache_dir = choose_app_strategy(crate::APP_STRATEGY.clone())
-            .unwrap()
-            .cache_dir()
-            .join("autovisualiser");
+        let cache_dir = crate::in_cache_dir("autovisualiser").unwrap();
 
         // Create cache directory if it doesn't exist
         let _ = std::fs::create_dir_all(&cache_dir);

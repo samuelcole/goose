@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AgentMap } from '../agentMaps';
+import { generalizeMap, NO_TERMS } from '../mapPrivacy';
 import { installFakeMapMemory } from './fakeMapMemory';
 
 async function load() {
@@ -159,5 +161,95 @@ describe('what a learned map keeps about the user', () => {
     expect(text).toMatch(/\/search\/site\/\{value\}, and events at \/events\./);
     expect(text).toMatch(/\/search\?q=\{term\}&page=\{value\}/);
     expect(text).toMatch(/https:\/\/shop\.example\/track\?n=\{value\}&email=\{value\}/);
+  });
+});
+
+describe('generalizing a guide', () => {
+  const mapWithGuide = (text: string): AgentMap => ({
+    version: 1,
+    sections: [],
+    workflows: [],
+    'x-skink': {
+      guide: {
+        text: 'Index.',
+        topics: [{ name: 't', title: 'A topic', description: 'What it covers.', text }],
+        source: 'learned',
+        at: 0,
+      },
+    },
+  });
+
+  // Each check used to rescan the rest of an unbroken run from every character in it, so a
+  // long token (a pasted blob, minified text) stalled the app for seconds on save.
+  it('takes time in proportion to the text, even in one long run without spaces', () => {
+    const map = mapWithGuide('x'.repeat(40_000));
+    const started = Date.now();
+    generalizeMap(map, NO_TERMS);
+    expect(Date.now() - started).toBeLessThan(250);
+  });
+
+  it('still finds emails and ids inside punctuation', () => {
+    const map = mapWithGuide(
+      'Mail me:bob@shop.example, or a.b.c@x.org; order ABC12345xyz and 9999 items; keep x@y and plain words.'
+    );
+    generalizeMap(map, NO_TERMS);
+    expect(map['x-skink']!.guide!.topics![0].text).toBe(
+      'Mail {email}, or {email}; order {id} and {id} items; keep x@y and plain words.'
+    );
+  });
+
+  it('finds an email that starts right where another ends', () => {
+    const map = mapWithGuide(
+      'Contact bob@shop.example4000@foo.com or mailto:bob@shop.example4000support@help.example for help'
+    );
+    generalizeMap(map, NO_TERMS);
+    expect(map['x-skink']!.guide!.topics![0].text).toBe(
+      'Contact {email}{email} or {email}{email} for help'
+    );
+  });
+
+  const idLike = (i: number) => `abcdefghijklmnopqrst${String(i).padStart(4, '0')}`;
+  const urlOfIds = (first: number) =>
+    '/' + Array.from({ length: 15 }, (_, i) => idLike(first + i)).join('/');
+
+  // Each id found in an address used to get its own pattern, run over every
+  // name and note in the map: thousands of ids times hundreds of fields.
+  it('takes time in proportion to the map, even with many ids in its addresses', () => {
+    const map: AgentMap = {
+      version: 1,
+      sections: Array.from({ length: 40 }, (_, i) => ({
+        id: `s${i}`,
+        title: 'Section title words',
+        url: urlOfIds(i * 15),
+        summary: 'A summary in words',
+      })),
+      workflows: Array.from({ length: 20 }, (_, w) => ({
+        id: `w${w}`,
+        title: 'Workflow title words',
+        steps: Array.from({ length: 15 }, (_, s) => ({
+          hint: 'A hint in words',
+          'x-skink': {
+            action: { do: 'open' as const, url: urlOfIds(600 + (w * 15 + s) * 15) },
+            expect: 'What should happen',
+          },
+        })),
+      })),
+    };
+    const started = Date.now();
+    generalizeMap(map, NO_TERMS);
+    expect(Date.now() - started).toBeLessThan(150);
+  });
+
+  it('replaces the whole of an id that contains another, leaving no part of it', () => {
+    const map: AgentMap = {
+      version: 1,
+      sections: [
+        { id: 'a', title: 'A', url: '/orders/abcdefghijklmnopqrst1' },
+        { id: 'b', title: 'Order abcdefghijklmnopqrst12', url: '/orders/abcdefghijklmnopqrst12' },
+      ],
+      workflows: [],
+    };
+    generalizeMap(map, NO_TERMS);
+    expect(map.sections[1].title).toBe('Order {id}');
   });
 });
