@@ -1642,7 +1642,7 @@ describe('web pane', () => {
     );
   });
 
-  it("ignores word that a document is gone when it isn't the current one", async () => {
+  it('ignores a crash report for a document that is no longer current', async () => {
     await webPane.attachPagesSession('s1');
     grants.requestGrant('s1', 'https://tale.fyi');
     grants.getGrantPrompt()!.answer('session');

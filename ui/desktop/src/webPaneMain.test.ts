@@ -248,6 +248,24 @@ describe('web pane main', () => {
       expect(gone).toEqual([{ type: 'documentGone', sessionId: 's1', documentId: 'doc-1' }]);
     });
 
+    it('fails a call that was waiting on the page when it crashed', async () => {
+      const { owner, guest } = await setUp();
+      await handlers.get('web-pane:go')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/');
+      handlers.get('web-pane-page:document')!({ sender: guest }, 'doc-1', 'tale.fyi');
+      const waiting = handlers.get('web-pane:call-tool')!(
+        { sender: owner },
+        's1',
+        'doc-1',
+        'call-1',
+        'go_to',
+        {}
+      );
+
+      guest.emit('render-process-gone', {}, { reason: 'crashed' });
+
+      await expect(waiting).resolves.toEqual({ text: 'The page crashed.', isError: true });
+    });
+
     it('fails a later call to its tools at once, without sending it to the dead page', async () => {
       const { owner, guest } = await crashedPage();
 
