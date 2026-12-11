@@ -67,10 +67,10 @@ To start from the same memories in either system, import a facts file, one fact 
 
 ```sh
 uv run skink-memory import demo/facts.md --to milamem --storage "<app data>/skink-memory"
-uv run skink-memory import demo/facts.md --to goose --goose-memory-dir ~/.config/goose/memory
+uv run skink-memory import demo/facts.md --to goose --goose-memory-dir "<app data>/goose/config/memory"
 ```
 
-The app's memory directory is `skink-memory` inside its user data directory (`~/Library/Application Support/Goose` on macOS). goose's built-in extension reads `~/.config/goose/memory`, or `$XDG_CONFIG_HOME/goose/memory`. Imported memories are marked as imported, not as something you said in a chat.
+The app's memory directory is `skink-memory` inside its user data directory (`~/Library/Application Support/Skink` on macOS). goose's built-in extension, run by Skink, reads `goose/config/memory` in the same directory. Imported memories are marked as imported, not as something you said in a chat.
 
 To compare the systems, import `demo/facts.md` (a fictional reader), set `backend` to `milamem`, `goose` or `off`, and ask the same question in a new chat each time, such as "Open tale.fyi and point me at something I'd enjoy reading tonight. Tell me why you picked it." With either memory system the pick ties into the facts; with `off` it doesn't.
 

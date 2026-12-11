@@ -28,7 +28,6 @@ fn secrets_lock_path(path: &Path) -> PathBuf {
     PathBuf::from(lock_path)
 }
 
-#[cfg(feature = "system-keyring")]
 const KEYRING_SERVICE: &str = "goose";
 #[cfg(feature = "system-keyring")]
 const KEYRING_USERNAME: &str = "secrets";
@@ -220,7 +219,7 @@ impl Default for Config {
             || no_secrets_config
                 .get_param::<serde_yaml::Value>("GOOSE_DISABLE_KEYRING")
                 .is_ok_and(|v| keyring_disabled_value(&v));
-        let secrets = secret_storage(&config_dir, keyring_disabled, default_keyring_service());
+        let secrets = secret_storage(&config_dir, keyring_disabled, &default_keyring_service());
         Self {
             config_paths,
             secrets,
@@ -384,14 +383,24 @@ fn keyring_disabled_in_config(config_path: &Path) -> bool {
         .unwrap_or(false)
 }
 
+/// The keychain item goose keeps its secrets in. `GOOSE_KEYRING_SERVICE` lets an
+/// app that bundles goose keep its own item instead of sharing an installed goose's.
+pub fn keyring_service() -> String {
+    env::var("GOOSE_KEYRING_SERVICE")
+        .ok()
+        .map(|service| service.trim().to_string())
+        .filter(|service| !service.is_empty())
+        .unwrap_or_else(|| KEYRING_SERVICE.to_string())
+}
+
 #[cfg(feature = "system-keyring")]
-fn default_keyring_service() -> &'static str {
-    KEYRING_SERVICE
+fn default_keyring_service() -> String {
+    keyring_service()
 }
 
 #[cfg(not(feature = "system-keyring"))]
-fn default_keyring_service() -> &'static str {
-    ""
+fn default_keyring_service() -> String {
+    String::new()
 }
 
 fn secrets_file_path_in(config_dir: &Path) -> PathBuf {
