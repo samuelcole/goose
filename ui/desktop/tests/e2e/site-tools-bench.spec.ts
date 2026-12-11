@@ -82,7 +82,10 @@ test.describe("a site's own tools on the pane's tool bench", () => {
     await address.press('Enter');
 
     // The site offers its tools only once the user lets it.
-    await page.getByRole('button', { name: 'This session' }).click();
+    const allow = page.getByRole('button', { name: 'This session' });
+    await expect(allow).toBeVisible();
+    await expect(page.getByTestId('site-tools-open')).toHaveCount(0);
+    await allow.click();
     await page.getByTestId('site-tools-open').click();
 
     const own = page.getByTestId('site-own-tools');
