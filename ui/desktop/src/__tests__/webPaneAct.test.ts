@@ -689,6 +689,11 @@ describe('acting on the page, in main', () => {
     'Cannot find context with specified id',
     'Execution context was destroyed.',
     'Could not find object with given id',
+    'Could not compute content quads.',
+    'Debugger is not attached to the target.',
+    'No target with given id found',
+    'Inspected target navigated or closed',
+    'Target closed.',
   ])('still calls it stale when Chromium says the element is gone: %s', async (message) => {
     const page = chromium(SHOP);
     const state = newInspectState();

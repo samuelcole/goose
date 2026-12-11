@@ -149,8 +149,14 @@ vi.mock('../webPaneAct', () => ({
 
 vi.mock('../utils/logger', () => ({ default: { error: vi.fn() } }));
 
+vi.mock('../webPaneInspect', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../webPaneInspect')>()),
+  pointAt: vi.fn(),
+}));
+
 import { ipcMain } from 'electron';
 import log from '../utils/logger';
+import { pointAt } from '../webPaneInspect';
 import { actOn, type ActResult } from '../webPaneAct';
 import { registerWebPaneIpc, type WebPaneEvent } from '../webPaneMain';
 
@@ -368,6 +374,25 @@ describe('webPaneMain observed events', () => {
     expect(logged).toMatch(/type/);
     expect(logged).toMatch(/Internal error/);
     expect(logged).not.toMatch(/secret/);
+  });
+
+  it("logs Skink's own failure while pointing, and keeps the error from the renderer", async () => {
+    await openPane(owner, sessionId, 'https://shop.example/');
+    vi.mocked(log.error).mockClear();
+    vi.mocked(pointAt).mockResolvedValueOnce({
+      ok: false,
+      reason: 'failed',
+      error: 'Internal error',
+    });
+    const result = await invoke(
+      'web-pane:point',
+      { sender: owner },
+      sessionId,
+      'e1',
+      'https://shop.example'
+    );
+    expect(result).toEqual({ ok: false, reason: 'failed' });
+    expect(vi.mocked(log.error).mock.calls[0].join(' ')).toMatch(/point.*Internal error/);
   });
 
   it('drops events over 20 observed events per second for one pane', async () => {

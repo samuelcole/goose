@@ -914,6 +914,19 @@ describe('web pane', () => {
     expect(result.text).toMatch(/webpane_snapshot/);
   });
 
+  it('says Skink itself failed, not that the ref is stale, when pointing breaks', async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    electronWebPane.point.mockResolvedValueOnce({ ok: false, reason: 'failed' });
+    const result = (await callPaneTool('webpane_point', { ref: 'e1' })) as {
+      text: string;
+      isError?: boolean;
+    };
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/error in Skink/);
+    expect(result.text).not.toMatch(/doesn't name anything/);
+  });
+
   it('says so when no page is open', async () => {
     await webPane.attachPagesSession('s1');
     electronWebPane.read.mockResolvedValueOnce(null);
