@@ -45,6 +45,7 @@ import { z } from 'zod';
 import { removeDocumentTools, setDocumentTools, type ToolHandler } from '../../acp/pagesRegistry';
 import { callMcpAppTool, readMcpAppResource } from '../../acp/mcp-apps';
 import { setMcpAppModelContext } from '../../acp/mcpAppModelContext';
+import { createFrameMessageLimit } from '../../acp/frameMessageLimit';
 import { suggestChatDraft, useFrameOwner } from '../../acp/siteFrames';
 import { recordSiteServerCall } from '../../acp/siteServerReceipts';
 import { httpBaseFromAcpWebSocketUrl, isLoopbackAcpWebSocketUrl } from '../../acp/url';
@@ -859,6 +860,7 @@ function McpAppFrame({
     [intl]
   );
 
+  const [checkFrameMessage] = useState(createFrameMessageLimit);
   const handleMessage = useCallback(
     async ({ content }: { content: Array<{ type: string; text?: string }> }) => {
       if (!append) {
@@ -871,6 +873,7 @@ function McpAppFrame({
       if (!textContent || !textContent.text) {
         throw new Error('Invalid message format: content must contain a text block');
       }
+      checkFrameMessage(textContent.text);
       if (siteOrigin) {
         if (!sessionId) throw new Error('Session not initialized for MCP request');
         suggestChatDraft(sessionId, textContent.text);
@@ -880,7 +883,7 @@ function McpAppFrame({
       window.dispatchEvent(new CustomEvent(AppEvents.SCROLL_CHAT_TO_BOTTOM));
       return {};
     },
-    [append, siteOrigin, sessionId]
+    [append, siteOrigin, sessionId, checkFrameMessage]
   );
 
   const handleCallTool = useCallback(
