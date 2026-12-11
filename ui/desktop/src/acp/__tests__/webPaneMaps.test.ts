@@ -463,7 +463,7 @@ describe('agent maps in the web pane', () => {
       sections: maps.mapFor(SHOP)!.sections.map((x) => ({ ...x, id: `pub-${x.id}` })),
       workflows: [],
     } as never);
-    const shown = maps.renderMap(SHOP, true)!;
+    const shown = maps.renderMap(SHOP, true, 's1')!;
     expect(shown).toMatch(/The map's index is in \d parts/);
     const flow = await callPaneTool('webpane_guide_read', { workflow: 'buy' });
     expect(flow.isError).toBeFalsy();
@@ -502,7 +502,7 @@ describe('agent maps in the web pane', () => {
     expect(llms.isError).toBeFalsy();
     expect(llms.text).toMatch(/Books, bought and sold/);
 
-    const index = maps.renderMap(SHOP, true)!;
+    const index = maps.renderMap(SHOP, true, 's1')!;
     for (const args of [blank, { ...blank, part: 1 }, {}]) {
       const read = await callPaneTool('webpane_guide_read', args);
       expect(read.isError).toBeFalsy();
