@@ -718,11 +718,12 @@ const PANE_TOOLS: PageToolDescriptor[] = [
             properties: {
               ref: { type: 'string', description: 'A ref from webpane_snapshot, like e7.' },
               do: { type: 'string', enum: ['click', 'type', 'press'] },
-              text: { type: 'string', description: 'For type: the text to put in the field.' },
+              text: { type: 'string', description: 'For type only: the text to put in the field.' },
               key: {
                 type: 'string',
                 enum: [...PRESS_KEYS],
-                description: 'For press: the key to send to the focused ref.',
+                description:
+                  'For press only: the key to send to the focused ref. To press a key after typing, add a press action after the type.',
               },
               why: { type: 'string', description: 'Shown to the user.' },
               effect: {
@@ -1291,6 +1292,15 @@ function parseActions(value: unknown): ParsedAction[] | string {
     if (a.do === 'press' && !(typeof a.key === 'string' && isPressKey(a.key))) {
       return `Action ${n}: key must be one of ${PRESS_KEYS.join(', ')}.`;
     }
+    // A dropped field would report success for something that never happened,
+    // like a search typed but never sent. Blank ones are models filling in
+    // every argument, so they count as not sent.
+    if (a.do !== 'press' && isSent(a.key)) {
+      return `Action ${n}: key is only for press. To press a key after typing or clicking, send a separate press action on the same ref next in this batch. Nothing was done.`;
+    }
+    if (a.do !== 'type' && isSent(a.text)) {
+      return `Action ${n}: text is only for type. Nothing was done.`;
+    }
     if (typeof a.why !== 'string' || !a.why.trim()) {
       return `Action ${n} needs a short why; the user sees it.`;
     }
@@ -1305,6 +1315,10 @@ function parseActions(value: unknown): ParsedAction[] | string {
     });
   }
   return actions;
+}
+
+function isSent(value: unknown): boolean {
+  return value != null && !(typeof value === 'string' && !value.trim());
 }
 
 function isPressKey(value: string): value is PressKey {
