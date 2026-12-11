@@ -9,6 +9,7 @@ import * as path from 'path';
 import * as os from 'os';
 import log from './logger';
 import { safeJsonParse, errorMessage } from './conversionUtils';
+import { verifyUpdateSignature } from './updateSignature';
 
 interface GitHubRelease {
   tag_name: string;
@@ -489,6 +490,15 @@ export async function prepareUpdateInstall(options: {
   log.info(`GitHubUpdater: Update payload: ${payloadPath}`);
 
   await assertPayloadIsRunnable(payloadPath, options.executableRelativePath);
+
+  if (process.platform === 'darwin') {
+    try {
+      await verifyUpdateSignature(payloadPath, options.targetPath);
+    } catch (error) {
+      log.error(`GitHubUpdater: Refusing update: ${errorMessage(error, 'unknown reason')}`);
+      throw new Error("This update couldn't be verified.");
+    }
+  }
 
   return writeSwapScript({
     stagingDir,
