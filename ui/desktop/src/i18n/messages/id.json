@@ -1827,7 +1827,7 @@
     "defaultMessage": "Unmute microphone"
   },
   "liveVoiceSettings.description": {
-    "defaultMessage": "Lakukan percakapan suara real-time dengan Goose"
+    "defaultMessage": "Lakukan percakapan suara real-time dengan Skink"
   },
   "liveVoiceSettings.title": {
     "defaultMessage": "Suara langsung"

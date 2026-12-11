@@ -1827,7 +1827,7 @@
     "defaultMessage": "Unmute microphone"
   },
   "liveVoiceSettings.description": {
-    "defaultMessage": "Goose とリアルタイムで音声会話します"
+    "defaultMessage": "Skink とリアルタイムで音声会話します"
   },
   "liveVoiceSettings.title": {
     "defaultMessage": "ライブ音声"

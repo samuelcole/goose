@@ -1827,7 +1827,7 @@
     "defaultMessage": "Unmute microphone"
   },
   "liveVoiceSettings.description": {
-    "defaultMessage": "Mantén una conversación de voz en tiempo real con Goose"
+    "defaultMessage": "Mantén una conversación de voz en tiempo real con Skink"
   },
   "liveVoiceSettings.title": {
     "defaultMessage": "Voz en directo"

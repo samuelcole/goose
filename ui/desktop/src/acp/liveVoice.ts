@@ -3,6 +3,7 @@ import type {
   LiveVoiceStartResponse_unstable,
 } from '@aaif/goose-acp-client';
 import { getAcpClient } from './acpConnection';
+import { VOICE_IDENTITY } from '../skink/identity';
 
 export async function acpGetLiveVoiceAvailability(
   sessionId?: string
@@ -19,6 +20,7 @@ export async function acpStartLiveVoice(
   return goose.sessionLiveVoiceStart_unstable({
     sessionId,
     offerSdp,
+    instructions: VOICE_IDENTITY,
   });
 }
 
