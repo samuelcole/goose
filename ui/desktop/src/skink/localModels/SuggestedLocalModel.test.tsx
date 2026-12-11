@@ -150,6 +150,16 @@ describe('SuggestedLocalModel', () => {
     expect(onConfigured).toHaveBeenCalledWith('local', suggestion.model.spec);
   });
 
+  it('does not follow a running download of a model Skink does not suggest', async () => {
+    localInference.listLocalModels.mockResolvedValue([
+      { id: 'someone/Other-Model-GGUF:Q8_0', status: { state: 'Downloading' } },
+    ]);
+    renderPicker();
+
+    await screen.findByRole('button', { name: /Download and use/i });
+    expect(screen.queryByText(/Other-Model/)).not.toBeInTheDocument();
+  });
+
   it('never offers a downloaded model Skink does not suggest, so no model ID is shown', async () => {
     localInference.listLocalModels.mockResolvedValue([
       { id: 'someone/Other-Model-GGUF:Q8_0', status: { state: 'Downloaded' } },
