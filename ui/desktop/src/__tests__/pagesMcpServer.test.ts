@@ -240,6 +240,74 @@ describe('pagesMcpServer', () => {
     expect(initial.tools.map((t) => t.name)).toEqual(['go_to']);
   });
 
+  describe("a change made while goose's event stream is closed", () => {
+    // Holds the client's standalone GET stream until release(), the window in
+    // which a list_changed has nowhere to go (just connected, or reconnecting).
+    async function connectWithHeldStream(url: string, token: string) {
+      let release!: () => void;
+      const released = new Promise<void>((resolve) => (release = resolve));
+      let getCount = 0;
+      let streamOpened!: () => void;
+      const streamOpen = new Promise<void>((resolve) => (streamOpened = resolve));
+      const transport = new StreamableHTTPClientTransport(new URL(url), {
+        requestInit: { headers: { Authorization: `Bearer ${token}` } },
+        fetch: async (input, init) => {
+          if ((init?.method ?? 'GET') === 'GET') {
+            getCount++;
+            await released;
+            const response = await fetch(input, init);
+            streamOpened();
+            return response;
+          }
+          return fetch(input, init);
+        },
+      });
+      const client = new Client({ name: 'test-client', version: '0.0.1' });
+      const notifications: string[] = [];
+      client.setNotificationHandler(ToolListChangedNotificationSchema, (n) => {
+        notifications.push(n.method);
+      });
+      await client.connect(transport);
+      await vi.waitFor(() => expect(getCount).toBe(1));
+      return { client, notifications, release, streamOpen };
+    }
+
+    const GO_TO = [{ name: 'go_to', binding: 'doc-1', description: 'Go to a passage' }];
+
+    it('reaches goose once the stream opens, and the client re-lists the new tools', async () => {
+      const owner = fakeOwner(1);
+      const { url, token } = await attachSession('s1', owner);
+      const { client, notifications, release } = await connectWithHeldStream(url, token);
+      expect((await client.listTools()).tools).toEqual([]);
+
+      setSessionTools('s1', GO_TO, owner);
+      release();
+
+      await vi.waitFor(() => expect(notifications).toContain('notifications/tools/list_changed'));
+      expect((await client.listTools()).tools.map((t) => t.name)).toEqual(['go_to']);
+    });
+
+    it("isn't re-sent when the client already listed the change", async () => {
+      const owner = fakeOwner(1);
+      const { url, token } = await attachSession('s1', owner);
+      const { client, notifications, release, streamOpen } = await connectWithHeldStream(
+        url,
+        token
+      );
+
+      setSessionTools('s1', GO_TO, owner);
+      expect((await client.listTools()).tools.map((t) => t.name)).toEqual(['go_to']);
+      release();
+      await streamOpen;
+      // A round trip after the stream opened gives a resend time to arrive.
+      await client.listTools();
+      expect(notifications).toEqual([]);
+
+      setSessionTools('s1', [...GO_TO], owner);
+      await vi.waitFor(() => expect(notifications).toHaveLength(1));
+    });
+  });
+
   it('sends list_changed to every connected transport of a binding', async () => {
     const owner = fakeOwner(1);
     const { url, token } = await attachSession('s1', owner);
