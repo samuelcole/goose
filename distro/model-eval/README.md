@@ -1,0 +1,98 @@
+# Model eval
+
+Which models can actually do what Skink asks of them? This runs a model through
+a few everyday web tasks with Skink's real page tools and instructions, against
+a small fake web, and scores what it did. Use it to pick the local model
+onboarding suggests (`ui/desktop/src/skink/localModels/catalog.ts`), and to
+check new models as they come out.
+
+```sh
+distro/model-eval/eval.sh local:unsloth/gemma-4-E4B-it-GGUF:Q4_K_M ollama:qwen3.6:35b
+```
+
+- `local:<repo>:<quant>` downloads a GGUF from Hugging Face into a throwaway
+  cache, tests it and deletes it. Only one model is on disk at a time.
+- `ollama:<name>` uses a model already pulled into Ollama. The eval never pulls one.
+- `<provider>:<model>` works for any other goose provider. Name the variables
+  its settings come from in `EVAL_PASS_ENV`, for example
+  `EVAL_PASS_ENV="OTARI_API_KEY OTARI_HOST"`.
+- `-r` sets runs per task (default 3), `-o` the output folder (default
+  `~/.skink-dev/model-eval`), `-g` the goose binary (default Skink.app's).
+
+Each run uses a throwaway goose data folder and a stripped environment, so it
+never touches your goose or Skink data, and a model that goes looking can't
+read your tokens. Transcripts land under the output folder, and each model
+gets one row in its `summary.md`. A ~5 GB model takes 10 to 15 minutes,
+download included.
+
+## Tasks
+
+| Task | Start page | Prompt | Passes when the model |
+|---|---|---|---|
+| open | none | Show me the Wikipedia article about the Eiffel Tower. | opens that article in the pane |
+| find | none | What time does Fern & Kettle Bakery in Portland open on Saturdays? | finds and opens the bakery's page, and answers 7 am |
+| read | a recipe | How many eggs do I need for this? | reads the page and answers 6 |
+| point | a product | Where's the add to cart button? | points at that button |
+| act | a bookstore | Search this store for Dune. | types into the search box and submits |
+| none | none | What's 17 times 23? | answers 391 without needing the web |
+
+Tasks and their pass checks are in `tasks.js`. The pages are in `web.json`, and
+`fakeweb.js` serves them as Skink's pages MCP server would.
+`skink-agent.json` holds what Skink tells the model: the tools, their
+instructions, the web-search skill override and the pane context. It's
+generated from the app's source, and `ui/desktop/src/skink/modelEvalAgent.test.ts`
+fails when it falls behind. To regenerate it:
+
+```sh
+cd ui/desktop && UPDATE_MODEL_EVAL=1 pnpm exec vitest run src/skink/modelEvalAgent.test.ts
+```
+
+One difference from the app: Skink sends the pane context with each prompt as
+an assistant-only resource, but `goose run` takes only text, so here it goes
+in front of the prompt.
+
+## Choosing the suggested local model
+
+A model replaces the one onboarding suggests when:
+
+- its download fits the cap (about 5 GB, on a home connection);
+- it passes every task on every run;
+- it ties or beats the current model, including on speed on a 16 GB machine.
+
+Change `SUGGESTED_LOCAL_MODELS` in `catalog.ts`, with the download size the
+eval printed, and add the run to the results below.
+
+## Results
+
+Apple M-series Mac (48 GB). Downloads are Q4_K_M. Each cell is passes out of 3 runs.
+
+| Model | Download | open | find | read | point | act | none |
+|---|---|---|---|---|---|---|---|
+| Gemma 4 E4B | 4.6 GB | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 |
+| Gemma 4 12B | 6.6 GB | 3/3 | 3/3 | 3/3 | 0/3 | 3/3 | 3/3 |
+| Qwen 3.6 35B (Ollama) | 23 GB | 3/3 | 0/3 | 3/3 | 3/3 | 3/3 | 3/3 |
+| Qwen3 Coder 30B (Ollama) | 18 GB | 3/3 | 0/3 | 3/3 | 2/3 | 3/3 | 3/3 |
+| gpt-oss 20B (Ollama) | 13 GB | 3/3 | 0/3 | 3/3 | 3/3 | 0/3 | 3/3 |
+| Granite 4.1 8B | 5.0 GB | 3/3 | 0/3 | 3/3 | 0/3 | 3/3 | 3/3 |
+| Ministral 3 8B | 4.8 GB | 3/3 | 0/3 | 3/3 | 0/3 | 3/3 | 3/3 |
+| Granite 4.1 3B | 2.0 GB | 3/3 | 0/3 | 3/3 | 0/3 | 3/3 | 3/3 |
+| Gemma 4 E2B | 2.9 GB | 3/3 | 0/3 | 3/3 | 0/3 | 2/3 | 3/3 |
+| Ministral 3 3B | 2.0 GB | 3/3 | 0/3 | 3/3 | 0/3 | 0/3 | 3/3 |
+| LFM2.5 8B-A1B | 4.8 GB | 3/3 | 0/3 | 0/3 | 0/3 | 0/3 | 3/3 |
+| Qwen 2.5 3B (Ollama) | 1.9 GB | 3/3 | 0/3 | 3/3 | 0/3 | 0/3 | 3/3 |
+| Llama 3.2 3B (Ollama) | 2.0 GB | 3/3 | 0/3 | 3/3 | 0/3 | 0/3 | 2/3 |
+
+December 2026, goose 1.61.0-nightly. These runs gave the pane context
+without the page's title line, which the app now sends.
+
+## Where this could go
+
+Six tasks stop telling models apart once one passes them all. Web use through
+structured page tools is a much narrower problem than computer use, and small
+models running locally can do it. That makes it worth measuring in the open,
+for every new model as it ships. Getting there would take:
+
+- many more tasks, including harder ones;
+- the hardware recorded with every run;
+- answers judged on more than keywords;
+- scoring against a neutral interface like the Web Agent API instead of Skink's own tools.
