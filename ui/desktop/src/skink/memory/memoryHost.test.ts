@@ -1159,7 +1159,11 @@ describe('memoryHost after the server stops unexpectedly', () => {
     return fs.readFileSync(startsFile, 'utf8').split('\n').filter(Boolean).map(Number);
   }
 
-  function crashableHost(extraArgs: string[] = [], backend: () => MemoryBackend = () => 'milamem') {
+  function crashableHost(
+    extraArgs: string[] = [],
+    backend: () => MemoryBackend = () => 'milamem',
+    logger?: MemoryHostOptions['logger']
+  ) {
     const storageDir = makeTmpDir();
     const pidFile = path.join(storageDir, 'server.pid');
     const startsFile = path.join(storageDir, 'starts');
@@ -1179,6 +1183,7 @@ describe('memoryHost after the server stops unexpectedly', () => {
       storageDir,
       readMemorySettings: () => ({ backend: backend(), mode: 'turn' }),
       restartBackoff: backoff,
+      logger,
       env: {
         ...process.env,
         SKINK_MEMORY_COMMAND: fakeServerCommand([
@@ -1217,20 +1222,41 @@ describe('memoryHost after the server stops unexpectedly', () => {
   });
 
   it('backs off between restarts when the server keeps crashing', async () => {
-    const { host, startsFile } = crashableHost(['--exit-after-ms', '20']);
+    const infos: string[] = [];
+    const { host, startsFile } = crashableHost(['--exit-after-ms', '50'], () => 'milamem', {
+      info: (...args) => infos.push(args.join(' ')),
+      error: () => {},
+    });
     await host.start();
 
     await expect
-      .poll(() => readStarts(startsFile).length, { timeout: 8000 })
+      .poll(() => readStarts(startsFile).length, { timeout: 20_000 })
       .toBeGreaterThanOrEqual(5);
+    const delays = infos
+      .map((line) => /restarting the memory server in (\d+)ms/.exec(line)?.[1])
+      .filter(Boolean)
+      .map(Number);
+    expect(delays.slice(0, 4)).toEqual([100, 200, 400, 400]);
     const starts = readStarts(startsFile);
-    const gaps = starts.slice(1).map((at, i) => at - starts[i]);
-    // 100, 200, 400, then capped at 400 (each plus the server's own start-up time).
-    expect(gaps[0]).toBeGreaterThanOrEqual(100);
-    expect(gaps[1]).toBeGreaterThanOrEqual(200);
-    expect(gaps[2]).toBeGreaterThanOrEqual(400);
-    expect(gaps[1]).toBeGreaterThan(gaps[0]);
-    expect(gaps[3]).toBeLessThan(400 + 1500);
+    for (let i = 1; i < 4; i += 1) {
+      expect(starts[i] - starts[i - 1]).toBeGreaterThanOrEqual(delays[i - 1]);
+    }
+  }, 30_000);
+
+  it('closes a restarting server when the app stops before it is up, and restarts nothing', async () => {
+    const { host, pidFile, startsFile } = crashableHost(['--init-delay-ms', '500']);
+    await host.start();
+    const firstPid = Number(fs.readFileSync(pidFile, 'utf8'));
+
+    process.kill(firstPid, 'SIGKILL');
+    await expect.poll(() => readStarts(startsFile).length, { timeout: 5000 }).toBe(2);
+    const secondPid = Number(fs.readFileSync(pidFile, 'utf8'));
+    await host.stop();
+
+    await expect.poll(() => isAlive(secondPid), { timeout: 5000 }).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(readStarts(startsFile)).toHaveLength(2);
+    expect(await host.getStatus()).not.toBe('ready');
   }, 15_000);
 
   it('keeps backing off when a restart itself fails, and recovers once the server starts again', async () => {

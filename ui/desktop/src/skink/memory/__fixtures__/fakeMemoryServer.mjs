@@ -220,7 +220,7 @@ if (initDelayMs > 0) {
 const transport = new StdioServerTransport();
 await server.connect(transport);
 
-// Crashes this long after it's connected, like a server that dies mid-session.
+// Crashes this long after a client has connected, like a server that dies mid-session.
 if (options['exit-after-ms']) {
-  setTimeout(() => process.exit(1), Number(options['exit-after-ms']));
+  server.oninitialized = () => setTimeout(() => process.exit(1), Number(options['exit-after-ms']));
 }

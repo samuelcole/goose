@@ -57,6 +57,19 @@ export const DEFAULT_CONNECT_TIMEOUT_MS = 15 * 60 * 1000;
 // flood the app's own logs.
 const MAX_STDERR_LINES_LOGGED = 200;
 
+export interface RestartBackoff {
+  initialMs: number;
+  maxMs: number;
+  /** A server that stayed up this long crashed on its own, not in a loop: restart it promptly again. */
+  stableMs: number;
+}
+
+export const DEFAULT_RESTART_BACKOFF: RestartBackoff = {
+  initialMs: 1000,
+  maxMs: 60_000,
+  stableMs: 60_000,
+};
+
 const VALID_BACKENDS = new Set<MemoryBackend>(['milamem', 'goose', 'off']);
 const VALID_MODES = new Set<MemoryMode>(['turn', 'tools', 'both']);
 
@@ -82,6 +95,8 @@ export interface MemoryHostOptions {
   connectTimeoutMs?: number;
   /** A packaged app's installed server (memoryRuntime.ts); absent when run from the repo. */
   runtime?: MemoryRuntime;
+  /** Overridable for tests; defaults to DEFAULT_RESTART_BACKOFF. */
+  restartBackoff?: RestartBackoff;
 }
 
 export interface MemoryHost {
@@ -340,6 +355,7 @@ function forwardStderr(transport: StdioClientTransport, logger: MemoryHostLogger
 export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
   const logger = options.logger ?? defaultLogger;
   const env = options.env ?? process.env;
+  const backoff = options.restartBackoff ?? DEFAULT_RESTART_BACKOFF;
 
   let status: MemoryServerStatus = 'idle';
   let client: Client | null = null;
@@ -347,6 +363,12 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
   let closing: Promise<void> = Promise.resolve();
   let loggedUnavailable = false;
   let hasMapTools = false;
+  let restartTimer: ReturnType<typeof setTimeout> | null = null;
+  let restartAttempt = 0;
+  let readyAt = 0;
+  // Bumped by stop(), so a connect still in flight when the app stops the
+  // server closes what it opened instead of leaving it running unowned.
+  let stopGeneration = 0;
 
   function logUnavailableOnce(message: string, error?: unknown): void {
     if (loggedUnavailable) return;
@@ -374,6 +396,7 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
       return;
     }
 
+    const generation = stopGeneration;
     status = 'connecting';
     // A server being stopped still holds the storage directory.
     await closing;
@@ -415,7 +438,10 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
         await newClient.close().catch(() => {});
         return;
       }
-      if (resolveMemorySettings(options.readMemorySettings()).backend !== 'milamem') {
+      if (
+        generation !== stopGeneration ||
+        resolveMemorySettings(options.readMemorySettings()).backend !== 'milamem'
+      ) {
         status = 'disabled';
         closing = newClient.close().catch(() => {});
         await closing;
@@ -423,6 +449,8 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
       }
       hasMapTools = MAP_TOOLS.every((name) => names.has(name));
       client = newClient;
+      newClient.onclose = () => onServerClosed(newClient);
+      readyAt = Date.now();
       status = 'ready';
     } catch (error) {
       status = 'unavailable';
@@ -431,7 +459,44 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     }
   }
 
+  // stop() clears `client` before closing it, so a close of the current
+  // client is one the app didn't ask for: the server exited or crashed.
+  function onServerClosed(closed: Client): void {
+    if (client !== closed) return;
+    client = null;
+    connectPromise = null;
+    if (Date.now() - readyAt >= backoff.stableMs) restartAttempt = 0;
+    logger.error('Skink memory: the memory server stopped unexpectedly');
+    scheduleRestart();
+  }
+
+  function scheduleRestart(): void {
+    status = 'connecting';
+    const delay = Math.min(backoff.initialMs * 2 ** restartAttempt, backoff.maxMs);
+    restartAttempt += 1;
+    logger.info(`Skink memory: restarting the memory server in ${delay}ms`);
+    restartTimer = setTimeout(() => void restart(), delay);
+  }
+
+  async function restart(): Promise<void> {
+    restartTimer = null;
+    connectPromise = null;
+    await start();
+    if (
+      status === 'unavailable' &&
+      resolveMemorySettings(options.readMemorySettings()).backend === 'milamem'
+    ) {
+      scheduleRestart();
+    }
+  }
+
+  function cancelRestart(): void {
+    if (restartTimer) clearTimeout(restartTimer);
+    restartTimer = null;
+  }
+
   function start(): Promise<void> {
+    cancelRestart();
     if (!connectPromise) {
       connectPromise = connect();
     }
@@ -448,7 +513,8 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
    * session, status is stuck at 'disabled' forever unless something kicks
    * a fresh attempt. This never retries a settled 'unavailable' (a real
    * failure needs a later explicit start() or an app restart, not a retry
-   * on every turn) or interrupts a 'connecting'/'ready' host.
+   * on every turn) or interrupts a 'connecting'/'ready' host. A server that
+   * stops after it was ready is restarted by onServerClosed instead.
    */
   function maybeAutoStart(backend: MemoryBackend): void {
     if (backend !== 'milamem') return;
@@ -730,7 +796,7 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
       return;
     }
     await options.runtime?.cancel();
-    if (status === 'ready') {
+    if (status === 'ready' || restartTimer) {
       status = 'disabled';
       await stop();
     }
@@ -741,6 +807,8 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
   }
 
   async function stop(): Promise<void> {
+    cancelRestart();
+    stopGeneration += 1;
     const current = client;
     client = null;
     connectPromise = null;
