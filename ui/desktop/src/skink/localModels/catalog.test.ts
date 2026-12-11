@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseSuggestion, type SuggestedModel } from './catalog';
+import { chooseSuggestion, OLLAMA_ALLOWLIST, type SuggestedModel } from './catalog';
 
 const GiB = 1024 ** 3;
 
@@ -69,5 +69,32 @@ describe('chooseSuggestion', () => {
   it('defaults to the real catalog when none is given', () => {
     const result = chooseSuggestion({ totalMemoryBytes: 1024, freeDiskBytes: 0 });
     expect(result.kind).toBe('too-small');
+  });
+});
+
+// What the maintainer decided from the model eval (distro/model-eval).
+describe('the real catalog', () => {
+  it('suggests Gemma 4 E4B on a 16 GB computer, even one that reports a little under 16 GiB', () => {
+    const result = chooseSuggestion({ totalMemoryBytes: 15.8 * GiB, freeDiskBytes: 100 * GiB });
+    expect(result).toMatchObject({
+      kind: 'suggest',
+      model: { spec: 'unsloth/gemma-4-E4B-it-GGUF:Q4_K_M', downloadBytes: 4_977_171_584 },
+    });
+  });
+
+  it('points a computer with less than 16 GB to Otari', () => {
+    expect(chooseSuggestion({ totalMemoryBytes: 12 * GiB, freeDiskBytes: 100 * GiB }).kind).toBe(
+      'too-small'
+    );
+  });
+
+  it('suggests one model for every computer that can run it', () => {
+    const big = chooseSuggestion({ totalMemoryBytes: 128 * GiB, freeDiskBytes: 1024 * GiB });
+    const small = chooseSuggestion({ totalMemoryBytes: 16 * GiB, freeDiskBytes: 1024 * GiB });
+    expect(big).toEqual(small);
+  });
+
+  it('offers Gemma 4 E4B when Ollama already has it', () => {
+    expect(Object.keys(OLLAMA_ALLOWLIST)).toEqual(['gemma4:e4b']);
   });
 });

@@ -78,19 +78,20 @@ describe('SuggestedLocalModel', () => {
     expect(onChooseOtari).toHaveBeenCalled();
   });
 
-  it('offers an already-installed Ollama model from the allowlist', async () => {
-    const allowed = OLLAMA_ALLOWLIST[0];
+  it('offers an already-installed Ollama model from the allowlist, by its plain name', async () => {
+    const [allowed, plainName] = Object.entries(OLLAMA_ALLOWLIST)[0];
     localModels.ollamaModels.mockResolvedValue([allowed]);
     const { user, onConfigured } = renderPicker();
 
-    const button = await screen.findByRole('button', { name: new RegExp(`Use.*${allowed}`) });
+    const button = await screen.findByRole('button', { name: `Use ${plainName}` });
+    expect(screen.queryByText(allowed, { exact: false })).not.toBeInTheDocument();
     await user.click(button);
     expect(onConfigured).toHaveBeenCalledWith('ollama', allowed);
   });
 
   it('does not offer an Ollama model that is not on the allowlist', async () => {
     const notAllowed = 'totally-unvetted-model:999b';
-    expect(OLLAMA_ALLOWLIST).not.toContain(notAllowed);
+    expect(Object.keys(OLLAMA_ALLOWLIST)).not.toContain(notAllowed);
     localModels.ollamaModels.mockResolvedValue([notAllowed]);
     renderPicker();
 
@@ -102,13 +103,12 @@ describe('SuggestedLocalModel', () => {
     localInference.listLocalModels.mockResolvedValue([
       { id: 'already-here-model', status: { state: 'Downloaded' } },
     ]);
-    localModels.ollamaModels.mockResolvedValue([OLLAMA_ALLOWLIST[0]]);
+    const [allowed, plainName] = Object.entries(OLLAMA_ALLOWLIST)[0];
+    localModels.ollamaModels.mockResolvedValue([allowed]);
     const { user, onConfigured } = renderPicker();
 
     const button = await screen.findByRole('button', { name: /Use already-here-model/ });
-    expect(
-      screen.queryByRole('button', { name: new RegExp(`Use.*${OLLAMA_ALLOWLIST[0]}`) })
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: `Use ${plainName}` })).not.toBeInTheDocument();
     await user.click(button);
     expect(onConfigured).toHaveBeenCalledWith('local', 'already-here-model');
   });
