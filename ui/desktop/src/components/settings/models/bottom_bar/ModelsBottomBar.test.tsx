@@ -216,6 +216,71 @@ describe('ModelsBottomBar', () => {
     expect(screen.queryByText(/config-provider\//)).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['local', 'unsloth/gemma-4-E4B-it-GGUF:Q4_K_M'],
+    ['ollama', 'gemma4:e4b'],
+  ])('names a model Skink suggests plainly, with no provider or ID (%s)', (provider, model) => {
+    renderWithIntl(
+      <ModelsBottomBar
+        sessionId="session-123"
+        dropdownRef={createDropdownRef()}
+        setView={vi.fn()}
+        sessionModel={model}
+        sessionProvider={provider}
+        onModelChanged={mockOnModelChanged}
+        sessionLoaded={true}
+        disabled={false}
+      />
+    );
+
+    const label = screen.getByTitle(`${provider}/${model}`);
+    expect(label).toHaveTextContent(/^Gemma 4 on this computer$/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open model menu' }));
+    expect(screen.getByText('Current model').nextElementSibling).toHaveTextContent(
+      /^Gemma 4 on this computer$/
+    );
+  });
+
+  it('keeps the ID of a model Skink does not suggest, even from a local provider', () => {
+    renderWithIntl(
+      <ModelsBottomBar
+        sessionId="session-123"
+        dropdownRef={createDropdownRef()}
+        setView={vi.fn()}
+        sessionModel="llama3.2:3b"
+        sessionProvider="ollama"
+        onModelChanged={mockOnModelChanged}
+        sessionLoaded={true}
+        disabled={false}
+      />
+    );
+
+    expect(screen.getByTitle('ollama/llama3.2:3b')).toHaveTextContent('ollama/llama3.2:3b');
+    expect(screen.queryByText(/on this computer/)).not.toBeInTheDocument();
+  });
+
+  it('names a suggested model plainly in the recent models list', async () => {
+    vi.mocked(window.electron.getSetting).mockResolvedValueOnce([
+      { provider: 'local', model: 'unsloth/gemma-4-E4B-it-GGUF:Q4_K_M' },
+    ] as never);
+    renderWithIntl(
+      <ModelsBottomBar
+        sessionId="session-123"
+        dropdownRef={createDropdownRef()}
+        setView={vi.fn()}
+        sessionModel="session-model"
+        sessionProvider="session-provider"
+        onModelChanged={mockOnModelChanged}
+        sessionLoaded={true}
+        disabled={false}
+      />
+    );
+
+    expect(await screen.findByText('Gemma 4 on this computer')).toBeInTheDocument();
+    expect(screen.queryByText(/gemma-4-E4B/)).not.toBeInTheDocument();
+  });
+
   it('opens model overlays after the menu closes with the appropriate focus behavior', () => {
     renderWithIntl(
       <ModelsBottomBar
