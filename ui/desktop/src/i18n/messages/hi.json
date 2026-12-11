@@ -2531,11 +2531,23 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "शीर्षकहीन सत्र"
   },
-  "onboarding.ceiling.always": {
-    "defaultMessage": "भुगतान करना, सार्वजनिक रूप से पोस्ट करना, भेजना और हटाना हमेशा पूछते हैं। आप इसे सेटिंग्स में बदल सकते हैं।"
+  "onboarding.ceiling.least": {
+    "defaultMessage": "मुझे तरीका दिखाए"
   },
-  "onboarding.ceiling.question": {
-    "defaultMessage": "वेबसाइटों पर, क्या आपका एजेंट केवल मार्गदर्शन करे, चीज़ों की ओर इशारा करे, आपकी सहमति से क्लिक करे, या बस कर दे?"
+  "onboarding.ceiling.most": {
+    "defaultMessage": "मेरे लिए कर दे"
+  },
+  "onboarding.ceiling.slider": {
+    "defaultMessage": "वेबसाइटों पर Skink को कितना करना चाहिए?"
+  },
+  "onboarding.chatgpt.failed": {
+    "defaultMessage": "साइन इन नहीं हो पाया। फिर से कोशिश करें।"
+  },
+  "onboarding.chatgpt.signIn": {
+    "defaultMessage": "ChatGPT से साइन इन करें"
+  },
+  "onboarding.chatgpt.signingIn": {
+    "defaultMessage": "अपने ब्राउज़र में साइन इन पूरा करें…"
   },
   "onboarding.memory.notNow": {
     "defaultMessage": "अभी नहीं"
@@ -2549,17 +2561,20 @@
   "onboarding.memory.yes": {
     "defaultMessage": "हां, याद रखें (लगभग 1.3 GB डाउनलोड होगा)"
   },
+  "onboarding.moreOptions": {
+    "defaultMessage": "और विकल्प"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "सर्वर चालू हो सकता है या अस्थायी रूप से अनुपलब्ध हो सकता है।"
   },
   "onboardingGuard.checkProviderErrorTitle": {
-    "defaultMessage": "Goose सर्वर से कनेक्ट करने में असमर्थ"
+    "defaultMessage": "Skink अपना एजेंट शुरू नहीं कर सका"
   },
   "onboardingGuard.retry": {
     "defaultMessage": "पुनः प्रयास करें"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "आपका निजी एजेंट। शुरू करने के लिए एक मॉडल चुनें।"
+    "defaultMessage": "आपका निजी एजेंट। चुनें कि यह कैसे चले।"
   },
   "onboardingGuard.welcomeTitle": {
     "defaultMessage": "Skink में आपका स्वागत है"
@@ -2576,8 +2591,8 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "स्थानीय मॉडल तैयार"
   },
-  "otariConnect.advanced": {
-    "defaultMessage": "उन्नत"
+  "onboardingSuccess.onThisComputer": {
+    "defaultMessage": "इस कंप्यूटर पर {modelName}"
   },
   "otariConnect.apiKey": {
     "defaultMessage": "API कुंजी"
@@ -2604,10 +2619,10 @@
     "defaultMessage": "कनेक्ट करें"
   },
   "otariConnect.foundLocal": {
-    "defaultMessage": "Otari इस कंप्यूटर पर चल रहा है।"
+    "defaultMessage": "आपकी चैट इसी कंप्यूटर पर रहती हैं।"
   },
   "otariConnect.foundRemote": {
-    "defaultMessage": "यह Otari {host} चलाता है, यह इस कंप्यूटर पर नहीं है। आपकी चैट उस सर्वर पर जाती हैं।"
+    "defaultMessage": "आपकी चैट {host} पर जाती हैं।"
   },
   "otariConnect.insecure": {
     "defaultMessage": "https:// पता इस्तेमाल करें। सादा http:// केवल इस कंप्यूटर के लिए काम करता है।"
@@ -2659,9 +2674,6 @@
   },
   "otariConnect.useKey": {
     "defaultMessage": "कुंजी इस्तेमाल करें"
-  },
-  "otariConnect.useKeyInstead": {
-    "defaultMessage": "इसके बजाय API कुंजी इस्तेमाल करें"
   },
   "otariConnect.useModel": {
     "defaultMessage": "यह मॉडल इस्तेमाल करें"
@@ -3116,26 +3128,26 @@
   "providerSelector.addCustomProviderTitle": {
     "defaultMessage": "कस्टम प्रदाता जोड़ें"
   },
-  "providerSelector.connectProvider": {
-    "defaultMessage": "किसी प्रदाता से कनेक्ट करें"
+  "providerSelector.onThisComputer": {
+    "defaultMessage": "इस कंप्यूटर पर"
   },
-  "providerSelector.connectProviderDescription": {
-    "defaultMessage": "OpenAI, Anthropic, Google, आदि से कनेक्ट करें"
+  "providerSelector.onThisComputerDescription": {
+    "defaultMessage": "निजी। एक डाउनलोड।"
   },
-  "providerSelector.localModelDescription": {
-    "defaultMessage": "एक मॉडल डाउनलोड करें और पूरी तरह से अपनी मशीन पर चलाएं। कोई API कुंजी नहीं, कोई खाता नहीं।"
+  "providerSelector.online": {
+    "defaultMessage": "ऑनलाइन"
   },
-  "providerSelector.otariDescription": {
-    "defaultMessage": "किसी Otari गेटवे से कनेक्ट करें, इस कंप्यूटर पर या किसी भरोसेमंद सर्वर पर।"
+  "providerSelector.onlineDescription": {
+    "defaultMessage": "कुछ ही सेकंड में तैयार।"
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "एक प्रदाता चुनें"
   },
-  "providerSelector.useLocalModel": {
-    "defaultMessage": "स्थानीय मॉडल का प्रयोग करें"
+  "providerSelector.yourAccount": {
+    "defaultMessage": "आपका खाता"
   },
-  "providerSelector.useOtari": {
-    "defaultMessage": "Otari इस्तेमाल करें"
+  "providerSelector.yourAccountDescription": {
+    "defaultMessage": "ChatGPT और अन्य।"
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "प्रदाता कॉन्फ़िगरेशन Settings"
@@ -4743,7 +4755,7 @@
     "defaultMessage": "इस मॉडल को डाउनलोड करने के लिए लगभग {gb} GB खाली जगह चाहिए।"
   },
   "skinkLocalModels.ollamaAlready": {
-    "defaultMessage": "इस कंप्यूटर पर Ollama में पहले से इंस्टॉल है।"
+    "defaultMessage": "पहले से इस कंप्यूटर पर है।"
   },
   "skinkLocalModels.orDownloadInstead": {
     "defaultMessage": "या, इस कंप्यूटर के लिए उपयुक्त मॉडल डाउनलोड करें:"
@@ -4770,7 +4782,7 @@
     "defaultMessage": "{modelName} का उपयोग करें"
   },
   "skinkLocalModels.useOtariInstead": {
-    "defaultMessage": "इसके बजाय Otari का उपयोग करें"
+    "defaultMessage": "इसके बजाय ऑनलाइन चलाएँ"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "चैट इनपुट में वर्तनी जांचें. प्रभावी होने के लिए पुनरारंभ की आवश्यकता है।"

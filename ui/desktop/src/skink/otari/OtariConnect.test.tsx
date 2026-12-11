@@ -117,7 +117,9 @@ describe('OtariConnect', () => {
   it('keeps the API key, server address and client ID in one More options section, closed until asked', async () => {
     const { user } = renderConnect();
     await screen.findByText('Your chats stay on this computer.');
-    expect(screen.queryByRole('button', { name: 'Use an API key instead' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Use an API key instead' })
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Advanced' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('API key')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Server address')).not.toBeInTheDocument();
@@ -257,9 +259,7 @@ describe('OtariConnect', () => {
     await user.clear(address);
     await user.type(address, 'https://otari.example.org/v1');
     await user.click(screen.getByRole('button', { name: 'Check' }));
-    expect(
-      await screen.findByText('Your chats go to otari.example.org.')
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Your chats go to otari.example.org.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Connect' }));
     expect(otari.connect).toHaveBeenCalledWith('https://otari.example.org/v1', 'skink');

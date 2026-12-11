@@ -11,6 +11,7 @@ import {
 } from '../../acp/providers';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
+import { MoreOptions } from '../onboarding/MoreOptions';
 import { defineMessages, useIntl } from '../../i18n';
 import type { UpdateCustomProviderRequest } from '../../types/providers';
 import {
@@ -26,12 +27,11 @@ const i18n = defineMessages({
   checking: { id: 'otariConnect.checking', defaultMessage: 'Looking for Otari…' },
   foundLocal: {
     id: 'otariConnect.foundLocal',
-    defaultMessage: 'Otari is running on this computer.',
+    defaultMessage: 'Your chats stay on this computer.',
   },
   foundRemote: {
     id: 'otariConnect.foundRemote',
-    defaultMessage:
-      'This Otari is run by {host}, not on this computer. Your chats go to that server.',
+    defaultMessage: 'Your chats go to {host}.',
   },
   unreachableLocal: {
     id: 'otariConnect.unreachableLocal',
@@ -57,7 +57,6 @@ const i18n = defineMessages({
   },
   checkAgain: { id: 'otariConnect.checkAgain', defaultMessage: 'Check again' },
   check: { id: 'otariConnect.check', defaultMessage: 'Check' },
-  advanced: { id: 'otariConnect.advanced', defaultMessage: 'Advanced' },
   serverAddress: { id: 'otariConnect.serverAddress', defaultMessage: 'Server address' },
   clientId: { id: 'otariConnect.clientId', defaultMessage: 'Client ID' },
   connect: { id: 'otariConnect.connect', defaultMessage: 'Connect' },
@@ -75,7 +74,6 @@ const i18n = defineMessages({
     id: 'otariConnect.signInFailed',
     defaultMessage: "Signing in to Otari didn't work. You can paste an API key from Otari instead.",
   },
-  useKeyInstead: { id: 'otariConnect.useKeyInstead', defaultMessage: 'Use an API key instead' },
   apiKey: { id: 'otariConnect.apiKey', defaultMessage: 'API key' },
   useKey: { id: 'otariConnect.useKey', defaultMessage: 'Use key' },
   keyRefused: {
@@ -146,11 +144,10 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
   const intl = useIntl();
   const [address, setAddress] = useState(LOCAL_OTARI_ADDRESS);
   const [clientId, setClientId] = useState(DEFAULT_OTARI_CLIENT_ID);
-  const [showServerFields, setShowServerFields] = useState(false);
+  const [showMore, setShowMore] = useState(false);
   const [server, setServer] = useState<OtariServerCheck | null>(null);
   const [phase, setPhase] = useState<Phase>('idle');
   const [problem, setProblem] = useState<Problem | null>(null);
-  const [showKeyField, setShowKeyField] = useState(false);
   const [pastedKey, setPastedKey] = useState('');
   const [key, setKey] = useState<string | null>(null);
   const [models, setModels] = useState<string[]>([]);
@@ -205,7 +202,7 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
     setPhase('idle');
     if (!result.ok) {
       setProblem({ message: result.reason === 'unauthorized' ? 'keyRefused' : 'modelsFailed' });
-      if (result.reason === 'unauthorized') setShowKeyField(true);
+      if (result.reason === 'unauthorized') setShowMore(true);
       return;
     }
     if (result.models.length === 0) {
@@ -234,7 +231,7 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
       await applyKey(result.key);
     } else if (result.reason !== 'cancelled') {
       setProblem({ message: 'signInFailed' });
-      setShowKeyField(true);
+      setShowMore(true);
     }
   };
 
@@ -276,7 +273,7 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
       if (support === 'unauthorized') {
         setKey(null);
         setModels([]);
-        setShowKeyField(true);
+        setShowMore(true);
         setProblem({ message: 'keyRefused' });
       } else {
         setAskModel(true);
@@ -320,6 +317,28 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
     }
   };
 
+  const keyField = (
+    <div className="flex items-end gap-2">
+      <label className="block flex-1 text-sm text-text-default">
+        {intl.formatMessage(i18n.apiKey)}
+        <Input
+          className="mt-1"
+          type="password"
+          value={pastedKey}
+          onChange={(event) => setPastedKey(event.target.value)}
+          autoComplete="off"
+        />
+      </label>
+      <Button
+        variant="outline"
+        disabled={busy || !pastedKey.trim()}
+        onClick={() => void applyKey(pastedKey.trim())}
+      >
+        {intl.formatMessage(i18n.useKey)}
+      </Button>
+    </div>
+  );
+
   return (
     <div className="space-y-4 text-left" data-testid="otari-connect">
       <div className="space-y-2">
@@ -358,35 +377,7 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
             </Button>
           )}
 
-          {showKeyField || !found.signIn ? (
-            <div className="flex items-end gap-2">
-              <label className="block flex-1 text-sm text-text-default">
-                {intl.formatMessage(i18n.apiKey)}
-                <Input
-                  className="mt-1"
-                  type="password"
-                  value={pastedKey}
-                  onChange={(event) => setPastedKey(event.target.value)}
-                  autoComplete="off"
-                />
-              </label>
-              <Button
-                variant="outline"
-                disabled={busy || !pastedKey.trim()}
-                onClick={() => void applyKey(pastedKey.trim())}
-              >
-                {intl.formatMessage(i18n.useKey)}
-              </Button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="block text-sm text-text-muted hover:text-text-default transition-colors"
-              onClick={() => setShowKeyField(true)}
-            >
-              {intl.formatMessage(i18n.useKeyInstead)}
-            </button>
-          )}
+          {!found.signIn && keyField}
         </div>
       )}
 
@@ -422,46 +413,35 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
         </p>
       )}
 
-      <div className="space-y-3">
-        <button
-          type="button"
-          aria-expanded={showServerFields}
-          className="text-sm text-text-muted hover:text-text-default transition-colors"
-          onClick={() => setShowServerFields((open) => !open)}
+      <MoreOptions open={showMore} onOpenChange={setShowMore}>
+        {found && !key && found.signIn && keyField}
+        <label className="block text-sm text-text-default">
+          {intl.formatMessage(i18n.serverAddress)}
+          <Input
+            className="mt-1"
+            value={address}
+            onChange={(event) => setAddress(event.target.value)}
+            spellCheck={false}
+          />
+        </label>
+        <label className="block text-sm text-text-default">
+          {intl.formatMessage(i18n.clientId)}
+          <Input
+            className="mt-1"
+            value={clientId}
+            onChange={(event) => setClientId(event.target.value)}
+            spellCheck={false}
+          />
+        </label>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy}
+          onClick={() => void check(address, clientId.trim() || DEFAULT_OTARI_CLIENT_ID)}
         >
-          {intl.formatMessage(i18n.advanced)}
-        </button>
-        {showServerFields && (
-          <div className="space-y-3">
-            <label className="block text-sm text-text-default">
-              {intl.formatMessage(i18n.serverAddress)}
-              <Input
-                className="mt-1"
-                value={address}
-                onChange={(event) => setAddress(event.target.value)}
-                spellCheck={false}
-              />
-            </label>
-            <label className="block text-sm text-text-default">
-              {intl.formatMessage(i18n.clientId)}
-              <Input
-                className="mt-1"
-                value={clientId}
-                onChange={(event) => setClientId(event.target.value)}
-                spellCheck={false}
-              />
-            </label>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={busy}
-              onClick={() => void check(address, clientId.trim() || DEFAULT_OTARI_CLIENT_ID)}
-            >
-              {intl.formatMessage(i18n.check)}
-            </Button>
-          </div>
-        )}
-      </div>
+          {intl.formatMessage(i18n.check)}
+        </Button>
+      </MoreOptions>
     </div>
   );
 }

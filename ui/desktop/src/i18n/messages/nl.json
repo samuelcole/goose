@@ -2624,11 +2624,23 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Sessie zonder titel"
   },
-  "onboarding.ceiling.always": {
-    "defaultMessage": "Betalen, openbaar plaatsen, verzenden en verwijderen vragen altijd. Je kunt dit wijzigen in Instellingen."
+  "onboarding.ceiling.least": {
+    "defaultMessage": "Laat me zien hoe"
   },
-  "onboarding.ceiling.question": {
-    "defaultMessage": "Moet je agent op websites alleen begeleiden, dingen aanwijzen, klikken met jouw akkoord, of het gewoon doen?"
+  "onboarding.ceiling.most": {
+    "defaultMessage": "Doet het voor me"
+  },
+  "onboarding.ceiling.slider": {
+    "defaultMessage": "Hoeveel mag Skink doen op websites?"
+  },
+  "onboarding.chatgpt.failed": {
+    "defaultMessage": "Inloggen is niet gelukt. Probeer het opnieuw."
+  },
+  "onboarding.chatgpt.signIn": {
+    "defaultMessage": "Inloggen met ChatGPT"
+  },
+  "onboarding.chatgpt.signingIn": {
+    "defaultMessage": "Rond het inloggen af in je browser…"
   },
   "onboarding.memory.notNow": {
     "defaultMessage": "Niet nu"
@@ -2642,17 +2654,20 @@
   "onboarding.memory.yes": {
     "defaultMessage": "Ja, onthouden (downloadt ongeveer 1,3 GB)"
   },
+  "onboarding.moreOptions": {
+    "defaultMessage": "Meer opties"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "De server is misschien aan het opstarten of even niet bereikbaar."
   },
   "onboardingGuard.checkProviderErrorTitle": {
-    "defaultMessage": "Geen verbinding met de Goose-server"
+    "defaultMessage": "Skink kon zijn agent niet starten"
   },
   "onboardingGuard.retry": {
     "defaultMessage": "Opnieuw proberen"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "Je persoonlijke agent. Kies een model om te beginnen."
+    "defaultMessage": "Je persoonlijke agent. Kies hoe die draait."
   },
   "onboardingGuard.welcomeTitle": {
     "defaultMessage": "Welkom bij Skink"
@@ -2669,8 +2684,8 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Lokaal model klaar"
   },
-  "otariConnect.advanced": {
-    "defaultMessage": "Geavanceerd"
+  "onboardingSuccess.onThisComputer": {
+    "defaultMessage": "{modelName} op deze computer"
   },
   "otariConnect.apiKey": {
     "defaultMessage": "API-sleutel"
@@ -2697,10 +2712,10 @@
     "defaultMessage": "Verbinden"
   },
   "otariConnect.foundLocal": {
-    "defaultMessage": "Otari draait op deze computer."
+    "defaultMessage": "Je chats blijven op deze computer."
   },
   "otariConnect.foundRemote": {
-    "defaultMessage": "Deze Otari wordt beheerd door {host}, niet op deze computer. Je chats gaan naar die server."
+    "defaultMessage": "Je chats gaan naar {host}."
   },
   "otariConnect.insecure": {
     "defaultMessage": "Gebruik een https://-adres. Gewoon http:// werkt alleen voor deze computer."
@@ -2752,9 +2767,6 @@
   },
   "otariConnect.useKey": {
     "defaultMessage": "Sleutel gebruiken"
-  },
-  "otariConnect.useKeyInstead": {
-    "defaultMessage": "Een API-sleutel gebruiken"
   },
   "otariConnect.useModel": {
     "defaultMessage": "Dit model gebruiken"
@@ -3221,26 +3233,26 @@
   "providerSelector.addCustomProviderTitle": {
     "defaultMessage": "Eigen provider toevoegen"
   },
-  "providerSelector.connectProvider": {
-    "defaultMessage": "Verbinden met een provider"
+  "providerSelector.onThisComputer": {
+    "defaultMessage": "Op deze computer"
   },
-  "providerSelector.connectProviderDescription": {
-    "defaultMessage": "Verbind met OpenAI, Anthropic, Google, enz."
+  "providerSelector.onThisComputerDescription": {
+    "defaultMessage": "Privé. Eén download."
   },
-  "providerSelector.localModelDescription": {
-    "defaultMessage": "Download een model en laat het op dit apparaat draaien. Geen API-sleutel of account nodig."
+  "providerSelector.online": {
+    "defaultMessage": "Online"
   },
-  "providerSelector.otariDescription": {
-    "defaultMessage": "Maak verbinding met een Otari-gateway, op deze computer of een die je vertrouwt."
+  "providerSelector.onlineDescription": {
+    "defaultMessage": "Binnen seconden klaar."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Kies een provider"
   },
-  "providerSelector.useLocalModel": {
-    "defaultMessage": "Een lokaal model gebruiken"
+  "providerSelector.yourAccount": {
+    "defaultMessage": "Je account"
   },
-  "providerSelector.useOtari": {
-    "defaultMessage": "Otari gebruiken"
+  "providerSelector.yourAccountDescription": {
+    "defaultMessage": "ChatGPT en anderen."
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "Providerconfiguratie"
@@ -5070,7 +5082,7 @@
     "defaultMessage": "Voor dit model is ongeveer {gb} GB vrije ruimte nodig om te downloaden."
   },
   "skinkLocalModels.ollamaAlready": {
-    "defaultMessage": "Al geïnstalleerd in Ollama op deze computer."
+    "defaultMessage": "Al op deze computer."
   },
   "skinkLocalModels.orDownloadInstead": {
     "defaultMessage": "Of download een model dat bij deze computer past:"
@@ -5097,7 +5109,7 @@
     "defaultMessage": "{modelName} gebruiken"
   },
   "skinkLocalModels.useOtariInstead": {
-    "defaultMessage": "In plaats daarvan Otari gebruiken"
+    "defaultMessage": "Online gebruiken"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Controleer de spelling in het chatveld. Werkt pas na een herstart."

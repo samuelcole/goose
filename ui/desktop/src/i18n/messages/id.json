@@ -2531,11 +2531,23 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Sesi tanpa judul"
   },
-  "onboarding.ceiling.always": {
-    "defaultMessage": "Membayar, memposting secara publik, mengirim, dan menghapus selalu bertanya. Anda dapat mengubah ini di Pengaturan."
+  "onboarding.ceiling.least": {
+    "defaultMessage": "Tunjukkan caranya"
   },
-  "onboarding.ceiling.question": {
-    "defaultMessage": "Di situs web, haruskah agen Anda hanya memandu Anda, menunjuk hal-hal, mengklik dengan persetujuan Anda, atau langsung melakukannya?"
+  "onboarding.ceiling.most": {
+    "defaultMessage": "Kerjakan untuk saya"
+  },
+  "onboarding.ceiling.slider": {
+    "defaultMessage": "Seberapa banyak Skink boleh bertindak di situs web?"
+  },
+  "onboarding.chatgpt.failed": {
+    "defaultMessage": "Gagal masuk. Coba lagi."
+  },
+  "onboarding.chatgpt.signIn": {
+    "defaultMessage": "Masuk dengan ChatGPT"
+  },
+  "onboarding.chatgpt.signingIn": {
+    "defaultMessage": "Selesaikan proses masuk di browser Anda…"
   },
   "onboarding.memory.notNow": {
     "defaultMessage": "Nanti saja"
@@ -2549,17 +2561,20 @@
   "onboarding.memory.yes": {
     "defaultMessage": "Ya, ingat (mengunduh sekitar 1,3 GB)"
   },
+  "onboarding.moreOptions": {
+    "defaultMessage": "Opsi lainnya"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "Server mungkin sedang dimulai atau tidak tersedia untuk sementara."
   },
   "onboardingGuard.checkProviderErrorTitle": {
-    "defaultMessage": "Tidak dapat terhubung ke server Goose"
+    "defaultMessage": "Skink tidak dapat memulai agennya"
   },
   "onboardingGuard.retry": {
     "defaultMessage": "Coba Lagi"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "Agen pribadi Anda. Pilih model untuk memulai."
+    "defaultMessage": "Agen pribadi Anda. Pilih cara menjalankannya."
   },
   "onboardingGuard.welcomeTitle": {
     "defaultMessage": "Selamat datang di Skink"
@@ -2576,8 +2591,8 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Model lokal siap"
   },
-  "otariConnect.advanced": {
-    "defaultMessage": "Lanjutan"
+  "onboardingSuccess.onThisComputer": {
+    "defaultMessage": "{modelName} di komputer ini"
   },
   "otariConnect.apiKey": {
     "defaultMessage": "Kunci API"
@@ -2604,10 +2619,10 @@
     "defaultMessage": "Hubungkan"
   },
   "otariConnect.foundLocal": {
-    "defaultMessage": "Otari berjalan di komputer ini."
+    "defaultMessage": "Obrolan Anda tetap di komputer ini."
   },
   "otariConnect.foundRemote": {
-    "defaultMessage": "Otari ini dijalankan oleh {host}, bukan di komputer ini. Obrolan Anda dikirim ke server itu."
+    "defaultMessage": "Obrolan Anda dikirim ke {host}."
   },
   "otariConnect.insecure": {
     "defaultMessage": "Gunakan alamat https://. http:// biasa hanya berfungsi untuk komputer ini."
@@ -2659,9 +2674,6 @@
   },
   "otariConnect.useKey": {
     "defaultMessage": "Gunakan kunci"
-  },
-  "otariConnect.useKeyInstead": {
-    "defaultMessage": "Gunakan kunci API sebagai gantinya"
   },
   "otariConnect.useModel": {
     "defaultMessage": "Gunakan model ini"
@@ -3116,26 +3128,26 @@
   "providerSelector.addCustomProviderTitle": {
     "defaultMessage": "Tambah Penyedia Khusus"
   },
-  "providerSelector.connectProvider": {
-    "defaultMessage": "Hubungkan ke Penyedia"
+  "providerSelector.onThisComputer": {
+    "defaultMessage": "Di komputer ini"
   },
-  "providerSelector.connectProviderDescription": {
-    "defaultMessage": "Hubungkan OpenAI, Anthropic, Google, dll"
+  "providerSelector.onThisComputerDescription": {
+    "defaultMessage": "Pribadi. Sekali unduh."
   },
-  "providerSelector.localModelDescription": {
-    "defaultMessage": "Unduh model dan jalankan sepenuhnya di mesin Anda. Tanpa kunci API, tanpa akun."
+  "providerSelector.online": {
+    "defaultMessage": "Online"
   },
-  "providerSelector.otariDescription": {
-    "defaultMessage": "Hubungkan ke gateway Otari, di komputer ini atau server yang Anda percayai."
+  "providerSelector.onlineDescription": {
+    "defaultMessage": "Siap dalam hitungan detik."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Pilih penyedia"
   },
-  "providerSelector.useLocalModel": {
-    "defaultMessage": "Gunakan Model Lokal"
+  "providerSelector.yourAccount": {
+    "defaultMessage": "Akun Anda"
   },
-  "providerSelector.useOtari": {
-    "defaultMessage": "Gunakan Otari"
+  "providerSelector.yourAccountDescription": {
+    "defaultMessage": "ChatGPT dan lainnya."
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "Pengaturan Konfigurasi Penyedia"
@@ -4743,7 +4755,7 @@
     "defaultMessage": "Model ini memerlukan sekitar {gb} GB ruang kosong untuk diunduh."
   },
   "skinkLocalModels.ollamaAlready": {
-    "defaultMessage": "Sudah terpasang di Ollama pada komputer ini."
+    "defaultMessage": "Sudah ada di komputer ini."
   },
   "skinkLocalModels.orDownloadInstead": {
     "defaultMessage": "Atau, unduh model yang sesuai untuk komputer ini:"
@@ -4770,7 +4782,7 @@
     "defaultMessage": "Gunakan {modelName}"
   },
   "skinkLocalModels.useOtariInstead": {
-    "defaultMessage": "Gunakan Otari sebagai gantinya"
+    "defaultMessage": "Gunakan online saja"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Periksa ejaan di input obrolan. Memerlukan mulai ulang agar berlaku."

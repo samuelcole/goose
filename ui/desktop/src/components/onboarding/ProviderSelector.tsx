@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, type ReactNode } from 'react';
 import {
   acpCreateCustomProviderFromRequest,
   acpListSetupProviderDetails,
@@ -8,36 +8,29 @@ import { Select } from '../ui/Select';
 import ProviderConfigForm from './ProviderConfigForm';
 import CustomProviderForm from '../settings/providers/modal/subcomponents/forms/CustomProviderForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
-import { HardDrive, Key, Plus, Server } from 'lucide-react';
+import { Cloud, HardDrive, Plus, UserRound } from 'lucide-react';
 import OtariConnect from '../../skink/otari/OtariConnect';
 import SuggestedLocalModel from '../../skink/localModels/SuggestedLocalModel';
+import { LINK_CLASS, MoreOptions } from '../../skink/onboarding/MoreOptions';
+import { CHATGPT_PROVIDER, SignInWithChatGpt } from '../../skink/onboarding/SignInWithChatGpt';
 import { defineMessages, useIntl } from '../../i18n';
 import { useFeatures } from '../../contexts/FeaturesContext';
 
 const i18n = defineMessages({
-  useOtari: {
-    id: 'providerSelector.useOtari',
-    defaultMessage: 'Use Otari',
+  online: { id: 'providerSelector.online', defaultMessage: 'Online' },
+  onlineDescription: {
+    id: 'providerSelector.onlineDescription',
+    defaultMessage: 'Ready in seconds.',
   },
-  otariDescription: {
-    id: 'providerSelector.otariDescription',
-    defaultMessage: 'Connect to an Otari gateway, on this computer or one you trust.',
+  onThisComputer: { id: 'providerSelector.onThisComputer', defaultMessage: 'On this computer' },
+  onThisComputerDescription: {
+    id: 'providerSelector.onThisComputerDescription',
+    defaultMessage: 'Private. One download.',
   },
-  useLocalModel: {
-    id: 'providerSelector.useLocalModel',
-    defaultMessage: 'Use a Local Model',
-  },
-  localModelDescription: {
-    id: 'providerSelector.localModelDescription',
-    defaultMessage: 'Download a model and run it on this device. No API key or account needed.',
-  },
-  connectProvider: {
-    id: 'providerSelector.connectProvider',
-    defaultMessage: 'Connect to a Provider',
-  },
-  connectProviderDescription: {
-    id: 'providerSelector.connectProviderDescription',
-    defaultMessage: 'Connect OpenAI, Anthropic, Google, etc',
+  yourAccount: { id: 'providerSelector.yourAccount', defaultMessage: 'Your account' },
+  yourAccountDescription: {
+    id: 'providerSelector.yourAccountDescription',
+    defaultMessage: 'ChatGPT and others.',
   },
   selectProvider: {
     id: 'providerSelector.selectProvider',
@@ -57,7 +50,7 @@ const OTARI = 'otari' as const;
 const LOCAL_MODEL = 'local-model' as const;
 const OWN_PROVIDER = 'own-provider' as const;
 
-type SelectedPath = typeof OTARI | typeof LOCAL_MODEL | typeof OWN_PROVIDER | null;
+type SelectedPath = typeof OTARI | typeof LOCAL_MODEL | typeof OWN_PROVIDER;
 
 interface ProviderOption {
   value: string;
@@ -67,19 +60,45 @@ interface ProviderOption {
 
 interface ProviderSelectorProps {
   onConfigured: (providerName: string, modelId?: string) => void | Promise<void>;
-  onFirstSelection?: () => void;
 }
 
-export default function ProviderSelector({
-  onConfigured,
-  onFirstSelection,
-}: ProviderSelectorProps) {
+function ChoiceCard({
+  selected,
+  onSelect,
+  icon,
+  title,
+  description,
+}: {
+  selected: boolean;
+  onSelect: () => void;
+  icon: ReactNode;
+  title: string;
+  description: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={`cursor-pointer p-4 border rounded-xl text-left transition-all duration-200 bg-background-muted ${
+        selected ? 'border-blue-400' : 'border-border-default hover:border-blue-400'
+      }`}
+    >
+      {icon}
+      <span className="font-medium text-text-default text-base block">{title}</span>
+      <span className="text-text-muted text-sm mt-1 block">{description}</span>
+    </button>
+  );
+}
+
+export default function ProviderSelector({ onConfigured }: ProviderSelectorProps) {
   const intl = useIntl();
   const { localInference } = useFeatures();
-  const [providerList, setProviderList] = useState<ProviderDetails[]>([]);
+  const [providerList, setProviderList] = useState<ProviderDetails[] | null>(null);
   const [selectedOption, setSelectedOption] = useState<ProviderOption | null>(null);
   // Skink's default path is Otari (distro/otari.md).
   const [selectedPath, setSelectedPath] = useState<SelectedPath>(OTARI);
+  const [showMoreProviders, setShowMoreProviders] = useState(false);
   const [showCustomModal, setShowCustomModal] = useState(false);
 
   useEffect(() => {
@@ -88,13 +107,18 @@ export default function ProviderSelector({
         setProviderList(await acpListSetupProviderDetails());
       } catch (err) {
         console.error('Failed to fetch providers:', err);
+        setProviderList([]);
       }
     };
     load();
   }, []);
 
+  const canSignInWithChatGpt =
+    providerList?.some((provider) => provider.name === CHATGPT_PROVIDER) ?? false;
+
   const options: ProviderOption[] = useMemo(() => {
-    return [...providerList]
+    return [...(providerList ?? [])]
+      .filter((provider) => provider.name !== CHATGPT_PROVIDER)
       .sort((a, b) => {
         const aPreferred = a.provider_type === 'Preferred' ? 0 : 1;
         const bPreferred = b.provider_type === 'Preferred' ? 0 : 1;
@@ -116,25 +140,9 @@ export default function ProviderSelector({
     );
   };
 
-  const handleOtariClick = () => {
-    setSelectedPath(OTARI);
+  const choosePath = (path: SelectedPath) => {
+    setSelectedPath(path);
     setSelectedOption(null);
-  };
-
-  const handleLocalModelClick = () => {
-    setSelectedPath(LOCAL_MODEL);
-    setSelectedOption(null);
-    onFirstSelection?.();
-  };
-
-  const handleOwnProviderClick = () => {
-    setSelectedPath(OWN_PROVIDER);
-    onFirstSelection?.();
-  };
-
-  const handleProviderSelect = (option: ProviderOption | null) => {
-    setSelectedOption(option);
-    if (option) onFirstSelection?.();
   };
 
   const handleCreateCustomProvider = async (data: UpdateCustomProviderRequest) => {
@@ -147,61 +155,62 @@ export default function ProviderSelector({
 
   const selectedProvider = selectedOption?.provider ?? null;
 
+  const providerPicker = (
+    <>
+      <Select
+        options={options}
+        value={selectedOption}
+        onChange={(option) => setSelectedOption(option as ProviderOption | null)}
+        placeholder={intl.formatMessage(i18n.selectProvider)}
+        isClearable
+        isSearchable
+        autoFocus
+        filterOption={fuzzyFilterOption}
+      />
+      <button
+        type="button"
+        onClick={() => setShowCustomModal(true)}
+        className={`flex items-center gap-1 ${LINK_CLASS}`}
+      >
+        <Plus size={14} />
+        <span>{intl.formatMessage(i18n.addCustomProvider)}</span>
+      </button>
+      {selectedProvider && (
+        <ProviderConfigForm
+          key={selectedProvider.name}
+          provider={selectedProvider}
+          onConfigured={onConfigured}
+        />
+      )}
+    </>
+  );
+
   return (
     <div>
       <div className={`grid ${localInference ? 'grid-cols-3' : 'grid-cols-2'} gap-3 mb-6`}>
-        <div
-          onClick={handleOtariClick}
-          className={`p-4 border rounded-xl transition-all duration-200 cursor-pointer group ${
-            selectedPath === OTARI
-              ? 'border-blue-400 bg-background-muted'
-              : 'border-border-default bg-background-muted hover:border-blue-400'
-          }`}
-        >
-          <Server size={20} className="text-text-muted mb-2" />
-          <span className="font-medium text-text-default text-base block">
-            {intl.formatMessage(i18n.useOtari)}
-          </span>
-          <p className="text-text-muted text-sm mt-1">
-            {intl.formatMessage(i18n.otariDescription)}
-          </p>
-        </div>
-
+        <ChoiceCard
+          selected={selectedPath === OTARI}
+          onSelect={() => choosePath(OTARI)}
+          icon={<Cloud size={20} className="text-text-muted mb-2" />}
+          title={intl.formatMessage(i18n.online)}
+          description={intl.formatMessage(i18n.onlineDescription)}
+        />
         {localInference && (
-          <div
-            onClick={handleLocalModelClick}
-            className={`p-4 border rounded-xl transition-all duration-200 cursor-pointer group ${
-              selectedPath === LOCAL_MODEL
-                ? 'border-blue-400 bg-background-muted'
-                : 'border-border-default bg-background-muted hover:border-blue-400'
-            }`}
-          >
-            <HardDrive size={20} className="text-text-muted mb-2" />
-            <span className="font-medium text-text-default text-base block">
-              {intl.formatMessage(i18n.useLocalModel)}
-            </span>
-            <p className="text-text-muted text-sm mt-1">
-              {intl.formatMessage(i18n.localModelDescription)}
-            </p>
-          </div>
+          <ChoiceCard
+            selected={selectedPath === LOCAL_MODEL}
+            onSelect={() => choosePath(LOCAL_MODEL)}
+            icon={<HardDrive size={20} className="text-text-muted mb-2" />}
+            title={intl.formatMessage(i18n.onThisComputer)}
+            description={intl.formatMessage(i18n.onThisComputerDescription)}
+          />
         )}
-
-        <div
-          onClick={handleOwnProviderClick}
-          className={`p-4 border rounded-xl transition-all duration-200 cursor-pointer group ${
-            selectedPath === OWN_PROVIDER
-              ? 'border-blue-400 bg-background-muted'
-              : 'border-border-default bg-background-muted hover:border-blue-400'
-          }`}
-        >
-          <Key size={20} className="text-text-muted mb-2" />
-          <span className="font-medium text-text-default text-base block">
-            {intl.formatMessage(i18n.connectProvider)}
-          </span>
-          <p className="text-text-muted text-sm mt-1">
-            {intl.formatMessage(i18n.connectProviderDescription)}
-          </p>
-        </div>
+        <ChoiceCard
+          selected={selectedPath === OWN_PROVIDER}
+          onSelect={() => choosePath(OWN_PROVIDER)}
+          icon={<UserRound size={20} className="text-text-muted mb-2" />}
+          title={intl.formatMessage(i18n.yourAccount)}
+          description={intl.formatMessage(i18n.yourAccountDescription)}
+        />
       </div>
 
       {selectedPath === OTARI && (
@@ -214,40 +223,22 @@ export default function ProviderSelector({
         <div className="animate-in fade-in slide-in-from-top-2 duration-300">
           <SuggestedLocalModel
             onConfigured={onConfigured}
-            onChooseOtari={() => setSelectedPath(OTARI)}
+            onChooseOtari={() => choosePath(OTARI)}
           />
         </div>
       )}
 
-      {selectedPath === OWN_PROVIDER && (
-        <div className="animate-in fade-in slide-in-from-top-2 duration-300">
-          <div className="mb-4">
-            <Select
-              options={options}
-              value={selectedOption}
-              onChange={(option) => handleProviderSelect(option as ProviderOption | null)}
-              placeholder={intl.formatMessage(i18n.selectProvider)}
-              isClearable
-              isSearchable
-              autoFocus
-              filterOption={fuzzyFilterOption}
-            />
-          </div>
-
-          <button
-            onClick={() => setShowCustomModal(true)}
-            className="flex items-center gap-1 text-sm text-text-muted hover:text-text-default transition-colors mb-6"
-          >
-            <Plus size={14} />
-            <span>{intl.formatMessage(i18n.addCustomProvider)}</span>
-          </button>
-
-          {selectedProvider && (
-            <ProviderConfigForm
-              key={selectedProvider.name}
-              provider={selectedProvider}
-              onConfigured={onConfigured}
-            />
+      {selectedPath === OWN_PROVIDER && providerList && (
+        <div className="animate-in fade-in slide-in-from-top-2 duration-300 space-y-6">
+          {canSignInWithChatGpt ? (
+            <>
+              <SignInWithChatGpt onConfigured={onConfigured} />
+              <MoreOptions open={showMoreProviders} onOpenChange={setShowMoreProviders}>
+                {providerPicker}
+              </MoreOptions>
+            </>
+          ) : (
+            <div className="space-y-4">{providerPicker}</div>
           )}
         </div>
       )}

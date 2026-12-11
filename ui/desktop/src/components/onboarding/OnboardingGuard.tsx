@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { useConfig } from '../ConfigContext';
 import { useModelAndProvider } from '../ModelAndProviderContext';
 import { acpListProviderDetails, acpReadDefaults, acpSaveDefaults } from '../../acp/providers';
-import { Goose } from '../icons';
+import { SkinkLogo } from '../../skink/SkinkLogo';
 import { Button } from '../ui/button';
 import ProviderSelector from './ProviderSelector';
 import OnboardingSuccess from './OnboardingSuccess';
@@ -23,11 +23,11 @@ const i18n = defineMessages({
   },
   welcomeDescription: {
     id: 'onboardingGuard.welcomeDescription',
-    defaultMessage: 'Your personal agent. Choose a model to get started.',
+    defaultMessage: 'Your personal agent. Pick how it runs.',
   },
   checkProviderErrorTitle: {
     id: 'onboardingGuard.checkProviderErrorTitle',
-    defaultMessage: 'Unable to connect to Goose server',
+    defaultMessage: "Skink couldn't start its agent",
   },
   checkProviderErrorDescription: {
     id: 'onboardingGuard.checkProviderErrorDescription',
@@ -54,7 +54,6 @@ export default function OnboardingGuard({ children }: OnboardingGuardProps) {
   const [isCheckingProvider, setIsCheckingProvider] = useState(true);
   const [hasProvider, setHasProvider] = useState(false);
   const [checkProviderError, setCheckProviderError] = useState(false);
-  const [hasSelection, setHasSelection] = useState(false);
   const [configuredProvider, setConfiguredProvider] = useState<string | null>(null);
   const [configuredProviderDisplayName, setConfiguredProviderDisplayName] = useState<string | null>(
     null
@@ -150,7 +149,7 @@ export default function OnboardingGuard({ children }: OnboardingGuardProps) {
       <div className="h-screen w-full bg-background-default flex flex-col items-center justify-center">
         <div className="text-center max-w-md">
           <div className="mb-4">
-            <Goose className="size-8 mx-auto" />
+            <SkinkLogo className="size-8 mx-auto" />
           </div>
           <h1 className="text-xl font-light mb-3">{intl.formatMessage(i18n.checkProviderErrorTitle)}</h1>
           <p className="text-text-muted mb-6">{intl.formatMessage(i18n.checkProviderErrorDescription)}</p>
@@ -168,22 +167,23 @@ export default function OnboardingGuard({ children }: OnboardingGuardProps) {
 
   if (configuredProviderDisplayName) {
     return (
-      <OnboardingSuccess providerName={configuredProviderDisplayName} onFinish={finishOnboarding} />
+      <OnboardingSuccess
+        providerName={configuredProviderDisplayName}
+        providerId={configuredProvider ?? ''}
+        modelId={configuredModel}
+        onFinish={finishOnboarding}
+      />
     );
   }
 
   return (
     <div className="h-screen w-full bg-background-default overflow-hidden">
       <div className="h-full overflow-y-auto">
-        <div
-          className={`flex flex-col items-center p-4 pb-8 transition-all duration-500 ease-in-out ${hasSelection ? 'pt-8' : 'pt-[15vh]'}`}
-        >
+        <div className="flex flex-col items-center p-4 pb-8 pt-[10vh]">
           <div className="max-w-2xl w-full mx-auto">
-            <div
-              className={`text-left transition-all duration-500 ease-in-out overflow-hidden ${hasSelection ? 'max-h-0 opacity-0 mb-0' : 'max-h-60 opacity-100 mb-8'}`}
-            >
+            <div className="text-left mb-8">
               <div className="mb-4">
-                <Goose className="size-8" />
+                <SkinkLogo className="size-10" />
               </div>
               <h1 className="text-2xl sm:text-4xl font-light mb-3">{intl.formatMessage(i18n.welcomeTitle)}</h1>
               <p className="text-text-muted text-base sm:text-lg">
@@ -191,10 +191,7 @@ export default function OnboardingGuard({ children }: OnboardingGuardProps) {
               </p>
             </div>
 
-            <ProviderSelector
-              onConfigured={handleConfigured}
-              onFirstSelection={() => setHasSelection(true)}
-            />
+            <ProviderSelector onConfigured={handleConfigured} />
           </div>
         </div>
       </div>

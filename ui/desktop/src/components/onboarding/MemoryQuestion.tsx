@@ -32,6 +32,31 @@ async function setMemoryBackend(enabled: boolean): Promise<void> {
   });
 }
 
+/** Whether onboarding has a memory question to ask; null until known. */
+export function useMemoryQuestionNeeded(): boolean | null {
+  const [needed, setNeeded] = useState<boolean | null>(null);
+  useEffect(() => {
+    const bridge = getMemoryBridge();
+    if (!bridge) {
+      setNeeded(false);
+      return;
+    }
+    let cancelled = false;
+    bridge.getState().then(
+      (state) => {
+        if (!cancelled) setNeeded(state.install !== null);
+      },
+      () => {
+        if (!cancelled) setNeeded(false);
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return needed;
+}
+
 export default function MemoryQuestion() {
   const intl = useIntl();
   const [state, setState] = useState<MemoryState | null>(null);

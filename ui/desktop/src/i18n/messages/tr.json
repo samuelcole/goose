@@ -2531,11 +2531,23 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Başlıksız oturum"
   },
-  "onboarding.ceiling.always": {
-    "defaultMessage": "Ödeme yapma, herkese açık paylaşma, gönderme ve silme her zaman sorar. Bunu Ayarlar'dan değiştirebilirsiniz."
+  "onboarding.ceiling.least": {
+    "defaultMessage": "Nasıl yapılacağını gösterir"
   },
-  "onboarding.ceiling.question": {
-    "defaultMessage": "Web sitelerinde ajanınız sadece size yol mu göstermeli, öğeleri mi işaret etmeli, onayınızla mı tıklamalı, yoksa direkt mi yapmalı?"
+  "onboarding.ceiling.most": {
+    "defaultMessage": "Benim yerime yapar"
+  },
+  "onboarding.ceiling.slider": {
+    "defaultMessage": "Skink web sitelerinde ne kadar şey yapmalı?"
+  },
+  "onboarding.chatgpt.failed": {
+    "defaultMessage": "Oturum açılamadı. Tekrar deneyin."
+  },
+  "onboarding.chatgpt.signIn": {
+    "defaultMessage": "ChatGPT ile oturum aç"
+  },
+  "onboarding.chatgpt.signingIn": {
+    "defaultMessage": "Oturum açmayı tarayıcınızda tamamlayın…"
   },
   "onboarding.memory.notNow": {
     "defaultMessage": "Şimdi değil"
@@ -2549,17 +2561,20 @@
   "onboarding.memory.yes": {
     "defaultMessage": "Evet, hatırla (yaklaşık 1,3 GB indirir)"
   },
+  "onboarding.moreOptions": {
+    "defaultMessage": "Diğer seçenekler"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "Sunucu başlatılıyor veya geçici olarak kullanılamıyor olabilir."
   },
   "onboardingGuard.checkProviderErrorTitle": {
-    "defaultMessage": "Goose sunucusuna bağlanılamıyor"
+    "defaultMessage": "Skink ajanını başlatamadı"
   },
   "onboardingGuard.retry": {
     "defaultMessage": "Yeniden dene"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "Kişisel temsilciniz. Başlamak için bir model seçin."
+    "defaultMessage": "Kişisel ajanınız. Nasıl çalışacağını seçin."
   },
   "onboardingGuard.welcomeTitle": {
     "defaultMessage": "Skink'e hoş geldiniz"
@@ -2576,8 +2591,8 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Yerli model hazır"
   },
-  "otariConnect.advanced": {
-    "defaultMessage": "Gelişmiş"
+  "onboardingSuccess.onThisComputer": {
+    "defaultMessage": "Bu bilgisayardaki {modelName}"
   },
   "otariConnect.apiKey": {
     "defaultMessage": "API anahtarı"
@@ -2604,10 +2619,10 @@
     "defaultMessage": "Bağlan"
   },
   "otariConnect.foundLocal": {
-    "defaultMessage": "Otari bu bilgisayarda çalışıyor."
+    "defaultMessage": "Sohbetleriniz bu bilgisayarda kalır."
   },
   "otariConnect.foundRemote": {
-    "defaultMessage": "Bu Otari'yi bu bilgisayar değil, {host} çalıştırıyor. Sohbetleriniz o sunucuya gider."
+    "defaultMessage": "Sohbetleriniz {host} adresine gider."
   },
   "otariConnect.insecure": {
     "defaultMessage": "https:// adresi kullanın. Düz http:// yalnızca bu bilgisayar için çalışır."
@@ -2659,9 +2674,6 @@
   },
   "otariConnect.useKey": {
     "defaultMessage": "Anahtarı kullan"
-  },
-  "otariConnect.useKeyInstead": {
-    "defaultMessage": "Bunun yerine API anahtarı kullan"
   },
   "otariConnect.useModel": {
     "defaultMessage": "Bu modeli kullan"
@@ -3116,26 +3128,26 @@
   "providerSelector.addCustomProviderTitle": {
     "defaultMessage": "Özel Sağlayıcı Ekle"
   },
-  "providerSelector.connectProvider": {
-    "defaultMessage": "Bir Sağlayıcıya Bağlan"
+  "providerSelector.onThisComputer": {
+    "defaultMessage": "Bu bilgisayarda"
   },
-  "providerSelector.connectProviderDescription": {
-    "defaultMessage": "OpenAI, Anthropic, Google, vb.'yi bağlayın"
+  "providerSelector.onThisComputerDescription": {
+    "defaultMessage": "Gizli. Tek indirme."
   },
-  "providerSelector.localModelDescription": {
-    "defaultMessage": "Bir model indirin ve tamamen makinenizde çalıştırın. API anahtarı yok, hesap yok."
+  "providerSelector.online": {
+    "defaultMessage": "Çevrimiçi"
   },
-  "providerSelector.otariDescription": {
-    "defaultMessage": "Bu bilgisayardaki veya güvendiğiniz bir Otari ağ geçidine bağlanın."
+  "providerSelector.onlineDescription": {
+    "defaultMessage": "Saniyeler içinde hazır."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Bir sağlayıcı seçin"
   },
-  "providerSelector.useLocalModel": {
-    "defaultMessage": "Yerel Bir Model Kullanın"
+  "providerSelector.yourAccount": {
+    "defaultMessage": "Hesabınız"
   },
-  "providerSelector.useOtari": {
-    "defaultMessage": "Otari kullan"
+  "providerSelector.yourAccountDescription": {
+    "defaultMessage": "ChatGPT ve diğerleri."
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "Sağlayıcı Yapılandırma Ayarları"
@@ -4743,7 +4755,7 @@
     "defaultMessage": "Bu modelin indirilmesi için yaklaşık {gb} GB boş alan gerekiyor."
   },
   "skinkLocalModels.ollamaAlready": {
-    "defaultMessage": "Bu bilgisayarda Ollama'da zaten yüklü."
+    "defaultMessage": "Zaten bu bilgisayarda."
   },
   "skinkLocalModels.orDownloadInstead": {
     "defaultMessage": "Veya bu bilgisayara uygun bir model indirin:"
@@ -4770,7 +4782,7 @@
     "defaultMessage": "{modelName} kullan"
   },
   "skinkLocalModels.useOtariInstead": {
-    "defaultMessage": "Bunun yerine Otari kullan"
+    "defaultMessage": "Bunun yerine çevrimiçi kullan"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Sohbet girişinde yazımı kontrol edin. Etkili olması için yeniden başlatma gerekir."

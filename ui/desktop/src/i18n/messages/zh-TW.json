@@ -2531,11 +2531,23 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "未命名工作階段"
   },
-  "onboarding.ceiling.always": {
-    "defaultMessage": "付款、公開發布、傳送和刪除一律會詢問。你可以在設定中變更此項。"
+  "onboarding.ceiling.least": {
+    "defaultMessage": "教我怎麼做"
   },
-  "onboarding.ceiling.question": {
-    "defaultMessage": "在網站上，你的代理應該只提供引導、指出重點、經你同意後點擊，還是直接執行？"
+  "onboarding.ceiling.most": {
+    "defaultMessage": "幫我完成"
+  },
+  "onboarding.ceiling.slider": {
+    "defaultMessage": "Skink 在網站上應該做多少？"
+  },
+  "onboarding.chatgpt.failed": {
+    "defaultMessage": "登入失敗，請再試一次。"
+  },
+  "onboarding.chatgpt.signIn": {
+    "defaultMessage": "使用 ChatGPT 登入"
+  },
+  "onboarding.chatgpt.signingIn": {
+    "defaultMessage": "請在瀏覽器中完成登入…"
   },
   "onboarding.memory.notNow": {
     "defaultMessage": "現在不要"
@@ -2549,17 +2561,20 @@
   "onboarding.memory.yes": {
     "defaultMessage": "是，記住(將下載約 1.3 GB)"
   },
+  "onboarding.moreOptions": {
+    "defaultMessage": "更多選項"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "伺服器可能正在啟動或暫時無法使用。"
   },
   "onboardingGuard.checkProviderErrorTitle": {
-    "defaultMessage": "無法連線到 Goose 伺服器"
+    "defaultMessage": "Skink 無法啟動它的代理"
   },
   "onboardingGuard.retry": {
     "defaultMessage": "重試"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "您的個人代理。選擇一個模型即可開始使用。"
+    "defaultMessage": "你的個人代理。選擇它的運作方式。"
   },
   "onboardingGuard.welcomeTitle": {
     "defaultMessage": "歡迎使用 Skink"
@@ -2576,8 +2591,8 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "本機模型已就緒"
   },
-  "otariConnect.advanced": {
-    "defaultMessage": "進階"
+  "onboardingSuccess.onThisComputer": {
+    "defaultMessage": "這台電腦上的 {modelName}"
   },
   "otariConnect.apiKey": {
     "defaultMessage": "API 金鑰"
@@ -2604,10 +2619,10 @@
     "defaultMessage": "連線"
   },
   "otariConnect.foundLocal": {
-    "defaultMessage": "Otari 正在這台電腦上執行。"
+    "defaultMessage": "你的聊天內容會留在這台電腦上。"
   },
   "otariConnect.foundRemote": {
-    "defaultMessage": "這個 Otari 由 {host} 營運，不在這台電腦上。你的聊天會傳送到該伺服器。"
+    "defaultMessage": "你的聊天內容會傳送到 {host}。"
   },
   "otariConnect.insecure": {
     "defaultMessage": "請使用 https:// 位址。一般 http:// 只適用於這台電腦。"
@@ -2659,9 +2674,6 @@
   },
   "otariConnect.useKey": {
     "defaultMessage": "使用金鑰"
-  },
-  "otariConnect.useKeyInstead": {
-    "defaultMessage": "改用 API 金鑰"
   },
   "otariConnect.useModel": {
     "defaultMessage": "使用此模型"
@@ -3116,26 +3128,26 @@
   "providerSelector.addCustomProviderTitle": {
     "defaultMessage": "新增自訂提供者"
   },
-  "providerSelector.connectProvider": {
-    "defaultMessage": "連線到提供者"
+  "providerSelector.onThisComputer": {
+    "defaultMessage": "在這台電腦上"
   },
-  "providerSelector.connectProviderDescription": {
-    "defaultMessage": "連線到 OpenAI、Anthropic、Google 等"
+  "providerSelector.onThisComputerDescription": {
+    "defaultMessage": "私密，只需下載一次。"
   },
-  "providerSelector.localModelDescription": {
-    "defaultMessage": "下載模型並完全在您的電腦上執行。無需 API 金鑰，無需帳號。"
+  "providerSelector.online": {
+    "defaultMessage": "線上"
   },
-  "providerSelector.otariDescription": {
-    "defaultMessage": "連線到 Otari 閘道，可以在這台電腦上，也可以是你信任的伺服器。"
+  "providerSelector.onlineDescription": {
+    "defaultMessage": "幾秒內就緒。"
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "選取提供者"
   },
-  "providerSelector.useLocalModel": {
-    "defaultMessage": "使用本機模型"
+  "providerSelector.yourAccount": {
+    "defaultMessage": "你的帳戶"
   },
-  "providerSelector.useOtari": {
-    "defaultMessage": "使用 Otari"
+  "providerSelector.yourAccountDescription": {
+    "defaultMessage": "ChatGPT 等。"
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "提供者組態設定"
@@ -4743,7 +4755,7 @@
     "defaultMessage": "此模型下載需要約 {gb} GB 的可用空間。"
   },
   "skinkLocalModels.ollamaAlready": {
-    "defaultMessage": "這台電腦上的 Ollama 已安裝。"
+    "defaultMessage": "已在這台電腦上。"
   },
   "skinkLocalModels.orDownloadInstead": {
     "defaultMessage": "或者，下載適合這台電腦的模型："
@@ -4770,7 +4782,7 @@
     "defaultMessage": "使用 {modelName}"
   },
   "skinkLocalModels.useOtariInstead": {
-    "defaultMessage": "改用 Otari"
+    "defaultMessage": "改用線上"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "檢查聊天輸入中的拼字。需重新啟動才會生效。"
