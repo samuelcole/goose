@@ -197,4 +197,49 @@ describe('generalizing a guide', () => {
       'Mail {email}, or {email}; order {id} and {id} items; keep x@y and plain words.'
     );
   });
+
+  const idLike = (i: number) => `abcdefghijklmnopqrst${String(i).padStart(4, '0')}`;
+  const urlOfIds = (first: number) =>
+    '/' + Array.from({ length: 15 }, (_, i) => idLike(first + i)).join('/');
+
+  // Each id found in an address used to get its own pattern, run over every
+  // name and note in the map: thousands of ids times hundreds of fields.
+  it('takes time in proportion to the map, even with many ids in its addresses', () => {
+    const map: AgentMap = {
+      version: 1,
+      sections: Array.from({ length: 40 }, (_, i) => ({
+        id: `s${i}`,
+        title: 'Section title words',
+        url: urlOfIds(i * 15),
+        summary: 'A summary in words',
+      })),
+      workflows: Array.from({ length: 20 }, (_, w) => ({
+        id: `w${w}`,
+        title: 'Workflow title words',
+        steps: Array.from({ length: 15 }, (_, s) => ({
+          hint: 'A hint in words',
+          'x-skink': {
+            action: { do: 'open' as const, url: urlOfIds(600 + (w * 15 + s) * 15) },
+            expect: 'What should happen',
+          },
+        })),
+      })),
+    };
+    const started = Date.now();
+    generalizeMap(map, NO_TERMS);
+    expect(Date.now() - started).toBeLessThan(250);
+  });
+
+  it('replaces the whole of an id that contains another, leaving no part of it', () => {
+    const map: AgentMap = {
+      version: 1,
+      sections: [
+        { id: 'a', title: 'A', url: '/orders/abcdefghijklmnopqrst1' },
+        { id: 'b', title: 'Order abcdefghijklmnopqrst12', url: '/orders/abcdefghijklmnopqrst12' },
+      ],
+      workflows: [],
+    };
+    generalizeMap(map, NO_TERMS);
+    expect(map.sections[1].title).toBe('Order {id}');
+  });
 });
