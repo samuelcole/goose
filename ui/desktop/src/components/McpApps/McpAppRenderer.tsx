@@ -80,7 +80,7 @@ const i18n = defineMessages({
   siteFrameClosed: {
     id: 'mcpAppRenderer.siteFrameClosed',
     defaultMessage:
-      "{site}'s view shows only while {site} is open in the pane with access allowed.",
+      "This site's view shows only while the site is open in the pane with access allowed.",
   },
   appFallbackTitle: {
     id: 'mcpAppRenderer.appFallbackTitle',
@@ -1334,15 +1334,15 @@ function McpAppFrame({
 export default function McpAppRenderer(props: McpAppRendererProps) {
   const owner = useFrameOwner(props.sessionId, props.extensionName);
   if (owner.kind === 'installed') return <McpAppFrame {...props} />;
-  if (!owner.origin) return <SiteFrameClosed site={owner.site} />;
+  if (!owner.origin) return <SiteFrameClosed />;
   return <McpAppFrame {...props} siteOrigin={owner.origin} />;
 }
 
-function SiteFrameClosed({ site }: { site: string }) {
+function SiteFrameClosed() {
   const intl = useIntl();
   return (
     <p className="px-4 py-3 text-sm text-text-secondary">
-      {intl.formatMessage(i18n.siteFrameClosed, { site })}
+      {intl.formatMessage(i18n.siteFrameClosed)}
     </p>
   );
 }

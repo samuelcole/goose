@@ -231,6 +231,12 @@ describe("ChatInput draft from a site's frame", () => {
     expect(handleSubmit).not.toHaveBeenCalled();
   });
 
+  it('fills an empty chat box with just the draft', () => {
+    renderFor('s1');
+    act(() => suggestChatDraft('s1', 'Read chapter 2'));
+    expect((screen.getByTestId('chat-input') as HTMLTextAreaElement).value).toBe('Read chapter 2');
+  });
+
   it('ignores a draft meant for another chat', () => {
     renderFor('s1');
     act(() => suggestChatDraft('s2', 'Read chapter 2'));

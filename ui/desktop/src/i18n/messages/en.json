@@ -2169,7 +2169,7 @@
     "defaultMessage": "Resize Picture-in-Picture window"
   },
   "mcpAppRenderer.siteFrameClosed": {
-    "defaultMessage": "{site}'s view shows only while {site} is open in the pane with access allowed."
+    "defaultMessage": "This site's view shows only while the site is open in the pane with access allowed."
   },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# item found} other{# items found}}"

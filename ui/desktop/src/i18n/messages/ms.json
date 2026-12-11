@@ -2091,7 +2091,7 @@
     "defaultMessage": "Ubah saiz tetingkap Gambar-dalam-Gambar"
   },
   "mcpAppRenderer.siteFrameClosed": {
-    "defaultMessage": "Paparan {site} hanya muncul semasa {site} dibuka dalam panel dengan akses dibenarkan."
+    "defaultMessage": "Paparan laman ini hanya muncul semasa laman dibuka dalam panel dengan akses dibenarkan."
   },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# item dijumpai} other{# item dijumpai}}"

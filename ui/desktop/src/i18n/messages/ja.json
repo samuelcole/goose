@@ -2091,7 +2091,7 @@
     "defaultMessage": "ピクチャ・イン・ピクチャウィンドウのサイズを変更"
   },
   "mcpAppRenderer.siteFrameClosed": {
-    "defaultMessage": "{site} の表示は、{site} がペインで開かれ、アクセスが許可されている間だけ表示されます。"
+    "defaultMessage": "このサイトの表示は、サイトがペインで開かれ、アクセスが許可されている間だけ表示されます。"
   },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# 件見つかりました} other{# 件見つかりました}}"

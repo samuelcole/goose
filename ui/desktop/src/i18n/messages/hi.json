@@ -2091,7 +2091,7 @@
     "defaultMessage": "पिक्चर-इन-पिक्चर विंडो का आकार बदलें"
   },
   "mcpAppRenderer.siteFrameClosed": {
-    "defaultMessage": "{site} का दृश्य तभी दिखता है जब {site} पैनल में खुला हो और उसे पहुँच की अनुमति हो।"
+    "defaultMessage": "इस साइट का दृश्य तभी दिखता है जब साइट पैनल में खुली हो और उसे पहुँच की अनुमति हो।"
   },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# आइटम मिला} other{# आइटम मिले}}"

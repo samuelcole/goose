@@ -138,7 +138,7 @@ describe("a site server's MCP App frame", () => {
   it('is not shown, and its resource not read, when its site server is not attached', async () => {
     site.attached = undefined;
     renderFrame('site_tale.example');
-    expect(await screen.findByText(/tale/i)).toBeInTheDocument();
+    expect(await screen.findByText(/view shows only while the site is open/)).toBeInTheDocument();
     expect(document.querySelector('iframe')).toBeNull();
     expect(mcpApps.readMcpAppResource).not.toHaveBeenCalled();
   });
@@ -146,7 +146,7 @@ describe("a site server's MCP App frame", () => {
   it('is not shown when another site server is attached', async () => {
     site.attached = { origin: 'https://other.example', key: 'site_other_example' };
     renderFrame('site_tale.example');
-    await screen.findByText(/tale/i);
+    await screen.findByText(/view shows only while the site is open/);
     expect(document.querySelector('iframe')).toBeNull();
   });
 
@@ -208,6 +208,56 @@ describe("a site server's MCP App frame", () => {
       false
     );
   });
+
+  it('goes away when the pane leaves the site', async () => {
+    renderFrame('site_tale.example');
+    await latestBridge();
+    act(() => {
+      site.attached = undefined;
+      site.listeners.forEach((listener) => listener());
+    });
+    await waitFor(() => expect(document.querySelector('iframe')).toBeNull());
+    expect(screen.getByText(/view shows only while the site is open/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['returns an error', async () => ({ content: [], isError: true })],
+    [
+      'throws',
+      async () => {
+        throw new Error('gone');
+      },
+    ],
+  ])('records a call that %s as failed', async (_how, outcome) => {
+    mcpApps.callMcpAppTool.mockImplementationOnce(outcome as never);
+    renderFrame('site_tale.example');
+    const bridge = await latestBridge();
+    await bridge.oncalltool?.({ name: 'next_page', arguments: {} }).catch(() => {});
+    expect(receipts.recordSiteServerCall).toHaveBeenCalledWith(
+      expect.objectContaining({ tool: 'next_page' }),
+      true
+    );
+  });
+
+  it.each([
+    ['a site', 'site_tale.example', null],
+    ['an installed extension', 'bench', 'camera; microphone'],
+  ])(
+    'gives %s frame the permissions its resource asks for: %s → %s',
+    async (_who, extensionName, allow) => {
+      mcpApps.readMcpAppResource.mockResolvedValueOnce({
+        text: '<html></html>',
+        _meta: { ui: { permissions: { camera: {}, microphone: {} } } },
+      } as never);
+      renderFrame(extensionName);
+      const iframe = await waitFor(() => {
+        const el = document.querySelector('iframe');
+        expect(el).not.toBeNull();
+        return el as HTMLIFrameElement;
+      });
+      expect(iframe.getAttribute('allow')).toBe(allow);
+    }
+  );
 
   it.each([
     ['a site', 'site_tale.example', 0],

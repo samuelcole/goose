@@ -2091,7 +2091,7 @@
     "defaultMessage": "Redimensionner la fenêtre Picture-in-Picture"
   },
   "mcpAppRenderer.siteFrameClosed": {
-    "defaultMessage": "La vue de {site} ne s’affiche que tant que {site} est ouvert dans le panneau avec l’accès autorisé."
+    "defaultMessage": "La vue de ce site ne s’affiche que tant que le site est ouvert dans le panneau avec l’accès autorisé."
   },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# élément trouvé} other{# éléments trouvés}}"

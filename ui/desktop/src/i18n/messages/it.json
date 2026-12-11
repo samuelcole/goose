@@ -2091,7 +2091,7 @@
     "defaultMessage": "Ridimensiona la finestra Picture-in-Picture"
   },
   "mcpAppRenderer.siteFrameClosed": {
-    "defaultMessage": "La vista di {site} compare solo mentre {site} è aperto nel riquadro con accesso consentito."
+    "defaultMessage": "La vista di questo sito compare solo mentre il sito è aperto nel riquadro con accesso consentito."
   },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# elemento trovato} other{# elementi trovati}}"

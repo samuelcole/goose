@@ -2169,7 +2169,7 @@
     "defaultMessage": "Grootte van beeld-in-beeldvenster aanpassen"
   },
   "mcpAppRenderer.siteFrameClosed": {
-    "defaultMessage": "De weergave van {site} verschijnt alleen zolang {site} open is in het paneel met toegang toegestaan."
+    "defaultMessage": "De weergave van deze site verschijnt alleen zolang de site open is in het paneel met toegang toegestaan."
   },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# resultaat gevonden} other{# resultaten gevonden}}"

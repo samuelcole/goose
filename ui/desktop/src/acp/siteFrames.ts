@@ -12,8 +12,7 @@ import { extensionKeyFor } from './extensionKey';
 import { hasGrant, subscribeToGrants } from './pageGrants';
 import { getSiteServer, subscribeToWebPanes } from './webPane';
 
-export type FrameOwner =
-  { kind: 'installed' } | { kind: 'site'; site: string; origin: string | null };
+export type FrameOwner = { kind: 'installed' } | { kind: 'site'; origin: string | null };
 
 const SITE_PREFIX = 'site_';
 
@@ -28,10 +27,9 @@ export function frameOwner(
 ): FrameOwner {
   const key = extensionKeyFor(extensionName);
   if (!key.startsWith(SITE_PREFIX)) return { kind: 'installed' };
-  const site = extensionName.slice(SITE_PREFIX.length) || extensionName;
   const server = sessionId ? getSiteServer(sessionId) : undefined;
   const live = !!sessionId && server?.key === key && hasGrant(sessionId, server.origin);
-  return { kind: 'site', site, origin: live && server ? server.origin : null };
+  return { kind: 'site', origin: live && server ? server.origin : null };
 }
 
 function subscribe(listener: () => void): () => void {
