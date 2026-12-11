@@ -776,6 +776,9 @@
   "customProviderForm.deleteConfirmation": {
     "defaultMessage": "您確定要刪除這個自訂供應商嗎？這會永久移除該供應商及其儲存的 API 金鑰。此動作無法復原。"
   },
+  "customProviderForm.deleteError": {
+    "defaultMessage": "無法刪除提供者。如果它是正在使用的提供者，請先切換到其他模型。"
+  },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "刪除供應商"
   },
@@ -2675,14 +2678,17 @@
   "otariSettings.disconnect": {
     "defaultMessage": "中斷連線"
   },
+  "otariSettings.disconnectFailed": {
+    "defaultMessage": "無法中斷 Otari 連線。請再試一次。"
+  },
   "otariSettings.inUse": {
     "defaultMessage": "Otari 是目前使用的提供者。請先選擇其他提供者。"
   },
+  "otariSettings.keyNotRevoked": {
+    "defaultMessage": "Otari 已中斷連線，但無法撤銷其金鑰。你可以在 Otari 中撤銷。"
+  },
   "otariSettings.manageKey": {
     "defaultMessage": "管理金鑰"
-  },
-  "otariSettings.revokeFailed": {
-    "defaultMessage": "無法撤銷金鑰，因此 Otari 仍保持連線。請再試一次。"
   },
   "otariSettings.title": {
     "defaultMessage": "Otari"

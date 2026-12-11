@@ -776,6 +776,9 @@
   "customProviderForm.deleteConfirmation": {
     "defaultMessage": "Bạn có chắc chắn muốn xóa nhà cung cấp tùy chỉnh này không? Thao tác này sẽ xóa vĩnh viễn nhà cung cấp và khóa API đã lưu trữ của nó. Hành động này không thể hoàn tác."
   },
+  "customProviderForm.deleteError": {
+    "defaultMessage": "Không thể xóa nhà cung cấp. Nếu đây là nhà cung cấp đang dùng, hãy chuyển sang mô hình khác trước."
+  },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "Xóa nhà cung cấp"
   },
@@ -2675,14 +2678,17 @@
   "otariSettings.disconnect": {
     "defaultMessage": "Ngắt kết nối"
   },
+  "otariSettings.disconnectFailed": {
+    "defaultMessage": "Không thể ngắt kết nối Otari. Hãy thử lại."
+  },
   "otariSettings.inUse": {
     "defaultMessage": "Otari là nhà cung cấp đang dùng. Hãy chọn nhà cung cấp khác trước."
   },
+  "otariSettings.keyNotRevoked": {
+    "defaultMessage": "Otari đã ngắt kết nối, nhưng không thể thu hồi khóa của nó. Bạn có thể thu hồi khóa trong Otari."
+  },
   "otariSettings.manageKey": {
     "defaultMessage": "Quản lý khóa"
-  },
-  "otariSettings.revokeFailed": {
-    "defaultMessage": "Không thể thu hồi khóa nên Otari vẫn đang kết nối. Hãy thử lại."
   },
   "otariSettings.title": {
     "defaultMessage": "Otari"

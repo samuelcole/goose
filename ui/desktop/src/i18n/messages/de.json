@@ -776,6 +776,9 @@
   "customProviderForm.deleteConfirmation": {
     "defaultMessage": "Möchten Sie diesen benutzerdefinierten Anbieter wirklich löschen? Dadurch werden der Anbieter und sein gespeicherter API-Schlüssel dauerhaft entfernt. Diese Aktion kann nicht rückgängig gemacht werden."
   },
+  "customProviderForm.deleteError": {
+    "defaultMessage": "Anbieter konnte nicht gelöscht werden. Wenn er gerade verwendet wird, wechsle zuerst zu einem anderen Modell."
+  },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "Anbieter löschen"
   },
@@ -2675,14 +2678,17 @@
   "otariSettings.disconnect": {
     "defaultMessage": "Trennen"
   },
+  "otariSettings.disconnectFailed": {
+    "defaultMessage": "Otari konnte nicht getrennt werden. Versuche es erneut."
+  },
   "otariSettings.inUse": {
     "defaultMessage": "Otari ist der aktuell genutzte Anbieter. Wähle zuerst einen anderen Anbieter."
   },
+  "otariSettings.keyNotRevoked": {
+    "defaultMessage": "Otari ist getrennt, aber sein Schlüssel konnte nicht widerrufen werden. Du kannst ihn in Otari widerrufen."
+  },
   "otariSettings.manageKey": {
     "defaultMessage": "Schlüssel verwalten"
-  },
-  "otariSettings.revokeFailed": {
-    "defaultMessage": "Der Schlüssel konnte nicht widerrufen werden, daher ist Otari noch verbunden. Versuche es erneut."
   },
   "otariSettings.title": {
     "defaultMessage": "Otari"

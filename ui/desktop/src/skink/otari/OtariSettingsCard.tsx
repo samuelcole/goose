@@ -1,6 +1,6 @@
 // Otari's card in Settings → Providers: the same connect flow as onboarding,
 // plus managing and disconnecting a connected Otari (distro/otari.md).
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { defineMessages, useIntl } from '../../i18n';
 import type { ProviderDetails } from '../../types/providers';
 import {
@@ -14,7 +14,7 @@ import CardContainer from '../../components/settings/providers/subcomponents/Car
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import OtariConnect from './OtariConnect';
-import type { OtariKeyInfo } from './otariMain';
+import type { OtariDisconnect, OtariKeyInfo } from './otariMain';
 import { otariOperator, otariProviderName, parseOtariAddress } from './otariAddress';
 
 const i18n = defineMessages({
@@ -27,9 +27,14 @@ const i18n = defineMessages({
   connectAgain: { id: 'otariSettings.connectAgain', defaultMessage: 'Connect again' },
   manageKey: { id: 'otariSettings.manageKey', defaultMessage: 'Manage key' },
   disconnect: { id: 'otariSettings.disconnect', defaultMessage: 'Disconnect' },
-  revokeFailed: {
-    id: 'otariSettings.revokeFailed',
-    defaultMessage: "Couldn't revoke the key, so Otari is still connected. Try again.",
+  disconnectFailed: {
+    id: 'otariSettings.disconnectFailed',
+    defaultMessage: "Couldn't disconnect Otari. Try again.",
+  },
+  keyNotRevoked: {
+    id: 'otariSettings.keyNotRevoked',
+    defaultMessage:
+      "Otari is disconnected, but its key couldn't be revoked. You can revoke it in Otari.",
   },
   inUse: {
     id: 'otariSettings.inUse',
@@ -66,14 +71,22 @@ export async function savedOtariAddress(provider: ProviderDetails): Promise<stri
 /**
  * Deletes a custom provider, and revokes the key Otari's sign-in issued for
  * it only once goose has let go of it (goose refuses to delete the provider
- * in use), so a refusal never leaves goose holding a dead key.
+ * in use), so a refusal never leaves goose holding a dead key. When revoking
+ * fails, the kept key stays recorded, and the next connect to that Otari
+ * revokes it.
  */
-export async function deleteProviderRevokingOtari(provider: ProviderDetails): Promise<void> {
+export async function deleteProviderRevokingOtari(
+  provider: ProviderDetails
+): Promise<OtariDisconnect> {
   const address = await savedOtariAddress(provider).catch(() => null);
   const ours =
     address !== null && (await window.electron.otari.keyInfo(address)).provider === provider.name;
   await acpDeleteCustomProvider(provider.name);
-  if (ours) await window.electron.otari.disconnect(address);
+  if (!ours) return 'none';
+  return window.electron.otari.disconnect(address).catch((error: unknown) => {
+    console.error('Failed to revoke the Otari key:', error);
+    return 'failed' as const;
+  });
 }
 
 export function otariCardMatches(query: string): boolean {
@@ -83,9 +96,17 @@ export function otariCardMatches(query: string): boolean {
 interface OtariSettingsCardProps {
   providers: ProviderDetails[];
   onChanged: () => void;
+  /** The provider this card shows, so the grid doesn't list it again. */
+  onConnectedChange?: (providerName: string | null) => void;
 }
 
-export default function OtariSettingsCard({ providers, onChanged }: OtariSettingsCardProps) {
+type Problem = 'disconnectFailed' | 'keyNotRevoked' | 'inUse';
+
+export default function OtariSettingsCard({
+  providers,
+  onChanged,
+  onConnectedChange,
+}: OtariSettingsCardProps) {
   const intl = useIntl();
   const { refreshCurrentModelAndProvider } = useModelAndProvider();
   const [connected, setConnected] = useState<{
@@ -95,10 +116,23 @@ export default function OtariSettingsCard({ providers, onChanged }: OtariSetting
   const [connecting, setConnecting] = useState(false);
   const [keyInfo, setKeyInfo] = useState<OtariKeyInfo | null>(null);
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<'revokeFailed' | 'inUse' | null>(null);
+  // A problem belongs to the connection it was about (null: none), so it
+  // disappears when that connection changes some other way.
+  const [problem, setProblem] = useState<{ kind: Problem; about: string | null } | null>(null);
+  const connectedName = connected?.provider.name ?? null;
+  const shownProblem = problem?.about === connectedName ? problem.kind : null;
 
   useEffect(() => {
-    let current = true;
+    onConnectedChange?.(connectedName);
+    return () => onConnectedChange?.(null);
+  }, [connectedName, onConnectedChange]);
+
+  // Each look for the saved Otari gets a number; Disconnect bumps it so a
+  // look still in flight can't bring back the provider it just removed.
+  const look = useRef(0);
+
+  useEffect(() => {
+    const mine = ++look.current;
     void (async () => {
       let found: { provider: ProviderDetails; address: string; info: OtariKeyInfo } | null = null;
       for (const provider of providers.filter(isSavedOtari)) {
@@ -111,13 +145,10 @@ export default function OtariSettingsCard({ providers, onChanged }: OtariSetting
           break;
         }
       }
-      if (!current) return;
+      if (look.current !== mine) return;
       setConnected(found && { provider: found.provider, address: found.address });
       setKeyInfo(found?.info ?? null);
     })().catch((error) => console.error('Failed to read the saved Otari:', error));
-    return () => {
-      current = false;
-    };
   }, [providers]);
 
   const handleConfigured = useCallback(
@@ -132,23 +163,23 @@ export default function OtariSettingsCard({ providers, onChanged }: OtariSetting
 
   const disconnect = async () => {
     if (!connected) return;
+    const name = connected.provider.name;
     setBusy(true);
     setProblem(null);
     try {
-      // goose won't delete the provider in use. Check before revoking, or
-      // goose would keep using a key that no longer works.
-      if ((await acpReadDefaults()).providerId === connected.provider.name) {
-        setProblem('inUse');
+      if ((await acpReadDefaults()).providerId === name) {
+        setProblem({ kind: 'inUse', about: name });
         return;
       }
-      if ((await window.electron.otari.disconnect(connected.address)) === 'failed') {
-        setProblem('revokeFailed');
-        return;
-      }
-      await acpDeleteCustomProvider(connected.provider.name);
+      const revoked = await deleteProviderRevokingOtari(connected.provider);
+      look.current++;
+      setConnected(null);
+      setKeyInfo(null);
+      if (revoked === 'failed') setProblem({ kind: 'keyNotRevoked', about: null });
       onChanged();
     } catch (error) {
       console.error('Failed to disconnect Otari:', error);
+      setProblem({ kind: 'disconnectFailed', about: name });
     } finally {
       setBusy(false);
     }
@@ -172,9 +203,9 @@ export default function OtariSettingsCard({ providers, onChanged }: OtariSetting
             <h3 className="text-base font-medium text-text-primary">
               {intl.formatMessage(i18n.title)}
             </h3>
-            {problem ? (
+            {shownProblem ? (
               <p role="alert" className="text-xs text-text-danger mt-1">
-                {intl.formatMessage(i18n[problem])}
+                {intl.formatMessage(i18n[shownProblem])}
               </p>
             ) : (
               <p className="text-xs text-text-secondary mt-1">

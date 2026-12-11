@@ -209,6 +209,34 @@ describe('CustomProviderForm transitions', () => {
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ engine: expectedEngine }));
   });
 
+  it('says so when deleting the provider fails', async () => {
+    const user = userEvent.setup();
+    render(
+      <CustomProviderForm
+        initialData={{
+          engine: 'openai_compatible',
+          display_name: 'Existing Provider',
+          api_url: 'https://existing.example.com',
+          api_key: '',
+          models: ['model-a'],
+          supports_streaming: true,
+          requires_auth: true,
+          toolshim: false,
+        }}
+        isEditable
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+        onDelete={vi.fn().mockRejectedValue(new Error('Cannot delete active provider'))}
+      />,
+      { wrapper: IntlTestWrapper }
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Delete Provider' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm Delete' }));
+
+    expect(await screen.findByText(/Failed to delete provider/)).toBeInTheDocument();
+  });
+
   it('clears form validation when returning to the setup choice', async () => {
     const user = userEvent.setup();
     renderForm();

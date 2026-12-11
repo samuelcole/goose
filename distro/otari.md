@@ -34,7 +34,9 @@ Settings → Providers starts with an **Otari** card (also found by searching "o
 
 - **Connect again**: the same flow; it updates the saved provider.
 - **Manage key**: opens the page where otari.ai shows and revokes the key (`manage_url` from the token response). Shown only for a key Skink's sign-in issued, and only when that page is on the same server as the API. The main process opens it; the renderer never sees the URL.
-- **Disconnect**: revokes the key Skink's sign-in issued (`POST <api>/oauth/apps/revoke`, RFC 7009), then removes the provider. goose refuses to delete the provider in use, so when Otari is the default the card asks for another provider first and revokes nothing; otherwise goose would keep using a dead key. If revoking fails, nothing is removed and the card says so. A key the user pasted was never kept, so it isn't revoked: it may be in use elsewhere. Deleting the Otari provider Skink saved from its edit dialog revokes too, but only after goose has deleted it.
+- **Disconnect**: removes the provider, then revokes the key Skink's sign-in issued (`POST <api>/oauth/apps/revoke`, RFC 7009). Revoking only after goose has let go of the provider means a failure never leaves goose on a dead key. goose refuses to delete the provider in use, so when Otari is the default the card asks for another provider first and touches nothing. If removing fails, nothing is revoked and the card says so. If revoking fails, Otari is still disconnected and the card says the key wasn't revoked; the kept key stays recorded, so the next connect to that Otari revokes it, and the user can revoke it in Otari meanwhile. A message about a connection that has since changed some other way is dropped. A key the user pasted was never kept, so it isn't revoked: it may be in use elsewhere. Deleting the Otari provider Skink saved from its edit dialog does the same, and the dialog says when the delete fails.
+
+The provider the card shows isn't listed again among the custom providers below it. A provider the user made by hand and named Otari is listed as usual.
 
 ### The kept key
 
