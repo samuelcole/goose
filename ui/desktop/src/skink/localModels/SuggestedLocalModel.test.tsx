@@ -135,18 +135,30 @@ describe('SuggestedLocalModel', () => {
     expect(screen.queryByText(notAllowed)).not.toBeInTheDocument();
   });
 
-  it('offers an already-downloaded local model first, ahead of Ollama', async () => {
+  it('offers an already-downloaded suggested model first, ahead of Ollama', async () => {
+    const suggestion = chooseSuggestion(FITS_LARGEST);
+    if (suggestion.kind !== 'suggest') throw new Error('expected a fitting suggestion');
     localInference.listLocalModels.mockResolvedValue([
-      { id: 'already-here-model', status: { state: 'Downloaded' } },
+      { id: suggestion.model.spec, status: { state: 'Downloaded' } },
     ]);
-    const [allowed, plainName] = Object.entries(OLLAMA_ALLOWLIST)[0];
-    localModels.ollamaModels.mockResolvedValue([allowed]);
+    localModels.ollamaModels.mockResolvedValue(Object.keys(OLLAMA_ALLOWLIST));
     const { user, onConfigured } = renderPicker();
 
-    const button = await screen.findByRole('button', { name: /Use already-here-model/ });
-    expect(screen.queryByRole('button', { name: `Use ${plainName}` })).not.toBeInTheDocument();
-    await user.click(button);
-    expect(onConfigured).toHaveBeenCalledWith('local', 'already-here-model');
+    await screen.findByText(/Already downloaded/i);
+    expect(screen.queryByText(/Ollama/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: `Use ${suggestion.model.name}` }));
+    expect(onConfigured).toHaveBeenCalledWith('local', suggestion.model.spec);
+  });
+
+  it('never offers a downloaded model Skink does not suggest, so no model ID is shown', async () => {
+    localInference.listLocalModels.mockResolvedValue([
+      { id: 'someone/Other-Model-GGUF:Q8_0', status: { state: 'Downloaded' } },
+    ]);
+    renderPicker();
+
+    await screen.findByRole('button', { name: /Download and use/i });
+    expect(screen.queryByText(/Other-Model/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Already downloaded/i)).not.toBeInTheDocument();
   });
 
   it('polls and finishes when a download already in progress completes', async () => {
