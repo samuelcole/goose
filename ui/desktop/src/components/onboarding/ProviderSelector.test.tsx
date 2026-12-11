@@ -6,6 +6,8 @@ import type { ProviderDetails } from '../../types/providers';
 
 const acp = vi.hoisted(() => ({
   acpListSetupProviderDetails: vi.fn(),
+  acpListCatalogProviderDetails: vi.fn(),
+  acpGetProviderDetails: vi.fn(),
   acpCreateCustomProviderFromRequest: vi.fn(),
   acpAuthenticateProvider: vi.fn(),
 }));
@@ -51,6 +53,7 @@ function renderSelector() {
 beforeEach(() => {
   vi.clearAllMocks();
   acp.acpListSetupProviderDetails.mockResolvedValue([ANTHROPIC, CHATGPT]);
+  acp.acpListCatalogProviderDetails.mockResolvedValue([]);
   acp.acpAuthenticateProvider.mockResolvedValue(undefined);
 });
 

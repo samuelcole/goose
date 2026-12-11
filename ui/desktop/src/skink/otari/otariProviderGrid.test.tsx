@@ -7,6 +7,7 @@ import type { ProviderDetails } from '../../types/providers';
 
 vi.mock('../../acp/providers', () => ({
   acpCreateCustomProviderFromRequest: vi.fn(),
+  acpListCatalogProviderDetails: vi.fn().mockResolvedValue([]),
   acpGetCustomProvider: vi.fn().mockResolvedValue({
     provider: { apiUrl: 'https://otari.ai/api/v1/chat/completions' },
   }),
