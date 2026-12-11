@@ -496,7 +496,7 @@ export async function prepareUpdateInstall(options: {
       await verifyUpdateSignature(payloadPath, options.targetPath);
     } catch (error) {
       log.error(`GitHubUpdater: Refusing update: ${errorMessage(error, 'unknown reason')}`);
-      throw new Error("This update couldn't be verified.");
+      throw new Error("This update couldn't be verified.", { cause: error });
     }
   }
 
