@@ -338,6 +338,18 @@ describe('web pane', () => {
     });
   });
 
+  it('takes a blank origin as the site open in the pane, as models fill in every argument', async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    const result = (await callPaneTool('set_site_level', {
+      origin: ' ',
+      level: 'guide',
+      reason: 'just reading here',
+    })) as { text: string; isError?: boolean };
+    expect(result.isError).toBeFalsy();
+    expect(levels.currentLevel('s1', 'https://shop.example')).toBe(1);
+  });
+
   it("won't let the agent go past the user's ceiling", async () => {
     await webPane.attachPagesSession('s1');
     const result = (await callPaneTool('set_site_level', {

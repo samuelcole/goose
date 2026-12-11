@@ -1524,7 +1524,7 @@ async function setSiteLevelTool(
   if (typeof reason !== 'string' || !reason.trim()) {
     return { text: 'Give a short reason; the user sees it.', isError: true };
   }
-  const named = typeof args.origin === 'string' ? args.origin : getWebPane(sessionId)?.url;
+  const named = sentString(args.origin) ?? getWebPane(sessionId)?.url;
   const origin = named ? parseWebUrl(named)?.origin : undefined;
   if (!origin) {
     return { text: 'Name the site, or open it in the web pane first.', isError: true };
@@ -1837,6 +1837,11 @@ async function saveMapTool(
   };
 }
 
+/** An optional string argument, or undefined when it's missing or blank: some models send "" for every argument they don't mean. */
+function sentString(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
 async function readGuideTool(
   sessionId: string,
   args: Record<string, unknown>
@@ -1844,32 +1849,41 @@ async function readGuideTool(
   const url = getWebPane(sessionId)?.url;
   const origin = url ? parseWebUrl(url)?.origin : undefined;
   if (!origin) return { text: 'Open the site in the web pane first.', isError: true };
-  if (typeof args.topic === 'string') {
-    const text = guideTopic(origin, args.topic, await learnedMapsOn(sessionId));
+  const topic = sentString(args.topic);
+  const workflow = sentString(args.workflow);
+  const link = sentString(args.link);
+  if (topic) {
+    const text = guideTopic(origin, topic, await learnedMapsOn(sessionId));
     return text
       ? { text }
-      : { text: `Your guide for ${origin} has no topic "${args.topic}".`, isError: true };
+      : { text: `Your guide for ${origin} has no topic "${topic}".`, isError: true };
   }
-  if (typeof args.workflow === 'string') {
-    const text = mapWorkflow(origin, await learnedMapsOn(sessionId), args.workflow);
+  if (workflow) {
+    const text = mapWorkflow(origin, await learnedMapsOn(sessionId), workflow);
     return text
       ? { text }
-      : { text: `The map of ${origin} has no workflow "${args.workflow}".`, isError: true };
+      : { text: `The map of ${origin} has no workflow "${workflow}".`, isError: true };
   }
-  if (typeof args.link !== 'string' && args.part !== undefined) {
-    const text = mapIndexPart(origin, await learnedMapsOn(sessionId), Number(args.part));
-    return text
-      ? { text }
-      : { text: `The map of ${origin} has no index part ${String(args.part)}.`, isError: true };
-  }
-  if (typeof args.link !== 'string') {
-    return { text: 'Name a topic, a workflow, a part of the map, or a link.', isError: true };
+  if (!link) {
+    // Like a page part (see readWebPaneTool), a call naming nothing, or a
+    // part the index doesn't have, gets the map rather than an error a model
+    // that always sends a part would repeat.
+    const includeLearned = await learnedMapsOn(sessionId);
+    const part =
+      args.part === undefined ? undefined : mapIndexPart(origin, includeLearned, Number(args.part));
+    const map = renderMap(origin, includeLearned, sessionId, pageToolNamesFor(sessionId));
+    return {
+      text:
+        part ??
+        map ??
+        `There's no map or guide for ${origin} yet. Read the page with webpane_read or webpane_snapshot.`,
+    };
   }
   let target: URL;
   try {
-    target = new URL(args.link, origin);
+    target = new URL(link, origin);
   } catch {
-    return { text: `Not a link: ${args.link}`, isError: true };
+    return { text: `Not a link: ${link}`, isError: true };
   }
   if (target.origin !== origin) {
     return {
@@ -1877,9 +1891,9 @@ async function readGuideTool(
       isError: true,
     };
   }
-  const link = `${target.pathname}${target.search}`;
+  const path = `${target.pathname}${target.search}`;
   const page =
-    link === '/llms.txt'
+    path === '/llms.txt'
       ? (publisherTextFor(origin, sessionId) ??
         (await window.electron.agentMaps?.fetchLlmsTxt?.(origin).catch(() => null)))
       : await window.electron.agentMaps?.fetchGuidePage?.(origin, target.href);
@@ -1890,7 +1904,7 @@ async function readGuideTool(
     };
   }
   const part = args.part === undefined ? undefined : Number(args.part);
-  return renderGuidePage(page, link, part);
+  return renderGuidePage(page, path, part);
 }
 
 /**
