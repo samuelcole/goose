@@ -1,17 +1,20 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import packageJson from '../../package.json';
 
-const sessionSystemPromptSet_unstable = vi.fn().mockResolvedValue({});
+const sessionSystemPromptSet_unstable = vi.fn();
 
 vi.mock('../acp/acpConnection', () => ({
   getAcpClient: () => Promise.resolve({ goose: { sessionSystemPromptSet_unstable } }),
 }));
 
-const { applySkinkIdentity } = await import('./identity');
+const { applySkinkIdentity, resetSkinkIdentityForTests, whenIdentityApplied } =
+  await import('./identity');
 
 describe('applySkinkIdentity', () => {
   beforeEach(() => {
-    sessionSystemPromptSet_unstable.mockClear();
+    resetSkinkIdentityForTests();
+    sessionSystemPromptSet_unstable.mockReset();
+    sessionSystemPromptSet_unstable.mockResolvedValue({});
   });
 
   it("appends an identity section under the app's own name to the session's system prompt", async () => {
@@ -24,11 +27,67 @@ describe('applySkinkIdentity', () => {
     expect(request.text).toContain(`Your name is ${packageJson.productName}.`);
   });
 
-  it('sends the same key every time, so reopening a chat replaces the section instead of adding another', async () => {
+  it('sends once per session, however often a chat mounts or reopens', async () => {
+    await Promise.all([applySkinkIdentity('session-1'), applySkinkIdentity('session-1')]);
     await applySkinkIdentity('session-1');
+    await applySkinkIdentity('session-2');
+
+    expect(sessionSystemPromptSet_unstable.mock.calls.map(([r]) => r.sessionId)).toEqual([
+      'session-1',
+      'session-2',
+    ]);
+  });
+
+  it('tries again after a failed attempt', async () => {
+    sessionSystemPromptSet_unstable.mockRejectedValueOnce(new Error('not connected'));
+
+    await expect(applySkinkIdentity('session-1')).rejects.toThrow('not connected');
     await applySkinkIdentity('session-1');
 
-    const [first, second] = sessionSystemPromptSet_unstable.mock.calls.map(([request]) => request);
-    expect(second).toEqual(first);
+    expect(sessionSystemPromptSet_unstable).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('whenIdentityApplied', () => {
+  beforeEach(() => {
+    resetSkinkIdentityForTests();
+    sessionSystemPromptSet_unstable.mockReset();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('holds the first message until the name has reached goose', async () => {
+    let finish: () => void = () => {};
+    sessionSystemPromptSet_unstable.mockReturnValue(
+      new Promise((resolve) => {
+        finish = () => resolve({});
+      })
+    );
+
+    let settled = false;
+    const waiting = whenIdentityApplied('session-1').then(() => {
+      settled = true;
+    });
+    await vi.waitFor(() => expect(sessionSystemPromptSet_unstable).toHaveBeenCalled());
+    expect(settled).toBe(false);
+
+    finish();
+    await waiting;
+    expect(settled).toBe(true);
+  });
+
+  it('never fails, and gives up waiting after the limit', async () => {
+    vi.useFakeTimers();
+    sessionSystemPromptSet_unstable.mockReturnValue(new Promise(() => {}));
+
+    const waiting = whenIdentityApplied('session-1', 50);
+    await vi.advanceTimersByTimeAsync(50);
+    await expect(waiting).resolves.toBeUndefined();
+
+    sessionSystemPromptSet_unstable.mockRejectedValue(new Error('not connected'));
+    resetSkinkIdentityForTests();
+    await expect(whenIdentityApplied('session-2', 50)).resolves.toBeUndefined();
   });
 });
