@@ -8,6 +8,12 @@ import {
 } from '../../gooseServeLeaseRegistry';
 import { IntlTestWrapper } from '../../i18n/test-utils';
 import type { GooseAcpCallbacks } from '../gooseAcpClient';
+// Tests reset modules and import these again. Loading them here, while the file is
+// collected, keeps their first transform (slow on a busy machine) out of every test's
+// time limit; later imports reuse it.
+import '../acpConnection';
+import '../chatSessionStore';
+import '../elicitationRequests';
 
 const mockClientFactory = vi.hoisted(() => {
   const initialize = vi.fn();

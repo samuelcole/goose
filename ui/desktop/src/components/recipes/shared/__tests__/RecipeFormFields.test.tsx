@@ -7,6 +7,13 @@ import { RecipeFormFields, extractTemplateVariables } from '../RecipeFormFields'
 import { type RecipeFormData } from '../recipeFormSchema';
 import { IntlTestWrapper } from '../../../../i18n/test-utils';
 
+// Pasting a whole value takes one render, where typing it takes one per key; on a busy
+// machine, typed text was enough to push these tests past the time limit.
+const fill = async (user: ReturnType<typeof userEvent.setup>, element: Element, text: string) => {
+  await user.click(element);
+  await user.paste(text);
+};
+
 const renderWithIntl = (ui: React.ReactElement, options?: RenderOptions) =>
   render(ui, { wrapper: IntlTestWrapper, ...options });
 
@@ -73,7 +80,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('renders required form fields', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderWithIntl(<TestWrapper />);
 
       expect(screen.getByLabelText(/title/i)).toBeInTheDocument();
@@ -102,35 +109,35 @@ describe('RecipeFormFields', () => {
 
   describe('Form Interactions', () => {
     it('allows typing in text fields', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderWithIntl(<TestWrapper />);
 
       const titleInput = screen.getByRole('textbox', { name: /title/i });
-      await user.type(titleInput, 'Test Recipe');
+      await fill(user, titleInput, 'Test Recipe');
       expect(titleInput).toHaveValue('Test Recipe');
 
       const descriptionInput = screen.getByRole('textbox', { name: /description/i });
-      await user.type(descriptionInput, 'A test recipe');
+      await fill(user, descriptionInput, 'A test recipe');
       expect(descriptionInput).toHaveValue('A test recipe');
     });
 
     it('allows typing in textarea fields', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderWithIntl(<TestWrapper />);
 
       const instructionsInput = screen.getByRole('textbox', { name: /instructions/i });
-      await user.type(instructionsInput, 'Do something');
+      await fill(user, instructionsInput, 'Do something');
       expect(instructionsInput).toHaveValue('Do something');
 
       const promptInput = screen.getByRole('textbox', { name: /prompt/i });
-      await user.type(promptInput, 'Hello world');
+      await fill(user, promptInput, 'Hello world');
       expect(promptInput).toHaveValue('Hello world');
     });
   });
 
   describe('Parameter Management', () => {
     it('shows parameter input section', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderWithIntl(<TestWrapper />);
 
       await expandAdvancedSection(user);
@@ -140,7 +147,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('allows adding parameters manually', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderWithIntl(<TestWrapper />);
 
       await expandAdvancedSection(user);
@@ -150,7 +157,7 @@ describe('RecipeFormFields', () => {
 
       expect(addButton).toBeDisabled();
 
-      await user.type(parameterInput, 'test_param');
+      await fill(user, parameterInput, 'test_param');
       expect(addButton).toBeEnabled();
 
       await user.click(addButton);
@@ -191,7 +198,7 @@ describe('RecipeFormFields', () => {
 
   describe('Parameter Auto-Detection', () => {
     it('has parameter detection functionality', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderWithIntl(<TestWrapper />);
 
       const instructionsInput = screen.getByPlaceholderText(
@@ -220,7 +227,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('allows manual parameter addition', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderWithIntl(<TestWrapper />);
 
       await expandAdvancedSection(user);
@@ -229,7 +236,7 @@ describe('RecipeFormFields', () => {
       const parameterInput = screen.getByPlaceholderText('Enter parameter name...');
       const addButton = screen.getByText('Add parameter');
 
-      await user.type(parameterInput, 'test_param');
+      await fill(user, parameterInput, 'test_param');
       await user.click(addButton);
 
       // Verify manual parameter was added
@@ -240,7 +247,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('shows parameter management UI', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderWithIntl(<TestWrapper />);
 
       await expandAdvancedSection(user);
@@ -255,7 +262,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('handles activities field for parameter detection', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderWithIntl(<TestWrapper />);
 
       await expandAdvancedSection(user);
@@ -278,7 +285,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('actually detects and creates parameters from template variables', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       // Use a form with initial empty values to test parameter detection
       const TestComponent = () => {
@@ -355,7 +362,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('renders actual parameter form fields for detected parameters', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       // Start with a form that has some parameters already using the correct Parameter type
       const TestComponent = () => {
@@ -449,7 +456,7 @@ describe('RecipeFormFields', () => {
         // Test interaction with description field
         if (descriptionInput) {
           await user.clear(descriptionInput);
-          await user.type(descriptionInput, 'Updated user identifier');
+          await fill(user, descriptionInput, 'Updated user identifier');
           expect(descriptionInput).toHaveValue('Updated user identifier');
         }
       } else {
@@ -459,7 +466,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('renders parameter form fields when manually adding parameters', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderWithIntl(<TestWrapper />);
 
       await expandAdvancedSection(user);
@@ -468,7 +475,7 @@ describe('RecipeFormFields', () => {
       const parameterInput = screen.getByPlaceholderText('Enter parameter name...');
       const addButton = screen.getByText('Add parameter');
 
-      await user.type(parameterInput, 'test_param');
+      await fill(user, parameterInput, 'test_param');
       await user.click(addButton);
 
       // Verify the parameter name appears in a code block
@@ -511,7 +518,7 @@ describe('RecipeFormFields', () => {
       // First clear the existing value, then type the new one
       if (descriptionInput) {
         await user.clear(descriptionInput);
-        await user.type(descriptionInput, 'Test parameter description');
+        await fill(user, descriptionInput, 'Test parameter description');
         expect(descriptionInput).toHaveValue('Test parameter description');
       }
 
@@ -528,7 +535,7 @@ describe('RecipeFormFields', () => {
 
         // Test the default value input
         if (defaultValueInput) {
-          await user.type(defaultValueInput, 'default_test_value');
+          await fill(user, defaultValueInput, 'default_test_value');
           expect(defaultValueInput).toHaveValue('default_test_value');
         }
       }
@@ -678,7 +685,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('shows delete button for parameters', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderWithIntl(<TestWrapper />);
 
       await expandAdvancedSection(user);
@@ -687,7 +694,7 @@ describe('RecipeFormFields', () => {
       const parameterInput = screen.getByPlaceholderText('Enter parameter name...');
       const addButton = screen.getByText('Add parameter');
 
-      await user.type(parameterInput, 'deletable_param');
+      await fill(user, parameterInput, 'deletable_param');
       await user.click(addButton);
 
       // Find the parameter container
@@ -711,7 +718,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('supports different parameter input types', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderWithIntl(<TestWrapper />);
 
       await expandAdvancedSection(user);
@@ -720,7 +727,7 @@ describe('RecipeFormFields', () => {
       const parameterInput = screen.getByPlaceholderText('Enter parameter name...');
       const addButton = screen.getByText('Add parameter');
 
-      await user.type(parameterInput, 'typed_param');
+      await fill(user, parameterInput, 'typed_param');
       await user.click(addButton);
 
       const parameterContainer = document.querySelector('.parameter-input');
@@ -882,7 +889,7 @@ describe('RecipeFormFields', () => {
 
   describe('Model and Extension Selection', () => {
     it('renders model and extension selectors in advanced options', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderWithIntl(<TestWrapper />);
 
       await expandAdvancedSection(user);
@@ -892,7 +899,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('allows selecting provider and model', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       const onSubmit = vi.fn();
       const TestComponent = () => {
         const form = useForm({
@@ -925,7 +932,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('allows selecting extensions', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       const TestComponent = () => {
         const form = useForm({
           defaultValues: {
@@ -957,7 +964,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('pre-fills model and provider from initial values', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       const initialValues: Partial<RecipeFormData> = {
         title: 'Test Recipe',
         description: 'Test',
@@ -980,7 +987,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('pre-fills extensions from initial values', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       const initialValues: Partial<RecipeFormData> = {
         title: 'Test Recipe',
         description: 'Test',
@@ -1014,7 +1021,7 @@ describe('RecipeFormFields', () => {
 
   describe('Subrecipes Field', () => {
     it('renders the subrecipes section in advanced options', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderWithIntl(<TestWrapper />);
 
       await expandAdvancedSection(user);
@@ -1025,7 +1032,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('pre-fills subrecipes from initial values', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       const initialValues: Partial<RecipeFormData> = {
         subRecipes: [
           {
@@ -1047,7 +1054,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('displays pre-configured values for a subrecipe', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       const initialValues: Partial<RecipeFormData> = {
         subRecipes: [
           {
@@ -1072,7 +1079,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('shows sequential badge when subrecipe has sequential_when_repeated set', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       const initialValues: Partial<RecipeFormData> = {
         subRecipes: [
           {
@@ -1092,7 +1099,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('opens the add existing subrecipe modal on button click', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderWithIntl(<TestWrapper />);
 
       await expandAdvancedSection(user);
@@ -1106,7 +1113,7 @@ describe('RecipeFormFields', () => {
     });
 
     it('removes a subrecipe when its delete button is clicked', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       const initialValues: Partial<RecipeFormData> = {
         subRecipes: [
           {

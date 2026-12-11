@@ -74,6 +74,11 @@ function makeHost(opts: HostTestOptions = {}): { host: MemoryHost; storageDir: s
   return { host, storageDir };
 }
 
+// These tests start a real memory server process and talk MCP to it. On a busy
+// machine, starting node alone can take several seconds, so they get more than
+// vitest's 5-second default.
+const realServer = { timeout: 20_000 };
+
 function isAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -92,7 +97,7 @@ function readLogLines(logPath: string): Array<Record<string, unknown>> {
     .map((line) => JSON.parse(line));
 }
 
-describe('memoryHost', () => {
+describe('memoryHost', realServer, () => {
   it('sends main-built provenance with retainUserTurn, and the server records it', async () => {
     const storageDir = makeTmpDir();
     const logPath = path.join(storageDir, 'retain.log');
@@ -191,7 +196,7 @@ describe('memoryHost', () => {
 
     const memories = await host.recallForTurn('session-1', 'what do we know?');
     expect(memories).toEqual([]);
-  }, 10_000);
+  });
 
   it('drops malformed and oversize recall entries, and applies the caps', async () => {
     const storageDir = makeTmpDir();
@@ -737,7 +742,7 @@ describe('memoryHost', () => {
 
     await host.start();
     await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([]);
-  }, 10_000);
+  });
 
   it('still connects when startup is slow but within the connect timeout', async () => {
     const storageDir = makeTmpDir();
@@ -755,7 +760,7 @@ describe('memoryHost', () => {
     );
     const { host } = makeHost({
       storageDir,
-      connectTimeoutMs: 3000,
+      connectTimeoutMs: 10_000,
       env: {
         ...process.env,
         SKINK_MEMORY_COMMAND: fakeServerCommand([
@@ -771,7 +776,7 @@ describe('memoryHost', () => {
     await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([
       { content: 'slow but fine', provenance },
     ]);
-  }, 10_000);
+  });
 
   it('drains the child process stderr instead of letting a large burst block it', async () => {
     const storageDir = makeTmpDir();
@@ -810,7 +815,7 @@ describe('memoryHost', () => {
     await expect(host.recallForTurn('session-1', 'hello')).resolves.toEqual([
       { content: 'still alive', provenance },
     ]);
-  }, 10_000);
+  });
 });
 
 async function childEnvKeys(env: Record<string, string | undefined>): Promise<string[]> {
@@ -829,7 +834,7 @@ async function childEnvKeys(env: Record<string, string | undefined>): Promise<st
   return JSON.parse(fs.readFileSync(envFile, 'utf8'));
 }
 
-describe('agent maps in the memory server', () => {
+describe('agent maps in the memory server', realServer, () => {
   const SHOP = 'https://shop.example';
   const BODY = { version: 1, sections: [{ id: 'events', title: 'Events', url: '/events' }] };
 
@@ -1003,7 +1008,7 @@ async function waitUntil(check: () => boolean | Promise<boolean>, timeoutMs = 10
   }
 }
 
-describe('memory in a packaged app', () => {
+describe('memory in a packaged app', realServer, () => {
   it("runs the installed runtime's server, with no uv or repo checkout", async () => {
     const storageDir = makeTmpDir();
     const logPath = path.join(storageDir, 'retain.log');
@@ -1151,7 +1156,7 @@ describe('memory state for Settings and onboarding', () => {
   });
 });
 
-describe('memoryHost after the server stops unexpectedly', () => {
+describe('memoryHost after the server stops unexpectedly', realServer, () => {
   const backoff = { initialMs: 100, maxMs: 400, stableMs: 60_000 };
 
   function readStarts(startsFile: string): number[] {

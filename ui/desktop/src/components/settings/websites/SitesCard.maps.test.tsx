@@ -2,6 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { IntlTestWrapper } from '../../../i18n/test-utils';
 import { installFakeMapMemory } from '../../../acp/__tests__/fakeMapMemory';
+// Tests reset modules and import these again. Loading them here, while the file is
+// collected, keeps their first transform (slow on a busy machine) out of every test's
+// time limit; later imports reuse it.
+import '../../../acp/agentMaps';
+import '../../../acp/siteReceipts';
+import './SitesCard';
 
 const SHOP = 'https://shop.example';
 const LIBRARY = 'https://library.example';
@@ -70,8 +76,16 @@ describe('SitesCard before any chat has loaded the maps', () => {
     });
     fake.memory.listMaps.mockResolvedValueOnce(null);
     const { default: AgentMapsCard } = await import('./SitesCard');
-    renderCard(AgentMapsCard);
-    expect(await screen.findByText('library.example', {}, { timeout: 4000 })).toBeInTheDocument();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      renderCard(AgentMapsCard);
+      await vi.waitFor(() => expect(fake.memory.listMaps).toHaveBeenCalledTimes(1));
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(fake.memory.listMaps.mock.calls.length).toBeGreaterThan(1);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await screen.findByText('library.example')).toBeInTheDocument();
   });
 
   it('loads them itself, rather than saying memory is off', async () => {

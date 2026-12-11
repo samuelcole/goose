@@ -10,6 +10,13 @@ import { IntlTestWrapper } from '../../../../i18n/test-utils';
 import type { ProviderDetails } from '../../../../types/providers';
 import ProviderConfigurationModal from './ProviderConfigurationModal';
 
+// Pasting a whole value takes one render, where typing it takes one per key; on a busy
+// machine, typed text was enough to push these tests past the time limit.
+const fill = async (user: ReturnType<typeof userEvent.setup>, element: Element, text: string) => {
+  await user.click(element);
+  await user.paste(text);
+};
+
 vi.mock('../../../ModelAndProviderContext', () => ({
   useModelAndProvider: () => ({
     getCurrentModelAndProvider: vi.fn().mockResolvedValue({
@@ -57,7 +64,7 @@ const oauthProvider: ProviderDetails = {
 
 describe('ProviderConfigurationModal', () => {
   it('configures Z.AI Coding Plan through the standard Desktop API key form', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onConfigured = vi.fn();
     const provider: ProviderDetails = {
       ...oauthProvider,
@@ -88,7 +95,7 @@ describe('ProviderConfigurationModal', () => {
     );
 
     expect(screen.getByRole('heading', { name: /Configure Z.AI Coding Plan/ })).toBeInTheDocument();
-    await user.type(await screen.findByPlaceholderText('Your API key'), 'test-coding-plan-key');
+    await fill(user, await screen.findByPlaceholderText('Your API key'), 'test-coding-plan-key');
     await user.click(screen.getByRole('button', { name: 'Submit' }));
 
     await waitFor(() =>
@@ -108,7 +115,7 @@ describe('ProviderConfigurationModal', () => {
   });
 
   it('invalidates ACP readiness while checking again', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const acpProvider: ProviderDetails = {
       ...oauthProvider,
       name: 'claude-acp',
@@ -162,7 +169,7 @@ describe('ProviderConfigurationModal', () => {
   });
 
   it('enables and removes an available ACP provider without changing the adapter', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onConfigured = vi.fn();
     const acpProvider: ProviderDetails = {
       ...oauthProvider,

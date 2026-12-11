@@ -3,6 +3,7 @@ import type { Message } from '../../types/message';
 import type { MemoryBridge, MemorySettings } from './types';
 import { resetMemoryBridgeForTests } from './memoryBridge';
 import { markNonTypedSubmission, markTypedSubmission, resetTurnMemoryForTests } from './turnMemory';
+import { acpPromptSession } from '../../acp/prompt';
 
 // Exercises the real ACP boundary (acp/prompt.ts): the only thing mocked is
 // the transport, same as acp/__tests__/mcpAppModelContext.test.ts.
@@ -61,7 +62,6 @@ describe('acpPromptSession with Skink memory recall', () => {
       retainUserTurn: vi.fn(),
     });
 
-    const { acpPromptSession } = await import('../../acp/prompt');
     markTypedSubmission(SESSION_ID, 'book my flight');
     await acpPromptSession(SESSION_ID, userMessage('book my flight'));
 
@@ -88,7 +88,6 @@ describe('acpPromptSession with Skink memory recall', () => {
       retainUserTurn: vi.fn(),
     });
 
-    const { acpPromptSession } = await import('../../acp/prompt');
     markNonTypedSubmission(SESSION_ID, 'fragment appended this');
     await acpPromptSession(SESSION_ID, userMessage('fragment appended this'));
 
