@@ -682,6 +682,29 @@ describe('acting on the page, in main', () => {
     }
   );
 
+  it.each(['type', 'press'] as const)(
+    "says a %s target can't take the keyboard, rather than blaming Skink, when the page won't let it be focused",
+    async (action) => {
+      const page = chromium(SHOP);
+      const state = newInspectState();
+      await snapshotPage(page, state, 10_000);
+      page.breaks = { method: 'DOM.focus', message: 'Element is not focusable' };
+      expect(
+        await settle(
+          actOn(page, state, {
+            ref: 'e2',
+            do: action,
+            ...(action === 'type' ? { text: 'Mila' } : { key: 'Tab' as const }),
+            expect: { role: 'textbox', name: 'Name for the hold' },
+            approved: true,
+          })
+        )
+      ).toEqual({ ok: false, reason: 'unfocusable' });
+      expect(methods(page)).not.toContain('Input.insertText');
+      expect(methods(page)).not.toContain('Input.dispatchKeyEvent');
+    }
+  );
+
   it.each([
     'No node with given id found',
     'Could not find node with given id',

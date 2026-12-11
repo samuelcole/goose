@@ -691,6 +691,17 @@ describe('web pane', () => {
     expect(result.text).not.toMatch(/undefined/);
   });
 
+  it("says the page won't let a target take the keyboard, without blaming Skink", async () => {
+    await onTheShop([HOLD, NAME]);
+    actOnOwn();
+    electronWebPane.act
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce({ ok: false, reason: 'unfocusable' });
+    const result = (await callPaneTool('webpane_act', { actions: HOLD_FLOW })) as { text: string };
+    expect(result.text).toMatch(/2\. Skipped .*keyboard/);
+    expect(result.text).not.toMatch(/error in Skink|undefined/);
+  });
+
   it('says Skink itself failed, not that the page changed, when acting breaks', async () => {
     await onTheShop([HOLD, NAME]);
     actOnOwn();
