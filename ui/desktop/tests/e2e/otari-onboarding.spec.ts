@@ -1,16 +1,14 @@
 import { test, expect } from './fixtures';
 
 // Onboarding through a real Otari to a first reply (distro/otari.md).
-// Needs a running Otari, a key for it, and a throwaway goose data
-// directory, so it can never touch a real configuration:
+// Needs a running Otari and a key for it. The fixture's throwaway profile
+// keeps it away from any real configuration:
 //
-//   OTARI_E2E_KEY=<key> GOOSE_PATH_ROOT=$(mktemp -d) XDG_CONFIG_HOME=$(mktemp -d) \
-//     GOOSE_DISABLE_KEYRING=1 pnpm run test-e2e otari-onboarding
+//   OTARI_E2E_KEY=<key> pnpm run test-e2e otari-onboarding
 const key = process.env.OTARI_E2E_KEY;
-const isolated = Boolean(process.env.GOOSE_PATH_ROOT);
 
 test.describe('Otari onboarding', () => {
-  test.skip(!key || !isolated, 'needs OTARI_E2E_KEY and a throwaway GOOSE_PATH_ROOT');
+  test.skip(!key, 'needs a running Otari and OTARI_E2E_KEY');
 
   test('connects to a local Otari and gets one reply through it', async ({ goosePage }) => {
     test.setTimeout(240_000);

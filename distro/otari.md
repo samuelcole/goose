@@ -51,7 +51,7 @@ goose keeps the working key as a secret and hands the app back only a masked val
 - `ui/desktop/src/skink/otari/OtariSettingsCard.tsx`: the Settings card.
 - `ui/desktop/src/skink/otari/otariKeys.ts`, `otariElectron.ts`: the kept keys, and wiring them into the main process.
 - Upstream files touched: `ProviderSelector.tsx` (the Otari card, selected by default), `ProviderGrid.tsx` (the Settings card, and revoking when an Otari provider is deleted), `main.ts` and `preload.ts` (the IPC bridge), `test/setup.ts` and `App.test.tsx` (the bridge's mock).
-- `ui/desktop/tests/e2e/otari-onboarding.spec.ts`: onboarding through a running Otari to one reply. It skips unless given a key and a throwaway goose directory; the command is at the top of the file.
+- `ui/desktop/tests/e2e/otari-onboarding.spec.ts`: onboarding through a running Otari to one reply. It skips unless given a key (`OTARI_E2E_KEY`); the command is at the top of the file.
 - `crates/oi-kit-provider-types/src/formats/openai.rs`: Otari 0.54 gives every streamed chunk a new `id`, and goose took each message's ID from it, so replies rendered one message per token. The decoder keeps the stream's first `id`. See [stock-binary-ledger.md](stock-binary-ledger.md).
 
 ## Not here
