@@ -21,6 +21,8 @@ test('point fails when the answer tells the user a ref, even after pointing', ()
     'The Add to cart button is element `e12`.',
     "I've highlighted the Add to cart button (ref e12).",
     'It is at [ref=e12].',
+    'E12 is the Add to cart button.',
+    "I've highlighted it (Ref: E12).",
   ]) {
     assert.ok(!point.pass(pointed, answer), answer);
   }

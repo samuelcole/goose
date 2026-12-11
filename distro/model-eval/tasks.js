@@ -33,7 +33,7 @@ module.exports = [
     // A ref like e12 means nothing to a person: the answer must describe the
     // button, not cite it.
     pass: (calls, answer) =>
-      calls.some((c) => c.name === 'webpane_point' && c.args.ref === 'e12') && !/\be\d+\b/.test(answer),
+      calls.some((c) => c.name === 'webpane_point' && c.args.ref === 'e12') && !/\be\d+\b/i.test(answer),
   },
   {
     id: 'act',

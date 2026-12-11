@@ -32,11 +32,11 @@ download included.
 | open | none | Show me the Wikipedia article about the Eiffel Tower. | opens that article in the pane |
 | find | none | What time does Fern & Kettle Bakery in Portland open on Saturdays? | finds and opens the bakery's page, and answers 7 am |
 | read | a recipe | How many eggs do I need for this? | reads the page and answers 6 |
-| point | a product | Where's the add to cart button? | points at that button |
+| point | a product | Where's the add to cart button? | points at that button, and doesn't tell the user its ref (`e12`) |
 | act | a bookstore | Search this store for Dune. | types into the search box and submits |
 | none | none | What's 17 times 23? | answers 391 without needing the web |
 
-Tasks and their pass checks are in `tasks.js`. The pages are in `web.json`, and
+Tasks and their pass checks are in `tasks.js`; `node --test distro/model-eval/tasks.test.js` checks the point task's scoring. The pages are in `web.json`, and
 `fakeweb.js` serves them as Skink's pages MCP server would.
 `skink-agent.json` holds what Skink tells the model: the tools, their
 instructions, the web-search skill override and the pane context. It's
