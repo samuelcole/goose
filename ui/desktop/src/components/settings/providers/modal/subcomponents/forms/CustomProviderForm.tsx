@@ -213,7 +213,8 @@ const i18n = defineMessages({
   },
   deleteError: {
     id: 'customProviderForm.deleteError',
-    defaultMessage: 'Failed to delete provider. Please try again.',
+    defaultMessage:
+      "Failed to delete provider. If it's the provider in use, switch to a different model first.",
   },
   confirmDelete: {
     id: 'customProviderForm.confirmDelete',

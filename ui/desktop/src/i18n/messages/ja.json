@@ -777,7 +777,7 @@
     "defaultMessage": "このカスタムプロバイダーを削除してもよろしいですか？プロバイダーと保存されたAPIキーが完全に削除されます。この操作は元に戻せません。"
   },
   "customProviderForm.deleteError": {
-    "defaultMessage": "プロバイダーを削除できませんでした。もう一度お試しください。"
+    "defaultMessage": "プロバイダーを削除できませんでした。使用中のプロバイダーの場合は、先に別のモデルに切り替えてください。"
   },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "プロバイダーを削除"

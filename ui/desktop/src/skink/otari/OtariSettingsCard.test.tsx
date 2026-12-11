@@ -191,6 +191,28 @@ describe('OtariSettingsCard', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('stays disconnected when an older look for the saved Otari finishes late', async () => {
+    const onChanged = vi.fn();
+    const { rerender } = render(<OtariSettingsCard providers={[saved]} onChanged={onChanged} />, {
+      wrapper: IntlTestWrapper,
+    });
+    const user = userEvent.setup();
+    const disconnectButton = await screen.findByRole('button', { name: 'Disconnect' });
+
+    let finishLook: (info: unknown) => void = () => {};
+    otari.keyInfo!.mockImplementationOnce(() => new Promise((resolve) => (finishLook = resolve)));
+    rerender(<OtariSettingsCard providers={[saved, other]} onChanged={onChanged} />);
+    await waitFor(() => expect(otari.keyInfo).toHaveBeenCalledTimes(2));
+
+    await user.click(disconnectButton);
+    expect(await screen.findByRole('button', { name: 'Connect Otari' })).toBeInTheDocument();
+
+    finishLook({ provider: 'custom_otari__otari_ai', revocable: true, manageable: true });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByRole('button', { name: 'Connect Otari' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Disconnect' })).not.toBeInTheDocument();
+  });
+
   it('tells the grid which provider it shows', async () => {
     const onConnectedChange = vi.fn();
     const { unmount } = render(

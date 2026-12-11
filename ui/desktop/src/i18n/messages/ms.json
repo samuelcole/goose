@@ -777,7 +777,7 @@
     "defaultMessage": "Adakah anda pasti mahu memadam pembekal tersuai ini? Ini akan mengalih keluar pembekal dan kunci API yang disimpannya secara kekal. Tindakan ini tidak boleh dibatalkan."
   },
   "customProviderForm.deleteError": {
-    "defaultMessage": "Gagal memadam pembekal. Sila cuba lagi."
+    "defaultMessage": "Gagal memadam pembekal. Jika ia pembekal yang sedang digunakan, tukar kepada model lain dahulu."
   },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "Padam Pembekal"

@@ -777,7 +777,7 @@
     "defaultMessage": "Tem a certeza de que pretende eliminar este fornecedor personalizado? Esta ação removerá permanentemente o fornecedor e a sua chave de API armazenada. Esta ação não pode ser anulada."
   },
   "customProviderForm.deleteError": {
-    "defaultMessage": "Não foi possível excluir o provedor. Tente novamente."
+    "defaultMessage": "Não foi possível excluir o provedor. Se ele estiver em uso, mude para outro modelo primeiro."
   },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "Eliminar fornecedor"

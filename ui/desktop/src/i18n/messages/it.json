@@ -777,7 +777,7 @@
     "defaultMessage": "Sei sicuro di voler eliminare questo provider personalizzato? Questa operazione rimuoverà definitivamente il provider e la sua chiave API memorizzata. Questa azione non può essere annullata."
   },
   "customProviderForm.deleteError": {
-    "defaultMessage": "Impossibile eliminare il provider. Riprova."
+    "defaultMessage": "Impossibile eliminare il provider. Se è il provider in uso, passa prima a un altro modello."
   },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "Elimina provider"

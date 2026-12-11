@@ -777,7 +777,7 @@
     "defaultMessage": "Bu özel sağlayıcıyı silmek istediğinizden emin misiniz? Bu, sağlayıcıyı ve depolanan API anahtarını kalıcı olarak kaldıracaktır. Bu eylem geri alınamaz."
   },
   "customProviderForm.deleteError": {
-    "defaultMessage": "Sağlayıcı silinemedi. Lütfen tekrar deneyin."
+    "defaultMessage": "Sağlayıcı silinemedi. Kullanımdaki sağlayıcıysa önce farklı bir modele geçin."
   },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "Sağlayıcıyı Sil"

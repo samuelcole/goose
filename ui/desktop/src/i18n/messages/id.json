@@ -777,7 +777,7 @@
     "defaultMessage": "Apakah Anda yakin ingin menghapus penyedia khusus ini? Tindakan ini akan menghapus penyedia secara permanen beserta kunci API yang tersimpan. Tindakan ini tidak dapat dibatalkan."
   },
   "customProviderForm.deleteError": {
-    "defaultMessage": "Gagal menghapus penyedia. Silakan coba lagi."
+    "defaultMessage": "Gagal menghapus penyedia. Jika penyedia ini sedang digunakan, beralihlah ke model lain terlebih dahulu."
   },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "Hapus Penyedia"

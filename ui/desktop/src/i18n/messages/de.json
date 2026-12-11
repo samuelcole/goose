@@ -777,7 +777,7 @@
     "defaultMessage": "Möchten Sie diesen benutzerdefinierten Anbieter wirklich löschen? Dadurch werden der Anbieter und sein gespeicherter API-Schlüssel dauerhaft entfernt. Diese Aktion kann nicht rückgängig gemacht werden."
   },
   "customProviderForm.deleteError": {
-    "defaultMessage": "Anbieter konnte nicht gelöscht werden. Bitte versuche es erneut."
+    "defaultMessage": "Anbieter konnte nicht gelöscht werden. Wenn er gerade verwendet wird, wechsle zuerst zu einem anderen Modell."
   },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "Anbieter löschen"

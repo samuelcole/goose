@@ -855,7 +855,7 @@
     "defaultMessage": "Weet je zeker dat je deze eigen provider wilt verwijderen? De provider en de opgeslagen API-sleutel verdwijnen definitief. Dit kun je niet terugdraaien."
   },
   "customProviderForm.deleteError": {
-    "defaultMessage": "Kan provider niet verwijderen. Probeer het opnieuw."
+    "defaultMessage": "Kan provider niet verwijderen. Als dit de provider is die in gebruik is, schakel dan eerst over naar een ander model."
   },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "Provider verwijderen"

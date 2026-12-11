@@ -855,7 +855,7 @@
     "defaultMessage": "Are you sure you want to delete this custom provider? This will permanently remove the provider and its stored API key. This action cannot be undone."
   },
   "customProviderForm.deleteError": {
-    "defaultMessage": "Failed to delete provider. Please try again."
+    "defaultMessage": "Failed to delete provider. If it's the provider in use, switch to a different model first."
   },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "Delete Provider"

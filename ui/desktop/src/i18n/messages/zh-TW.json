@@ -777,7 +777,7 @@
     "defaultMessage": "您確定要刪除這個自訂供應商嗎？這會永久移除該供應商及其儲存的 API 金鑰。此動作無法復原。"
   },
   "customProviderForm.deleteError": {
-    "defaultMessage": "無法刪除提供者。請再試一次。"
+    "defaultMessage": "無法刪除提供者。如果它是正在使用的提供者，請先切換到其他模型。"
   },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "刪除供應商"

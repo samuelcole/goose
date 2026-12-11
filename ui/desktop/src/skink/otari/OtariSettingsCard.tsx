@@ -1,6 +1,6 @@
 // Otari's card in Settings → Providers: the same connect flow as onboarding,
 // plus managing and disconnecting a connected Otari (distro/otari.md).
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { defineMessages, useIntl } from '../../i18n';
 import type { ProviderDetails } from '../../types/providers';
 import {
@@ -127,8 +127,12 @@ export default function OtariSettingsCard({
     return () => onConnectedChange?.(null);
   }, [connectedName, onConnectedChange]);
 
+  // Each look for the saved Otari gets a number; Disconnect bumps it so a
+  // look still in flight can't bring back the provider it just removed.
+  const look = useRef(0);
+
   useEffect(() => {
-    let current = true;
+    const mine = ++look.current;
     void (async () => {
       let found: { provider: ProviderDetails; address: string; info: OtariKeyInfo } | null = null;
       for (const provider of providers.filter(isSavedOtari)) {
@@ -141,12 +145,12 @@ export default function OtariSettingsCard({
           break;
         }
       }
-      if (!current) return;
+      if (look.current !== mine) return;
       setConnected(found && { provider: found.provider, address: found.address });
       setKeyInfo(found?.info ?? null);
     })().catch((error) => console.error('Failed to read the saved Otari:', error));
     return () => {
-      current = false;
+      look.current++;
     };
   }, [providers]);
 
@@ -171,6 +175,7 @@ export default function OtariSettingsCard({
         return;
       }
       const revoked = await deleteProviderRevokingOtari(connected.provider);
+      look.current++;
       setConnected(null);
       setKeyInfo(null);
       if (revoked === 'failed') setProblem({ kind: 'keyNotRevoked', about: null });

@@ -242,7 +242,10 @@ function ProviderCards({
   const providerCards = useMemo(() => {
     // providers needs to be an array
     const providersArray = Array.isArray(providers) ? providers : [];
-    const sortedProviders = providersArray.filter((provider) => provider.name !== otariProvider);
+    const showOtariCard = !isOnboarding && otariCardMatches(query);
+    const sortedProviders = providersArray.filter(
+      (provider) => !showOtariCard || provider.name !== otariProvider
+    );
     sortedProviders.sort(
       (a, b) =>
         Number(b.is_configured) - Number(a.is_configured) ||
@@ -265,7 +268,7 @@ function ProviderCards({
       />
     ));
 
-    if (!isOnboarding && otariCardMatches(query)) {
+    if (showOtariCard) {
       cards.unshift(
         <OtariSettingsCard
           key="otari"

@@ -777,7 +777,7 @@
     "defaultMessage": "이 사용자 지정 제공업체를 삭제하시겠습니까? 제공업체와 저장된 API 키가 영구적으로 삭제되며, 이 작업은 취소할 수 없습니다."
   },
   "customProviderForm.deleteError": {
-    "defaultMessage": "공급자를 삭제하지 못했습니다. 다시 시도하세요."
+    "defaultMessage": "공급자를 삭제하지 못했습니다. 사용 중인 공급자라면 먼저 다른 모델로 전환하세요."
   },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "제공업체 삭제"
