@@ -472,7 +472,49 @@ describe('agent maps in the web pane', () => {
     expect(part.isError).toBeFalsy();
     expect(part.text).toMatch(/part 2 of \d/);
     expect((await callPaneTool('webpane_guide_read', { workflow: 'nope' })).isError).toBe(true);
-    expect((await callPaneTool('webpane_guide_read', { part: 9 })).isError).toBe(true);
+    const beyond = await callPaneTool('webpane_guide_read', { part: 9 });
+    expect(beyond.isError).toBeFalsy();
+    expect(beyond.text).toBe(shown);
+  });
+
+  // Some models fill in every optional argument, sending "" for the ones they don't mean.
+  it('takes blank arguments as not sent, and answers a call naming nothing with the map', async () => {
+    fetchLlmsTxt.mockResolvedValue('# Shop\n\nBooks, bought and sold.');
+    await openShop();
+    await callPaneTool('webpane_map_save', {
+      guide: 'A bookshop.',
+      topics: [
+        {
+          name: 'selling',
+          title: 'Selling',
+          description: 'How to sell.',
+          text: 'List a book at /sell.',
+        },
+      ],
+    });
+    const blank = { topic: '', workflow: ' ', link: '' };
+
+    const topic = await callPaneTool('webpane_guide_read', { ...blank, topic: 'selling', part: 1 });
+    expect(topic.isError).toBeFalsy();
+    expect(topic.text).toMatch(/List a book at \/sell/);
+
+    const llms = await callPaneTool('webpane_guide_read', { ...blank, link: '/llms.txt', part: 1 });
+    expect(llms.isError).toBeFalsy();
+    expect(llms.text).toMatch(/Books, bought and sold/);
+
+    const index = maps.renderMap(SHOP, true)!;
+    for (const args of [blank, { ...blank, part: 1 }, {}]) {
+      const read = await callPaneTool('webpane_guide_read', args);
+      expect(read.isError).toBeFalsy();
+      expect(read.text).toBe(index);
+    }
+  });
+
+  it('says so, without an error to retry, when a call names nothing and the site has no map', async () => {
+    await openShop();
+    const read = await callPaneTool('webpane_guide_read', { topic: '', link: '', part: 1 });
+    expect(read.isError).toBeFalsy();
+    expect(read.text).toMatch(/no map or guide/i);
   });
 
   it('refuses topics without a guide to index them', async () => {
