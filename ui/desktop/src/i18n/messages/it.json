@@ -776,6 +776,9 @@
   "customProviderForm.deleteConfirmation": {
     "defaultMessage": "Sei sicuro di voler eliminare questo provider personalizzato? Questa operazione rimuoverà definitivamente il provider e la sua chiave API memorizzata. Questa azione non può essere annullata."
   },
+  "customProviderForm.deleteError": {
+    "defaultMessage": "Impossibile eliminare il provider. Riprova."
+  },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "Elimina provider"
   },
@@ -2675,14 +2678,17 @@
   "otariSettings.disconnect": {
     "defaultMessage": "Disconnetti"
   },
+  "otariSettings.disconnectFailed": {
+    "defaultMessage": "Impossibile disconnettere Otari. Riprova."
+  },
   "otariSettings.inUse": {
     "defaultMessage": "Otari è il provider in uso. Scegli prima un altro provider."
   },
+  "otariSettings.keyNotRevoked": {
+    "defaultMessage": "Otari è disconnesso, ma non è stato possibile revocarne la chiave. Puoi revocarla in Otari."
+  },
   "otariSettings.manageKey": {
     "defaultMessage": "Gestisci chiave"
-  },
-  "otariSettings.revokeFailed": {
-    "defaultMessage": "Impossibile revocare la chiave, quindi Otari è ancora collegato. Riprova."
   },
   "otariSettings.title": {
     "defaultMessage": "Otari"

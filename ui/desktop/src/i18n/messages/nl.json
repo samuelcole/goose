@@ -854,6 +854,9 @@
   "customProviderForm.deleteConfirmation": {
     "defaultMessage": "Weet je zeker dat je deze eigen provider wilt verwijderen? De provider en de opgeslagen API-sleutel verdwijnen definitief. Dit kun je niet terugdraaien."
   },
+  "customProviderForm.deleteError": {
+    "defaultMessage": "Kan provider niet verwijderen. Probeer het opnieuw."
+  },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "Provider verwijderen"
   },
@@ -2768,14 +2771,17 @@
   "otariSettings.disconnect": {
     "defaultMessage": "Verbinding verbreken"
   },
+  "otariSettings.disconnectFailed": {
+    "defaultMessage": "Kan Otari niet loskoppelen. Probeer het opnieuw."
+  },
   "otariSettings.inUse": {
     "defaultMessage": "Otari is de provider die in gebruik is. Kies eerst een andere provider."
   },
+  "otariSettings.keyNotRevoked": {
+    "defaultMessage": "Otari is losgekoppeld, maar de sleutel kon niet worden ingetrokken. Je kunt hem in Otari intrekken."
+  },
   "otariSettings.manageKey": {
     "defaultMessage": "Sleutel beheren"
-  },
-  "otariSettings.revokeFailed": {
-    "defaultMessage": "De sleutel kon niet worden ingetrokken, dus Otari is nog verbonden. Probeer het opnieuw."
   },
   "otariSettings.title": {
     "defaultMessage": "Otari"

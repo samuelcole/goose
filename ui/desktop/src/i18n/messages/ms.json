@@ -776,6 +776,9 @@
   "customProviderForm.deleteConfirmation": {
     "defaultMessage": "Adakah anda pasti mahu memadam pembekal tersuai ini? Ini akan mengalih keluar pembekal dan kunci API yang disimpannya secara kekal. Tindakan ini tidak boleh dibatalkan."
   },
+  "customProviderForm.deleteError": {
+    "defaultMessage": "Gagal memadam pembekal. Sila cuba lagi."
+  },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "Padam Pembekal"
   },
@@ -2675,14 +2678,17 @@
   "otariSettings.disconnect": {
     "defaultMessage": "Putuskan sambungan"
   },
+  "otariSettings.disconnectFailed": {
+    "defaultMessage": "Tidak dapat memutuskan sambungan Otari. Cuba lagi."
+  },
   "otariSettings.inUse": {
     "defaultMessage": "Otari ialah penyedia yang sedang digunakan. Pilih penyedia lain dahulu."
   },
+  "otariSettings.keyNotRevoked": {
+    "defaultMessage": "Sambungan Otari telah diputuskan, tetapi kuncinya tidak dapat dibatalkan. Anda boleh membatalkannya dalam Otari."
+  },
   "otariSettings.manageKey": {
     "defaultMessage": "Urus kunci"
-  },
-  "otariSettings.revokeFailed": {
-    "defaultMessage": "Kunci tidak dapat dibatalkan, jadi Otari masih bersambung. Cuba lagi."
   },
   "otariSettings.title": {
     "defaultMessage": "Otari"

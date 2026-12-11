@@ -776,6 +776,9 @@
   "customProviderForm.deleteConfirmation": {
     "defaultMessage": "Удалить этого пользовательского провайдера? Провайдер и сохраненный API-ключ будут удалены навсегда. Это действие нельзя отменить."
   },
+  "customProviderForm.deleteError": {
+    "defaultMessage": "Не удалось удалить провайдера. Попробуйте ещё раз."
+  },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "Удалить провайдера"
   },
@@ -2675,14 +2678,17 @@
   "otariSettings.disconnect": {
     "defaultMessage": "Отключить"
   },
+  "otariSettings.disconnectFailed": {
+    "defaultMessage": "Не удалось отключить Otari. Попробуйте ещё раз."
+  },
   "otariSettings.inUse": {
     "defaultMessage": "Otari — используемый сейчас провайдер. Сначала выберите другого провайдера."
   },
+  "otariSettings.keyNotRevoked": {
+    "defaultMessage": "Otari отключён, но его ключ не удалось отозвать. Вы можете отозвать его в Otari."
+  },
   "otariSettings.manageKey": {
     "defaultMessage": "Управлять ключом"
-  },
-  "otariSettings.revokeFailed": {
-    "defaultMessage": "Не удалось отозвать ключ, поэтому Otari всё ещё подключён. Попробуйте ещё раз."
   },
   "otariSettings.title": {
     "defaultMessage": "Otari"

@@ -776,6 +776,9 @@
   "customProviderForm.deleteConfirmation": {
     "defaultMessage": "このカスタムプロバイダーを削除してもよろしいですか？プロバイダーと保存されたAPIキーが完全に削除されます。この操作は元に戻せません。"
   },
+  "customProviderForm.deleteError": {
+    "defaultMessage": "プロバイダーを削除できませんでした。もう一度お試しください。"
+  },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "プロバイダーを削除"
   },
@@ -2675,14 +2678,17 @@
   "otariSettings.disconnect": {
     "defaultMessage": "接続を解除"
   },
+  "otariSettings.disconnectFailed": {
+    "defaultMessage": "Otari の接続を解除できませんでした。もう一度お試しください。"
+  },
   "otariSettings.inUse": {
     "defaultMessage": "Otari は使用中のプロバイダーです。先に別のプロバイダーを選んでください。"
   },
+  "otariSettings.keyNotRevoked": {
+    "defaultMessage": "Otari の接続は解除されましたが、キーを取り消せませんでした。Otari で取り消すことができます。"
+  },
   "otariSettings.manageKey": {
     "defaultMessage": "キーを管理"
-  },
-  "otariSettings.revokeFailed": {
-    "defaultMessage": "キーを取り消せなかったため、Otari は接続されたままです。もう一度お試しください。"
   },
   "otariSettings.title": {
     "defaultMessage": "Otari"

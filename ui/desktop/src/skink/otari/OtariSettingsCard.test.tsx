@@ -147,6 +147,13 @@ describe('OtariSettingsCard', () => {
     expect(screen.getByRole('button', { name: 'Connect Otari' })).toBeInTheDocument();
   });
 
+  it('counts a revoke that throws as one that failed', async () => {
+    otari.disconnect!.mockRejectedValue(new Error('IPC gone'));
+    const { user } = renderCard([saved]);
+    await user.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/key couldn't be revoked/);
+  });
+
   it('says so, and revokes nothing, when goose fails to remove Otari', async () => {
     acp.acpDeleteCustomProvider.mockRejectedValueOnce(new Error('Cannot delete active provider'));
     const { user, onChanged } = renderCard([saved]);

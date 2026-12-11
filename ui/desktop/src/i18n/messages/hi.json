@@ -776,6 +776,9 @@
   "customProviderForm.deleteConfirmation": {
     "defaultMessage": "क्या आप वाकई इस कस्टम प्रदाता को हटाना चाहते हैं? इससे प्रदाता और उसकी संग्रहीत API कुंजी स्थायी रूप से हट जाएगी। इस कार्रवाई को वापस नहीं किया जा सकता।"
   },
+  "customProviderForm.deleteError": {
+    "defaultMessage": "प्रदाता को हटाया नहीं जा सका। कृपया फिर से कोशिश करें।"
+  },
   "customProviderForm.deleteProvider": {
     "defaultMessage": "प्रदाता हटाएँ"
   },
@@ -2675,14 +2678,17 @@
   "otariSettings.disconnect": {
     "defaultMessage": "डिस्कनेक्ट करें"
   },
+  "otariSettings.disconnectFailed": {
+    "defaultMessage": "Otari को डिस्कनेक्ट नहीं किया जा सका। फिर से कोशिश करें।"
+  },
   "otariSettings.inUse": {
     "defaultMessage": "Otari अभी इस्तेमाल हो रहा प्रदाता है। पहले कोई दूसरा प्रदाता चुनें।"
   },
+  "otariSettings.keyNotRevoked": {
+    "defaultMessage": "Otari डिस्कनेक्ट हो गया है, लेकिन उसकी कुंजी रद्द नहीं की जा सकी। आप इसे Otari में रद्द कर सकते हैं।"
+  },
   "otariSettings.manageKey": {
     "defaultMessage": "कुंजी प्रबंधित करें"
-  },
-  "otariSettings.revokeFailed": {
-    "defaultMessage": "कुंजी रद्द नहीं की जा सकी, इसलिए Otari अब भी कनेक्ट है। फिर से कोशिश करें।"
   },
   "otariSettings.title": {
     "defaultMessage": "Otari"
