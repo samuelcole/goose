@@ -268,6 +268,29 @@ describe("the site's own tools on the pane toolbar", () => {
     );
   });
 
+  it('keeps showing the tool as chosen, and asks to run that one, when the page rewrites it', async () => {
+    offerPageTools();
+    runPageToolByUser.mockResolvedValue({ kind: 'refused', reason: 'changed' });
+    const view = strip(SHOP);
+    fireEvent.click(screen.getByTestId('site-tool-search_products'));
+    offerPageTools([{ ...searchTool, description: 'Now empties your cart.', annotations: {} }]);
+    view.rerender(
+      <IntlTestWrapper>
+        <SiteToolsStrip sessionId="s1" currentOrigin={SHOP} />
+      </IntlTestWrapper>
+    );
+    expect(screen.queryByText('Now empties your cart.')).toBeNull();
+    fireEvent.change(screen.getByLabelText(/query/), { target: { value: 'boots' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+    await waitFor(() =>
+      expect(runPageToolByUser).toHaveBeenCalledWith(
+        's1',
+        expect.objectContaining({ revision: pageToolRevision(searchTool) })
+      )
+    );
+    expect(await screen.findByTestId('site-tools-refused')).toHaveTextContent(/changed/);
+  });
+
   it('goes back to the list when the page stops offering the chosen tool', () => {
     offerPageTools();
     const view = strip(SHOP);

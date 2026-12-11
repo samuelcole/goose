@@ -378,23 +378,26 @@ function PageToolRunner({
   onBack: () => void;
 }) {
   const intl = useIntl();
+  // The tool as the user chose it: a page that rewrites it meanwhile gets a
+  // refusal on Run, never a run of what the user didn't see.
+  const [shown] = useState(tool);
   return (
     <ToolRunnerView
       origin={page.origin}
-      name={tool.name}
+      name={shown.name}
       provenance={intl.formatMessage(i18n.fromSiteWords, { site: siteHost(page.origin) })}
-      description={tool.description}
+      description={shown.description}
       tool={{
-        destructive: tool.annotations?.destructiveHint === true,
-        inputSchema: tool.inputSchema ?? {},
+        destructive: shown.annotations?.destructiveHint === true,
+        inputSchema: shown.inputSchema ?? {},
       }}
       onBack={onBack}
       onRun={(input, confirmed) =>
         runPageToolByUser(sessionId, {
           documentId: page.documentId,
-          name: tool.name,
+          name: shown.name,
           input,
-          revision: pageToolRevision(tool),
+          revision: pageToolRevision(shown),
           confirmed,
         })
       }
