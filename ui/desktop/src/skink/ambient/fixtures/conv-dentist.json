@@ -1,0 +1,11 @@
+{
+  "id": "conv-dentist-2026-12-09",
+  "title": "Call from the dentist's office",
+  "startedAt": "2026-12-09T09:12:00Z",
+  "lines": [
+    { "at": "2026-12-09T09:12:02Z", "speaker": "Receptionist", "text": "Hi, this is Brightside Dental calling to confirm your cleaning." },
+    { "at": "2026-12-09T09:12:09Z", "speaker": "You", "user": true, "text": "Oh right, is that still the 18th?" },
+    { "at": "2026-12-09T09:12:15Z", "speaker": "Receptionist", "text": "Yes, Friday the 18th at 8:30 in the morning." },
+    { "at": "2026-12-09T09:12:22Z", "speaker": "You", "user": true, "text": "Perfect, I'll be there. Thanks." }
+  ]
+}
