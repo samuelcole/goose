@@ -3143,6 +3143,9 @@
   "providerSelector.onThisComputerDownloadSize": {
     "defaultMessage": "निजी। {size} डाउनलोड।"
   },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "निजी। बड़े कंप्यूटर की ज़रूरत है।"
+  },
   "providerSelector.online": {
     "defaultMessage": "ऑनलाइन"
   },
@@ -3151,9 +3154,6 @@
   },
   "providerSelector.pickedLocal": {
     "defaultMessage": "चुना गया क्योंकि यह कंप्यूटर इसे चला सकता है।"
-  },
-  "providerSelector.pickedOnline": {
-    "defaultMessage": "इस कंप्यूटर को हल्का रखने के लिए चुना गया।"
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "एक प्रदाता चुनें"

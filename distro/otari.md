@@ -6,14 +6,16 @@ The design follows [Thunderbolt](https://github.com/thunderbird/thunderbolt)'s O
 
 ## Connecting
 
-**Online** is Otari; the screen doesn't name it, since newcomers don't know the word. Its card says who runs it ("Run by Mozilla.ai"). Onboarding starts on Online unless this computer can run a local model (see `distro/README.md`, Local models). Whenever Online is selected, it looks for Otari at `http://localhost:8000` straight away. If Otari is running there, Skink uses it. Otherwise (nothing answers, or something that isn't Otari), it opens on [otari.ai](https://otari.ai), the Otari Mozilla hosts, so someone who has never run a server can still connect. The screen then says one of:
+**Online** is Otari; the screen doesn't name it, since newcomers don't know the word. Its card says who runs it ("Run by Mozilla.ai"). Onboarding never picks Online for the user (see `distro/README.md`, Local models): choosing it is the go-ahead to sign in. Once Online is chosen, it looks for Otari at `http://localhost:8000` straight away. If Otari is running there, Skink uses it. Otherwise (nothing answers, or something that isn't Otari), it opens on [otari.ai](https://otari.ai), the Otari Mozilla hosts, so someone who has never run a server can still connect. The screen then says one of:
 
 - **Found on this computer**: "Your chats stay on this computer."
 - **Found elsewhere**, otari.ai included: "Your chats go to *host*." Only a loopback address (`localhost`, `127.0.0.1`, `[::1]`) counts as local. "Local" is never inferred from a model ID: `ollama:…` on someone else's server is still their server.
 - **Nothing answers**: it says so, with **Check again**. For a local address the user entered, it also says how to start Otari (`docker compose up -d otari`).
 - **Something else answers**: "Something answers at *address*, but it isn't Otari."
 
-**More options**, closed by default and below everything else, takes an API key, another server address and an OAuth client ID, so the first screen has no fields a newcomer needs to understand. It opens on its own after a failed sign-in or a refused key. An address must be `https://`, or `http://` on loopback only. It may end in `/api/v1`, or `/v1` for a deployment whose proxy rewrites `/v1` to Otari's `/api/v1`. With no path, Skink tries `/api/v1`, then `/v1`.
+In onboarding, choosing Online starts **Connect** on its own as soon as a server with app sign-in is found, and the screen shows only the wait and **Cancel**. **Connect** and More options appear after a cancelled or failed sign-in. In Settings, sign-in starts only from **Connect**.
+
+**More options**, closed by default, below everything else and hidden while a sign-in waits, takes an API key, another server address and an OAuth client ID, so the first screen has no fields a newcomer needs to understand. It opens on its own after a failed sign-in or a refused key. An address must be `https://`, or `http://` on loopback only. It may end in `/api/v1`, or `/v1` for a deployment whose proxy rewrites `/v1` to Otari's `/api/v1`. With no path, Skink tries `/api/v1`, then `/v1`.
 
 Then one of two ways in:
 

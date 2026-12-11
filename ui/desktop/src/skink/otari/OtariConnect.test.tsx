@@ -375,7 +375,9 @@ describe('OtariConnect', () => {
 
     it('carries on to save Otari when sign-in succeeds', async () => {
       const { onConfigured } = renderAutoConnect();
-      await waitFor(() => expect(onConfigured).toHaveBeenCalledWith('custom_otari', 'ollama:qwen3'));
+      await waitFor(() =>
+        expect(onConfigured).toHaveBeenCalledWith('custom_otari', 'ollama:qwen3')
+      );
     });
 
     it('waits for a key instead when the server has no app sign-in', async () => {

@@ -117,9 +117,9 @@ describe('localCardSize', () => {
     });
   });
 
-  it('is unknown when no model fits this computer', () => {
+  it('says the computer is too small when no model fits it', () => {
     expect(localCardSize(check({ suggestion: { kind: 'too-small' } }))).toEqual({
-      kind: 'unknown',
+      kind: 'too-small',
     });
   });
 });

@@ -3143,6 +3143,9 @@
   "providerSelector.onThisComputerDownloadSize": {
     "defaultMessage": "プライベート。{size}のダウンロード。"
   },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "プライベート。より大きなコンピューターが必要です。"
+  },
   "providerSelector.online": {
     "defaultMessage": "オンライン"
   },
@@ -3151,9 +3154,6 @@
   },
   "providerSelector.pickedLocal": {
     "defaultMessage": "このコンピューターで動かせるため選択しました。"
-  },
-  "providerSelector.pickedOnline": {
-    "defaultMessage": "このコンピューターの負担を軽くするため選択しました。"
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "プロバイダーを選択"

@@ -3143,6 +3143,9 @@
   "providerSelector.onThisComputerDownloadSize": {
     "defaultMessage": "私密。{size} 下載。"
   },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "私密。需要規格更高的電腦。"
+  },
   "providerSelector.online": {
     "defaultMessage": "線上"
   },
@@ -3151,9 +3154,6 @@
   },
   "providerSelector.pickedLocal": {
     "defaultMessage": "已選擇，因為這台電腦可以執行它。"
-  },
-  "providerSelector.pickedOnline": {
-    "defaultMessage": "已選擇，以減輕這台電腦的負擔。"
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "選取提供者"

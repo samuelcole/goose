@@ -3143,6 +3143,9 @@
   "providerSelector.onThisComputerDownloadSize": {
     "defaultMessage": "Gizli. {size} indirme."
   },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "Gizli. Daha güçlü bir bilgisayar gerekir."
+  },
   "providerSelector.online": {
     "defaultMessage": "Çevrimiçi"
   },
@@ -3151,9 +3154,6 @@
   },
   "providerSelector.pickedLocal": {
     "defaultMessage": "Bu bilgisayar çalıştırabildiği için seçildi."
-  },
-  "providerSelector.pickedOnline": {
-    "defaultMessage": "Bu bilgisayarı yormamak için seçildi."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Bir sağlayıcı seçin"

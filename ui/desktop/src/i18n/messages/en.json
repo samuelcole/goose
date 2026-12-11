@@ -3248,6 +3248,9 @@
   "providerSelector.onThisComputerDownloadSize": {
     "defaultMessage": "Private. {size} download."
   },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "Private. Needs a bigger computer."
+  },
   "providerSelector.online": {
     "defaultMessage": "Online"
   },
@@ -3256,9 +3259,6 @@
   },
   "providerSelector.pickedLocal": {
     "defaultMessage": "Picked because this computer can run it."
-  },
-  "providerSelector.pickedOnline": {
-    "defaultMessage": "Picked to keep this computer light."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Select a provider"

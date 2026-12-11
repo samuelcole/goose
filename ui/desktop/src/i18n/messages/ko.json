@@ -3143,6 +3143,9 @@
   "providerSelector.onThisComputerDownloadSize": {
     "defaultMessage": "비공개. {size} 다운로드."
   },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "비공개. 더 큰 컴퓨터가 필요합니다."
+  },
   "providerSelector.online": {
     "defaultMessage": "온라인"
   },
@@ -3151,9 +3154,6 @@
   },
   "providerSelector.pickedLocal": {
     "defaultMessage": "이 컴퓨터에서 실행할 수 있어서 선택했습니다."
-  },
-  "providerSelector.pickedOnline": {
-    "defaultMessage": "이 컴퓨터의 부담을 줄이려고 선택했습니다."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "제공업체 선택"

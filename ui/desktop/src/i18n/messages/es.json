@@ -3143,6 +3143,9 @@
   "providerSelector.onThisComputerDownloadSize": {
     "defaultMessage": "Privado. {size} de descarga."
   },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "Privado. Necesita un ordenador más potente."
+  },
   "providerSelector.online": {
     "defaultMessage": "En línea"
   },
@@ -3151,9 +3154,6 @@
   },
   "providerSelector.pickedLocal": {
     "defaultMessage": "Elegido porque este ordenador puede ejecutarlo."
-  },
-  "providerSelector.pickedOnline": {
-    "defaultMessage": "Elegido para no cargar este ordenador."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Selecciona un proveedor"

@@ -3143,6 +3143,9 @@
   "providerSelector.onThisComputerDownloadSize": {
     "defaultMessage": "Peribadi. Muat turun {size}."
   },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "Peribadi. Perlu komputer yang lebih besar."
+  },
   "providerSelector.online": {
     "defaultMessage": "Dalam talian"
   },
@@ -3151,9 +3154,6 @@
   },
   "providerSelector.pickedLocal": {
     "defaultMessage": "Dipilih kerana komputer ini boleh menjalankannya."
-  },
-  "providerSelector.pickedOnline": {
-    "defaultMessage": "Dipilih supaya komputer ini kekal ringan."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Pilih penyedia"

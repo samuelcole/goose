@@ -3143,6 +3143,9 @@
   "providerSelector.onThisComputerDownloadSize": {
     "defaultMessage": "私密。{size} 下载。"
   },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "私密。需要配置更高的电脑。"
+  },
   "providerSelector.online": {
     "defaultMessage": "在线"
   },
@@ -3151,9 +3154,6 @@
   },
   "providerSelector.pickedLocal": {
     "defaultMessage": "已选择，因为这台电脑可以运行它。"
-  },
-  "providerSelector.pickedOnline": {
-    "defaultMessage": "已选择，以减轻这台电脑的负担。"
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "选择提供商"

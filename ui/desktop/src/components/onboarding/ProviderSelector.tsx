@@ -38,6 +38,10 @@ const i18n = defineMessages({
     id: 'providerSelector.onThisComputerDownloadSize',
     defaultMessage: 'Private. {size} download.',
   },
+  onThisComputerTooSmall: {
+    id: 'providerSelector.onThisComputerTooSmall',
+    defaultMessage: 'Private. Needs a bigger computer.',
+  },
   onThisComputerAlreadyHere: {
     id: 'providerSelector.onThisComputerAlreadyHere',
     defaultMessage: 'Private. Already on this computer.',
@@ -45,10 +49,6 @@ const i18n = defineMessages({
   pickedLocal: {
     id: 'providerSelector.pickedLocal',
     defaultMessage: 'Picked because this computer can run it.',
-  },
-  pickedOnline: {
-    id: 'providerSelector.pickedOnline',
-    defaultMessage: 'Picked to keep this computer light.',
   },
   yourAccount: { id: 'providerSelector.yourAccount', defaultMessage: 'Your account' },
   yourAccountDescription: {
@@ -94,20 +94,25 @@ function ChoiceCard({
   icon,
   title,
   description,
+  disabled = false,
 }: {
   selected: boolean;
   onSelect: () => void;
   icon: ReactNode;
   title: string;
   description: string;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       aria-pressed={selected}
+      disabled={disabled}
       onClick={onSelect}
       className={`flex flex-col items-start cursor-pointer p-4 border rounded-xl text-left transition-all duration-200 bg-background-muted ${
-        selected ? 'border-blue-400' : 'border-border-default hover:border-blue-400'
+        selected
+          ? 'border-blue-400'
+          : 'border-border-default enabled:hover:border-blue-400 disabled:cursor-not-allowed disabled:opacity-60'
       }`}
     >
       {icon}
@@ -122,10 +127,10 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
   const { localInference, isLoading: featuresLoading } = useFeatures();
   const [providerList, setProviderList] = useState<ProviderDetails[] | null>(null);
   const [selectedOption, setSelectedOption] = useState<ProviderOption | null>(null);
-  // Nothing starts selected until we know which card suits this computer, so
-  // nothing connects or downloads before then.
+  // Only "On this computer" is ever picked for the user, once the check says
+  // it suits; Online starts signing in, so only the user picks it.
   const [selectedPath, setSelectedPath] = useState<SelectedPath | null>(null);
-  const [pickedPath, setPickedPath] = useState<SelectedPath | null>(null);
+  const [pickedLocal, setPickedLocal] = useState(false);
   const [localCheck, setLocalCheck] = useState<LocalModelCheck | null>(null);
   const userChoseRef = useRef(false);
   const [showMoreProviders, setShowMoreProviders] = useState(false);
@@ -144,28 +149,20 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
   }, []);
 
   useEffect(() => {
-    if (featuresLoading) return;
-    // Online is Skink's default (distro/otari.md) whenever no local model suits.
-    const preselect = (path: SelectedPath, picked: boolean) => {
-      if (userChoseRef.current) return;
-      setSelectedPath(path);
-      if (picked) setPickedPath(path);
-    };
-    if (!localInference) {
-      preselect(OTARI, false);
-      return;
-    }
+    if (featuresLoading || !localInference) return;
     let cancelled = false;
     checkLocalModels().then(
       (check) => {
         if (cancelled) return;
         setLocalCheck(check);
-        preselect(runsLocally(check) ? LOCAL_MODEL : OTARI, true);
+        if (runsLocally(check) && !userChoseRef.current) {
+          setSelectedPath(LOCAL_MODEL);
+          setPickedLocal(true);
+        }
       },
       (error) => {
         if (cancelled) return;
         console.error('Failed to check this computer for a local model:', error);
-        preselect(OTARI, false);
       }
     );
     return () => {
@@ -173,12 +170,16 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
     };
   }, [featuresLoading, localInference]);
 
+  const localSize = localCheck ? localCardSize(localCheck) : null;
+  const localTooSmall = localSize?.kind === 'too-small';
   const localDescription = () => {
-    const size = localCheck ? localCardSize(localCheck) : { kind: 'unknown' as const };
-    if (size.kind === 'download') {
-      return intl.formatMessage(i18n.onThisComputerDownloadSize, { size: formatGB(size.bytes) });
+    if (localSize?.kind === 'download') {
+      return intl.formatMessage(i18n.onThisComputerDownloadSize, {
+        size: formatGB(localSize.bytes),
+      });
     }
-    if (size.kind === 'here') return intl.formatMessage(i18n.onThisComputerAlreadyHere);
+    if (localSize?.kind === 'here') return intl.formatMessage(i18n.onThisComputerAlreadyHere);
+    if (localTooSmall) return intl.formatMessage(i18n.onThisComputerTooSmall);
     return intl.formatMessage(i18n.onThisComputerDescription);
   };
 
@@ -274,6 +275,7 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
             icon={<HardDrive size={20} className="text-text-muted mb-2" />}
             title={intl.formatMessage(i18n.onThisComputer)}
             description={localDescription()}
+            disabled={localTooSmall}
           />
         )}
         <ChoiceCard
@@ -285,14 +287,12 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
         />
       </div>
       <p className="text-text-muted text-sm mt-2 mb-6 min-h-5">
-        {pickedPath && selectedPath === pickedPath
-          ? intl.formatMessage(pickedPath === LOCAL_MODEL ? i18n.pickedLocal : i18n.pickedOnline)
-          : null}
+        {pickedLocal && selectedPath === LOCAL_MODEL ? intl.formatMessage(i18n.pickedLocal) : null}
       </p>
 
       {selectedPath === OTARI && (
         <div className="animate-in fade-in slide-in-from-top-2 duration-300">
-          <OtariConnect onConfigured={onConfigured} />
+          <OtariConnect onConfigured={onConfigured} autoConnect />
         </div>
       )}
 

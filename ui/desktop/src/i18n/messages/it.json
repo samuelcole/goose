@@ -3143,6 +3143,9 @@
   "providerSelector.onThisComputerDownloadSize": {
     "defaultMessage": "Privato. Download di {size}."
   },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "Privato. Serve un computer più potente."
+  },
   "providerSelector.online": {
     "defaultMessage": "Online"
   },
@@ -3151,9 +3154,6 @@
   },
   "providerSelector.pickedLocal": {
     "defaultMessage": "Scelto perché questo computer può eseguirlo."
-  },
-  "providerSelector.pickedOnline": {
-    "defaultMessage": "Scelto per non appesantire questo computer."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Seleziona un provider"

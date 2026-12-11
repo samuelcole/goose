@@ -3143,6 +3143,9 @@
   "providerSelector.onThisComputerDownloadSize": {
     "defaultMessage": "Pribadi. Unduhan {size}."
   },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "Pribadi. Perlu komputer yang lebih besar."
+  },
   "providerSelector.online": {
     "defaultMessage": "Online"
   },
@@ -3151,9 +3154,6 @@
   },
   "providerSelector.pickedLocal": {
     "defaultMessage": "Dipilih karena komputer ini bisa menjalankannya."
-  },
-  "providerSelector.pickedOnline": {
-    "defaultMessage": "Dipilih agar komputer ini tetap ringan."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Pilih penyedia"

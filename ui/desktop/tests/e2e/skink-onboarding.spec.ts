@@ -79,16 +79,14 @@ test.describe('Skink onboarding', () => {
   test.describe('on a computer too small for a local model', () => {
     test.use({ machine: { totalMemoryBytes: 8 * GiB, freeDiskBytes: 500 * GiB } });
 
-    test('starts on Online and says why', async ({ goosePage: page }) => {
-      await expect(page.getByRole('button', { name: /^Online/ })).toHaveAttribute(
-        'aria-pressed',
-        'true'
-      );
-      await expect(page.getByRole('button', { name: /^On this computer/ })).toHaveAttribute(
-        'aria-pressed',
-        'false'
-      );
-      await expect(page.getByText('Picked to keep this computer light.')).toBeVisible();
+    test('picks nothing, and turns off On this computer', async ({ goosePage: page }) => {
+      const local = page.getByRole('button', { name: /^On this computer/ });
+      await expect(local).toContainText('Private. Needs a bigger computer.');
+      await expect(local).toBeDisabled();
+      await expect(page.getByRole('button', { pressed: true })).toHaveCount(0);
+      await expect(page.getByText(/^Picked/)).toHaveCount(0);
+      // Nothing connects until the user picks a card.
+      await expect(page.getByTestId('otari-connect')).toHaveCount(0);
     });
   });
 

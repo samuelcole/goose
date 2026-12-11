@@ -3143,6 +3143,9 @@
   "providerSelector.onThisComputerDownloadSize": {
     "defaultMessage": "Приватно. Скачивание {size}."
   },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "Приватно. Нужен компьютер помощнее."
+  },
   "providerSelector.online": {
     "defaultMessage": "Онлайн"
   },
@@ -3151,9 +3154,6 @@
   },
   "providerSelector.pickedLocal": {
     "defaultMessage": "Выбрано, потому что этот компьютер справится."
-  },
-  "providerSelector.pickedOnline": {
-    "defaultMessage": "Выбрано, чтобы не нагружать этот компьютер."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Выберите провайдера"

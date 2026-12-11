@@ -46,10 +46,10 @@ export function runsLocally(check: LocalModelCheck): boolean {
 }
 
 export type LocalCardSize =
-  { kind: 'download'; bytes: number } | { kind: 'here' } | { kind: 'unknown' };
+  { kind: 'download'; bytes: number } | { kind: 'here' } | { kind: 'too-small' };
 
 export function localCardSize(check: LocalModelCheck): LocalCardSize {
   if (modelIsHere(check)) return { kind: 'here' };
-  if (check.suggestion.kind === 'too-small') return { kind: 'unknown' };
+  if (check.suggestion.kind === 'too-small') return { kind: 'too-small' };
   return { kind: 'download', bytes: check.suggestion.model.downloadBytes };
 }

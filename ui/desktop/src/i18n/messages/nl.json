@@ -3248,6 +3248,9 @@
   "providerSelector.onThisComputerDownloadSize": {
     "defaultMessage": "Privé. {size} download."
   },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "Privé. Vraagt een grotere computer."
+  },
   "providerSelector.online": {
     "defaultMessage": "Online"
   },
@@ -3256,9 +3259,6 @@
   },
   "providerSelector.pickedLocal": {
     "defaultMessage": "Gekozen omdat deze computer het kan draaien."
-  },
-  "providerSelector.pickedOnline": {
-    "defaultMessage": "Gekozen om deze computer te ontlasten."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Kies een provider"
