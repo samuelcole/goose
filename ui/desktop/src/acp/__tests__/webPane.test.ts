@@ -1596,7 +1596,7 @@ describe('web pane', () => {
     expect(removeDocumentTools).toHaveBeenLastCalledWith('s1', 'doc-1');
   });
 
-  it('withdraws a crashed document\'s tools at once, and offers the next document\'s', async () => {
+  it("withdraws a crashed document's tools at once, and offers the next document's", async () => {
     await webPane.attachPagesSession('s1');
     grants.requestGrant('s1', 'https://tale.fyi');
     grants.getGrantPrompt()!.answer('session');
