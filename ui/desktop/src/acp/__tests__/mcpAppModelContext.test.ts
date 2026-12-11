@@ -6,6 +6,7 @@ import {
   setMcpAppModelContext,
   takePendingMcpAppModelContext,
 } from '../mcpAppModelContext';
+import { acpPromptSession } from '../prompt';
 
 const request = vi.fn();
 vi.mock('../acpConnection', () => ({
@@ -87,7 +88,6 @@ describe('MCP app model context', () => {
   });
 
   it('prepends pending context to the next prompt only', async () => {
-    const { acpPromptSession } = await import('../prompt');
     setMcpAppModelContext('s1', 'app-1', reader, {
       content: [{ type: 'text', text: 'Chapter 3' }],
     });

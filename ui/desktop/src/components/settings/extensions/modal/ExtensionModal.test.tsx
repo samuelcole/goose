@@ -6,6 +6,13 @@ import { ExtensionFormData } from '../utils';
 import { IntlTestWrapper } from '../../../../i18n/test-utils';
 import { acpUpsertConfig } from '../../../../acp/config';
 
+// Pasting a whole value takes one render, where typing it takes one per key; on a busy
+// machine, typed text was enough to push these tests past the time limit.
+const fill = async (user: ReturnType<typeof userEvent.setup>, element: Element, text: string) => {
+  await user.click(element);
+  await user.paste(text);
+};
+
 vi.mock('../../../../acp/config', async () => {
   const actual =
     await vi.importActual<typeof import('../../../../acp/config')>('../../../../acp/config');
@@ -22,7 +29,7 @@ const renderWithIntl = (ui: React.ReactElement, options?: RenderOptions) =>
 
 describe('ExtensionModal', () => {
   it('does not show unsaved changes dialog when closing without modifications', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const mockOnSubmit = vi.fn();
     const mockOnClose = vi.fn();
 
@@ -61,7 +68,7 @@ describe('ExtensionModal', () => {
   });
 
   it('shows unsaved changes dialog when name is modified', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const mockOnSubmit = vi.fn();
     const mockOnClose = vi.fn();
 
@@ -90,7 +97,7 @@ describe('ExtensionModal', () => {
 
     const nameInput = screen.getByPlaceholderText('Enter extension name...');
     await user.clear(nameInput);
-    await user.type(nameInput, 'New Name');
+    await fill(user, nameInput, 'New Name');
 
     const cancelButton = screen.getByRole('button', { name: 'Cancel' });
     await user.click(cancelButton);
@@ -100,7 +107,7 @@ describe('ExtensionModal', () => {
   });
 
   it('shows unsaved changes dialog when description is modified', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const mockOnSubmit = vi.fn();
     const mockOnClose = vi.fn();
 
@@ -129,7 +136,7 @@ describe('ExtensionModal', () => {
 
     const descriptionInput = screen.getByPlaceholderText('Optional description...');
     await user.clear(descriptionInput);
-    await user.type(descriptionInput, 'New description');
+    await fill(user, descriptionInput, 'New description');
 
     const cancelButton = screen.getByRole('button', { name: 'Cancel' });
     await user.click(cancelButton);
@@ -139,7 +146,7 @@ describe('ExtensionModal', () => {
   });
 
   it('shows unsaved changes dialog when timeout is modified', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const mockOnSubmit = vi.fn();
     const mockOnClose = vi.fn();
 
@@ -168,7 +175,7 @@ describe('ExtensionModal', () => {
 
     const timeoutInput = screen.getByDisplayValue('300');
     await user.clear(timeoutInput);
-    await user.type(timeoutInput, '600');
+    await fill(user, timeoutInput, '600');
 
     const cancelButton = screen.getByRole('button', { name: 'Cancel' });
     await user.click(cancelButton);
@@ -178,7 +185,7 @@ describe('ExtensionModal', () => {
   });
 
   it('creates a http_streamable extension', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const mockOnSubmit = vi.fn();
     const mockOnClose = vi.fn();
 
@@ -208,7 +215,7 @@ describe('ExtensionModal', () => {
     const nameInput = screen.getByPlaceholderText('Enter extension name...');
     const submitButton = screen.getByTestId('extension-submit-btn');
 
-    await user.type(nameInput, 'Test MCP');
+    await fill(user, nameInput, 'Test MCP');
 
     const typeSelect = screen.getByRole('combobox');
     await user.click(typeSelect);
@@ -221,10 +228,10 @@ describe('ExtensionModal', () => {
     });
 
     const endpointInput = screen.getByPlaceholderText('Enter endpoint URL...');
-    await user.type(endpointInput, 'https://foo.bar.com/mcp/');
+    await fill(user, endpointInput, 'https://foo.bar.com/mcp/');
 
     const descriptionInput = screen.getByPlaceholderText('Optional description...');
-    await user.type(descriptionInput, 'Test MCP extension');
+    await fill(user, descriptionInput, 'Test MCP extension');
 
     const headerNameInput = screen.getByPlaceholderText('Header name');
     const headerValueInput = screen
@@ -235,9 +242,9 @@ describe('ExtensionModal', () => {
           input.parentElement?.parentElement?.textContent?.includes('Request Headers')
       );
 
-    await user.type(headerNameInput, 'Authorization');
+    await fill(user, headerNameInput, 'Authorization');
     if (headerValueInput) {
-      await user.type(headerValueInput, 'Bearer abc123');
+      await fill(user, headerValueInput, 'Bearer abc123');
     }
 
     await user.click(submitButton);
@@ -292,7 +299,7 @@ describe('ExtensionModal', () => {
     }
 
     it('captures a pending env var typed but not "+ Added" when Submit is clicked', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       const mockOnSubmit = vi.fn();
       const mockOnClose = vi.fn();
 
@@ -307,16 +314,17 @@ describe('ExtensionModal', () => {
         />
       );
 
-      await user.type(screen.getByPlaceholderText('Enter extension name...'), 'WooMCP');
-      await user.type(
+      await fill(user, screen.getByPlaceholderText('Enter extension name...'), 'WooMCP');
+      await fill(
+        user,
         screen.getByPlaceholderText(/^e\.g\. npx/),
         'npx -y @automattic/mcp-wordpress-remote@latest'
       );
 
       const { envVarKeyInput, envVarValueInput } = getEnvVarInputs();
-      await user.type(envVarKeyInput, 'JWT_TOKEN');
+      await fill(user, envVarKeyInput, 'JWT_TOKEN');
       if (envVarValueInput) {
-        await user.type(envVarValueInput, 'my_very_long_token');
+        await fill(user, envVarValueInput, 'my_very_long_token');
       }
 
       // Note: intentionally NOT clicking the "+ Add" button — this is the #8969 repro.
@@ -341,7 +349,7 @@ describe('ExtensionModal', () => {
     });
 
     it('does not capture a pending env var when only the key is filled', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       const mockOnSubmit = vi.fn();
       const mockOnClose = vi.fn();
 
@@ -356,11 +364,11 @@ describe('ExtensionModal', () => {
         />
       );
 
-      await user.type(screen.getByPlaceholderText('Enter extension name...'), 'WooMCP');
-      await user.type(screen.getByPlaceholderText(/^e\.g\. npx/), 'npx -y something');
+      await fill(user, screen.getByPlaceholderText('Enter extension name...'), 'WooMCP');
+      await fill(user, screen.getByPlaceholderText(/^e\.g\. npx/), 'npx -y something');
 
       const { envVarKeyInput } = getEnvVarInputs();
-      await user.type(envVarKeyInput, 'LONELY_KEY');
+      await fill(user, envVarKeyInput, 'LONELY_KEY');
       // Intentionally leaving the value field empty.
 
       await user.click(screen.getByTestId('extension-submit-btn'));

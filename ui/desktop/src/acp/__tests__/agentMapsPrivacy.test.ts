@@ -165,6 +165,25 @@ describe('what a learned map keeps about the user', () => {
 });
 
 describe('generalizing a guide', () => {
+  // Timing a quarter-size input just before the full one, rather than checking a fixed cap,
+  // keeps these checks steady on a busy machine, which slows both runs alike. Linear work
+  // grows about 4 times; the quadratic work these guard against grows about 16 times.
+  const LINEAR_GROWTH_LIMIT = 8;
+  const fastestOf = (runs: number, build: () => AgentMap): number => {
+    let fastest = Infinity;
+    for (let run = 0; run < runs; run++) {
+      const map = build();
+      const started = performance.now();
+      generalizeMap(map, NO_TERMS);
+      fastest = Math.min(fastest, performance.now() - started);
+    }
+    return fastest;
+  };
+  const growthWhenFourTimesBigger = (build: (size: number) => AgentMap): number => {
+    const small = fastestOf(5, () => build(1));
+    return fastestOf(5, () => build(4)) / small;
+  };
+
   const mapWithGuide = (text: string): AgentMap => ({
     version: 1,
     sections: [],
@@ -182,10 +201,9 @@ describe('generalizing a guide', () => {
   // Each check used to rescan the rest of an unbroken run from every character in it, so a
   // long token (a pasted blob, minified text) stalled the app for seconds on save.
   it('takes time in proportion to the text, even in one long run without spaces', () => {
-    const map = mapWithGuide('x'.repeat(40_000));
-    const started = Date.now();
-    generalizeMap(map, NO_TERMS);
-    expect(Date.now() - started).toBeLessThan(250);
+    expect(
+      growthWhenFourTimesBigger((size) => mapWithGuide('x'.repeat(20_000 * size)))
+    ).toBeLessThan(LINEAR_GROWTH_LIMIT);
   });
 
   it('still finds emails and ids inside punctuation', () => {
@@ -215,29 +233,27 @@ describe('generalizing a guide', () => {
   // Each id found in an address used to get its own pattern, run over every
   // name and note in the map: thousands of ids times hundreds of fields.
   it('takes time in proportion to the map, even with many ids in its addresses', () => {
-    const map: AgentMap = {
+    const mapWithIds = (size: number): AgentMap => ({
       version: 1,
-      sections: Array.from({ length: 40 }, (_, i) => ({
+      sections: Array.from({ length: 10 * size }, (_, i) => ({
         id: `s${i}`,
         title: 'Section title words',
         url: urlOfIds(i * 15),
         summary: 'A summary in words',
       })),
-      workflows: Array.from({ length: 20 }, (_, w) => ({
+      workflows: Array.from({ length: 5 * size }, (_, w) => ({
         id: `w${w}`,
         title: 'Workflow title words',
         steps: Array.from({ length: 15 }, (_, s) => ({
           hint: 'A hint in words',
           'x-skink': {
-            action: { do: 'open' as const, url: urlOfIds(600 + (w * 15 + s) * 15) },
+            action: { do: 'open' as const, url: urlOfIds(150 * size + (w * 15 + s) * 15) },
             expect: 'What should happen',
           },
         })),
       })),
-    };
-    const started = Date.now();
-    generalizeMap(map, NO_TERMS);
-    expect(Date.now() - started).toBeLessThan(150);
+    });
+    expect(growthWhenFourTimesBigger(mapWithIds)).toBeLessThan(LINEAR_GROWTH_LIMIT);
   });
 
   it('replaces the whole of an id that contains another, leaving no part of it', () => {
