@@ -113,6 +113,18 @@ describe('SuggestedLocalModel', () => {
     expect(calls).toEqual(['save', 'enable', 'configured']);
   });
 
+  it('does not offer to download the same model Ollama already has', async () => {
+    const [allowed, plainName] = Object.entries(OLLAMA_ALLOWLIST)[0];
+    const suggestion = chooseSuggestion(FITS_LARGEST);
+    if (suggestion.kind !== 'suggest') throw new Error('expected a fitting suggestion');
+    expect(suggestion.model.name).toBe(plainName);
+    localModels.ollamaModels.mockResolvedValue([allowed]);
+    renderPicker();
+
+    await screen.findByRole('button', { name: `Use ${plainName}` });
+    expect(screen.queryByRole('button', { name: /Download and use/i })).not.toBeInTheDocument();
+  });
+
   it('does not offer an Ollama model that is not on the allowlist', async () => {
     const notAllowed = 'totally-unvetted-model:999b';
     expect(Object.keys(OLLAMA_ALLOWLIST)).not.toContain(notAllowed);
