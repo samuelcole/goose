@@ -1043,6 +1043,92 @@ describe('web pane', () => {
     });
   });
 
+  // A page with no tools reports only that it loaded, from its `load` event.
+  function opensLoadedPage(after?: (sessionId: string, documentId: string) => void): void {
+    electronWebPane.open.mockImplementationOnce(async (sessionId: string, _guestId, url) => {
+      const { host, origin } = new URL(url);
+      const documentId = `page-${++pagesLoaded}`;
+      emit({ type: 'document', sessionId, documentId, host, origin });
+      emit({ type: 'loaded', sessionId, documentId });
+      after?.(sessionId, documentId);
+      return { url, title: 'Plain', status: 200 };
+    });
+  }
+
+  async function openWithFakeClock(url: string, waitMs: number) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    let answered = false;
+    try {
+      const opened = callPaneTool('webpane_open', { url }).then((result) => {
+        answered = true;
+        return result as { text: string };
+      });
+      await vi.advanceTimersByTimeAsync(waitMs);
+      const answeredInTime = answered;
+      await vi.advanceTimersByTimeAsync(5_000);
+      return { answeredInTime, result: await opened };
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+
+  it("answers an open as soon as a page with no tools has loaded, without waiting out the tools' grace", async () => {
+    await webPane.attachPagesSession('s1');
+    opensLoadedPage();
+    const { answeredInTime, result } = await openWithFakeClock('https://plain.example/', 400);
+    expect(answeredInTime).toBe(true);
+    expect(JSON.parse(result.text)).toMatchObject({ url: 'https://plain.example/' });
+  });
+
+  const registersJustAfterLoad = (sessionId: string, documentId: string) => {
+    setTimeout(
+      () =>
+        emit({
+          type: 'tools',
+          sessionId,
+          documentId,
+          tools: [{ name: 'find_book', description: 'Find a book' }],
+        }),
+      100
+    );
+  };
+
+  it('still offers the next step tools a granted page registers just after it loaded', async () => {
+    await webPane.attachPagesSession('s1');
+    grants.requestGrant('s1', 'https://late.example');
+    grants.getGrantPrompt()!.answer('always');
+    opensLoadedPage(registersJustAfterLoad);
+    await openWithFakeClock('https://late.example/', 0);
+    expect(setDocumentTools).toHaveBeenCalledWith(
+      's1',
+      expect.any(String),
+      'late.example page',
+      [{ name: 'find_book', description: 'Find a book' }],
+      expect.any(Object),
+      'https://late.example'
+    );
+  });
+
+  it('still tells the next step about tools an ungranted page registers just after it loaded', async () => {
+    await webPane.attachPagesSession('s1');
+    opensLoadedPage(registersJustAfterLoad);
+    const { result } = await openWithFakeClock('https://late.example/', 0);
+    expect(JSON.parse(result.text).note).toMatch(/offers its own tools/);
+  });
+
+  it('waits out the grace when only an earlier document reported it loaded', async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.open.mockImplementationOnce(async (sessionId: string, _guestId, url) => {
+      const { host, origin } = new URL(url);
+      emit({ type: 'document', sessionId, documentId: 'old', host, origin });
+      emit({ type: 'document', sessionId, documentId: 'new', host, origin });
+      emit({ type: 'loaded', sessionId, documentId: 'old' });
+      return { url, title: 'Plain', status: 200 };
+    });
+    const { answeredInTime } = await openWithFakeClock('https://plain.example/', 400);
+    expect(answeredInTime).toBe(false);
+  });
+
   it('credits a visit that redirects to the site it lands on as well', async () => {
     await webPane.attachPagesSession('s1');
     opensPage({

@@ -296,6 +296,19 @@ describe('web pane main', () => {
       expect(tools).toEqual(['doc-2']);
     });
 
+    it("reports the current document's load, and ignores a crashed document's", async () => {
+      const { owner, guest } = await crashedPage();
+
+      handlers.get('web-pane-page:loaded')!({ sender: guest }, 'doc-1');
+      handlers.get('web-pane-page:document')!({ sender: guest }, 'doc-2', 'tale.fyi');
+      handlers.get('web-pane-page:loaded')!({ sender: guest }, 'doc-2');
+
+      const loaded = owner.sent
+        .map(({ payload }) => payload as WebPaneEvent)
+        .filter((event) => event.type === 'loaded');
+      expect(loaded).toEqual([{ type: 'loaded', sessionId: 's1', documentId: 'doc-2' }]);
+    });
+
     it('says nothing about a document when the page crashes before it had one', async () => {
       const { owner, guest } = await setUp();
       await handlers.get('web-pane:go')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/');

@@ -595,6 +595,11 @@ function handleEvent(event: WebPaneEvent): void {
       reconcileDocument(sessionId);
       break;
     }
+    case 'loaded': {
+      const doc = documents.get(sessionId);
+      if (doc?.documentId === event.documentId) doc.settled = true;
+      break;
+    }
     case 'mcpServer': {
       const doc = documents.get(sessionId);
       if (!doc || doc.documentId !== event.documentId) return;
@@ -2084,8 +2089,10 @@ async function runPaneTool(
 const PAGE_TOOLS_GRACE_MS = 1500;
 const PAGE_SETTLE_LIMIT_MS = 5000;
 
-// A loaded page registers its tools and names its site's server a moment
-// later. Waiting for them lets the agent's next step see them.
+// A page registers its tools and names its site's server as it loads, and
+// says when it has loaded. Waiting for that lets the agent's next step see
+// them; the grace covers a page that never says, and the last 200 ms a tool
+// registered just after its load.
 async function pageSettled(sessionId: string): Promise<void> {
   const deadline = Date.now() + PAGE_SETTLE_LIMIT_MS;
   const graceEnd = Date.now() + PAGE_TOOLS_GRACE_MS;
