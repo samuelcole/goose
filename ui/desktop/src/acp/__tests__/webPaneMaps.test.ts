@@ -20,12 +20,21 @@ vi.mock('../acpConnection', () => ({
 }));
 
 let emit: (event: WebPaneEvent) => void = () => {};
+let pagesLoaded = 0;
+// A page loaded in the pane reports its document and then its tools, as the
+// page's preload and model-context shim do. A page that never reports would
+// make every open wait out webPane.ts's tools grace in real time.
+function loadPage(sessionId: string, url: string): void {
+  const { host, origin } = new URL(url);
+  const documentId = `page-${++pagesLoaded}`;
+  emit({ type: 'document', sessionId, documentId, host, origin });
+  emit({ type: 'tools', sessionId, documentId, tools: [] });
+}
 const electronWebPane = {
-  open: vi.fn(async (_sessionId: string, _guestId: number, url: string) => ({
-    url,
-    title: 'Shop',
-    status: 200,
-  })),
+  open: vi.fn(async (sessionId: string, _guestId: number, url: string) => {
+    loadPage(sessionId, url);
+    return { url, title: 'Shop', status: 200 };
+  }),
   close: vi.fn(),
   callTool: vi.fn(),
   cancelTool: vi.fn(),
