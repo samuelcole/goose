@@ -2531,11 +2531,23 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Unbenannte Sitzung"
   },
-  "onboarding.ceiling.always": {
-    "defaultMessage": "Bezahlen, öffentlich posten, senden und löschen fragen immer. Du kannst das in den Einstellungen ändern."
+  "onboarding.ceiling.least": {
+    "defaultMessage": "Zeigt mir, wie"
   },
-  "onboarding.ceiling.question": {
-    "defaultMessage": "Soll dein Agent auf Websites nur anleiten, auf Dinge zeigen, mit deiner Zustimmung klicken oder es einfach tun?"
+  "onboarding.ceiling.most": {
+    "defaultMessage": "Erledigt es für mich"
+  },
+  "onboarding.ceiling.slider": {
+    "defaultMessage": "Wie viel soll Skink auf Websites tun?"
+  },
+  "onboarding.chatgpt.failed": {
+    "defaultMessage": "Die Anmeldung hat nicht geklappt. Versuche es noch einmal."
+  },
+  "onboarding.chatgpt.signIn": {
+    "defaultMessage": "Mit ChatGPT anmelden"
+  },
+  "onboarding.chatgpt.signingIn": {
+    "defaultMessage": "Schließe die Anmeldung in deinem Browser ab …"
   },
   "onboarding.memory.notNow": {
     "defaultMessage": "Nicht jetzt"
@@ -2549,17 +2561,20 @@
   "onboarding.memory.yes": {
     "defaultMessage": "Ja, merken (lädt etwa 1,3 GB herunter)"
   },
+  "onboarding.moreOptions": {
+    "defaultMessage": "Weitere Optionen"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "Der Server startet möglicherweise gerade oder ist vorübergehend nicht verfügbar."
   },
   "onboardingGuard.checkProviderErrorTitle": {
-    "defaultMessage": "Verbindung zum Goose-Server nicht möglich"
+    "defaultMessage": "Skink konnte seinen Agenten nicht starten"
   },
   "onboardingGuard.retry": {
     "defaultMessage": "Erneut versuchen"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "Dein persönlicher Agent. Wähle ein Modell, um zu beginnen."
+    "defaultMessage": "Dein persönlicher Agent. Wähle, wie er läuft."
   },
   "onboardingGuard.welcomeTitle": {
     "defaultMessage": "Willkommen bei Skink"
@@ -2576,8 +2591,8 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Lokales Modell bereit"
   },
-  "otariConnect.advanced": {
-    "defaultMessage": "Erweitert"
+  "onboardingSuccess.onThisComputer": {
+    "defaultMessage": "{modelName} auf diesem Computer"
   },
   "otariConnect.apiKey": {
     "defaultMessage": "API-Schlüssel"
@@ -2604,10 +2619,10 @@
     "defaultMessage": "Verbinden"
   },
   "otariConnect.foundLocal": {
-    "defaultMessage": "Otari läuft auf diesem Computer."
+    "defaultMessage": "Deine Chats bleiben auf diesem Computer."
   },
   "otariConnect.foundRemote": {
-    "defaultMessage": "Dieses Otari wird von {host} betrieben, nicht auf diesem Computer. Deine Chats gehen an diesen Server."
+    "defaultMessage": "Deine Chats gehen an {host}."
   },
   "otariConnect.insecure": {
     "defaultMessage": "Verwende eine https://-Adresse. Einfaches http:// funktioniert nur für diesen Computer."
@@ -2659,9 +2674,6 @@
   },
   "otariConnect.useKey": {
     "defaultMessage": "Schlüssel verwenden"
-  },
-  "otariConnect.useKeyInstead": {
-    "defaultMessage": "Stattdessen einen API-Schlüssel verwenden"
   },
   "otariConnect.useModel": {
     "defaultMessage": "Dieses Modell verwenden"
@@ -3116,26 +3128,26 @@
   "providerSelector.addCustomProviderTitle": {
     "defaultMessage": "Benutzerdefinierten Anbieter hinzufügen"
   },
-  "providerSelector.connectProvider": {
-    "defaultMessage": "Mit einem Anbieter verbinden"
+  "providerSelector.onThisComputer": {
+    "defaultMessage": "Auf diesem Computer"
   },
-  "providerSelector.connectProviderDescription": {
-    "defaultMessage": "Verbinden Sie OpenAI, Anthropic, Google usw."
+  "providerSelector.onThisComputerDescription": {
+    "defaultMessage": "Privat. Ein Download."
   },
-  "providerSelector.localModelDescription": {
-    "defaultMessage": "Laden Sie ein Modell herunter und führen Sie es vollständig auf Ihrem Rechner aus. Keine API-Schlüssel, keine Konten."
+  "providerSelector.online": {
+    "defaultMessage": "Online"
   },
-  "providerSelector.otariDescription": {
-    "defaultMessage": "Verbinde dich mit einem Otari-Gateway, auf diesem Computer oder einem, dem du vertraust."
+  "providerSelector.onlineDescription": {
+    "defaultMessage": "In Sekunden bereit."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Einen Anbieter auswählen"
   },
-  "providerSelector.useLocalModel": {
-    "defaultMessage": "Ein lokales Modell verwenden"
+  "providerSelector.yourAccount": {
+    "defaultMessage": "Dein Konto"
   },
-  "providerSelector.useOtari": {
-    "defaultMessage": "Otari verwenden"
+  "providerSelector.yourAccountDescription": {
+    "defaultMessage": "ChatGPT und andere."
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "Einstellungen zur Anbieterkonfiguration"
@@ -4743,7 +4755,7 @@
     "defaultMessage": "Für diesen Download werden etwa {gb} GB freier Speicher benötigt."
   },
   "skinkLocalModels.ollamaAlready": {
-    "defaultMessage": "Bereits in Ollama auf diesem Computer installiert."
+    "defaultMessage": "Schon auf diesem Computer."
   },
   "skinkLocalModels.orDownloadInstead": {
     "defaultMessage": "Oder laden Sie ein Modell herunter, das zu diesem Computer passt:"
@@ -4770,7 +4782,7 @@
     "defaultMessage": "{modelName} verwenden"
   },
   "skinkLocalModels.useOtariInstead": {
-    "defaultMessage": "Otari stattdessen verwenden"
+    "defaultMessage": "Stattdessen online nutzen"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Rechtschreibung in der Chat-Eingabe prüfen. Erfordert einen Neustart, um wirksam zu werden."

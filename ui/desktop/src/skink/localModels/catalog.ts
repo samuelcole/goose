@@ -41,6 +41,16 @@ export function plainModelName(
   return catalog.find((model) => model.spec === modelId)?.name ?? modelId;
 }
 
+/** The plain name of a model Skink suggests, downloaded or from Ollama; null for any other. */
+export function suggestedModelName(providerId: string, modelId: string | null): string | null {
+  if (!modelId) return null;
+  if (providerId === 'local') {
+    return SUGGESTED_LOCAL_MODELS.find((model) => model.spec === modelId)?.name ?? null;
+  }
+  if (providerId === 'ollama') return OLLAMA_ALLOWLIST[modelId] ?? null;
+  return null;
+}
+
 export type SuggestionResult =
   | { kind: 'suggest'; model: SuggestedModel }
   | { kind: 'too-small' }

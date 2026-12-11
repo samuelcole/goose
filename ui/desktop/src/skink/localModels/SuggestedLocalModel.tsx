@@ -46,7 +46,7 @@ const i18n = defineMessages({
   },
   ollamaAlready: {
     id: 'skinkLocalModels.ollamaAlready',
-    defaultMessage: 'Already installed in Ollama on this computer.',
+    defaultMessage: 'Already on this computer.',
   },
   useOllamaModel: {
     id: 'skinkLocalModels.useOllamaModel',
@@ -74,7 +74,7 @@ const i18n = defineMessages({
   },
   useOtariInstead: {
     id: 'skinkLocalModels.useOtariInstead',
-    defaultMessage: 'Use Otari instead',
+    defaultMessage: 'Go online instead',
   },
   lowDisk: {
     id: 'skinkLocalModels.lowDisk',

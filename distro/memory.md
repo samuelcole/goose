@@ -31,7 +31,7 @@ If the memory server stops on its own after it's up, the app starts it again: af
 
 Only one memory system is active in a chat, so the same conversation can be compared with and without MilaMem.
 
-In a packaged app, memory is `off` until the person chooses: onboarding asks, and Settings has a switch. The switch sets `milamem` or `off`.
+In a packaged app, memory is `off` until the person chooses: onboarding asks, on its own screen after "Get Started", and Settings has a switch. The switch sets `milamem` or `off`.
 
 ## In a packaged app
 

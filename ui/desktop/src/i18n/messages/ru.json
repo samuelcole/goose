@@ -2531,11 +2531,23 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Безымянный сеанс"
   },
-  "onboarding.ceiling.always": {
-    "defaultMessage": "Оплата, публичные публикации, отправка и удаление всегда требуют подтверждения. Вы можете изменить это в настройках."
+  "onboarding.ceiling.least": {
+    "defaultMessage": "Показывает, как"
   },
-  "onboarding.ceiling.question": {
-    "defaultMessage": "На веб-сайтах агент должен только направлять вас, указывать на элементы, нажимать с вашего согласия или просто делать это?"
+  "onboarding.ceiling.most": {
+    "defaultMessage": "Делает за меня"
+  },
+  "onboarding.ceiling.slider": {
+    "defaultMessage": "Сколько Skink может делать на сайтах?"
+  },
+  "onboarding.chatgpt.failed": {
+    "defaultMessage": "Не удалось войти. Попробуйте ещё раз."
+  },
+  "onboarding.chatgpt.signIn": {
+    "defaultMessage": "Войти через ChatGPT"
+  },
+  "onboarding.chatgpt.signingIn": {
+    "defaultMessage": "Завершите вход в браузере…"
   },
   "onboarding.memory.notNow": {
     "defaultMessage": "Не сейчас"
@@ -2549,17 +2561,20 @@
   "onboarding.memory.yes": {
     "defaultMessage": "Да, запоминать (загрузка около 1,3 ГБ)"
   },
+  "onboarding.moreOptions": {
+    "defaultMessage": "Другие варианты"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "Сервер может запускаться или быть временно недоступен."
   },
   "onboardingGuard.checkProviderErrorTitle": {
-    "defaultMessage": "Не удалось подключиться к серверу Goose"
+    "defaultMessage": "Skink не удалось запустить агента"
   },
   "onboardingGuard.retry": {
     "defaultMessage": "Повторить"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "Ваш личный агент. Выберите модель, чтобы начать."
+    "defaultMessage": "Ваш личный агент. Выберите, как он работает."
   },
   "onboardingGuard.welcomeTitle": {
     "defaultMessage": "Добро пожаловать в Skink"
@@ -2576,8 +2591,8 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Локальная модель готова"
   },
-  "otariConnect.advanced": {
-    "defaultMessage": "Дополнительно"
+  "onboardingSuccess.onThisComputer": {
+    "defaultMessage": "{modelName} на этом компьютере"
   },
   "otariConnect.apiKey": {
     "defaultMessage": "API-ключ"
@@ -2604,10 +2619,10 @@
     "defaultMessage": "Подключить"
   },
   "otariConnect.foundLocal": {
-    "defaultMessage": "Otari работает на этом компьютере."
+    "defaultMessage": "Ваши чаты остаются на этом компьютере."
   },
   "otariConnect.foundRemote": {
-    "defaultMessage": "Этот Otari работает у {host}, а не на этом компьютере. Ваши чаты отправляются на этот сервер."
+    "defaultMessage": "Ваши чаты отправляются на {host}."
   },
   "otariConnect.insecure": {
     "defaultMessage": "Используйте адрес https://. Обычный http:// работает только для этого компьютера."
@@ -2659,9 +2674,6 @@
   },
   "otariConnect.useKey": {
     "defaultMessage": "Использовать ключ"
-  },
-  "otariConnect.useKeyInstead": {
-    "defaultMessage": "Использовать API-ключ"
   },
   "otariConnect.useModel": {
     "defaultMessage": "Использовать эту модель"
@@ -3116,26 +3128,26 @@
   "providerSelector.addCustomProviderTitle": {
     "defaultMessage": "Добавить пользовательского провайдера"
   },
-  "providerSelector.connectProvider": {
-    "defaultMessage": "Подключиться к провайдеру"
+  "providerSelector.onThisComputer": {
+    "defaultMessage": "На этом компьютере"
   },
-  "providerSelector.connectProviderDescription": {
-    "defaultMessage": "Подключите OpenAI, Anthropic, Google и т. д."
+  "providerSelector.onThisComputerDescription": {
+    "defaultMessage": "Приватно. Одна загрузка."
   },
-  "providerSelector.localModelDescription": {
-    "defaultMessage": "Скачайте модель и запускайте её полностью на своем компьютере. Без API-ключей и учетных записей."
+  "providerSelector.online": {
+    "defaultMessage": "Онлайн"
   },
-  "providerSelector.otariDescription": {
-    "defaultMessage": "Подключитесь к шлюзу Otari на этом компьютере или на сервере, которому вы доверяете."
+  "providerSelector.onlineDescription": {
+    "defaultMessage": "Готово за секунды."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Выберите провайдера"
   },
-  "providerSelector.useLocalModel": {
-    "defaultMessage": "Использовать локальную модель"
+  "providerSelector.yourAccount": {
+    "defaultMessage": "Ваш аккаунт"
   },
-  "providerSelector.useOtari": {
-    "defaultMessage": "Использовать Otari"
+  "providerSelector.yourAccountDescription": {
+    "defaultMessage": "ChatGPT и другие."
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "Настройки конфигурации провайдера"
@@ -4743,7 +4755,7 @@
     "defaultMessage": "Для скачивания этой модели требуется около {gb} ГБ свободного места."
   },
   "skinkLocalModels.ollamaAlready": {
-    "defaultMessage": "Уже установлено в Ollama на этом компьютере."
+    "defaultMessage": "Уже на этом компьютере."
   },
   "skinkLocalModels.orDownloadInstead": {
     "defaultMessage": "Либо скачайте модель, подходящую для этого компьютера:"
@@ -4770,7 +4782,7 @@
     "defaultMessage": "Использовать {modelName}"
   },
   "skinkLocalModels.useOtariInstead": {
-    "defaultMessage": "Использовать Otari вместо этого"
+    "defaultMessage": "Использовать онлайн"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Проверять орфографию в поле ввода чата. Для применения требуется перезапуск."

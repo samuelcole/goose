@@ -2531,11 +2531,23 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "제목 없는 세션"
   },
-  "onboarding.ceiling.always": {
-    "defaultMessage": "결제, 공개 게시, 전송, 삭제는 항상 확인을 요청합니다. 설정에서 변경할 수 있습니다."
+  "onboarding.ceiling.least": {
+    "defaultMessage": "방법을 알려줘요"
   },
-  "onboarding.ceiling.question": {
-    "defaultMessage": "웹사이트에서 에이전트가 안내만 하도록 할지, 대상을 가리키도록 할지, 승인 후 클릭하도록 할지, 바로 실행하도록 할지 선택하세요."
+  "onboarding.ceiling.most": {
+    "defaultMessage": "대신 해줘요"
+  },
+  "onboarding.ceiling.slider": {
+    "defaultMessage": "Skink가 웹사이트에서 얼마나 해야 할까요?"
+  },
+  "onboarding.chatgpt.failed": {
+    "defaultMessage": "로그인하지 못했습니다. 다시 시도하세요."
+  },
+  "onboarding.chatgpt.signIn": {
+    "defaultMessage": "ChatGPT로 로그인"
+  },
+  "onboarding.chatgpt.signingIn": {
+    "defaultMessage": "브라우저에서 로그인을 마치세요…"
   },
   "onboarding.memory.notNow": {
     "defaultMessage": "지금은 안 함"
@@ -2549,17 +2561,20 @@
   "onboarding.memory.yes": {
     "defaultMessage": "예, 기억하기 (약 1.3GB 다운로드)"
   },
+  "onboarding.moreOptions": {
+    "defaultMessage": "더 많은 옵션"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "서버가 시작 중이거나 일시적으로 사용할 수 없습니다."
   },
   "onboardingGuard.checkProviderErrorTitle": {
-    "defaultMessage": "goose 서버에 접속할 수 없습니다"
+    "defaultMessage": "Skink가 에이전트를 시작하지 못했습니다"
   },
   "onboardingGuard.retry": {
     "defaultMessage": "다시 시도"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "나만의 에이전트입니다. 시작하려면 모델을 선택하세요."
+    "defaultMessage": "나만의 에이전트. 실행 방식을 고르세요."
   },
   "onboardingGuard.welcomeTitle": {
     "defaultMessage": "Skink에 오신 것을 환영합니다"
@@ -2576,8 +2591,8 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "로컬 모델 준비됨"
   },
-  "otariConnect.advanced": {
-    "defaultMessage": "고급"
+  "onboardingSuccess.onThisComputer": {
+    "defaultMessage": "이 컴퓨터의 {modelName}"
   },
   "otariConnect.apiKey": {
     "defaultMessage": "API 키"
@@ -2604,10 +2619,10 @@
     "defaultMessage": "연결"
   },
   "otariConnect.foundLocal": {
-    "defaultMessage": "Otari가 이 컴퓨터에서 실행 중입니다."
+    "defaultMessage": "채팅은 이 컴퓨터에 남습니다."
   },
   "otariConnect.foundRemote": {
-    "defaultMessage": "이 Otari는 이 컴퓨터가 아니라 {host}에서 운영합니다. 채팅은 그 서버로 전송됩니다."
+    "defaultMessage": "채팅은 {host}(으)로 전송됩니다."
   },
   "otariConnect.insecure": {
     "defaultMessage": "https:// 주소를 사용하세요. 일반 http://는 이 컴퓨터에서만 작동합니다."
@@ -2659,9 +2674,6 @@
   },
   "otariConnect.useKey": {
     "defaultMessage": "키 사용"
-  },
-  "otariConnect.useKeyInstead": {
-    "defaultMessage": "대신 API 키 사용"
   },
   "otariConnect.useModel": {
     "defaultMessage": "이 모델 사용"
@@ -3116,26 +3128,26 @@
   "providerSelector.addCustomProviderTitle": {
     "defaultMessage": "사용자 지정 제공업체 추가"
   },
-  "providerSelector.connectProvider": {
-    "defaultMessage": "제공업체에 연결"
+  "providerSelector.onThisComputer": {
+    "defaultMessage": "이 컴퓨터에서"
   },
-  "providerSelector.connectProviderDescription": {
-    "defaultMessage": "OpenAI, Anthropic, Google 등을 연결합니다."
+  "providerSelector.onThisComputerDescription": {
+    "defaultMessage": "비공개. 한 번만 다운로드."
   },
-  "providerSelector.localModelDescription": {
-    "defaultMessage": "모델을 다운로드하여 이 기기에서 실행하세요. API 키나 계정이 필요하지 않습니다."
+  "providerSelector.online": {
+    "defaultMessage": "온라인"
   },
-  "providerSelector.otariDescription": {
-    "defaultMessage": "이 컴퓨터나 신뢰하는 서버의 Otari 게이트웨이에 연결합니다."
+  "providerSelector.onlineDescription": {
+    "defaultMessage": "몇 초 만에 준비됩니다."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "제공업체 선택"
   },
-  "providerSelector.useLocalModel": {
-    "defaultMessage": "로컬 모델 사용"
+  "providerSelector.yourAccount": {
+    "defaultMessage": "내 계정"
   },
-  "providerSelector.useOtari": {
-    "defaultMessage": "Otari 사용"
+  "providerSelector.yourAccountDescription": {
+    "defaultMessage": "ChatGPT 등."
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "제공업체 구성 설정"
@@ -4743,7 +4755,7 @@
     "defaultMessage": "이 모델을 다운로드하려면 약 {gb}GB의 여유 공간이 필요합니다."
   },
   "skinkLocalModels.ollamaAlready": {
-    "defaultMessage": "이 컴퓨터의 Ollama에 이미 설치되어 있습니다."
+    "defaultMessage": "이미 이 컴퓨터에 있습니다."
   },
   "skinkLocalModels.orDownloadInstead": {
     "defaultMessage": "또는 이 컴퓨터에 맞는 모델을 다운로드하세요:"
@@ -4770,7 +4782,7 @@
     "defaultMessage": "{modelName} 사용"
   },
   "skinkLocalModels.useOtariInstead": {
-    "defaultMessage": "대신 Otari 사용"
+    "defaultMessage": "대신 온라인 사용"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "채팅 입력창의 맞춤법을 검사합니다. 적용하려면 다시 시작해야 합니다."

@@ -160,8 +160,11 @@ describe('acting controls', () => {
 
   it('asks the ceiling at onboarding, starting at 3', async () => {
     render(<CeilingQuestion />, { wrapper: IntlTestWrapper });
-    expect(screen.getByRole('radio', { name: 'Act with my OK' })).toBeChecked();
-    await userEvent.setup().click(screen.getByRole('radio', { name: 'Only guide me' }));
+    const slider = screen.getByRole('slider');
+    expect(slider).toHaveAttribute('aria-valuetext', 'Act with my OK');
+    slider.focus();
+    await userEvent.setup().keyboard('{Home}');
     expect(levels.getActingPrefs()).toMatchObject({ ceiling: 1 });
+    expect(slider).toHaveAttribute('aria-valuetext', 'Only guide me');
   });
 });
