@@ -77,6 +77,13 @@ if (process.isMainFrame) {
     });
   });
 
+  // Most pages never register a tool, so they never sync. Saying they loaded
+  // lets the agent's open stop waiting for tools that won't come. The task
+  // queues it behind a tool list the page's load handlers just registered.
+  window.addEventListener('load', () => {
+    setTimeout(() => ipcRenderer.send('web-pane-page:loaded', documentId), 0);
+  });
+
   // What the user or agent does on the page, reported to main for the chat's
   // "what happened" narration. Labels are resolved and secret values are
   // redacted here, in the preload, before anything goes over ipc: a secret

@@ -53,6 +53,7 @@ export type WebPaneEvent =
   | { type: 'document'; sessionId: string; documentId: string; host: string; origin: string }
   | { type: 'tools'; sessionId: string; documentId: string; tools: unknown }
   | { type: 'documentGone'; sessionId: string; documentId: string }
+  | { type: 'loaded'; sessionId: string; documentId: string }
   | { type: 'mcpServer'; sessionId: string; documentId: string; url: string; title: string }
   | { type: 'loading'; sessionId: string; loading: boolean }
   | { type: 'closed'; sessionId: string }
@@ -947,6 +948,12 @@ export function registerWebPaneIpc(): void {
     const pane = panesByPageId.get(event.sender.id);
     if (!pane || pane.documentId !== documentId) return;
     emit(pane, { type: 'tools', sessionId: pane.sessionId, documentId, tools });
+  });
+
+  ipcMain.on('web-pane-page:loaded', (event, documentId: string) => {
+    const pane = panesByPageId.get(event.sender.id);
+    if (!pane || pane.documentId !== documentId) return;
+    emit(pane, { type: 'loaded', sessionId: pane.sessionId, documentId });
   });
 
   // Only a server on the page's own origin, reached over streamable HTTP: a page
