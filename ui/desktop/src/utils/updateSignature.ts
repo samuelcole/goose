@@ -1,4 +1,6 @@
 import { execFile } from 'child_process';
+import * as path from 'path';
+import { compareVersions, validateStrict } from 'compare-versions';
 
 export interface CommandResult {
   code: number;
@@ -9,6 +11,7 @@ export type RunCommand = (command: string, args: string[]) => Promise<CommandRes
 
 const CODESIGN = '/usr/bin/codesign';
 const SPCTL = '/usr/sbin/spctl';
+const PLUTIL = '/usr/bin/plutil';
 
 function runCapturingOutput(command: string, args: string[]): Promise<CommandResult> {
   return new Promise((resolve, reject) => {
@@ -62,5 +65,38 @@ export async function verifyUpdateSignature(
   const gatekeeper = await run(SPCTL, ['--assess', '--type', 'execute', payloadPath]);
   if (gatekeeper.code !== 0) {
     throw new Error(`Gatekeeper rejected the update: ${gatekeeper.output.trim()}`);
+  }
+}
+
+// The version the updater advertised comes from the release, which anyone who can publish to it
+// controls. Only the signed bundle's own version is trustworthy, so an older but genuinely signed
+// build can't be installed as the latest. Call this after verifyUpdateSignature, which seals
+// Info.plist.
+export async function verifyUpdateVersion(
+  payloadPath: string,
+  advertisedVersion: string,
+  runningVersion: string,
+  run: RunCommand = runCapturingOutput
+): Promise<void> {
+  const infoPlist = path.join(payloadPath, 'Contents', 'Info.plist');
+  const { code, output } = await run(PLUTIL, [
+    '-extract',
+    'CFBundleShortVersionString',
+    'raw',
+    '-o',
+    '-',
+    infoPlist,
+  ]);
+  const bundleVersion = output.trim();
+  if (code !== 0 || !validateStrict(bundleVersion)) {
+    throw new Error(`the update has no readable version: ${bundleVersion}`);
+  }
+  if (bundleVersion !== advertisedVersion) {
+    throw new Error(`the update is version ${bundleVersion}, but ${advertisedVersion} was offered`);
+  }
+  if (!validateStrict(runningVersion) || compareVersions(bundleVersion, runningVersion) <= 0) {
+    throw new Error(
+      `the update's version ${bundleVersion} is not newer than the running app's ${runningVersion}`
+    );
   }
 }
