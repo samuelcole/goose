@@ -4466,6 +4466,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "(내가 실행함, 도구는 에이전트가 만듦)"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "(직접 실행함)"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4642,6 +4645,12 @@
   },
   "siteToolsBench.failing": {
     "defaultMessage": "최근 실패함"
+  },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "{site} 제공"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "{site} 제공. 사이트의 설명:"
   },
   "siteToolsBench.heading": {
     "defaultMessage": "사이트용 내 도구"

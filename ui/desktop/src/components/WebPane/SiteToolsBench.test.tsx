@@ -247,7 +247,11 @@ describe("the site's own tools on the pane toolbar", () => {
 
   it('asks before running a tool the site marks destructive, and runs it only on yes', async () => {
     offerPageTools([
-      { name: 'empty_cart', description: 'Empties your cart.', annotations: { destructiveHint: true } },
+      {
+        name: 'empty_cart',
+        description: 'Empties your cart.',
+        annotations: { destructiveHint: true },
+      },
     ]);
     runPageToolByUser.mockResolvedValue({ kind: 'done', value: 'ok' });
     strip(SHOP);

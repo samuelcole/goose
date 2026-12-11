@@ -4466,6 +4466,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "（あなたが実行。ツールはエージェントが作成）"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "（あなたが実行）"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4642,6 +4645,12 @@
   },
   "siteToolsBench.failing": {
     "defaultMessage": "最近失敗しています"
+  },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "{site} から"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "{site} から。サイト自身の説明："
   },
   "siteToolsBench.heading": {
     "defaultMessage": "サイト用のあなたのツール"

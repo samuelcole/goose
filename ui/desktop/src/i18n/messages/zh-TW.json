@@ -4466,6 +4466,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "（由你執行；工具由你的代理程式製作）"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "（你執行的）"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4642,6 +4645,12 @@
   },
   "siteToolsBench.failing": {
     "defaultMessage": "最近失敗過"
+  },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "來自 {site}"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "來自 {site}。原話："
   },
   "siteToolsBench.heading": {
     "defaultMessage": "你的網站工具"

@@ -4466,6 +4466,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "(l’hai eseguito tu; il tuo agente ha creato lo strumento)"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "(l’hai eseguito tu)"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4642,6 +4645,12 @@
   },
   "siteToolsBench.failing": {
     "defaultMessage": "Non è riuscito di recente"
+  },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "Da {site}"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "Da {site}. Con parole sue:"
   },
   "siteToolsBench.heading": {
     "defaultMessage": "I tuoi strumenti per i siti"

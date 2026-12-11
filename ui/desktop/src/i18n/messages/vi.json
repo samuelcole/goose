@@ -4466,6 +4466,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "(bạn đã chạy; tác nhân của bạn tạo công cụ)"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "(bạn đã chạy)"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4642,6 +4645,12 @@
   },
   "siteToolsBench.failing": {
     "defaultMessage": "Gần đây bị lỗi"
+  },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "Từ {site}"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "Từ {site}. Theo lời của trang:"
   },
   "siteToolsBench.heading": {
     "defaultMessage": "Công cụ của bạn cho các trang"
