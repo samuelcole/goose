@@ -190,14 +190,17 @@ describe('the settings an attached page gets', () => {
 });
 
 describe('the profile an attached page runs in', () => {
-  it("refuses every local file the page's profile is asked for", async () => {
-    const owner = await newWindow();
-    attachPane(owner);
+  it.each(['file:///etc/passwd', 'file:///Users/', 'file://localhost/etc/hosts'])(
+    "refuses a local file in the page's profile: %s",
+    async (url) => {
+      const owner = await newWindow();
+      attachPane(owner);
 
-    expect(partitionsOpened).toEqual([PANE_PARTITION]);
-    const response = await protocolHandlers.get('file')!({ url: 'file:///etc/passwd' });
-    expect(response.status).toBe(403);
-  });
+      expect(partitionsOpened).toEqual([PANE_PARTITION]);
+      const response = await protocolHandlers.get('file')!({ url });
+      expect(response.status).toBe(403);
+    }
+  );
 
   it('grants a page only a clipboard write and full screen', async () => {
     const owner = await newWindow();
@@ -216,6 +219,24 @@ describe('the profile an attached page runs in', () => {
       expect(asked(permission)).toBe(false);
       expect(permissionCheckHandler!({}, permission)).toBe(false);
     }
+  });
+});
+
+describe('what a window may ask a pane to load', () => {
+  it.each([
+    ['web-pane:go', 'file:///etc/passwd'],
+    ['web-pane:go', 'data:text/html,<p>hi</p>'],
+    ['web-pane:open', 'file:///etc/passwd'],
+    ['web-pane:open', 'chrome://settings/'],
+    ['web-pane:open', 'javascript:alert(1)'],
+  ])('%s refuses %s before touching the page', async (channel, url) => {
+    const owner = await newWindow();
+    const { guest } = attachPane(owner);
+
+    await expect(
+      (async () => handlers.get(channel)!({ sender: owner }, 's1', guest.id, url))()
+    ).rejects.toThrow(/http and https/);
+    expect(guest.loadURL).not.toHaveBeenCalled();
   });
 });
 
