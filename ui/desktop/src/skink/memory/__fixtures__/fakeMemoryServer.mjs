@@ -7,7 +7,7 @@
 // Usage:
 //   node fakeMemoryServer.mjs --log <path> [--missing-tool retain[,recall,...]]
 //     [--recall-delay-ms <n>] [--recall-result-file <path>] [--init-delay-ms <n>]
-//     [--stderr-bytes <n>]
+//     [--stderr-bytes <n>] [--exit-after-ms <n>] [--starts-file <path>]
 import fs from 'node:fs';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -50,6 +50,8 @@ if (options['pid-file']) {
   }
   fs.writeFileSync(options['pid-file'], String(process.pid));
 }
+// One line per start, with its time, to measure a restart backoff.
+if (options['starts-file']) fs.appendFileSync(options['starts-file'], `${Date.now()}\n`);
 if (options['env-keys-file'])
   fs.writeFileSync(options['env-keys-file'], JSON.stringify(Object.keys(process.env)));
 
@@ -217,3 +219,8 @@ if (initDelayMs > 0) {
 
 const transport = new StdioServerTransport();
 await server.connect(transport);
+
+// Crashes this long after it's connected, like a server that dies mid-session.
+if (options['exit-after-ms']) {
+  setTimeout(() => process.exit(1), Number(options['exit-after-ms']));
+}
