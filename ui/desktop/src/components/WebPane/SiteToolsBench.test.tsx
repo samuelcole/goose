@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { IntlTestWrapper } from '../../i18n/test-utils';
 import type { SiteTool, SiteToolEntry } from '../../acp/siteTools';
+import type { PageToolDescriptor } from '../../acp/pageTool';
 
 const SHOP = 'https://shop.example';
 const NEWS = 'https://news.example';
@@ -9,7 +10,9 @@ const NEWS = 'https://news.example';
 const entries = new Map<string, SiteToolEntry[]>();
 const bodies = new Map<string, SiteTool>();
 const runSiteToolByUser = vi.fn();
+const runPageToolByUser = vi.fn();
 const learnedMapsOn = vi.fn(async () => true);
+let pageTools: Array<{ origin: string; documentId: string; tools: PageToolDescriptor[] }> = [];
 
 vi.mock('../../acp/agentMaps', () => ({
   mapOrigins: () => [...entries.keys()],
@@ -19,10 +22,16 @@ vi.mock('../../acp/agentMaps', () => ({
   subscribeToMaps: () => () => {},
   mapsVersion: () => 1,
 }));
-vi.mock('../../acp/webPane', () => ({ runSiteToolByUser }));
+vi.mock('../../acp/webPane', () => ({ runSiteToolByUser, runPageToolByUser }));
+vi.mock('../../acp/pagesRegistry', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../acp/pagesRegistry')>()),
+  siteOwnTools: () => pageTools,
+  subscribeToPageTools: () => () => {},
+}));
 
 const { SiteToolsButton, SiteToolsStrip, formSchema } = await import('./SiteToolsBench');
 const { toolRevision } = await import('../../acp/siteToolsPane');
+const { pageToolRevision } = await import('../../acp/pagesRegistry');
 
 function addTool(origin: string, tool: Partial<SiteTool> & { name: string }) {
   const full: SiteTool = {
@@ -60,6 +69,8 @@ describe('your tools on the pane toolbar', () => {
     entries.clear();
     bodies.clear();
     runSiteToolByUser.mockReset();
+    runPageToolByUser.mockReset();
+    pageTools = [];
   });
 
   it('shows no button until a site has a tool', () => {
@@ -169,5 +180,101 @@ describe('your tools on the pane toolbar', () => {
       formSchema({ type: 'object', properties: { items: { type: 'array' } } })
     ).toBeUndefined();
     expect(formSchema({ type: 'object' })).toBeTruthy();
+  });
+});
+
+const searchTool: PageToolDescriptor = {
+  name: 'search_products',
+  description: 'Searches the shop. <b>Fast</b>',
+  inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
+  annotations: { readOnlyHint: true },
+};
+
+function offerPageTools(tools: PageToolDescriptor[] = [searchTool]) {
+  pageTools = [{ origin: SHOP, documentId: 'doc-1', tools }];
+}
+
+describe("the site's own tools on the pane toolbar", () => {
+  beforeEach(() => {
+    entries.clear();
+    bodies.clear();
+    runSiteToolByUser.mockReset();
+    runPageToolByUser.mockReset();
+    pageTools = [];
+  });
+
+  it("shows the button for a site's own tools alone, as when Skink's memory is off", () => {
+    offerPageTools();
+    render(
+      <IntlTestWrapper>
+        <SiteToolsButton sessionId="s1" open={false} onToggle={() => {}} />
+      </IntlTestWrapper>
+    );
+    expect(screen.getByTestId('site-tools-open')).toBeInTheDocument();
+  });
+
+  it("lists the site's own tools before your agent's, marked as the site's", () => {
+    addTool(SHOP, { name: 'find_orders' });
+    offerPageTools();
+    strip(SHOP);
+    const names = screen.getAllByTestId(/^site-tool-/).map((b) => b.dataset.testid);
+    expect(names).toEqual(['site-tool-search_products', 'site-tool-find_orders']);
+    expect(screen.getByTestId('site-own-tools')).toHaveTextContent('From shop.example');
+  });
+
+  it('runs one with what was typed, pinned to the page and the tool as shown, with no markup', async () => {
+    offerPageTools();
+    runPageToolByUser.mockResolvedValue({ kind: 'done', value: 'two results' });
+    const { container } = strip(SHOP);
+    fireEvent.click(screen.getByTestId('site-tool-search_products'));
+    expect(screen.getByText(/From shop.example\. In its words:/)).toBeInTheDocument();
+    expect(screen.getByText(/<b>Fast<\/b>/)).toBeInTheDocument();
+    expect(container.querySelector('b')).toBeNull();
+    fireEvent.change(screen.getByLabelText(/query/), { target: { value: 'boots' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+    await waitFor(() =>
+      expect(runPageToolByUser).toHaveBeenCalledWith('s1', {
+        documentId: 'doc-1',
+        name: 'search_products',
+        input: { query: 'boots' },
+        revision: pageToolRevision(searchTool),
+        confirmed: false,
+      })
+    );
+    expect(runSiteToolByUser).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('site-tools-result')).toHaveTextContent('two results');
+  });
+
+  it('asks before running a tool the site marks destructive, and runs it only on yes', async () => {
+    offerPageTools([
+      { name: 'empty_cart', description: 'Empties your cart.', annotations: { destructiveHint: true } },
+    ]);
+    runPageToolByUser.mockResolvedValue({ kind: 'done', value: 'ok' });
+    strip(SHOP);
+    fireEvent.click(screen.getByTestId('site-tool-empty_cart'));
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+    expect(await screen.findByTestId('site-tools-confirm')).toBeInTheDocument();
+    expect(runPageToolByUser).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Run it' }));
+    await waitFor(() =>
+      expect(runPageToolByUser).toHaveBeenCalledWith(
+        's1',
+        expect.objectContaining({ name: 'empty_cart', confirmed: true })
+      )
+    );
+  });
+
+  it('goes back to the list when the page stops offering the chosen tool', () => {
+    offerPageTools();
+    const view = strip(SHOP);
+    fireEvent.click(screen.getByTestId('site-tool-search_products'));
+    expect(screen.getByTestId('site-tools-runner')).toBeInTheDocument();
+    pageTools = [];
+    view.rerender(
+      <IntlTestWrapper>
+        <SiteToolsStrip sessionId="s1" currentOrigin={SHOP} />
+      </IntlTestWrapper>
+    );
+    expect(screen.queryByTestId('site-tools-runner')).toBeNull();
   });
 });
