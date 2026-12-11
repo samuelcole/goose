@@ -127,6 +127,20 @@ describe('reading the tree and pointing, in main', () => {
     });
   });
 
+  it('still calls a ref stale when the pane closes while pointing, whatever the error says', async () => {
+    const page = target(NODES);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    page.failing.add('Overlay.highlightNode');
+    page.failure.message = 'Internal error';
+    const original = page.debugger.sendCommand.getMockImplementation()!;
+    page.debugger.sendCommand.mockImplementation(async (method, params) => {
+      if (method === 'Overlay.highlightNode') page.destroyed = true;
+      return original(method, params);
+    });
+    expect(await pointAt(page, state, 'e1')).toEqual({ ok: false, reason: 'stale' });
+  });
+
   it("won't point on a different page than the snapshot was taken on", async () => {
     const page = target(NODES);
     const state = newInspectState();
