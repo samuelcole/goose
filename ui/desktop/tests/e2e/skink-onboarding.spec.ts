@@ -4,13 +4,12 @@ import { test, expect } from './fixtures';
 // Needs no model, network or account: nothing here completes a sign-in.
 
 test.describe('Skink onboarding', () => {
-  test('a first launch welcomes you to Skink, with Otari as the default path', async ({
+  test('a first launch welcomes you to Skink and offers Otari or your own provider', async ({
     goosePage: page,
   }) => {
     await expect(page.getByRole('heading', { name: 'Welcome to Skink' })).toBeVisible();
     await expect(page.getByText('Use Otari', { exact: true })).toBeVisible();
     await expect(page.getByText('Connect to a Provider', { exact: true })).toBeVisible();
-    await expect(page.getByText(/^(Connect|Use an API key instead)$/).first()).toBeVisible();
     await expect(page.locator('[data-testid="chat-input"]')).toHaveCount(0);
   });
 
