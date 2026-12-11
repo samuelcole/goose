@@ -77,7 +77,7 @@ function makeHost(opts: HostTestOptions = {}): { host: MemoryHost; storageDir: s
 // These tests start a real memory server process and talk MCP to it. On a busy
 // machine, starting node alone can take several seconds, so they get more than
 // vitest's 5-second default.
-const REAL_SERVER_TIMEOUT_MS = 20_000;
+const realServer = { timeout: 20_000 };
 
 function isAlive(pid: number): boolean {
   try {
@@ -97,7 +97,7 @@ function readLogLines(logPath: string): Array<Record<string, unknown>> {
     .map((line) => JSON.parse(line));
 }
 
-describe('memoryHost', { timeout: REAL_SERVER_TIMEOUT_MS }, () => {
+describe('memoryHost', realServer, () => {
   it('sends main-built provenance with retainUserTurn, and the server records it', async () => {
     const storageDir = makeTmpDir();
     const logPath = path.join(storageDir, 'retain.log');
@@ -834,7 +834,7 @@ async function childEnvKeys(env: Record<string, string | undefined>): Promise<st
   return JSON.parse(fs.readFileSync(envFile, 'utf8'));
 }
 
-describe('agent maps in the memory server', { timeout: REAL_SERVER_TIMEOUT_MS }, () => {
+describe('agent maps in the memory server', realServer, () => {
   const SHOP = 'https://shop.example';
   const BODY = { version: 1, sections: [{ id: 'events', title: 'Events', url: '/events' }] };
 
@@ -1008,7 +1008,7 @@ async function waitUntil(check: () => boolean | Promise<boolean>, timeoutMs = 10
   }
 }
 
-describe('memory in a packaged app', { timeout: REAL_SERVER_TIMEOUT_MS }, () => {
+describe('memory in a packaged app', realServer, () => {
   it("runs the installed runtime's server, with no uv or repo checkout", async () => {
     const storageDir = makeTmpDir();
     const logPath = path.join(storageDir, 'retain.log');
@@ -1156,7 +1156,7 @@ describe('memory state for Settings and onboarding', () => {
   });
 });
 
-describe('memoryHost after the server stops unexpectedly', { timeout: REAL_SERVER_TIMEOUT_MS }, () => {
+describe('memoryHost after the server stops unexpectedly', realServer, () => {
   const backoff = { initialMs: 100, maxMs: 400, stableMs: 60_000 };
 
   function readStarts(startsFile: string): number[] {
