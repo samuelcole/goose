@@ -16,25 +16,29 @@ const enFile = path.join(projectDir, 'src', 'i18n', 'messages', 'en.json');
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-check-'));
 const tmpFile = path.join(tmpDir, 'en.json');
 
-execFileSync(
-  process.execPath,
-  [
-    formatjs,
-    'extract',
-    'src/**/*.{ts,tsx}',
-    '--ignore',
-    '**/*.d.ts',
-    '--out-file',
-    tmpFile,
-    '--flatten',
-  ],
-  { stdio: 'inherit', cwd: projectDir }
-);
+let committed;
+let extracted;
+try {
+  execFileSync(
+    process.execPath,
+    [
+      formatjs,
+      'extract',
+      'src/**/*.{ts,tsx}',
+      '--ignore',
+      '**/*.d.ts',
+      '--out-file',
+      tmpFile,
+      '--flatten',
+    ],
+    { stdio: 'inherit', cwd: projectDir }
+  );
 
-const committed = fs.readFileSync(enFile, 'utf8');
-const extracted = fs.readFileSync(tmpFile, 'utf8');
-
-fs.rmSync(tmpDir, { recursive: true, force: true });
+  committed = fs.readFileSync(enFile, 'utf8');
+  extracted = fs.readFileSync(tmpFile, 'utf8');
+} finally {
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+}
 
 if (JSON.stringify(JSON.parse(committed)) !== JSON.stringify(JSON.parse(extracted))) {
   console.error(
