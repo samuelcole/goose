@@ -149,9 +149,6 @@ export default function OtariSettingsCard({
       setConnected(found && { provider: found.provider, address: found.address });
       setKeyInfo(found?.info ?? null);
     })().catch((error) => console.error('Failed to read the saved Otari:', error));
-    return () => {
-      look.current++;
-    };
   }, [providers]);
 
   const handleConfigured = useCallback(
