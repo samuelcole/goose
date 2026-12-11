@@ -1596,6 +1596,72 @@ describe('web pane', () => {
     expect(removeDocumentTools).toHaveBeenLastCalledWith('s1', 'doc-1');
   });
 
+  it("withdraws a crashed document's tools at once, and offers the next document's", async () => {
+    await webPane.attachPagesSession('s1');
+    grants.requestGrant('s1', 'https://tale.fyi');
+    grants.getGrantPrompt()!.answer('session');
+    emit({
+      type: 'navigated',
+      sessionId: 's1',
+      url: 'https://tale.fyi/walden',
+      title: '',
+      canGoBack: false,
+    });
+    emit({
+      type: 'document',
+      sessionId: 's1',
+      documentId: 'doc-1',
+      host: 'tale.fyi',
+      origin: 'https://tale.fyi',
+    });
+    const tools = [{ name: 'go_to', description: 'Go to a passage' }];
+    emit({ type: 'tools', sessionId: 's1', documentId: 'doc-1', tools });
+
+    emit({ type: 'documentGone', sessionId: 's1', documentId: 'doc-1' });
+    expect(removeDocumentTools).toHaveBeenCalledWith('s1', 'doc-1');
+
+    setDocumentTools.mockClear();
+    emit({ type: 'tools', sessionId: 's1', documentId: 'doc-1', tools });
+    expect(setDocumentTools).not.toHaveBeenCalled();
+
+    emit({
+      type: 'document',
+      sessionId: 's1',
+      documentId: 'doc-2',
+      host: 'tale.fyi',
+      origin: 'https://tale.fyi',
+    });
+    emit({ type: 'tools', sessionId: 's1', documentId: 'doc-2', tools });
+    expect(setDocumentTools).toHaveBeenCalledWith(
+      's1',
+      'doc-2',
+      'tale.fyi page',
+      tools,
+      expect.any(Object),
+      'https://tale.fyi'
+    );
+  });
+
+  it('ignores a crash report for a document that is no longer current', async () => {
+    await webPane.attachPagesSession('s1');
+    grants.requestGrant('s1', 'https://tale.fyi');
+    grants.getGrantPrompt()!.answer('session');
+    emit({
+      type: 'document',
+      sessionId: 's1',
+      documentId: 'doc-2',
+      host: 'tale.fyi',
+      origin: 'https://tale.fyi',
+    });
+    const tools = [{ name: 'go_to', description: 'Go to a passage' }];
+    emit({ type: 'tools', sessionId: 's1', documentId: 'doc-2', tools });
+    removeDocumentTools.mockClear();
+
+    emit({ type: 'documentGone', sessionId: 's1', documentId: 'doc-1' });
+
+    expect(removeDocumentTools).not.toHaveBeenCalled();
+  });
+
   it('withdraws what a document offered when its next batch of tools is invalid', async () => {
     await webPane.attachPagesSession('s1');
     grants.requestGrant('s1', 'https://tale.fyi');
