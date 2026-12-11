@@ -5,7 +5,7 @@ name: Skink nightly
 
 on:
   schedule:
-    - cron: '0 23 * * *' # 6pm Eastern standard time, 7pm during daylight time
+    - cron: '17 23 * * *' # 6:17pm Eastern standard time, 7:17pm daylight; off the hour, when GitHub drops the most scheduled runs
   workflow_dispatch:
     inputs:
       force:
