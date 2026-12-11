@@ -55,7 +55,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { cn } from '../../utils';
 import { errorMessage } from '../../utils/conversionUtils';
 import { defineMessages, useIntl } from '../../i18n';
-import FlyingBird from '../FlyingBird';
+import { ScurryingSkink } from '../../skink/ScurryingSkink';
 import { formatExtensionName } from '../settings/extensions/subcomponents/ExtensionList';
 import { APP_TOOLS_CALL_METHOD, APP_TOOLS_SYNC_METHOD, injectAppToolsShim } from './appToolsShim';
 import { getContainerDimensions } from './containerDimensions';
@@ -1146,7 +1146,7 @@ function McpAppFrame({
                 'linear-gradient(90deg, transparent 0%, rgba(128,128,128,0.08) 40%, rgba(128,128,128,0.12) 50%, rgba(128,128,128,0.08) 60%, transparent 100%)',
             }}
           />
-          <FlyingBird className="relative z-10 scale-200 opacity-30" cycleInterval={120} />
+          <ScurryingSkink className="relative z-10 scale-200 opacity-30" cycleInterval={120} />
         </div>
       );
     }
