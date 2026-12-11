@@ -2159,6 +2159,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "Model changed: {previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "{modelName} on this computer"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model} (requested)"
   },
@@ -4718,6 +4721,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "(you ran it; your agent made the tool)"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "(you ran it)"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4894,6 +4900,12 @@
   },
   "siteToolsBench.failing": {
     "defaultMessage": "Failed lately"
+  },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "From {site}"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "From {site}. In its words:"
   },
   "siteToolsBench.heading": {
     "defaultMessage": "Your tools for sites"

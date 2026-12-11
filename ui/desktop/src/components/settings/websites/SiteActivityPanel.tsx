@@ -18,6 +18,10 @@ const i18n = defineMessages({
     id: 'settings.siteHistory.ranByUser',
     defaultMessage: '(you ran it; your agent made the tool)',
   },
+  ranSiteTool: {
+    id: 'settings.siteHistory.ranSiteTool',
+    defaultMessage: '(you ran it)',
+  },
   madeByAgent: {
     id: 'settings.siteHistory.madeByAgent',
     defaultMessage: '(your agent ran its own tool)',
@@ -54,6 +58,9 @@ export function SiteActivityPanel({ origin }: { origin: string }) {
                     })}
                 {receipt.madeBy &&
                   ` ${intl.formatMessage(receipt.ranBy === 'user' ? i18n.ranByUser : i18n.madeByAgent)}`}
+                {!receipt.madeBy &&
+                  receipt.ranBy === 'user' &&
+                  ` ${intl.formatMessage(i18n.ranSiteTool)}`}
                 {receipt.failed && ` ${intl.formatMessage(i18n.failed)}`}
               </span>
             </li>

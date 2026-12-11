@@ -433,6 +433,21 @@ export function closeRelay(sessionId: string, owner: RelayOwner): void {
   if (relaysBySession.get(sessionId)?.owner.id === owner.id) dropRelay(sessionId);
 }
 
+// Whether an address is a relay open in this run, whichever window opened it.
+export async function isRelayOpen(url: string): Promise<boolean> {
+  if (httpServerPort === null) return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  return (
+    parsed.origin === `http://127.0.0.1:${await httpServerPort}` &&
+    relaysByPath.has(parsed.pathname)
+  );
+}
+
 export function registerSiteRelay(ipcMain: RelayIpcMain): void {
   ipcMain.handle('site-relay:open', (event, sessionId, target, tools) =>
     openRelay(
@@ -445,6 +460,7 @@ export function registerSiteRelay(ipcMain: RelayIpcMain): void {
   ipcMain.handle('site-relay:close', (event, sessionId) => {
     closeRelay(sessionId as string, event.sender);
   });
+  ipcMain.handle('site-relay:is-open', (_event, url) => isRelayOpen(String(url)));
   ipcMain.on('site-relay:gate-answer', (event, requestId, answer) => {
     deliverGateAnswer(requestId as string, answer, event.sender);
   });

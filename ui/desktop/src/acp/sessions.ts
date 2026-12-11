@@ -9,6 +9,7 @@ import {
 import type { GooseExtension, SessionExportFormat } from '@aaif/goose-acp-client';
 import { getAcpClient } from './acpConnection';
 import { pagesServersForLoad } from './pagesServer';
+import { withoutLeftoverSiteServers } from './siteServers';
 import type { ExtensionLoadResult } from '../types/extensions';
 import type { Session } from '../types/session';
 import type { Recipe } from '../recipe';
@@ -216,11 +217,13 @@ async function loadAcpSession(sessionId: string): Promise<AcpLoadSessionResult> 
   });
   // Loading can populate missing provider/model metadata.
   const sessionInfoResponse = await client.goose.sessionInfo_unstable({ sessionId });
+  const meta = parseLoadMeta(response);
+  meta.extensionResults = await withoutLeftoverSiteServers(sessionId, meta.extensionResults);
 
   return {
     sessionInfo: sessionInfoResponse.session,
     response,
-    meta: parseLoadMeta(response),
+    meta,
   };
 }
 

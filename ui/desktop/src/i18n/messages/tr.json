@@ -2852,6 +2852,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "Model değişti: {previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "Bu bilgisayardaki {modelName}"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model} (istenen)"
   },
@@ -4391,6 +4394,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "(siz çalıştırdınız; aracı ajanınız yaptı)"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "(siz çalıştırdınız)"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4567,6 +4573,12 @@
   },
   "siteToolsBench.failing": {
     "defaultMessage": "Son zamanlarda başarısız oldu"
+  },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "{site} sitesinden"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "{site} sitesinden. Kendi sözleriyle:"
   },
   "siteToolsBench.heading": {
     "defaultMessage": "Siteler için araçlarınız"

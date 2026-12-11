@@ -2852,6 +2852,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "मॉडल बदला गया: {previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "इस कंप्यूटर पर {modelName}"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model} (अनुरोधित)"
   },
@@ -4391,6 +4394,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "(आपने इसे चलाया; टूल आपके एजेंट ने बनाया)"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "(आपने इसे चलाया)"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4567,6 +4573,12 @@
   },
   "siteToolsBench.failing": {
     "defaultMessage": "हाल में विफल रहा"
+  },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "{site} से"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "{site} से। उसके अपने शब्दों में:"
   },
   "siteToolsBench.heading": {
     "defaultMessage": "साइटों के लिए आपके टूल"

@@ -2852,6 +2852,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "Modèle modifié : {previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "{modelName} sur cet ordinateur"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model} (demandé)"
   },
@@ -4391,6 +4394,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "(vous l’avez exécuté ; votre agent a créé l’outil)"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "(vous l’avez lancé)"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4567,6 +4573,12 @@
   },
   "siteToolsBench.failing": {
     "defaultMessage": "A échoué récemment"
+  },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "De {site}"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "De {site}. Selon ses propres mots :"
   },
   "siteToolsBench.heading": {
     "defaultMessage": "Vos outils pour les sites"

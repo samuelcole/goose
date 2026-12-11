@@ -15,6 +15,7 @@ import {
 import {
   handleCancel,
   removeDocumentTools,
+  runPageToolAsUser,
   setDocumentTools,
   setPaneTools,
   wirePagesRegistry,
@@ -529,6 +530,20 @@ function changeRegisteredServer(
   };
 }
 
+// Everything a document offered or started ends with it, whether the pane
+// moved on to another document or the page crashed.
+function retireDocument(sessionId: string, doc: DocumentState): void {
+  withdrawDocument(sessionId, doc.documentId);
+  withdrawAgentPrompts(sessionId, doc.documentId);
+  endPromptSessions(sessionId, doc.documentId);
+  clearBanner(sessionId);
+  // A server registered from script belongs to the page that registered
+  // it; the next page, even on the same site, must register its own.
+  if (doc.siteServer?.registered && siteServers.get(sessionId)) {
+    detachSiteServerInBackground(sessionId);
+  }
+}
+
 function handleEvent(event: WebPaneEvent): void {
   const { sessionId } = event;
   switch (event.type) {
@@ -554,17 +569,7 @@ function handleEvent(event: WebPaneEvent): void {
     }
     case 'document': {
       const previous = documents.get(sessionId);
-      if (previous) {
-        withdrawDocument(sessionId, previous.documentId);
-        withdrawAgentPrompts(sessionId, previous.documentId);
-        endPromptSessions(sessionId, previous.documentId);
-        clearBanner(sessionId);
-        // A server registered from script belongs to the page that registered
-        // it; the next page, even on the same site, must register its own.
-        if (previous.siteServer?.registered && siteServers.get(sessionId)) {
-          detachSiteServerInBackground(sessionId);
-        }
-      }
+      if (previous) retireDocument(sessionId, previous);
       documents.set(sessionId, {
         documentId: event.documentId,
         host: event.host,
@@ -573,6 +578,13 @@ function handleEvent(event: WebPaneEvent): void {
         settled: false,
         offered: null,
       });
+      break;
+    }
+    case 'documentGone': {
+      const doc = documents.get(sessionId);
+      if (!doc || doc.documentId !== event.documentId) return;
+      retireDocument(sessionId, doc);
+      documents.delete(sessionId);
       break;
     }
     case 'tools': {
@@ -1826,6 +1838,28 @@ export async function runSiteToolByUser(
     return { kind: 'refused', reason: 'not_shown' };
   }
   return runSiteToolAsUser(sessionId, request, siteToolsHost);
+}
+
+let pageToolRuns = 0;
+
+/**
+ * The user runs one of the site's own tools, offered by the page the pane
+ * shows, from the pane's toolbar. It runs only on that page: one that has
+ * gone or changed since the user chose the tool refuses.
+ */
+export function runPageToolByUser(
+  sessionId: string,
+  request: {
+    documentId: string;
+    name: string;
+    input: Record<string, unknown>;
+    revision: string;
+    confirmed: boolean;
+  }
+): Promise<UserRunOutcome> {
+  wire();
+  pageToolRuns += 1;
+  return runPageToolAsUser(sessionId, `user-page:${pageToolRuns}`, request);
 }
 
 /** Opens an empty pane, for the user to type an address into. */

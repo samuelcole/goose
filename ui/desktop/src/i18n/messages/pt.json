@@ -2852,6 +2852,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "Modelo alterado: {previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "{modelName} neste computador"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model} (solicitado)"
   },
@@ -4391,6 +4394,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "(você executou; seu agente criou a ferramenta)"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "(você executou)"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4567,6 +4573,12 @@
   },
   "siteToolsBench.failing": {
     "defaultMessage": "Falhou recentemente"
+  },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "De {site}"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "De {site}. Nas palavras do site:"
   },
   "siteToolsBench.heading": {
     "defaultMessage": "Suas ferramentas para sites"

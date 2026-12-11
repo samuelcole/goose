@@ -2159,6 +2159,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "Model gewijzigd: {previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "{modelName} op deze computer"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model} (gevraagd)"
   },
@@ -4718,6 +4721,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "(jij voerde het uit; je agent maakte de tool)"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "(jij hebt het uitgevoerd)"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4894,6 +4900,12 @@
   },
   "siteToolsBench.failing": {
     "defaultMessage": "Mislukte onlangs"
+  },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "Van {site}"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "Van {site}. In eigen woorden:"
   },
   "siteToolsBench.heading": {
     "defaultMessage": "Jouw tools voor sites"
