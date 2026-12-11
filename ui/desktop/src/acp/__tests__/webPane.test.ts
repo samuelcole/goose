@@ -312,6 +312,7 @@ describe('web pane', () => {
     };
     expect(result.isError).toBeFalsy();
     expect(result.text).toContain('link "Books"');
+    expect(result.text).toMatch(/webpane_point or webpane_act/);
   });
 
   it('gives a clear error when the page goes away mid-read', async () => {
@@ -822,6 +823,7 @@ describe('web pane', () => {
     const last = (await callPaneTool('webpane_snapshot', { part: count })) as { text: string };
     expect(last.text).toContain('Book 899');
     expect(last.text).toMatch(/webpane_point/);
+    expect(last.text).toMatch(/webpane_act/);
     expect(electronWebPane.snapshot).toHaveBeenCalledTimes(1);
   });
 

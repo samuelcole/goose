@@ -43,6 +43,9 @@ function chromium(nodes: Record<number, FakeNode>) {
     live,
     // What's under the click point; by default the element itself.
     hitAt: undefined as number | undefined,
+    // How far the page is scrolled. Quads are in viewport coordinates, but
+    // DOM.getNodeForLocation takes document ones, as in Chromium.
+    scroll: { x: 0, y: 0 },
     stealFocus: false,
     // While the field was selected: the page went away, its script threw, or
     // it had nothing to select with.
@@ -89,7 +92,15 @@ function chromium(nodes: Record<number, FakeNode>) {
           );
           return { result: { value: self === hit } };
         }
+        if (method === 'Page.getLayoutMetrics') {
+          return { cssVisualViewport: { pageX: page.scroll.x, pageY: page.scroll.y } };
+        }
         if (method === 'DOM.getNodeForLocation') {
+          const x = (params.x as number) - page.scroll.x;
+          const y = (params.y as number) - page.scroll.y;
+          if (x < 10 || x > 110 || y < 20 || y > 60) {
+            throw new Error('No node found at given location');
+          }
           return { backendNodeId: page.hitAt ?? lastQuadsFor };
         }
         const id = params.backendNodeId as number | undefined;
@@ -517,6 +528,49 @@ describe('acting on the page, in main', () => {
     const page = chromium({ ...SHOP, 99: { role: 'menuitem', name: 'Delete' } });
     const state = newInspectState();
     await snapshotPage(page, state, 10_000);
+    page.hitAt = 99;
+    expect(
+      await settle(
+        actOn(page, state, {
+          ref: 'e1',
+          do: 'click',
+          expect: { role: 'link', name: 'Hold for pickup' },
+          approved: true,
+        })
+      )
+    ).toEqual({ ok: false, reason: 'covered' });
+    expect(
+      page.sent
+        .filter((entry) => entry.method === 'Input.dispatchMouseEvent')
+        .map((e) => e.params?.type)
+    ).not.toContain('mousePressed');
+  });
+
+  it('clicks an element the page had to scroll to, checking what is on top in page coordinates', async () => {
+    const page = chromium(SHOP);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    page.scroll = { x: 0, y: 1104 };
+    const result = await settle(
+      actOn(page, state, {
+        ref: 'e1',
+        do: 'click',
+        expect: { role: 'link', name: 'Hold for pickup' },
+        approved: true,
+      })
+    );
+    expect(result).toEqual({ ok: true });
+    const hitTest = page.sent.find((entry) => entry.method === 'DOM.getNodeForLocation');
+    expect(hitTest?.params).toMatchObject({ x: 60, y: 1144 });
+    const mouse = page.sent.filter((entry) => entry.method === 'Input.dispatchMouseEvent');
+    expect(mouse[1].params).toMatchObject({ type: 'mousePressed', x: 60, y: 40 });
+  });
+
+  it("still won't click when something covers an element the page scrolled to", async () => {
+    const page = chromium({ ...SHOP, 99: { role: 'menuitem', name: 'Delete' } });
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    page.scroll = { x: 30, y: 1104 };
     page.hitAt = 99;
     expect(
       await settle(
