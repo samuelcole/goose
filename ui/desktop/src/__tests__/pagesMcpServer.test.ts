@@ -306,6 +306,55 @@ describe('pagesMcpServer', () => {
       setSessionTools('s1', [...GO_TO], owner);
       await vi.waitFor(() => expect(notifications).toHaveLength(1));
     });
+
+    it('reaches goose when its stream reconnects after a change made while it was down', async () => {
+      const owner = fakeOwner(1);
+      const { url, token } = await attachSession('s1', owner);
+      // The SDK client's own stream stays held; raw GETs on its session stand
+      // in for goose's stream dropping and reconnecting.
+      const { client } = await connectWithHeldStream(url, token);
+      const sessionId = (client.transport as StreamableHTTPClientTransport).sessionId!;
+      await client.listTools();
+
+      // Retries while the server still holds the previous stream (409).
+      const openStream = async () => {
+        const controller = new AbortController();
+        let response: Response | undefined;
+        await vi.waitFor(async () => {
+          response = await fetch(url, {
+            headers: {
+              authorization: `Bearer ${token}`,
+              accept: 'text/event-stream',
+              'mcp-session-id': sessionId,
+            },
+            signal: controller.signal,
+          });
+          expect(response.status).toBe(200);
+        });
+        const reader = response!.body!.getReader();
+        const decoder = new TextDecoder();
+        let received = '';
+        void (async () => {
+          for (;;) {
+            const chunk = await reader.read().catch(() => ({ done: true, value: undefined }));
+            if (chunk.done) return;
+            received += decoder.decode(chunk.value);
+          }
+        })();
+        return { received: () => received, close: () => controller.abort() };
+      };
+
+      const first = await openStream();
+      first.close();
+      setSessionTools('s1', GO_TO, owner);
+
+      const second = await openStream();
+      await vi.waitFor(() =>
+        expect(second.received()).toContain('notifications/tools/list_changed')
+      );
+      expect((await client.listTools()).tools.map((t) => t.name)).toEqual(['go_to']);
+      second.close();
+    });
   });
 
   it('sends list_changed to every connected transport of a binding', async () => {
@@ -322,15 +371,13 @@ describe('pagesMcpServer', () => {
       seenByB.push(n.method);
     });
 
-    // Each connected transport's standalone SSE stream only finishes opening
-    // in the background after connect() resolves, so resend on every retry
-    // rather than racing a single send against that handshake.
+    // One change, made whether or not each stream has finished opening.
+    setSessionTools(
+      's1',
+      [{ name: 'go_to', binding: 'doc-1', description: 'Go to a passage' }],
+      owner
+    );
     await vi.waitFor(() => {
-      setSessionTools(
-        's1',
-        [{ name: 'go_to', binding: 'doc-1', description: 'Go to a passage' }],
-        owner
-      );
       expect(seenByA).toContain('notifications/tools/list_changed');
       expect(seenByB).toContain('notifications/tools/list_changed');
     });
