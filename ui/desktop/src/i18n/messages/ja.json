@@ -2456,6 +2456,9 @@
   "modelsBottomBar.localModelSettingsTitle": {
     "defaultMessage": "ローカルモデル設定 — {modelName}"
   },
+  "modelsBottomBar.onThisComputer": {
+    "defaultMessage": "このコンピューター上の {modelName}"
+  },
   "modelsBottomBar.resolvedModel": {
     "defaultMessage": "解決済みモデル"
   },
