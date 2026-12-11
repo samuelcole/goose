@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAcpClient } from '../acpConnection';
 import { acpLoadSession } from '../sessions';
-import { siteServers } from '../siteServers';
 
 vi.mock('../acpConnection', () => ({
   getAcpClient: vi.fn(),
@@ -55,16 +54,20 @@ function loadClient({
 // is attached only while the pane shows its site. After a restart the pane is
 // empty, so a site server saved with the chat is the app's own leftover.
 describe("a chat's site servers from an earlier run", () => {
+  const isOpen = vi.fn();
+
   beforeEach(() => {
     vi.clearAllMocks();
-    siteServers.clear();
+    isOpen.mockReset().mockResolvedValue(false);
     Object.assign(window.electron, {
       pages: { attach: vi.fn().mockResolvedValue({ url: 'http://127.0.0.1:1/p', token: 't' }) },
+      siteRelay: { isOpen },
     });
   });
 
   afterEach(() => {
     Reflect.deleteProperty(window.electron, 'pages');
+    Reflect.deleteProperty(window.electron, 'siteRelay');
   });
 
   it('removes a leftover site server and leaves its failure out of the load results', async () => {
@@ -85,13 +88,10 @@ describe("a chat's site servers from an earlier run", () => {
     expect(meta.extensionResults).toEqual([{ name: 'developer', success: true }]);
   });
 
-  it('keeps the site server this run attached to the chat', async () => {
-    siteServers.set('session-1', {
-      origin: 'https://shop.example',
-      key: 'site_shop_example',
-      url: 'https://shop.example/mcp',
-      tools: null,
-    });
+  // The same chat can be open in two windows, and only the main process knows
+  // every relay that's open in this run.
+  it('keeps a site server whose relay is open in this run, in any window', async () => {
+    isOpen.mockImplementation(async (url: string) => url === RELAY);
     const client = loadClient({
       saved: [staleSite],
       extensionResults: [{ name: 'site_shop.example', success: true }],
@@ -99,6 +99,7 @@ describe("a chat's site servers from an earlier run", () => {
 
     const { meta } = await acpLoadSession('session-1');
 
+    expect(isOpen).toHaveBeenCalledWith(RELAY);
     expect(client.goose.sessionExtensionsRemove_unstable).not.toHaveBeenCalled();
     expect(meta.extensionResults).toEqual([{ name: 'site_shop.example', success: true }]);
   });
@@ -119,6 +120,37 @@ describe("a chat's site servers from an earlier run", () => {
 
     expect(client.goose.sessionExtensionsRemove_unstable).not.toHaveBeenCalled();
     expect(meta.extensionResults).toEqual([failure]);
+  });
+
+  it("keeps telling the user about a leftover it couldn't remove, and only that one", async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const otherRelay = RELAY.replace('0b7e6f43', '1c8f7a54');
+    const client = loadClient({
+      saved: [
+        staleSite,
+        {
+          extensionKey: 'site_news_example',
+          extension: httpExtension('site_news.example', otherRelay),
+        },
+      ],
+      extensionResults: [
+        { name: 'site_shop.example', success: false, error: 'error sending request' },
+        { name: 'site_news.example', success: false, error: 'error sending request' },
+      ],
+    });
+    client.goose.sessionExtensionsRemove_unstable.mockImplementation(
+      async ({ extensionKey }: { extensionKey: string }) => {
+        if (extensionKey === 'site_shop_example') throw new Error('remove failed');
+        return {};
+      }
+    );
+
+    const { meta } = await acpLoadSession('session-1');
+
+    expect(client.goose.sessionExtensionsRemove_unstable).toHaveBeenCalledTimes(2);
+    expect(meta.extensionResults).toEqual([
+      { name: 'site_shop.example', success: false, error: 'error sending request' },
+    ]);
   });
 
   it('still loads the chat when the saved extensions cannot be listed', async () => {

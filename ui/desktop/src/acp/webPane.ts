@@ -26,7 +26,6 @@ import { answerPromptRequest, endPromptSessions } from './pagePrompts';
 import { traceAction, traceOpen, traceRead } from './mapInduction';
 import { BOT_CHECK_NOTE, isBotCheck } from './botCheck';
 import { pagesMcpServer } from './pagesServer';
-import { siteServers } from './siteServers';
 import {
   learnedMapsOn,
   parseGuide,
@@ -111,6 +110,10 @@ interface DocumentState {
 }
 
 const documents = new Map<string, DocumentState>();
+const siteServers = new Map<
+  string,
+  { origin: string; key: string; url: string; tools: string[] | null }
+>();
 // A site's own guides (agent-guide.json and llms.txt) are fetched again by
 // each chat that reaches the site, so an updated or new one is seen without a
 // restart, and a failed fetch is tried again by the next chat. Main asks with
