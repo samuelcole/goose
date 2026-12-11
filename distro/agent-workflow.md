@@ -95,7 +95,7 @@ Every worker brief carries these invariants:
 
 ## Evidence
 
-**Red first, and keep it.** New behavior starts with a failing test at the real boundary: a Rust test (prefer a crate's `tests/` folder), a vitest test in `ui/desktop`, or a Playwright test for the running app. Commit the failing test, or paste its output into the ledger, before implementing. Finalize cites that red instead of reverting to reproduce it. Where no harness reaches the behavior yet (for example, model behavior through a provider), record a scripted reproduction and its output. Docs-only work uses link and content checks.
+**Red first, and keep it.** New behavior starts with a failing test at the real boundary: a Rust test (prefer a crate's `tests/` folder), a vitest test in `ui/desktop`, or a Playwright test for the running app. Commit the failing test, or paste its output into the ledger, before implementing. Finalize cites that red instead of reverting to reproduce it. Where no harness reaches the behavior yet (for example, model behavior through a provider), record a scripted reproduction and its output. Docs-only work uses link and content checks. Work that only adds tests for existing behavior has no failing state to commit, so its red is a mutation run: weaken each guard in turn with a scripted edit, show its test fails, and restore the file with `git checkout -- <file>`. A survivor means a missing test, unless you can show the mutant is equivalent.
 
 **Review at the depth the change earns.** How far the change reaches sets the tier:
 
