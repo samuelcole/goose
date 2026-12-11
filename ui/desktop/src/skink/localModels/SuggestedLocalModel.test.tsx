@@ -127,4 +127,56 @@ describe('SuggestedLocalModel', () => {
 
     await waitFor(() => expect(onConfigured).toHaveBeenCalledWith('local', 'in-progress-model'));
   });
+
+  it('names a suggested model in plain words while it downloads, never by its ID', async () => {
+    const suggestion = chooseSuggestion(FITS_LARGEST);
+    if (suggestion.kind !== 'suggest') throw new Error('expected a fitting suggestion');
+    localInference.downloadHfModel.mockResolvedValue(suggestion.model.spec);
+    localInference.getLocalModelDownloadProgress.mockResolvedValue({
+      status: 'downloading',
+      bytesDownloaded: 1 * GiB,
+      totalBytes: 4 * GiB,
+      progressPercent: 25,
+      etaSeconds: 120,
+    });
+    const { user } = renderPicker();
+
+    await user.click(await screen.findByRole('button', { name: /Download and use/i }));
+    expect(await screen.findByText(new RegExp(`Downloading ${suggestion.model.name}`))).toBeInTheDocument();
+    await screen.findByText(/remaining/);
+    expect(screen.queryByText(new RegExp(suggestion.model.spec))).not.toBeInTheDocument();
+  });
+
+  it('names an already-downloaded suggested model in plain words', async () => {
+    const suggestion = chooseSuggestion(FITS_LARGEST);
+    if (suggestion.kind !== 'suggest') throw new Error('expected a fitting suggestion');
+    localInference.listLocalModels.mockResolvedValue([
+      { id: suggestion.model.spec, status: { state: 'Downloaded' } },
+    ]);
+    const { user, onConfigured } = renderPicker();
+
+    await user.click(
+      await screen.findByRole('button', { name: `Use ${suggestion.model.name}` })
+    );
+    expect(onConfigured).toHaveBeenCalledWith('local', suggestion.model.spec);
+  });
+
+  it('shows the suggestion again after cancelling a download that was already running', async () => {
+    const suggestion = chooseSuggestion(FITS_LARGEST);
+    if (suggestion.kind !== 'suggest') throw new Error('expected a fitting suggestion');
+    localInference.listLocalModels
+      .mockResolvedValueOnce([{ id: suggestion.model.spec, status: { state: 'Downloading' } }])
+      .mockResolvedValue([]);
+    localInference.getLocalModelDownloadProgress.mockResolvedValue({
+      status: 'downloading',
+      bytesDownloaded: 1 * GiB,
+      totalBytes: 4 * GiB,
+      progressPercent: 25,
+    });
+    localInference.cancelLocalModelDownload.mockResolvedValue(undefined);
+    const { user } = renderPicker();
+
+    await user.click(await screen.findByRole('button', { name: /Cancel Download/i }));
+    expect(await screen.findByRole('button', { name: /Download and use/i })).toBeInTheDocument();
+  });
 });
