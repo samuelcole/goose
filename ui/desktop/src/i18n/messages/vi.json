@@ -2888,6 +2888,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "Mô hình đã thay đổi: {previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "{modelName} trên máy tính này"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model} (đã yêu cầu)"
   },

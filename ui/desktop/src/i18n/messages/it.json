@@ -2888,6 +2888,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "Modello cambiato: {previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "{modelName} su questo computer"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model} (richiesto)"
   },

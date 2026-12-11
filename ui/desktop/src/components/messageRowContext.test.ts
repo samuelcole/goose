@@ -147,6 +147,7 @@ describe('deriveMessageRowContexts', () => {
     expect(contexts[0].previousModel).toBeNull();
     expect(contexts[1].previousModel).toBeNull();
     expect(contexts[2].previousModel).toEqual({
+      provider: 'test',
       id: 'model-a',
       requestedModel: 'model-a',
       confirmed: true,
@@ -163,11 +164,13 @@ describe('deriveMessageRowContexts', () => {
     const contexts = deriveMessageRowContexts(messages);
 
     expect(contexts[2].previousModel).toEqual({
+      provider: 'test',
       id: 'model-a',
       requestedModel: 'model-a',
       confirmed: false,
     });
     expect(inferenceModel(messages[2])).toEqual({
+      provider: 'test',
       id: 'model-b',
       requestedModel: 'model-b',
       confirmed: false,
@@ -195,7 +198,12 @@ describe('deriveMessageRowContexts', () => {
 
     const contexts = deriveMessageRowContexts(messages);
 
-    const firstModel = { id: 'model-a-1', requestedModel: 'model-a', confirmed: true };
+    const firstModel = {
+      provider: 'test',
+      id: 'model-a-1',
+      requestedModel: 'model-a',
+      confirmed: true,
+    };
     expect(contexts[2].previousModel).toEqual(firstModel);
     expect(contexts[4].previousModel).toEqual(firstModel);
   });
@@ -203,11 +211,13 @@ describe('deriveMessageRowContexts', () => {
 
 describe('isModelChange', () => {
   const resolved = (requestedModel: string, id: string): InferenceModel => ({
+    provider: 'test',
     id,
     requestedModel,
     confirmed: true,
   });
   const requested = (requestedModel: string): InferenceModel => ({
+    provider: 'test',
     id: requestedModel,
     requestedModel,
     confirmed: false,

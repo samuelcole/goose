@@ -2888,6 +2888,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "मॉडल बदला गया: {previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "इस कंप्यूटर पर {modelName}"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model} (अनुरोधित)"
   },

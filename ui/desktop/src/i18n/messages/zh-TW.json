@@ -2888,6 +2888,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "模型已變更：{previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "這台電腦上的 {modelName}"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model} (已請求)"
   },
