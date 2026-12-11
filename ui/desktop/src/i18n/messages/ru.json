@@ -2090,6 +2090,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Изменить размер окна «картинка в картинке»"
   },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "Окно {site} показывается, только пока {site} открыт на панели и доступ разрешён."
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count, plural, one {Найден # элемент} few {Найдено # элемента} many {Найдено # элементов} other {Найдено # элемента}}"
   },

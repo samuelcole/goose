@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IntlTestWrapper } from '../i18n/test-utils';
 import ChatInput from './ChatInput';
+import { suggestChatDraft } from '../acp/siteFrames';
 import { ChatState } from '../types/chatState';
 
 // Radix Tooltip positioning (floating-ui) needs ResizeObserver, which jsdom lacks,
@@ -199,5 +200,40 @@ describe('ChatInput stop', () => {
     rerender(<ChatInput {...props} chatState={ChatState.Idle} hasActiveRun={false} />);
     expect(handleSubmit).not.toHaveBeenCalled();
     expect(screen.getByText('and then highlight the next paragraph')).toBeInTheDocument();
+  });
+});
+
+describe("ChatInput draft from a site's frame", () => {
+  function renderFor(sessionId: string, handleSubmit = vi.fn()) {
+    render(
+      <ChatInput
+        sessionId={sessionId}
+        handleSubmit={handleSubmit}
+        chatState={ChatState.Idle}
+        hasActiveRun={false}
+        setView={vi.fn()}
+        onWorkingDirChange={vi.fn()}
+        workingDir="/projects/website"
+      />,
+      { wrapper: IntlTestWrapper }
+    );
+    return handleSubmit;
+  }
+
+  it('puts the text in this chat box without sending it, keeping what the user typed', () => {
+    const handleSubmit = renderFor('s1');
+    const input = screen.getByTestId('chat-input') as HTMLTextAreaElement;
+    fireEvent.change(input, { target: { value: 'my own words' } });
+
+    act(() => suggestChatDraft('s1', 'Read chapter 2'));
+
+    expect(input.value).toBe('my own words\n\nRead chapter 2');
+    expect(handleSubmit).not.toHaveBeenCalled();
+  });
+
+  it('ignores a draft meant for another chat', () => {
+    renderFor('s1');
+    act(() => suggestChatDraft('s2', 'Read chapter 2'));
+    expect((screen.getByTestId('chat-input') as HTMLTextAreaElement).value).toBe('');
   });
 });

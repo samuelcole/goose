@@ -2090,6 +2090,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Ubah ukuran jendela Picture-in-Picture"
   },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "Tampilan {site} hanya muncul selama {site} terbuka di panel dengan akses diizinkan."
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# item ditemukan} other{# item ditemukan}}"
   },

@@ -2090,6 +2090,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "调整画中画窗口大小"
   },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "仅当 {site} 在窗格中打开且已允许访问时，才会显示 {site} 的视图。"
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{找到 # 项} other{找到 # 项}}"
   },

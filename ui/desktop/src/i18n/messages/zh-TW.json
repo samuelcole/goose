@@ -2090,6 +2090,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "調整子母畫面視窗大小"
   },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "僅當 {site} 在窗格中開啟且已允許存取時，才會顯示 {site} 的檢視。"
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{找到 # 個項目} other{找到 # 個項目}}"
   },

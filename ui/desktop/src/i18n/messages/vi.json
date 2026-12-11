@@ -2090,6 +2090,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Thay đổi kích cỡ cửa sổ Hình-trong-hình"
   },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "Giao diện của {site} chỉ hiện khi {site} đang mở trong khung và được cho phép truy cập."
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# mục được tìm thấy} other{# mục được tìm thấy}}"
   },

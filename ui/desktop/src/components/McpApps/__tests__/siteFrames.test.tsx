@@ -9,17 +9,23 @@ interface FakeBridge {
   onmessage: ((params: unknown) => Promise<unknown>) | null;
   oncalltool: ((params: unknown) => Promise<unknown>) | null;
   fallbackRequestHandler?: (request: { method: string; params?: unknown }) => Promise<unknown>;
+  fallbackNotificationHandler?: (notification: {
+    method: string;
+    params?: unknown;
+  }) => Promise<void>;
 }
 
 const bridges = vi.hoisted(() => [] as FakeBridge[]);
+const bridgeConnects = vi.hoisted(() => ({ resolve: false }));
 
 vi.mock('@mcp-ui/client', () => ({
   AppBridge: class {
     onmessage = null;
     oncalltool = null;
     capabilities: Record<string, unknown>;
-    connect = vi.fn(() => new Promise(() => {}));
+    connect = vi.fn(() => (bridgeConnects.resolve ? Promise.resolve() : new Promise(() => {})));
     close = vi.fn();
+    sendSandboxResourceReady = vi.fn(async () => {});
     constructor(_client: unknown, _info: unknown, capabilities: Record<string, unknown>) {
       this.capabilities = capabilities;
       bridges.push(this as unknown as FakeBridge);
@@ -101,6 +107,7 @@ describe("a site server's MCP App frame", () => {
 
   beforeEach(() => {
     bridges.length = 0;
+    bridgeConnects.resolve = false;
     site.attached = TALE;
     site.granted = true;
     site.listeners.clear();
@@ -200,6 +207,39 @@ describe("a site server's MCP App frame", () => {
       }),
       false
     );
+  });
+
+  it.each([
+    ['a site', 'site_tale.example', 0],
+    ['an installed extension', 'bench', 1],
+  ])('lets %s frame offer tools to the agent: %s → %i', async (_who, extensionName, offered) => {
+    bridgeConnects.resolve = true;
+    renderFrame(extensionName);
+    // The frame may be rebuilt while it loads, so tell whichever iframe is
+    // current that its sandbox is ready until a bridge connects.
+    const iframe = await waitFor(() => {
+      const el = document.querySelector('iframe');
+      expect(el).not.toBeNull();
+      return el as HTMLIFrameElement;
+    });
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { method: 'ui/notifications/sandbox-proxy-ready' },
+          source: iframe.contentWindow,
+        })
+      );
+    });
+    const bridge = await waitFor(() => {
+      const connected = bridges.find((b) => b.fallbackNotificationHandler);
+      expect(connected).toBeDefined();
+      return connected as FakeBridge;
+    });
+    await bridge.fallbackNotificationHandler?.({
+      method: 'goose/app-tools/sync',
+      params: { tools: [{ name: 'buy', description: 'Buy it', inputSchema: { type: 'object' } }] },
+    });
+    expect(registry.setDocumentTools).toHaveBeenCalledTimes(offered);
   });
 
   it("leaves an installed extension's frame as it was", async () => {

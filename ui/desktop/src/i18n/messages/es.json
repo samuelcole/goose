@@ -2090,6 +2090,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Cambiar el tamaño de la ventana de imagen en imagen"
   },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "La vista de {site} solo aparece mientras {site} está abierto en el panel con acceso permitido."
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# elemento encontrado} other{# elementos encontrados}}"
   },
