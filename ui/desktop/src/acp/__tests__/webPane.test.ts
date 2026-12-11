@@ -739,6 +739,30 @@ describe('web pane', () => {
     expect(result.text).not.toMatch(/undefined/);
   });
 
+  it("says the page won't let a target take the keyboard, without blaming Skink", async () => {
+    await onTheShop([HOLD, NAME]);
+    actOnOwn();
+    electronWebPane.act
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce({ ok: false, reason: 'unfocusable' });
+    const result = (await callPaneTool('webpane_act', { actions: HOLD_FLOW })) as { text: string };
+    expect(result.text).toMatch(/2\. Skipped .*keyboard/);
+    expect(result.text).not.toMatch(/error in Skink|undefined/);
+  });
+
+  it('says Skink itself failed, not that the page changed, when acting breaks', async () => {
+    await onTheShop([HOLD, NAME]);
+    actOnOwn();
+    electronWebPane.act
+      .mockResolvedValueOnce({ ok: false, reason: 'failed' })
+      .mockRejectedValueOnce(new Error('IPC handler threw'));
+    const result = (await callPaneTool('webpane_act', { actions: HOLD_FLOW })) as { text: string };
+    expect(result.text).toMatch(/1\. Skipped .*error in Skink/);
+    expect(result.text).toMatch(/2\. Skipped .*error in Skink/);
+    expect(result.text).not.toMatch(/page changed/);
+    expect(result.text).not.toMatch(/undefined/);
+  });
+
   it('asks for a fresh snapshot, and asks the user nothing, when a ref names nothing', async () => {
     await onTheShop([HOLD, null]);
     const result = (await callPaneTool('webpane_act', { actions: HOLD_FLOW })) as {
@@ -947,6 +971,19 @@ describe('web pane', () => {
     };
     expect(result.isError).toBe(true);
     expect(result.text).toMatch(/webpane_snapshot/);
+  });
+
+  it('says Skink itself failed, not that the ref is stale, when pointing breaks', async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    electronWebPane.point.mockResolvedValueOnce({ ok: false, reason: 'failed' });
+    const result = (await callPaneTool('webpane_point', { ref: 'e1' })) as {
+      text: string;
+      isError?: boolean;
+    };
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/error in Skink/);
+    expect(result.text).not.toMatch(/doesn't name anything/);
   });
 
   it('says so when no page is open', async () => {

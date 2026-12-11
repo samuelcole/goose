@@ -1237,6 +1237,12 @@ async function pointWebPaneTool(
     return { text: "Couldn't reach the page to point. Try again.", isError: true };
   }
   if (!result) return { text: 'No page is open in the web pane.', isError: true };
+  if (!result.ok && result.reason === 'failed') {
+    return {
+      text: `An error in Skink stopped the pointing, not anything on the page. Tell the user ${args.ref} wasn't shown.`,
+      isError: true,
+    };
+  }
   if (!result.ok) {
     return {
       text: `${args.ref} doesn't name anything on the page now. Take a fresh webpane_snapshot and use a ref from it.`,
@@ -1255,12 +1261,15 @@ const ACT_SKIPS: Record<import('../webPaneAct').ActSkip, string> = {
   covered:
     'something else on the page, like a banner, dialog or menu, is on top of it; deal with that first or ask the user',
   unfocused: 'the page moved the typing focus somewhere else',
+  unfocusable: "the page doesn't let it take the keyboard, so typing and keys can't reach it",
   stale: 'the page changed, or the element is gone',
   changed: 'the element there is no longer the one approved',
   disabled: 'it is disabled',
   not_text: "it isn't a text field",
   now_asks:
     "it now needs the user's OK, since the page changed the form around it; take a fresh webpane_snapshot and propose it again",
+  failed:
+    'an error in Skink stopped it partway, not anything on the page; tell the user it may not have happened, rather than trying another way',
 };
 
 interface PageAction {
@@ -1471,7 +1480,7 @@ async function actWebPaneTool(
         approved: asked,
       });
     } catch {
-      result = { ok: false, reason: 'stale' };
+      result = { ok: false, reason: 'failed' };
     }
     const what =
       action.do === 'click'

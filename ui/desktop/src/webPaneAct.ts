@@ -8,6 +8,7 @@ import {
   ensureAttached,
   highlight,
   liveRef,
+  staleOrFailed,
   type InspectState,
   type InspectTarget,
 } from './webPaneInspect';
@@ -55,8 +56,17 @@ export interface ActRequest {
 }
 
 export type ActSkip =
-  'stale' | 'changed' | 'disabled' | 'not_text' | 'covered' | 'unfocused' | 'now_asks';
-export type ActResult = { ok: true } | { ok: false; reason: ActSkip };
+  | 'stale'
+  | 'changed'
+  | 'disabled'
+  | 'not_text'
+  | 'covered'
+  | 'unfocused'
+  | 'unfocusable'
+  | 'now_asks'
+  | 'failed';
+// `error` comes with `failed` only, for main's log; it never reaches the agent.
+export type ActResult = { ok: true } | { ok: false; reason: ActSkip; error?: string };
 
 // Long enough to see the highlight land before the page reacts.
 const SHOW_BEFORE_ACTING_MS = 400;
@@ -372,15 +382,29 @@ async function type(
   }
 }
 
+// A page can mark something a text box or a button without letting it take
+// the keyboard (a span with role="textbox", say). Chromium refuses to focus it,
+// and that's the page's doing, not Skink's.
+async function focus(target: InspectTarget, backendNodeId: number): Promise<ActSkip | null> {
+  try {
+    await target.debugger.sendCommand('DOM.focus', { backendNodeId });
+  } catch (error) {
+    if (error instanceof Error && /not focusable/i.test(error.message)) return 'unfocusable';
+    throw error;
+  }
+  if (!(await currentNode(target, backendNodeId))?.focused) return 'unfocused';
+  return null;
+}
+
 async function typeFocused(
   target: InspectTarget,
   backendNodeId: number,
   text: string
 ): Promise<ActSkip | null> {
-  await target.debugger.sendCommand('DOM.focus', { backendNodeId });
   // Page script can move the focus as a field gains it; typing then would
   // land somewhere the user never approved.
-  if (!(await currentNode(target, backendNodeId))?.focused) return 'unfocused';
+  const notFocused = await focus(target, backendNodeId);
+  if (notFocused) return notFocused;
   // The inserted text replaces what the field held. Selecting it in the page,
   // not with a Select All key event, matters: Electron passes that key up to
   // the app's window too, whose Edit menu then selects the whole chat.
@@ -439,10 +463,10 @@ async function pressFocused(
   backendNodeId: number,
   key: PressKey
 ): Promise<ActSkip | null> {
-  await target.debugger.sendCommand('DOM.focus', { backendNodeId });
   // As with typing: page script can move the focus as a field gains it, and
   // the key would then land somewhere the user never approved.
-  if (!(await currentNode(target, backendNodeId))?.focused) return 'unfocused';
+  const notFocused = await focus(target, backendNodeId);
+  if (notFocused) return notFocused;
   const { key: keyValue, code, keyCode, text } = KEY_INFO[key];
   const base = {
     key: keyValue,
@@ -502,8 +526,8 @@ export async function actOn(
           ? await press(target, entry.backendId, request.key!)
           : await type(target, entry.backendId, request.text ?? '');
     if (skipped) return { ok: false, reason: skipped };
-  } catch {
-    return { ok: false, reason: 'stale' };
+  } catch (error) {
+    return staleOrFailed(error, !stillHere());
   }
   return { ok: true };
 }
