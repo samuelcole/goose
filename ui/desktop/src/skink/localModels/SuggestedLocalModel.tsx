@@ -19,6 +19,7 @@ import {
   OLLAMA_ALLOWLIST,
   OLLAMA_URL,
   plainModelName,
+  SUGGESTED_LOCAL_MODELS,
   type SuggestionResult,
 } from './catalog';
 
@@ -216,7 +217,11 @@ export default function SuggestedLocalModel({
         window.electron.localModels.machineInfo(),
       ]);
 
-      const activeDownload = models.find((model) => model.status.state === 'Downloading');
+      // Only a model Skink suggests has a plain name; others stay in Settings.
+      const suggested = models.filter((model) =>
+        SUGGESTED_LOCAL_MODELS.some((entry) => entry.spec === model.id)
+      );
+      const activeDownload = suggested.find((model) => model.status.state === 'Downloading');
       if (activeDownload) {
         setDownloadModelId(activeDownload.id);
         setPhase('downloading');
@@ -224,7 +229,7 @@ export default function SuggestedLocalModel({
         return;
       }
 
-      const alreadyDownloaded = models.find((model) => model.status.state === 'Downloaded');
+      const alreadyDownloaded = suggested.find((model) => model.status.state === 'Downloaded');
       setDownloaded(alreadyDownloaded ?? null);
 
       const allowlisted = ollamaModels.find((name) => Object.hasOwn(OLLAMA_ALLOWLIST, name));

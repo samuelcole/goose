@@ -172,8 +172,10 @@ describe('SuggestedLocalModel', () => {
   });
 
   it('polls and finishes when a download already in progress completes', async () => {
+    const suggestion = chooseSuggestion(FITS_LARGEST);
+    if (suggestion.kind !== 'suggest') throw new Error('expected a fitting suggestion');
     localInference.listLocalModels.mockResolvedValue([
-      { id: 'in-progress-model', status: { state: 'Downloading' } },
+      { id: suggestion.model.spec, status: { state: 'Downloading' } },
     ]);
     localInference.getLocalModelDownloadProgress.mockResolvedValue({
       status: 'completed',
@@ -183,7 +185,7 @@ describe('SuggestedLocalModel', () => {
     });
     const { onConfigured } = renderPicker();
 
-    await waitFor(() => expect(onConfigured).toHaveBeenCalledWith('local', 'in-progress-model'));
+    await waitFor(() => expect(onConfigured).toHaveBeenCalledWith('local', suggestion.model.spec));
   });
 
   it('names a suggested model in plain words while it downloads, never by its ID', async () => {
