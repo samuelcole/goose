@@ -1,0 +1,131 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { IntlTestWrapper } from '../../i18n/test-utils';
+import { chooseSuggestion, OLLAMA_ALLOWLIST } from './catalog';
+
+const GiB = 1024 ** 3;
+
+const localInference = vi.hoisted(() => ({
+  listLocalModels: vi.fn(),
+  downloadHfModel: vi.fn(),
+  getLocalModelDownloadProgress: vi.fn(),
+  cancelLocalModelDownload: vi.fn(),
+}));
+vi.mock('../../acp/local-inference', () => localInference);
+
+import SuggestedLocalModel from './SuggestedLocalModel';
+
+const FITS_LARGEST = { totalMemoryBytes: 1024 * GiB, freeDiskBytes: 1024 * GiB };
+const TOO_SMALL_MACHINE = { totalMemoryBytes: 1, freeDiskBytes: 1024 * GiB };
+const LOW_DISK_MACHINE = { totalMemoryBytes: 1024 * GiB, freeDiskBytes: 1 };
+
+let localModels: { machineInfo: ReturnType<typeof vi.fn>; ollamaModels: ReturnType<typeof vi.fn> };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  localInference.listLocalModels.mockResolvedValue([]);
+  localModels = {
+    machineInfo: vi.fn().mockResolvedValue(FITS_LARGEST),
+    ollamaModels: vi.fn().mockResolvedValue([]),
+  };
+  (window.electron as unknown as { localModels: typeof localModels }).localModels = localModels;
+});
+
+function renderPicker() {
+  const onConfigured = vi.fn();
+  const onChooseOtari = vi.fn();
+  render(<SuggestedLocalModel onConfigured={onConfigured} onChooseOtari={onChooseOtari} />, {
+    wrapper: IntlTestWrapper,
+  });
+  return { onConfigured, onChooseOtari, user: userEvent.setup() };
+}
+
+describe('SuggestedLocalModel', () => {
+  it('suggests one model that fits this computer, with no Hugging Face search', async () => {
+    const suggestion = chooseSuggestion(FITS_LARGEST);
+    if (suggestion.kind !== 'suggest') throw new Error('expected a fitting suggestion');
+    localInference.downloadHfModel.mockResolvedValue(suggestion.model.spec);
+    const { user, onConfigured: _onConfigured } = renderPicker();
+
+    expect(await screen.findByText(suggestion.model.name)).toBeInTheDocument();
+    expect(screen.getByText(/GB download/)).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryByText(/hugging face/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Download and use/i }));
+    expect(localInference.downloadHfModel).toHaveBeenCalledWith({ spec: suggestion.model.spec });
+  });
+
+  it('says this computer is too small and offers Otari instead', async () => {
+    localModels.machineInfo.mockResolvedValue(TOO_SMALL_MACHINE);
+    const { user, onChooseOtari } = renderPicker();
+
+    expect(
+      await screen.findByText(/slow and unreliable on this computer/i)
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Use Otari instead/i }));
+    expect(onChooseOtari).toHaveBeenCalled();
+  });
+
+  it('says how much free space is needed when disk is low, and offers Otari instead', async () => {
+    localModels.machineInfo.mockResolvedValue(LOW_DISK_MACHINE);
+    const { user, onChooseOtari } = renderPicker();
+
+    const suggestion = chooseSuggestion(LOW_DISK_MACHINE);
+    if (suggestion.kind !== 'low-disk') throw new Error('expected a low-disk result');
+    const neededGb = Math.round(suggestion.neededBytes / GiB);
+    expect(await screen.findByText(new RegExp(`${neededGb}\\s*GB`))).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Use Otari instead/i }));
+    expect(onChooseOtari).toHaveBeenCalled();
+  });
+
+  it('offers an already-installed Ollama model from the allowlist', async () => {
+    const allowed = OLLAMA_ALLOWLIST[0];
+    localModels.ollamaModels.mockResolvedValue([allowed]);
+    const { user, onConfigured } = renderPicker();
+
+    const button = await screen.findByRole('button', { name: new RegExp(`Use.*${allowed}`) });
+    await user.click(button);
+    expect(onConfigured).toHaveBeenCalledWith('ollama', allowed);
+  });
+
+  it('does not offer an Ollama model that is not on the allowlist', async () => {
+    const notAllowed = 'totally-unvetted-model:999b';
+    expect(OLLAMA_ALLOWLIST).not.toContain(notAllowed);
+    localModels.ollamaModels.mockResolvedValue([notAllowed]);
+    renderPicker();
+
+    await screen.findByRole('button', { name: /Download and use/i });
+    expect(screen.queryByText(notAllowed)).not.toBeInTheDocument();
+  });
+
+  it('offers an already-downloaded local model first, ahead of Ollama', async () => {
+    localInference.listLocalModels.mockResolvedValue([
+      { id: 'already-here-model', status: { state: 'Downloaded' } },
+    ]);
+    localModels.ollamaModels.mockResolvedValue([OLLAMA_ALLOWLIST[0]]);
+    const { user, onConfigured } = renderPicker();
+
+    const button = await screen.findByRole('button', { name: /Use already-here-model/ });
+    expect(screen.queryByRole('button', { name: new RegExp(`Use.*${OLLAMA_ALLOWLIST[0]}`) })).not
+      .toBeInTheDocument();
+    await user.click(button);
+    expect(onConfigured).toHaveBeenCalledWith('local', 'already-here-model');
+  });
+
+  it('polls and finishes when a download already in progress completes', async () => {
+    localInference.listLocalModels.mockResolvedValue([
+      { id: 'in-progress-model', status: { state: 'Downloading' } },
+    ]);
+    localInference.getLocalModelDownloadProgress.mockResolvedValue({
+      status: 'completed',
+      bytesDownloaded: 10,
+      totalBytes: 10,
+      progressPercent: 100,
+    });
+    const { onConfigured } = renderPicker();
+
+    await waitFor(() => expect(onConfigured).toHaveBeenCalledWith('local', 'in-progress-model'));
+  });
+});
