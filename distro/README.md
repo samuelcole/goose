@@ -26,8 +26,9 @@ To bring in upstream goose, use the [sync-upstream](../.agents/skills/sync-upstr
 - **Consumer mode**: goose's developer tooling hidden and the agent kept away from your shell and files until you turn on Developer mode. See [consumer-mode.md](consumer-mode.md).
 - **Web panes**: real pages and MCP App fragments beside the chat, with page tools offered to the agent once you let a site in. See [web-panes.md](web-panes.md).
 - **Agent maps**: what the agent knows about how a site works, learned, shared or published by the site, in WebMCP's proposed site-guide shape. Maps guide the agent but never grant anything. See [agent-maps.md](agent-maps.md).
+- **Onboarding**: the welcome offers three plain choices: **Online** (Otari), **On this computer** (a local model) and **Your account**, which leads with "Sign in with ChatGPT" (the one subscription goose can use without a terminal) and keeps every other provider and API key under **More options**. The last screen names the model in plain words and sets how much Skink may do on websites with a four-stop slider; a packaged app then asks about memory on a screen of its own (`ui/desktop/src/components/onboarding/`, `ui/desktop/src/skink/onboarding/`).
 - **Otari**: Mozilla.ai's model gateway, the first choice in onboarding. See [otari.md](otari.md).
-- **Local models**: onboarding's "Use a Local Model" suggests one tested model by plain name, with its download size, instead of a Hugging Face search (`ui/desktop/src/skink/localModels/`).
+- **Local models**: onboarding's "On this computer" suggests one tested model by plain name, with its download size, instead of a Hugging Face search (`ui/desktop/src/skink/localModels/`).
   - It checks this computer's memory and free disk first.
   - It offers a suitable model already downloaded, or already in Ollama, before suggesting a download.
   - It points computers under about 16 GB to Otari.
