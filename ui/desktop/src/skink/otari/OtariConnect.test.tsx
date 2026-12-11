@@ -364,6 +364,17 @@ describe('OtariConnect', () => {
       expect(screen.queryByRole('button', { name: 'More options' })).not.toBeInTheDocument();
     });
 
+    it('cancels the sign-in when the user picks another card while it waits', async () => {
+      otari.connect.mockReturnValue(new Promise(() => {}));
+      const { unmount } = render(<OtariConnect onConfigured={vi.fn()} autoConnect />, {
+        wrapper: IntlTestWrapper,
+      });
+      await screen.findByText('Finish signing in to Otari in your browser.');
+      expect(otari.cancelConnect).not.toHaveBeenCalled();
+      unmount();
+      expect(otari.cancelConnect).toHaveBeenCalledTimes(1);
+    });
+
     it('offers Connect and More options after the user cancels, without starting again', async () => {
       otari.connect.mockResolvedValue({ ok: false, reason: 'cancelled' });
       renderAutoConnect();

@@ -318,6 +318,19 @@ describe('ProviderSelector', () => {
       }
     });
 
+    it('lets go of On this computer when the user picked it before the check found it too small', async () => {
+      let finish: (check: LocalModelCheck) => void = () => {};
+      localCheck.checkLocalModels.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      const { user } = renderSelector();
+      const local = screen.getByRole('button', { name: /On this computer/ });
+      await user.click(local);
+      expect(local).toHaveAttribute('aria-pressed', 'true');
+
+      finish(TOO_SMALL);
+      await waitFor(() => expect(local).toBeDisabled());
+      expect(local).toHaveAttribute('aria-pressed', 'false');
+    });
+
     it('keeps the plain line until the check is done', () => {
       localCheck.checkLocalModels.mockReturnValue(new Promise(() => {}));
       renderSelector();

@@ -155,7 +155,10 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
       (check) => {
         if (cancelled) return;
         setLocalCheck(check);
-        if (runsLocally(check) && !userChoseRef.current) {
+        if (localCardSize(check).kind === 'too-small') {
+          // The user may have picked this card before the check finished; it's off now.
+          setSelectedPath((path) => (path === LOCAL_MODEL ? null : path));
+        } else if (runsLocally(check) && !userChoseRef.current) {
           setSelectedPath(LOCAL_MODEL);
           setPickedLocal(true);
         }
