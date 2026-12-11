@@ -14,6 +14,12 @@ const localInference = vi.hoisted(() => ({
 }));
 vi.mock('../../acp/local-inference', () => localInference);
 
+const acpProviders = vi.hoisted(() => ({
+  acpSaveProviderConfig: vi.fn(),
+  acpEnableProvider: vi.fn(),
+}));
+vi.mock('../../acp/providers', () => acpProviders);
+
 import SuggestedLocalModel from './SuggestedLocalModel';
 
 const FITS_LARGEST = { totalMemoryBytes: 1024 * GiB, freeDiskBytes: 1024 * GiB };
@@ -87,6 +93,24 @@ describe('SuggestedLocalModel', () => {
     expect(screen.queryByText(allowed, { exact: false })).not.toBeInTheDocument();
     await user.click(button);
     expect(onConfigured).toHaveBeenCalledWith('ollama', allowed);
+  });
+
+  it("sets up goose's Ollama provider before using an installed Ollama model", async () => {
+    const [allowed, plainName] = Object.entries(OLLAMA_ALLOWLIST)[0];
+    localModels.ollamaModels.mockResolvedValue([allowed]);
+    const calls: string[] = [];
+    acpProviders.acpSaveProviderConfig.mockImplementation(async () => void calls.push('save'));
+    acpProviders.acpEnableProvider.mockImplementation(async () => void calls.push('enable'));
+    const { user, onConfigured } = renderPicker();
+    onConfigured.mockImplementation(async () => void calls.push('configured'));
+
+    await user.click(await screen.findByRole('button', { name: `Use ${plainName}` }));
+    await waitFor(() => expect(onConfigured).toHaveBeenCalled());
+    expect(acpProviders.acpSaveProviderConfig).toHaveBeenCalledWith('ollama', [
+      { key: 'OLLAMA_HOST', value: 'http://127.0.0.1:11434' },
+    ]);
+    expect(acpProviders.acpEnableProvider).toHaveBeenCalledWith('ollama');
+    expect(calls).toEqual(['save', 'enable', 'configured']);
   });
 
   it('does not offer an Ollama model that is not on the allowlist', async () => {
