@@ -43,6 +43,7 @@ import {
   mapWorkflow,
   siteToolsFor,
   splitGuide,
+  isSent,
   type GuidePart,
 } from './agentMaps';
 import { preferSiteTools } from './siteTools';
@@ -1315,10 +1316,6 @@ function parseActions(value: unknown): ParsedAction[] | string {
     });
   }
   return actions;
-}
-
-function isSent(value: unknown): boolean {
-  return value != null && !(typeof value === 'string' && !value.trim());
 }
 
 function isPressKey(value: string): value is PressKey {
