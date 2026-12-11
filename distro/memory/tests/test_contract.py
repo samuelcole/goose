@@ -209,6 +209,7 @@ async def test_retain_accepts_a_conversation_observation_with_its_source(tmp_pat
         {"id": "conv-1", "title": "no lines"},
         {"id": "conv-1", "title": "backwards", "lines": [5, 2]},
         {"id": "conv-1", "title": "not ints", "lines": ["1", "2"]},
+        {"id": "conv-1", "title": "bools", "lines": [True, True]},
     ],
 )
 async def test_retain_refuses_a_conversation_observation_without_a_conversation_reference(
@@ -228,3 +229,17 @@ async def test_retain_refuses_a_conversation_observation_without_a_conversation_
 
         recalled = await session.call_tool("recall", {"query": "unattributed"})
         assert recalled.structuredContent["memories"] == []
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+async def test_retain_refuses_a_conversation_observation_with_a_site(tmp_path, backend):
+    """A conversation isn't a web page: its provenance names the conversation,
+    and site stays null (CONTRACT.md)."""
+    provenance = _provenance(
+        source="conversation", site="https://example.com", conversation=_conversation()
+    )
+    async with mcp_client(backend=backend, storage=tmp_path) as session:
+        result = await session.call_tool(
+            "retain", {"content": "a conversation fact with a site"}, meta={"skink/provenance": provenance}
+        )
+        assert result.isError

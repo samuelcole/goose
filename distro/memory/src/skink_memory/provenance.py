@@ -36,9 +36,11 @@ def validate_mcp_provenance(value: Any) -> str | None:
                 "observed/inferred provenance requires site to be a bare http(s) "
                 "origin, such as https://example.com"
             )
-    if source == "conversation" and not _valid_conversation(value.get("conversation")):
+    if source == "conversation" and (
+        value.get("site") is not None or not _valid_conversation(value.get("conversation"))
+    ):
         return (
-            "conversation provenance requires conversation: "
+            "conversation provenance requires site null and conversation: "
             "{id, title, lines: [first, last]} naming where it was heard"
         )
     return None
