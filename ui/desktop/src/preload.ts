@@ -21,7 +21,12 @@ import type { PagesIpcResult, PagesIpcTool } from './acp/pagesIpc';
 import type { Settings, SettingKey } from './utils/settings';
 import { defaultSettings } from './utils/settings';
 import type { OpenExternalUrlResult } from './utils/urlSecurity';
-import type { MapChangeSource, MemoryBridge, SiteToolRecord } from './skink/memory/types';
+import type {
+  ConversationReference,
+  MapChangeSource,
+  MemoryBridge,
+  SiteToolRecord,
+} from './skink/memory/types';
 import type { DisclosureIpcBridge } from './skink/memory/disclosureGuard';
 import type { OtariIpcBridge } from './skink/otari/otariMain';
 import type { LocalModelsMachineInfo } from './skink/localModels/localModelsMain';
@@ -555,6 +560,8 @@ const electronAPI: ElectronAPI = {
       ipcRenderer.invoke('skink-memory:retain-observed', sessionId, site, text),
     retainInferred: (sessionId: string, site: string, text: string) =>
       ipcRenderer.invoke('skink-memory:retain-inferred', sessionId, site, text),
+    retainConversation: (at: string, conversation: ConversationReference, text: string) =>
+      ipcRenderer.invoke('skink-memory:retain-conversation', at, conversation, text),
     containsRecalled: (sessionId: string, text: string) =>
       ipcRenderer.invoke('skink-memory:contains-recalled', sessionId, text),
     noteTyped: (sessionId: string, text: string) =>
