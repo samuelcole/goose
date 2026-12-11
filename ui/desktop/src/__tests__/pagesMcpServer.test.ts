@@ -353,6 +353,22 @@ describe('pagesMcpServer', () => {
         expect(second.received()).toContain('notifications/tools/list_changed')
       );
       expect((await client.listTools()).tools.map((t) => t.name)).toEqual(['go_to']);
+
+      // A GET refused because a stream is already open sends nothing more down
+      // the open one, though the client hasn't listed this change yet.
+      const sent = () => second.received().split('notifications/tools/list_changed').length - 1;
+      setSessionTools('s1', [], owner);
+      await vi.waitFor(() => expect(sent()).toBe(2));
+      const refused = await fetch(url, {
+        headers: {
+          authorization: `Bearer ${token}`,
+          accept: 'text/event-stream',
+          'mcp-session-id': sessionId,
+        },
+      });
+      expect(refused.status).toBe(409);
+      await client.ping();
+      expect(sent()).toBe(2);
       second.close();
     });
   });
