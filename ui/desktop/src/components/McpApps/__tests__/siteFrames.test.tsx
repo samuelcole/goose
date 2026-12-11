@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IntlTestWrapper } from '../../../i18n/test-utils';
 import McpAppRenderer from '../McpAppRenderer';
 import { AppEvents } from '../../../constants/events';
+import { FRAME_MESSAGE_BURST, FRAME_MESSAGE_MAX_LENGTH } from '../../../acp/frameMessageLimit';
 
 interface FakeBridge {
   capabilities: Record<string, unknown>;
@@ -299,5 +300,59 @@ describe("a site server's MCP App frame", () => {
     expect(bridge.capabilities.updateModelContext).toBeDefined();
     await bridge.onmessage?.({ content: [{ type: 'text', text: 'hi' }] });
     expect(append).toHaveBeenCalledWith('hi');
+  });
+
+  describe.each([
+    { frame: 'a site frame', extensionName: 'site_tale.example', attached: TALE },
+    { frame: 'an installed frame', extensionName: 'bench', attached: undefined },
+  ])('limits what $frame puts in the chat box', ({ extensionName, attached }) => {
+    const message = (text: string) => ({ content: [{ type: 'text', text }] });
+
+    function delivered(append: ReturnType<typeof vi.fn>, drafts: unknown[]): string[] {
+      return [
+        ...append.mock.calls.map(([text]) => text as string),
+        ...drafts.map((draft) => (draft as { text: string }).text),
+      ];
+    }
+
+    const drafts: unknown[] = [];
+    const onDraft = (event: Event) => drafts.push((event as CustomEvent).detail);
+    beforeEach(() => {
+      site.attached = attached;
+      drafts.length = 0;
+      window.addEventListener(AppEvents.CHAT_DRAFT, onDraft);
+    });
+    afterEach(() => window.removeEventListener(AppEvents.CHAT_DRAFT, onDraft));
+
+    it('refuses a message past the length limit, with an error the frame sees', async () => {
+      const append = renderFrame(extensionName);
+      const bridge = await latestBridge();
+      await expect(
+        bridge.onmessage?.(message('a'.repeat(FRAME_MESSAGE_MAX_LENGTH + 1)))
+      ).rejects.toThrow(`Message is longer than ${FRAME_MESSAGE_MAX_LENGTH} characters`);
+      expect(delivered(append, drafts)).toEqual([]);
+    });
+
+    it('refuses messages that come faster than the rate limit', async () => {
+      const append = renderFrame(extensionName);
+      const bridge = await latestBridge();
+      for (let i = 0; i < FRAME_MESSAGE_BURST; i++) {
+        await bridge.onmessage?.(message(`ask ${i}`));
+      }
+      await expect(bridge.onmessage?.(message('one too many'))).rejects.toThrow(
+        'Too many messages'
+      );
+      expect(delivered(append, drafts)).toEqual(
+        Array.from({ length: FRAME_MESSAGE_BURST }, (_, i) => `ask ${i}`)
+      );
+    });
+
+    it('delivers an ordinary message at the length limit', async () => {
+      const append = renderFrame(extensionName);
+      const bridge = await latestBridge();
+      const longest = 'a'.repeat(FRAME_MESSAGE_MAX_LENGTH);
+      await bridge.onmessage?.(message(longest));
+      expect(delivered(append, drafts)).toEqual([longest]);
+    });
   });
 });

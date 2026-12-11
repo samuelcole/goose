@@ -214,6 +214,8 @@ A site's own server can return an MCP App frame too (Tale's `open_reader` return
 - **Its messages are drafts.** A frame's `ui/message` puts the text in the chat box, after anything the user typed, for the user to send or not.
 - **It can't reach the model or the agent.** It isn't offered `ui/update-model-context`, and refuses it. Tools a frame registers for the agent are ignored. Camera, microphone and other permissions it asks for are not granted.
 
+Every frame, a site's or an installed extension's, is limited in what its messages can put in the chat box (`acp/frameMessageLimit.ts`): a message over 8,000 characters, or a third message within 5 seconds, is refused, and the frame gets the error. A refused message doesn't count toward the rate.
+
 ## Receipts
 
 Every time the agent sends something to a site, the app records a receipt: which site, and exactly what it received (`acp/siteReceipts.ts`). Four things count:
