@@ -183,9 +183,9 @@ describe('generalizing a guide', () => {
   // long token (a pasted blob, minified text) stalled the app for seconds on save.
   it('takes time in proportion to the text, even in one long run without spaces', () => {
     const map = mapWithGuide('x'.repeat(40_000));
-    const started = performance.now();
+    const started = Date.now();
     generalizeMap(map, NO_TERMS);
-    expect(performance.now() - started).toBeLessThan(250);
+    expect(Date.now() - started).toBeLessThan(250);
   });
 
   it('still finds emails and ids inside punctuation', () => {
