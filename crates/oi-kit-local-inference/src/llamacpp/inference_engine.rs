@@ -2,14 +2,17 @@ use crate::backend::LocalInferenceBackend;
 use crate::model::ModelSettings;
 use crate::multimodal::ExtractedImage;
 use llama_cpp_2::context::params::LlamaContextParams;
+use llama_cpp_2::context::LlamaContext;
 use llama_cpp_2::llama_batch::LlamaBatch;
 use llama_cpp_2::model::{AddBos, ChatTemplateResult, LlamaChatTemplate, LlamaModel};
 use llama_cpp_2::mtmd::{MtmdBitmap, MtmdContext, MtmdInputText};
 use llama_cpp_2::openai::OpenAIChatTemplateParams;
 use llama_cpp_2::sampling::LlamaSampler;
+use llama_cpp_2::token::LlamaToken;
 use oi_kit_provider_types::errors::ProviderError;
 use oi_kit_provider_types::request_log::{LoggerHandleExt, RequestLogHandle};
 use std::num::NonZeroU32;
+use std::sync::{Mutex, PoisonError};
 
 use super::super::StreamSender;
 use super::LlamaCppBackend;
@@ -28,7 +31,11 @@ pub(super) struct GenerationContext<'a> {
 }
 
 pub(super) struct LoadedModel {
-    pub model: LlamaModel,
+    /// Declared before `model` so it is dropped first: the cached context
+    /// borrows the model.
+    pub cached_context: Mutex<Option<CachedContext>>,
+    /// Boxed so the cached context's borrow stays valid when this struct moves.
+    pub model: Box<LlamaModel>,
     pub templates: LoadedChatTemplates,
     /// Multimodal context for vision models. None for text-only models.
     pub mtmd_ctx: Option<MtmdContext>,
@@ -42,9 +49,142 @@ pub(super) struct LoadedChatTemplates {
 
 pub(super) struct PreparedGeneration<'model> {
     pub template_result: ChatTemplateResult,
-    pub llama_ctx: llama_cpp_2::context::LlamaContext<'model>,
+    pub llama_ctx: LlamaContext<'model>,
     pub prompt_token_count: usize,
     pub effective_ctx: usize,
+    /// Present when the context can be kept for the next turn.
+    pub reuse: Option<ContextReuse>,
+}
+
+/// A llama context kept after a turn, so the next turn only decodes the part
+/// of its prompt that differs. Agent turns repeat a long system prompt and
+/// the whole conversation, so this saves most of each follow-up's prompt work.
+pub(super) struct CachedContext {
+    /// Really borrows `LoadedModel::model`; see `keep_context_for_next_turn`.
+    llama_ctx: LlamaContext<'static>,
+    key: ContextReuseKey,
+    /// The prompt tokens held in the KV cache. Generated tokens may follow
+    /// them; they're dropped before the next turn decodes.
+    tokens: Vec<LlamaToken>,
+}
+
+// SAFETY: a llama context may be used from any thread, one at a time. The
+// model slot's lock gives a request exclusive use of its `LoadedModel`.
+unsafe impl Send for CachedContext {}
+
+pub(super) struct ContextReuse {
+    key: ContextReuseKey,
+    tokens: Vec<LlamaToken>,
+}
+
+/// The settings a kept context was created with. A turn with different
+/// settings gets a fresh context.
+#[derive(Clone, PartialEq, Debug)]
+pub(super) struct ContextReuseKey {
+    context_limit: usize,
+    context_size: Option<u32>,
+    n_batch: Option<u32>,
+    n_threads: Option<i32>,
+    flash_attention: Option<bool>,
+}
+
+impl ContextReuseKey {
+    fn new(settings: &ModelSettings, context_limit: usize) -> Self {
+        Self {
+            context_limit,
+            context_size: settings.context_size,
+            n_batch: settings.n_batch,
+            n_threads: settings.n_threads,
+            flash_attention: settings.flash_attention,
+        }
+    }
+}
+
+/// How many leading tokens of a kept context the new prompt can reuse. At
+/// least one prompt token is always decoded again, since sampling needs the
+/// logits of the prompt's last token.
+pub(super) fn reusable_prefix_len(cached: &[LlamaToken], prompt: &[LlamaToken]) -> usize {
+    let common = cached
+        .iter()
+        .zip(prompt)
+        .take_while(|(a, b)| a == b)
+        .count();
+    common.min(prompt.len().saturating_sub(1))
+}
+
+fn take_cached_context(loaded: &LoadedModel, key: &ContextReuseKey) -> Option<CachedContext> {
+    let cached = loaded
+        .cached_context
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .take()?;
+    (cached.key == *key).then_some(cached)
+}
+
+/// Keep a context after a successful turn so the next turn can reuse it.
+pub(super) fn keep_context_for_next_turn<'model>(
+    loaded: &'model LoadedModel,
+    llama_ctx: LlamaContext<'model>,
+    reuse: Option<ContextReuse>,
+) {
+    let Some(ContextReuse { key, tokens }) = reuse else {
+        return;
+    };
+    if !std::ptr::eq(llama_ctx.model, &*loaded.model) {
+        return;
+    }
+    // SAFETY: the context borrows `loaded.model`, checked above. The model is
+    // boxed, so its address is stable for the life of `loaded`, and
+    // `cached_context` is declared before `model`, so the context is dropped
+    // before the model. Taking the context out only shortens its lifetime.
+    let llama_ctx: LlamaContext<'static> = unsafe { std::mem::transmute(llama_ctx) };
+    *loaded
+        .cached_context
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner) = Some(CachedContext {
+        llama_ctx,
+        key,
+        tokens,
+    });
+}
+
+fn decode_prompt_tokens(
+    llama_ctx: &mut LlamaContext<'_>,
+    tokens: &[LlamaToken],
+) -> Result<(), ProviderError> {
+    let n_batch = llama_ctx.n_batch() as usize;
+    for chunk in tokens.chunks(n_batch) {
+        let mut batch = LlamaBatch::get_one(chunk)
+            .map_err(|e| ProviderError::ExecutionError(format!("Failed to create batch: {}", e)))?;
+        llama_ctx
+            .decode(&mut batch)
+            .map_err(|e| ProviderError::ExecutionError(format!("Prefill decode failed: {}", e)))?;
+    }
+    Ok(())
+}
+
+/// Reuse a kept context: drop what follows the shared prefix from its KV
+/// cache and decode only the rest of the prompt.
+fn prefill_cached_context(
+    cached: CachedContext,
+    tokens: &[LlamaToken],
+) -> Result<LlamaContext<'static>, ProviderError> {
+    let mut llama_ctx = cached.llama_ctx;
+    let mut keep = reusable_prefix_len(&cached.tokens, tokens);
+    let trimmed = llama_ctx
+        .clear_kv_cache_seq(Some(0), Some(keep as u32), None)
+        .unwrap_or(false);
+    if !trimmed {
+        llama_ctx.clear_kv_cache();
+        keep = 0;
+    }
+    tracing::debug!(
+        reused_tokens = keep,
+        decoded_tokens = tokens.len() - keep,
+        "Reusing the local model's context from the previous turn"
+    );
+    decode_prompt_tokens(&mut llama_ctx, &tokens[keep..])?;
+    Ok(llama_ctx)
 }
 
 pub(super) struct StopSuffixTrimmer {
@@ -336,15 +476,7 @@ pub(super) fn create_and_prefill_context<'model>(
         .model
         .new_context(backend.llama_backend(), ctx_params)
         .map_err(|e| ProviderError::ExecutionError(format!("Failed to create context: {}", e)))?;
-
-    let n_batch = ctx.n_batch() as usize;
-    for chunk in tokens.chunks(n_batch) {
-        let mut batch = LlamaBatch::get_one(chunk)
-            .map_err(|e| ProviderError::ExecutionError(format!("Failed to create batch: {}", e)))?;
-        ctx.decode(&mut batch)
-            .map_err(|e| ProviderError::ExecutionError(format!("Prefill decode failed: {}", e)))?;
-    }
-
+    decode_prompt_tokens(&mut ctx, tokens)?;
     Ok(ctx)
 }
 
@@ -455,15 +587,24 @@ pub(super) fn prepare_generation<'model>(
     };
 
     let min_generation_headroom = 512;
-    let n_ctx_train = ctx.loaded.model.n_ctx_train() as usize;
-    let mmproj_overhead = if ctx.loaded.mtmd_ctx.is_some() {
-        ctx.settings.mmproj_size_bytes
-    } else {
-        0
+    let reuse_key = ContextReuseKey::new(ctx.settings, ctx.context_limit);
+    // A kept context holds its memory, so a fresh estimate would come out
+    // smaller than the one it was sized with. Its own size is the cap instead.
+    let cached = take_cached_context(ctx.loaded, &reuse_key);
+    let cap = match &cached {
+        Some(cached) => cached.llama_ctx.n_ctx() as usize,
+        None => {
+            let n_ctx_train = ctx.loaded.model.n_ctx_train() as usize;
+            let mmproj_overhead = if ctx.loaded.mtmd_ctx.is_some() {
+                ctx.settings.mmproj_size_bytes
+            } else {
+                0
+            };
+            let memory_max_ctx =
+                estimate_max_context_for_memory(&ctx.loaded.model, ctx.backend, mmproj_overhead);
+            context_cap(ctx.settings, ctx.context_limit, n_ctx_train, memory_max_ctx)
+        }
     };
-    let memory_max_ctx =
-        estimate_max_context_for_memory(&ctx.loaded.model, ctx.backend, mmproj_overhead);
-    let cap = context_cap(ctx.settings, ctx.context_limit, n_ctx_train, memory_max_ctx);
     let token_budget = cap.saturating_sub(min_generation_headroom);
     let estimated_image_tokens = ctx.images.len() * ctx.settings.image_token_estimate;
 
@@ -502,38 +643,57 @@ pub(super) fn prepare_generation<'model>(
         None,
     );
 
-    let (llama_ctx, prompt_token_count, effective_ctx) = if !ctx.images.is_empty() {
-        create_and_prefill_multimodal(
+    if !ctx.images.is_empty() {
+        drop(cached);
+        let (llama_ctx, prompt_token_count, effective_ctx) = create_and_prefill_multimodal(
             ctx.loaded,
             ctx.backend,
             &template_result.prompt,
             ctx.images,
             ctx.context_limit,
             ctx.settings,
-        )?
-    } else {
-        let tokens = ctx
-            .loaded
-            .model
-            .str_to_token(&template_result.prompt, AddBos::Never)
-            .map_err(|e| ProviderError::ExecutionError(e.to_string()))?;
-        let (ptc, ectx) = validate_and_compute_context(
-            ctx.loaded,
-            ctx.backend,
-            tokens.len(),
-            ctx.context_limit,
-            ctx.settings,
         )?;
-        let lctx =
-            create_and_prefill_context(ctx.loaded, ctx.backend, &tokens, ectx, ctx.settings)?;
-        (lctx, ptc, ectx)
+        return Ok(PreparedGeneration {
+            template_result,
+            llama_ctx,
+            prompt_token_count,
+            effective_ctx,
+            reuse: None,
+        });
+    }
+
+    let tokens = ctx
+        .loaded
+        .model
+        .str_to_token(&template_result.prompt, AddBos::Never)
+        .map_err(|e| ProviderError::ExecutionError(e.to_string()))?;
+    // A prompt that has outgrown the kept context gets a fresh one, sized as usual.
+    let fitting_cache = cached.filter(|_| tokens.len() + min_generation_headroom <= cap);
+    let (llama_ctx, effective_ctx) = match fitting_cache {
+        Some(cached) => (prefill_cached_context(cached, &tokens)?, cap),
+        None => {
+            let (_, ectx) = validate_and_compute_context(
+                ctx.loaded,
+                ctx.backend,
+                tokens.len(),
+                ctx.context_limit,
+                ctx.settings,
+            )?;
+            let lctx =
+                create_and_prefill_context(ctx.loaded, ctx.backend, &tokens, ectx, ctx.settings)?;
+            (lctx, ectx)
+        }
     };
 
     Ok(PreparedGeneration {
         template_result,
         llama_ctx,
-        prompt_token_count,
+        prompt_token_count: tokens.len(),
         effective_ctx,
+        reuse: Some(ContextReuse {
+            key: reuse_key,
+            tokens,
+        }),
     })
 }
 
@@ -684,5 +844,51 @@ mod tests {
             context_cap(&default_settings(), 4096, 8192, Some(2048)),
             2048
         );
+    }
+
+    fn tokens(ids: &[i32]) -> Vec<LlamaToken> {
+        ids.iter().copied().map(LlamaToken::new).collect()
+    }
+
+    #[test]
+    fn follow_up_prompt_reuses_the_shared_prefix() {
+        let cached = tokens(&[1, 2, 3, 4, 5]);
+        let follow_up = tokens(&[1, 2, 3, 4, 5, 6, 7]);
+        assert_eq!(reusable_prefix_len(&cached, &follow_up), 5);
+    }
+
+    #[test]
+    fn prompt_that_diverges_reuses_only_up_to_the_change() {
+        let cached = tokens(&[1, 2, 3, 4, 5]);
+        let edited = tokens(&[1, 2, 9, 4, 5, 6]);
+        assert_eq!(reusable_prefix_len(&cached, &edited), 2);
+    }
+
+    #[test]
+    fn repeated_prompt_still_decodes_its_last_token() {
+        let cached = tokens(&[1, 2, 3, 4, 5]);
+        assert_eq!(reusable_prefix_len(&cached, &cached), 4);
+        let shorter = tokens(&[1, 2, 3]);
+        assert_eq!(reusable_prefix_len(&cached, &shorter), 2);
+    }
+
+    #[test]
+    fn nothing_is_reused_without_a_shared_start() {
+        assert_eq!(reusable_prefix_len(&tokens(&[1, 2]), &tokens(&[3, 4])), 0);
+        assert_eq!(reusable_prefix_len(&[], &tokens(&[3, 4])), 0);
+        assert_eq!(reusable_prefix_len(&tokens(&[1, 2]), &[]), 0);
+    }
+
+    #[test]
+    fn a_settings_change_gives_a_fresh_context() {
+        let settings = default_settings();
+        let key = ContextReuseKey::new(&settings, 8192);
+        assert_eq!(key, ContextReuseKey::new(&settings, 8192));
+        assert_ne!(key, ContextReuseKey::new(&settings, 4096));
+        let resized = ModelSettings {
+            context_size: Some(2048),
+            ..default_settings()
+        };
+        assert_ne!(key, ContextReuseKey::new(&resized, 8192));
     }
 }
