@@ -106,7 +106,7 @@ function ChoiceCard({
       type="button"
       aria-pressed={selected}
       onClick={onSelect}
-      className={`cursor-pointer p-4 border rounded-xl text-left transition-all duration-200 bg-background-muted ${
+      className={`flex flex-col items-start cursor-pointer p-4 border rounded-xl text-left transition-all duration-200 bg-background-muted ${
         selected ? 'border-blue-400' : 'border-border-default hover:border-blue-400'
       }`}
     >

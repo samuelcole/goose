@@ -45,10 +45,16 @@ test.describe('Skink onboarding', () => {
     });
   });
 
-  test('the Online card says who runs it', async ({ goosePage: page }) => {
+  test('the Online card says who runs it, and the cards line up', async ({ goosePage: page }) => {
     await expect(page.getByRole('button', { name: /^Online/ })).toContainText(
       'Run by Mozilla.ai. Ready in seconds.'
     );
+    // A longer line on one card stretches them all; each card's content still starts at the top.
+    const iconTops = await page.$$eval('button[aria-pressed] svg', (icons) =>
+      icons.map((icon) => Math.round(icon.getBoundingClientRect().top))
+    );
+    expect(iconTops).toHaveLength(3);
+    expect(new Set(iconTops).size).toBe(1);
   });
 
   test.describe('on a computer that can run a local model', () => {
