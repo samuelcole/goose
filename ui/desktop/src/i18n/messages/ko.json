@@ -1827,7 +1827,7 @@
     "defaultMessage": "Unmute microphone"
   },
   "liveVoiceSettings.description": {
-    "defaultMessage": "Skink과 실시간으로 음성 대화"
+    "defaultMessage": "Skink와 실시간으로 음성 대화"
   },
   "liveVoiceSettings.title": {
     "defaultMessage": "실시간 음성"
