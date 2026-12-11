@@ -36,7 +36,7 @@ Settings → Providers starts with an **Otari** card (also found by searching "o
 - **Manage key**: opens the page where otari.ai shows and revokes the key (`manage_url` from the token response). Shown only for a key Skink's sign-in issued, and only when that page is on the same server as the API. The main process opens it; the renderer never sees the URL.
 - **Disconnect**: removes the provider, then revokes the key Skink's sign-in issued (`POST <api>/oauth/apps/revoke`, RFC 7009). Revoking only after goose has let go of the provider means a failure never leaves goose on a dead key. goose refuses to delete the provider in use, so when Otari is the default the card asks for another provider first and touches nothing. If removing fails, nothing is revoked and the card says so. If revoking fails, Otari is still disconnected and the card says the key wasn't revoked; the kept key stays recorded, so the next connect to that Otari revokes it, and the user can revoke it in Otari meanwhile. A message about a connection that has since changed some other way is dropped. A key the user pasted was never kept, so it isn't revoked: it may be in use elsewhere. Deleting the Otari provider Skink saved from its edit dialog does the same, and the dialog says when the delete fails.
 
-The provider the card shows isn't listed again among the custom providers below it. A provider the user made by hand and named Otari is listed as usual.
+The provider the card shows is never listed among the custom providers below it, not even for a moment while the page opens, and not when a search hides the card: a search for its name finds the card instead. Telling it apart takes a lookup in the main process, so until that lookup is done for the current list, any provider that could be Skink's Otari is held back (`useSavedOtari.ts`). A provider the user made by hand and named Otari is listed as soon as the lookup clears it.
 
 ### The kept key
 
@@ -49,6 +49,7 @@ goose keeps the working key as a secret and hands the app back only a masked val
 - `ui/desktop/src/skink/otari/otariModels.ts`: the model Skink chooses for the user.
 - `ui/desktop/src/skink/otari/OtariConnect.tsx`: the connect screen, in onboarding and in Settings.
 - `ui/desktop/src/skink/otari/OtariSettingsCard.tsx`: the Settings card.
+- `ui/desktop/src/skink/otari/useSavedOtari.ts`: finds the saved Otari for the Settings grid and its card.
 - `ui/desktop/src/skink/otari/otariKeys.ts`, `otariElectron.ts`: the kept keys, and wiring them into the main process.
 - Upstream files touched: `ProviderSelector.tsx` (the Otari card, selected by default), `ProviderGrid.tsx` (the Settings card, and revoking when an Otari provider is deleted), `main.ts` and `preload.ts` (the IPC bridge), `test/setup.ts` and `App.test.tsx` (the bridge's mock).
 - `ui/desktop/tests/e2e/otari-onboarding.spec.ts`: onboarding through a running Otari to one reply. It skips unless given a key (`OTARI_E2E_KEY`); the command is at the top of the file.

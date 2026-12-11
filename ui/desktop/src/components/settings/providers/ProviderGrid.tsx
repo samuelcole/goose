@@ -22,6 +22,7 @@ import OtariSettingsCard, {
   deleteProviderRevokingOtari,
   otariCardMatches,
 } from '../../../skink/otari/OtariSettingsCard';
+import { useSavedOtari } from '../../../skink/otari/useSavedOtari';
 
 const i18n = defineMessages({
   addProvider: {
@@ -114,8 +115,8 @@ function ProviderCards({
   const [showSwitchModelModal, setShowSwitchModelModal] = useState(false);
   const [switchModelProvider, setSwitchModelProvider] = useState<string | null>(null);
   const [isActiveProvider, setIsActiveProvider] = useState(false);
-  // Skink: the provider Otari's card shows, so it isn't listed twice.
-  const [otariProvider, setOtariProvider] = useState<string | null>(null);
+  // Skink: the saved Otari shows on Otari's card, never as a custom card.
+  const otari = useSavedOtari(providers);
   const { getCurrentModelAndProvider } = useModelAndProvider();
   const [editingProvider, setEditingProvider] = useState<{
     id: string;
@@ -242,9 +243,9 @@ function ProviderCards({
   const providerCards = useMemo(() => {
     // providers needs to be an array
     const providersArray = Array.isArray(providers) ? providers : [];
-    const showOtariCard = !isOnboarding && otariCardMatches(query);
+    const showOtariCard = !isOnboarding && otariCardMatches(query, otari.saved);
     const sortedProviders = providersArray.filter(
-      (provider) => !showOtariCard || provider.name !== otariProvider
+      (provider) => isOnboarding || otari.listable(provider)
     );
     sortedProviders.sort(
       (a, b) =>
@@ -272,9 +273,9 @@ function ProviderCards({
       cards.unshift(
         <OtariSettingsCard
           key="otari"
-          providers={providersArray}
+          saved={otari.saved}
+          onDisconnected={otari.forget}
           onChanged={refreshProviders}
-          onConnectedChange={setOtariProvider}
         />
       );
     }
@@ -285,7 +286,7 @@ function ProviderCards({
     return cards;
   }, [
     providers,
-    otariProvider,
+    otari,
     query,
     isOnboarding,
     configureProviderViaModal,
