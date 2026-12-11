@@ -55,8 +55,16 @@ export interface ActRequest {
 }
 
 export type ActSkip =
-  'stale' | 'changed' | 'disabled' | 'not_text' | 'covered' | 'unfocused' | 'now_asks';
-export type ActResult = { ok: true } | { ok: false; reason: ActSkip };
+  'stale' | 'changed' | 'disabled' | 'not_text' | 'covered' | 'unfocused' | 'now_asks' | 'failed';
+// `error` comes with `failed` only, for main's log; it never reaches the agent.
+export type ActResult = { ok: true } | { ok: false; reason: ActSkip; error?: string };
+
+// What Chromium's debugger says when the element, or the page's script world,
+// went away under a command. Anything else thrown while acting is Skink's own
+// failure, and calling it a changed page hid one for days (clicks below the
+// first screen).
+const GONE =
+  /no node with given id|could not find node with given id|does not belong to the document|cannot find context with specified id|execution context was destroyed|could not find object with given id/i;
 
 // Long enough to see the highlight land before the page reacts.
 const SHOW_BEFORE_ACTING_MS = 400;
@@ -502,8 +510,10 @@ export async function actOn(
           ? await press(target, entry.backendId, request.key!)
           : await type(target, entry.backendId, request.text ?? '');
     if (skipped) return { ok: false, reason: skipped };
-  } catch {
-    return { ok: false, reason: 'stale' };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!stillHere() || GONE.test(message)) return { ok: false, reason: 'stale' };
+    return { ok: false, reason: 'failed', error: message };
   }
   return { ok: true };
 }

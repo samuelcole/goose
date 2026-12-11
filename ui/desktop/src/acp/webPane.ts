@@ -1259,6 +1259,8 @@ const ACT_SKIPS: Record<import('../webPaneAct').ActSkip, string> = {
   not_text: "it isn't a text field",
   now_asks:
     "it now needs the user's OK, since the page changed the form around it; take a fresh webpane_snapshot and propose it again",
+  failed:
+    'an error in Skink stopped it partway, not anything on the page; tell the user it may not have happened, rather than trying another way',
 };
 
 interface PageAction {
@@ -1460,7 +1462,7 @@ async function actWebPaneTool(
         approved: asked,
       });
     } catch {
-      result = { ok: false, reason: 'stale' };
+      result = { ok: false, reason: 'failed' };
     }
     const what =
       action.do === 'click'

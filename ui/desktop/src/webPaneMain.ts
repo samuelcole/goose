@@ -1,4 +1,5 @@
 import { MAX_NAVIGATION_CHARS, NAVIGATION_SCRIPT } from './webPaneNavigation';
+import log from './utils/logger';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import {
@@ -851,7 +852,14 @@ export function registerWebPaneIpc(): void {
       const pane = paneFor(event, sessionId);
       const parsed = asActRequest(request);
       if (!pane || !parsed) return null;
-      return withAgentActing(pane, () => actOn(pane.page, pane.inspect, parsed, String(origin)));
+      const result = await withAgentActing(pane, () =>
+        actOn(pane.page, pane.inspect, parsed, String(origin))
+      );
+      if (!result.ok && result.reason === 'failed') {
+        log.error(`webpane_act: a ${parsed.do} failed inside Skink: ${result.error}`);
+        return { ok: false, reason: 'failed' };
+      }
+      return result;
     }
   );
 
