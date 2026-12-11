@@ -240,6 +240,8 @@ type ElectronAPI = {
       tools?: string[] | null
     ) => Promise<{ url: string; token: string }>;
     close: (sessionId: string) => Promise<void>;
+    // Whether a saved site server's address is a relay open in this run, in any window.
+    isOpen: (url: string) => Promise<boolean>;
     // The level gate for a site server's calls (acp/siteServerGate.ts).
     onGate: (handler: (request: GateRequest) => Promise<GateAnswer>) => () => void;
     onGateWithdraw: (handler: (requestId: string) => void) => () => void;
@@ -484,6 +486,7 @@ const electronAPI: ElectronAPI = {
     open: (sessionId, url, tools) =>
       ipcRenderer.invoke('site-relay:open', sessionId, url, tools ?? null),
     close: (sessionId) => ipcRenderer.invoke('site-relay:close', sessionId),
+    isOpen: (url) => ipcRenderer.invoke('site-relay:is-open', url),
     onGate: (handler) => {
       const listener = (_event: Electron.IpcRendererEvent, request: GateRequest) => {
         void handler(request).then((answer) =>
