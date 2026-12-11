@@ -1,6 +1,11 @@
 import { test, expect } from './fixtures';
 
 test.describe('Loading State', () => {
+  test.skip(
+    true,
+    "Needs a real model: the placeholder shows only while the session's model loads, and the fixture's fresh profile has none."
+  );
+
   test('shows a model placeholder while creating a new chat session', async ({ goosePage }) => {
     await goosePage.waitForSelector('[data-testid="chat-input"]', { timeout: 30000 });
 

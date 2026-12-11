@@ -1,54 +1,90 @@
 import { test as base, Page, Browser, chromium } from '@playwright/test';
 import { exec, spawn, ChildProcess } from 'child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'fs';
+import { createConnection } from 'net';
+import { tmpdir } from 'os';
 import { join } from 'path';
 import { promisify } from 'util';
 
 const execAsync = promisify(exec);
 
+function portInUse(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = createConnection({ host: '127.0.0.1', port });
+    socket.once('connect', () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once('error', () => resolve(false));
+  });
+}
+
+// An app that hasn't finished exiting still answers on the debug port, and the
+// next test would drive it instead of its own.
+async function waitForPortFree(port: number, timeoutMs: number) {
+  const deadline = Date.now() + timeoutMs;
+  while (await portInUse(port)) {
+    if (Date.now() > deadline) {
+      throw new Error(`Port ${port} is still in use by another app`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+}
+
 type GooseTestFixtures = {
+  /** goose's config.yaml for the throwaway profile; unset starts at onboarding. */
+  gooseConfig: string | undefined;
   goosePage: Page;
 };
 
 /**
- * Test-scoped fixture that launches a fresh Electron app for EACH test.
- *
- * Isolation: ⚠️ Partial - each test gets a fresh app instance, but uses ambient user config
- * Speed: ⚠️ Slow - ~3s startup overhead per test
- *
- * This ensures each test starts with a fresh app instance, but the app uses the
- * user's existing Goose configuration (providers, models, etc.).
+ * Test-scoped fixture that launches a fresh Electron app for EACH test, on a
+ * throwaway profile: its own Electron user data dir, GOOSE_PATH_ROOT and
+ * XDG_CONFIG_HOME, with the keyring off. Nothing reads or writes the real
+ * app's data, and every test starts as a first launch.
  *
  * Usage:
  *   import { test, expect } from './fixtures';
  *
+ *   test.use({ gooseConfig: 'GOOSE_PROVIDER: ollama\nGOOSE_MODEL: e2e\n' }); // skip onboarding
  *   test('my test', async ({ goosePage }) => {
  *     await goosePage.waitForSelector('[data-testid="chat-input"]');
- *     // ... test code
  *   });
  */
 export const test = base.extend<GooseTestFixtures>({
-  // Test-scoped fixture: launches a fresh Electron app for each test
-  goosePage: async ({ browserName }, providePage, testInfo) => {
-    void browserName;
+  gooseConfig: [undefined, { option: true }],
+  // Its own timeout, so a cold start (building the renderer) isn't charged to the test.
+  goosePage: [async ({ gooseConfig }, providePage, testInfo) => {
     console.log(`Launching fresh Electron app for test: ${testInfo.title}`);
 
     let appProcess: ChildProcess | null = null;
     let browser: Browser | null = null;
+    let dataRoot: string | null = null;
+    // A unique debug port per parallel slot: base 9222, offset by slot * 10.
+    const debugPort = 9222 + (testInfo.parallelIndex * 10);
 
     try {
-      // Assign a unique debug port for this test to enable parallel execution
-      // Base port 9222, offset by worker index * 100 + parallel slot
-      const debugPort = 9222 + (testInfo.parallelIndex * 10);
       console.log(`Using debug port ${debugPort} for parallel test execution`);
+      await waitForPortFree(debugPort, 30_000);
 
-      // Start the electron-forge process with Playwright remote debugging enabled
-      // Use detached mode on Unix to create a process group we can kill together
-      appProcess = spawn('pnpm', ['run', 'start-gui'], {
+      // Use detached mode on Unix to create a process group we can kill together.
+      // A throwaway profile for every launch: without it the app opens the
+      // real user data dir, and goose's data and keychain item under it.
+      // One `--` only: pnpm forwards it, and Electron ignores flags after a second.
+      dataRoot = mkdtempSync(join(tmpdir(), 'goose-e2e-'));
+      if (gooseConfig !== undefined) {
+        mkdirSync(join(dataRoot, 'goose', 'config'), { recursive: true });
+        writeFileSync(join(dataRoot, 'goose', 'config', 'config.yaml'), gooseConfig);
+      }
+      appProcess = spawn('pnpm', ['run', 'start-gui', '--', `--user-data-dir=${join(dataRoot, 'electron')}`], {
         cwd: join(__dirname, '../..'),
         stdio: 'pipe',
         detached: process.platform !== 'win32',
         env: {
           ...process.env,
+          GOOSE_PATH_ROOT: join(dataRoot, 'goose'),
+          XDG_CONFIG_HOME: join(dataRoot, 'config'),
+          GOOSE_DISABLE_KEYRING: '1',
           ELECTRON_IS_DEV: '1',
           NODE_ENV: 'development',
           GOOSE_ALLOWLIST_BYPASS: 'true',
@@ -72,7 +108,8 @@ export const test = base.extend<GooseTestFixtures>({
       // Wait for the app to start and remote debugging to be available
       // Retry connection until it succeeds (app is ready) or timeout
       console.log(`Waiting for Electron app to start on port ${debugPort}...`);
-      const maxRetries = 100; // 100 retries * 100ms = 10 seconds max
+      // start-gui builds the ACP client and the renderer before Electron opens CDP.
+      const maxRetries = 1200; // 1200 retries * 100ms = 120 seconds max
       const retryDelay = 100; // 100ms between retries
 
       for (let attempt = 1; attempt <= maxRetries; attempt++) {
@@ -83,7 +120,7 @@ export const test = base.extend<GooseTestFixtures>({
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : String(error);
           if (attempt === maxRetries) {
-            throw new Error(`Failed to connect to Electron app after ${maxRetries} attempts (${(maxRetries * retryDelay) / 1000}s). Last error: ${errorMessage}`);
+            throw new Error(`Failed to connect to Electron app after ${maxRetries} attempts (${(maxRetries * retryDelay) / 1000}s). Last error: ${errorMessage}`, { cause: error });
           }
           // Wait before next retry
           await new Promise(resolve => setTimeout(resolve, retryDelay));
@@ -92,6 +129,10 @@ export const test = base.extend<GooseTestFixtures>({
 
       if (!browser) {
         throw new Error('Browser connection failed unexpectedly');
+      }
+      const profile = join(dataRoot, 'electron');
+      if (!existsSync(profile) || readdirSync(profile).length === 0) {
+        throw new Error(`The app didn't open the throwaway profile ${dataRoot}`);
       }
 
       // Wait for Electron to create its first window after the CDP endpoint is up.
@@ -160,6 +201,7 @@ export const test = base.extend<GooseTestFixtures>({
               // Process already exited
             }
           }
+          await waitForPortFree(debugPort, 30_000);
           console.log('Cleaned up app process');
         } catch (error) {
           if (
@@ -171,8 +213,12 @@ export const test = base.extend<GooseTestFixtures>({
           }
         }
       }
+
+      if (dataRoot) {
+        rmSync(dataRoot, { recursive: true, force: true });
+      }
     }
-  },
+  }, { timeout: 180_000 }],
 });
 
 export { expect } from '@playwright/test';

@@ -202,7 +202,11 @@ function createAcpPeer() {
   };
 }
 
-async function launchDesktop(testInfo: TestInfo, startupLink?: string) {
+async function launchDesktop(
+  testInfo: TestInfo,
+  startupLink?: string,
+  { developerMode = false } = {}
+) {
   const appDir = testInfo.outputPath('desktop');
   const profile = testInfo.outputPath('profile');
   await mkdir(profile, { recursive: true });
@@ -272,6 +276,7 @@ async function launchDesktop(testInfo: TestInfo, startupLink?: string) {
       join(profile, 'settings.json'),
       JSON.stringify({
         showMenuBarIcon: false,
+        developerMode,
         externalGoosed: { enabled: true, url: `http://127.0.0.1:${port}`, secret: 'test-key' },
       })
     );
@@ -295,7 +300,8 @@ async function launchDesktop(testInfo: TestInfo, startupLink?: string) {
 }
 
 test('opens a parameterized link in the focused chat while its existing run continues', async ({}, testInfo) => {
-  const { electron, peer, close } = await launchDesktop(testInfo);
+  // Skink shows the working directory switcher only in Developer mode.
+  const { electron, peer, close } = await launchDesktop(testInfo, undefined, { developerMode: true });
   try {
     const first = await electron.firstWindow();
     await expect(first.getByTestId('chat-input')).toBeVisible();
@@ -321,16 +327,24 @@ test('opens a parameterized link in the focused chat while its existing run cont
     await second.getByRole('menuitem', { name: /selected-workdir/ }).click();
     await expect(second.getByRole('button', { name: 'selected-workdir', exact: true })).toBeVisible();
 
-    await electron.evaluate(({ app, BrowserWindow }) => {
+    // The link goes to the focused window. Real OS focus depends on what else
+    // is frontmost on the machine, and taking it steals the user's keystrokes,
+    // so the main process is told which window has focus instead.
+    const restoreFocus = await electron.evaluateHandle(({ app, BrowserWindow }) => {
       const target = BrowserWindow.getAllWindows().find((win) =>
         win.webContents.getURL().includes('resumeSessionId=original')
       )!;
-      target.focus();
+      const getFocusedWindow = BrowserWindow.getFocusedWindow;
+      BrowserWindow.getFocusedWindow = () => target;
       const link = 'goose://recipe?config=warm&topic=prefilled&scheduledJob=daily-recipe';
       if (process.platform === 'darwin') app.emit('open-url', {}, link);
       else app.emit('second-instance', {}, [link]);
+      return () => {
+        BrowserWindow.getFocusedWindow = getFocusedWindow;
+      };
     });
     await second.getByRole('button', { name: 'Trust and Execute' }).click();
+    await restoreFocus.evaluate((restore) => restore());
     await expect(second.getByRole('button', { name: 'Trust and Execute' })).toBeHidden();
     const topic = second.getByRole('textbox', { name: /topic/i });
     await expect(topic).toHaveValue('prefilled');

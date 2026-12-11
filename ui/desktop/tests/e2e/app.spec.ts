@@ -200,6 +200,10 @@ test.describe('Goose App', () => {
   // No need for beforeAll/afterAll - the fixture handles app launch and cleanup!
 
   test.describe('General UI', () => {
+    // The fixture starts on a fresh profile; naming a provider opens the chat
+    // without onboarding. No message is sent, so no model is needed.
+    test.use({ gooseConfig: 'GOOSE_PROVIDER: ollama\nGOOSE_MODEL: e2e-unused\n' });
+
     test('dark mode toggle', async () => {
       console.log('Testing dark mode toggle...');
 
@@ -209,11 +213,7 @@ test.describe('Goose App', () => {
       });
 
       // Navigate to Settings via sidebar
-      const settingsButton = await mainWindow.waitForSelector('[data-testid="sidebar-settings-button"]', {
-        timeout: 5000,
-        state: 'visible'
-      });
-      await settingsButton.click();
+      await mainWindow.getByRole('button', { name: 'Settings', exact: true }).click();
 
       // Wait for settings page to load and navigate to App tab
       await mainWindow.waitForSelector('[data-testid="settings-app-tab"]', {
@@ -261,14 +261,18 @@ test.describe('Goose App', () => {
       // Pause to show return to original state
       await mainWindow.waitForTimeout(2000);
 
-      // Navigate back to home
-      const homeButton = await mainWindow.waitForSelector('[data-testid="sidebar-home-button"]');
-      await homeButton.click();
+      // Leave Settings
+      await mainWindow.getByRole('button', { name: 'Back', exact: true }).click();
+      await expect(mainWindow.locator('[data-testid="chat-input"]')).toBeVisible();
     });
   });
 
   for (const provider of providers) {
     test.describe(`Provider: ${provider.name}`, () => {
+      test.skip(
+        true,
+        "Upstream goose's onboarding: it clicks a Databricks launch card Skink doesn't show, and needs a real Databricks account. Skink's onboarding is in skink-onboarding.spec.ts."
+      );
       test.beforeEach(async () => {
         // Select the provider before each test for this provider
         await selectProvider(mainWindow, provider);
