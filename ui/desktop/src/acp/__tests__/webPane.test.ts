@@ -494,6 +494,54 @@ describe('web pane', () => {
     expect(electronWebPane.act).toHaveBeenCalledTimes(2);
   });
 
+  it('refuses a key sent with a type action, and does nothing, instead of dropping the key', async () => {
+    await onTheShop([NAME]);
+    actOnOwn();
+    const result = (await callPaneTool('webpane_act', {
+      actions: [
+        { ref: 'e2', do: 'type', text: 'Mila', key: 'Enter', why: 'search', effect: 'none' },
+      ],
+    })) as { text: string; isError?: boolean };
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/Action 1/);
+    expect(result.text).toMatch(/separate press action/);
+    expect(result.text).toMatch(/Nothing was done/);
+    expect(electronWebPane.act).not.toHaveBeenCalled();
+    expect(gate.getApprovalPrompt('s1')).toBeNull();
+  });
+
+  it.each([
+    ['text on a click', { do: 'click', text: 'Mila' }, /text is only for type/],
+    ['text on a press', { do: 'press', key: 'Enter', text: 'Mila' }, /text is only for type/],
+    ['a key on a click', { do: 'click', key: 'Enter' }, /separate press action/],
+  ])('refuses %s instead of ignoring it', async (_, fields, message) => {
+    await onTheShop([HOLD, NAME]);
+    actOnOwn();
+    const result = (await callPaneTool('webpane_act', {
+      actions: [HOLD_FLOW[0], { ref: 'e2', why: 'next', effect: 'none', ...fields }],
+    })) as { text: string; isError?: boolean };
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/Action 2/);
+    expect(result.text).toMatch(message);
+    expect(electronWebPane.act).not.toHaveBeenCalled();
+  });
+
+  it('takes a blank misplaced field as not sent', async () => {
+    await onTheShop([HOLD, NAME]);
+    actOnOwn();
+    const result = (await callPaneTool('webpane_act', {
+      actions: [
+        { ...HOLD_FLOW[0], text: '', key: null },
+        { ...HOLD_FLOW[1], key: '  ' },
+      ],
+    })) as { isError?: boolean };
+    expect(result.isError).toBeFalsy();
+    expect(electronWebPane.act.mock.calls).toEqual([
+      ['s1', SHOP, { ref: 'e1', do: 'click', expect: HOLD, approved: false }],
+      ['s1', SHOP, { ref: 'e2', do: 'type', text: 'Mila', expect: NAME, approved: false }],
+    ]);
+  });
+
   it('still asks for a click main says always asks when acting on its own, even if the agent calls it harmless', async () => {
     await onTheShop([
       HOLD,

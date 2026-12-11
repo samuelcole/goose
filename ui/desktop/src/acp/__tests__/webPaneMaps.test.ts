@@ -296,6 +296,40 @@ describe('agent maps in the web pane', () => {
     expect(steps.map((s) => s['x-skink']?.seen)).toEqual([true, true, false]);
   });
 
+  it("says when a step's key or text doesn't fit its action, instead of dropping it unsaid", () => {
+    const { dropped } = maps.saveLearned(
+      SHOP,
+      {
+        workflows: [
+          {
+            id: 'search',
+            title: 'Search for {title}',
+            steps: [
+              {
+                action: {
+                  do: 'type',
+                  role: 'searchbox',
+                  name: 'Search',
+                  text: '{title}',
+                  key: 'Enter',
+                },
+              },
+              { action: { do: 'click', role: 'button', name: 'Go', text: '{title}' } },
+              { action: { do: 'press', key: 'Enter', role: 'searchbox', text: '{title}' } },
+              { action: { do: 'click', role: 'link', name: 'First', key: '' } },
+            ],
+          },
+        ],
+      },
+      's1',
+      'agent_saved'
+    );
+    expect(dropped).toHaveLength(3);
+    expect(dropped[0]).toMatch(/key is only for press/);
+    expect(dropped[1]).toMatch(/text is only for type/);
+    expect(dropped[2]).toMatch(/text is only for type/);
+  });
+
   it('shows the map with the first snapshot of a site the agent never opened, then only where the page sits in it', async () => {
     maps.saveLearned(SHOP, {
       sections: [
