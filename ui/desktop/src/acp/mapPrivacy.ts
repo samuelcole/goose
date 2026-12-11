@@ -81,6 +81,31 @@ function placeholderQueries(text: string): string {
   });
 }
 
+const EMAIL_DOMAIN = /[^\s/@]+\.[a-z]{2,}/iy;
+const EMAIL_LOCAL_CHAR = /[^\s/@]/;
+
+// The same matches as text.replace(/[^\s/@]+@[^\s/@]+\.[a-z]{2,}/gi, ...),
+// found from each @ instead. That pattern retried from every character of a
+// long run with no @ in it, which made it quadratic. Here each address's
+// local part reaches back to where its run starts, or to where the previous
+// address ended, as that pattern's leftmost match did.
+function withoutEmails(text: string): string {
+  let out = '';
+  let from = 0;
+  for (let at = text.indexOf('@'); at !== -1; at = text.indexOf('@', at + 1)) {
+    if (at < from) continue;
+    let start = at;
+    while (start > from && EMAIL_LOCAL_CHAR.test(text[start - 1])) start--;
+    if (start === at) continue;
+    EMAIL_DOMAIN.lastIndex = at + 1;
+    const domain = EMAIL_DOMAIN.exec(text);
+    if (!domain) continue;
+    out += `${text.slice(from, start)}{email}`;
+    from = at + 1 + domain[0].length;
+  }
+  return out + text.slice(from);
+}
+
 /** Generalizes a map in place. Returns how many fields changed. */
 const TITLE_PARTS = /(\s+[-–—|·•]\s+)/;
 const PLACEHOLDER = /\{[\w -]+\}/g;
@@ -183,11 +208,11 @@ export function generalizeMap(map: AgentMap, terms: PersonalTerms): number {
           'gi'
         )
       : null;
-  // Each match starts only where its run of characters starts. A match found
-  // later in a run would also be found at its start, so nothing changes,
-  // but a long run is scanned once rather than again from every character.
+  // An id-like word starts only where its run of letters and digits starts:
+  // a match later in the run would also be found at its start, and a match
+  // takes the whole run, so nothing changes, but a long run is scanned once
+  // rather than again from every character.
   const replacements: Array<[RegExp, string]> = [
-    [/(?<![^\s/@])[^\s/@]+@[^\s/@]+\.[a-z]{2,}/gi, '{email}'],
     ...(idPattern ? [[idPattern, '{id}'] as [RegExp, string]] : []),
     // Order, tracking and account numbers reach names and titles without
     // passing through a path, as in a link called "Order 88123".
@@ -202,7 +227,7 @@ export function generalizeMap(map: AgentMap, terms: PersonalTerms): number {
     if (!value) return value;
     const result = replacements.reduce(
       (s, [pattern, by]) => s.replace(pattern, by),
-      value as string
+      withoutEmails(value as string)
     );
     if (result !== value) changed++;
     return result as T;
