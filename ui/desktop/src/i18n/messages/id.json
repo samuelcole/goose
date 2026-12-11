@@ -894,7 +894,7 @@
     "defaultMessage": "Tampilkan {count} opsi"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "Jika Anda melaporkan bug, pertimbangkan untuk melampirkan laporan diagnostik ke dalamnya."
+    "defaultMessage": "Jika Anda mengirim laporan bug lewat email, lampirkan laporan diagnostik jika bisa."
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "Batal"
@@ -903,7 +903,7 @@
     "defaultMessage": "Pengaturan konfigurasi"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "Anda dapat mengunduh laporan diagnostik JSON untuk dibagikan dengan tim, atau melaporkan bug langsung di GitHub dengan detail sistem Anda yang sudah terisi. Laporan diagnostik berisi hal berikut:"
+    "defaultMessage": "Unduh laporan diagnostik, atau kirim laporan bug lewat email ke tim Skink dengan detail sistem Anda sudah terisi. Laporan diagnostik berisi:"
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "Gagal mengunduh laporan diagnostik"
@@ -918,7 +918,7 @@
     "defaultMessage": "Mengunduh..."
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "Laporkan Bug di GitHub"
+    "defaultMessage": "Kirim laporan bug lewat email"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "File log terbaru"
@@ -2572,6 +2572,9 @@
   },
   "onboardingGuard.checkProviderErrorTitle": {
     "defaultMessage": "Skink tidak dapat memulai agennya"
+  },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink adalah prototipe eksploratif. Mungkin masih ada kekurangan."
   },
   "onboardingGuard.retry": {
     "defaultMessage": "Coba Lagi"
@@ -4266,7 +4269,7 @@
     "defaultMessage": "Ikon dock"
   },
   "settings.help.description": {
-    "defaultMessage": "Bantu kami meningkatkan goose dengan melaporkan masalah atau meminta fitur baru"
+    "defaultMessage": "Kirim email ke tim Skink tentang apa yang rusak atau yang Anda inginkan."
   },
   "settings.help.reportBug": {
     "defaultMessage": "Laporkan Bug"
@@ -5143,6 +5146,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Goose ingin memanggil {toolName}. Izinkan?"
+  },
+  "tryThese.news": {
+    "defaultMessage": "Buka berita utama hari ini dan ringkas dalam tiga baris."
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "Cari resep pasta sederhana untuk malam hari kerja dan buka."
+  },
+  "tryThese.tale": {
+    "defaultMessage": "Buka tale.fyi dan carikan bacaan yang bagus untuk malam ini."
+  },
+  "tryThese.title": {
+    "defaultMessage": "Coba ini"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "Goose akan mengunduh pembaruan di latar belakang dan menginstalnya saat Anda keluar atau memulai ulang berikutnya."

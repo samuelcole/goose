@@ -894,7 +894,7 @@
     "defaultMessage": "Afficher {count} options"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "Si vous signalez un bogue, pensez à y joindre le rapport de diagnostic."
+    "defaultMessage": "Si vous envoyez un rapport de bug par e-mail, joignez-y le rapport de diagnostic si possible."
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "Annuler"
@@ -903,7 +903,7 @@
     "defaultMessage": "Paramètres de configuration"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "Vous pouvez télécharger un rapport de diagnostic au format JSON à partager avec l'équipe, ou signaler un bogue directement sur GitHub avec vos informations système préremplies. Un rapport de diagnostic contient les éléments suivants :"
+    "defaultMessage": "Téléchargez un rapport de diagnostic, ou envoyez par e-mail un rapport de bug à l'équipe Skink avec les informations de votre système déjà remplies. Un rapport de diagnostic contient :"
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "Échec du téléchargement du rapport de diagnostic"
@@ -918,7 +918,7 @@
     "defaultMessage": "Téléchargement..."
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "Signaler un bogue sur GitHub"
+    "defaultMessage": "Envoyer un rapport de bug"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "Fichiers journaux récents"
@@ -2572,6 +2572,9 @@
   },
   "onboardingGuard.checkProviderErrorTitle": {
     "defaultMessage": "Skink n'a pas pu démarrer son agent"
+  },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink est un prototype exploratoire. Attendez-vous à quelques imperfections."
   },
   "onboardingGuard.retry": {
     "defaultMessage": "Réessayer"
@@ -4266,7 +4269,7 @@
     "defaultMessage": "Icône du Dock"
   },
   "settings.help.description": {
-    "defaultMessage": "Aidez-nous à améliorer goose en signalant des problèmes ou en demandant de nouvelles fonctionnalités"
+    "defaultMessage": "Écrivez à l'équipe Skink pour signaler ce qui ne marche pas ou ce que vous aimeriez."
   },
   "settings.help.reportBug": {
     "defaultMessage": "Signaler un bogue"
@@ -5143,6 +5146,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Goose souhaite appeler {toolName}. Autoriser ?"
+  },
+  "tryThese.news": {
+    "defaultMessage": "Ouvre l'actualité principale du jour et résume-la en trois lignes."
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "Trouve une recette de pâtes simple pour un soir de semaine et ouvre-la."
+  },
+  "tryThese.tale": {
+    "defaultMessage": "Ouvre tale.fyi et trouve-moi quelque chose de bien à lire ce soir."
+  },
+  "tryThese.title": {
+    "defaultMessage": "Essayez ceci"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "Goose téléchargera la mise à jour en arrière-plan et l'installera lors de votre prochaine fermeture ou redémarrage."

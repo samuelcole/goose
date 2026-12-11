@@ -894,7 +894,7 @@
     "defaultMessage": "Tunjukkan {count} pilihan"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "Jika anda melaporkan pepijat, pertimbangkan untuk melampirkan laporan diagnostik kepadanya."
+    "defaultMessage": "Jika anda menghantar laporan pepijat melalui e-mel, lampirkan laporan diagnostik jika boleh."
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "Batal"
@@ -903,7 +903,7 @@
     "defaultMessage": "Tetapan konfigurasi"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "Anda boleh memuat turun laporan JSON diagnostik untuk dikongsi dengan pasukan, atau melaporkan pepijat terus di GitHub dengan butiran sistem anda diisi terlebih dahulu. Laporan diagnostik mengandungi yang berikut:"
+    "defaultMessage": "Muat turun laporan diagnostik, atau e-melkan laporan pepijat kepada pasukan Skink dengan butiran sistem anda sudah diisi. Laporan diagnostik mengandungi:"
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "Gagal memuat turun laporan diagnostik"
@@ -918,7 +918,7 @@
     "defaultMessage": "Memuat turun..."
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "Laporkan Pepijat di GitHub"
+    "defaultMessage": "E-melkan laporan pepijat"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "Fail log terkini"
@@ -2572,6 +2572,9 @@
   },
   "onboardingGuard.checkProviderErrorTitle": {
     "defaultMessage": "Skink tidak dapat memulakan ejennya"
+  },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink ialah prototaip penerokaan. Mungkin ada kekurangan."
   },
   "onboardingGuard.retry": {
     "defaultMessage": "Cuba Semula"
@@ -4266,7 +4269,7 @@
     "defaultMessage": "Ikon dok"
   },
   "settings.help.description": {
-    "defaultMessage": "Bantu kami menambah baik goose dengan melaporkan isu atau meminta ciri baharu"
+    "defaultMessage": "E-mel pasukan Skink tentang apa yang rosak atau apa yang anda mahu."
   },
   "settings.help.reportBug": {
     "defaultMessage": "Laporkan Pepijat"
@@ -5143,6 +5146,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Goose ingin memanggil {toolName}. Benarkan?"
+  },
+  "tryThese.news": {
+    "defaultMessage": "Buka berita utama hari ini dan ringkaskan dalam tiga baris."
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "Cari resipi pasta ringkas untuk malam hari bekerja dan bukanya."
+  },
+  "tryThese.tale": {
+    "defaultMessage": "Buka tale.fyi dan cari bacaan yang bagus untuk malam ini."
+  },
+  "tryThese.title": {
+    "defaultMessage": "Cuba ini"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "Goose akan memuat turun kemas kini di latar belakang dan memasangnya pada kali seterusnya anda keluar atau mula semula."

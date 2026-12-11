@@ -25,6 +25,10 @@ const i18n = defineMessages({
     id: 'onboardingGuard.welcomeDescription',
     defaultMessage: 'Your personal agent. Pick how it runs.',
   },
+  prototypeNote: {
+    id: 'onboardingGuard.prototypeNote',
+    defaultMessage: 'Skink is an exploratory prototype. Expect rough edges.',
+  },
   checkProviderErrorTitle: {
     id: 'onboardingGuard.checkProviderErrorTitle',
     defaultMessage: "Skink couldn't start its agent",
@@ -189,6 +193,7 @@ export default function OnboardingGuard({ children }: OnboardingGuardProps) {
               <p className="text-text-muted text-base sm:text-lg">
                 {intl.formatMessage(i18n.welcomeDescription)}
               </p>
+              <p className="text-text-muted text-sm mt-2">{intl.formatMessage(i18n.prototypeNote)}</p>
             </div>
 
             <ProviderSelector onConfigured={handleConfigured} />

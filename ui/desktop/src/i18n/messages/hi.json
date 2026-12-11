@@ -894,7 +894,7 @@
     "defaultMessage": "{count} विकल्प दिखाएँ"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "यदि आप कोई बग दर्ज करते हैं, तो उसके साथ निदान रिपोर्ट संलग्न करने पर विचार करें।"
+    "defaultMessage": "अगर आप बग रिपोर्ट ईमेल करते हैं, तो हो सके तो डायग्नोस्टिक्स रिपोर्ट भी जोड़ें।"
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "रद्द करें"
@@ -903,7 +903,7 @@
     "defaultMessage": "कॉन्फ़िगरेशन सेटिंग्स"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "आप टीम के साथ साझा करने के लिए डायग्नोस्टिक्स ज़िप फ़ाइल डाउनलोड कर सकते हैं, या अपने सिस्टम विवरण पहले से भरे हुए सीधे GitHub पर बग दर्ज कर सकते हैं। डायग्नोस्टिक्स रिपोर्ट में निम्नलिखित शामिल हैं:"
+    "defaultMessage": "डायग्नोस्टिक्स रिपोर्ट डाउनलोड करें, या अपने सिस्टम की जानकारी के साथ Skink की टीम को बग रिपोर्ट ईमेल करें। डायग्नोस्टिक्स रिपोर्ट में शामिल है:"
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "निदान डाउनलोड करने में विफल"
@@ -918,7 +918,7 @@
     "defaultMessage": "डाउनलोड हो रहा है..."
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "GitHub पर बग फ़ाइल करें"
+    "defaultMessage": "बग रिपोर्ट ईमेल करें"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "हाल की लॉग फ़ाइलें"
@@ -2572,6 +2572,9 @@
   },
   "onboardingGuard.checkProviderErrorTitle": {
     "defaultMessage": "Skink अपना एजेंट शुरू नहीं कर सका"
+  },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink एक प्रयोगात्मक प्रोटोटाइप है। इसमें कुछ कमियाँ हो सकती हैं।"
   },
   "onboardingGuard.retry": {
     "defaultMessage": "पुनः प्रयास करें"
@@ -4266,7 +4269,7 @@
     "defaultMessage": "डॉक आइकन"
   },
   "settings.help.description": {
-    "defaultMessage": "समस्याओं की रिपोर्ट करके या नई सुविधाओं का अनुरोध करके goose को बेहतर बनाने में हमारी सहायता करें"
+    "defaultMessage": "Skink की टीम को ईमेल करें कि क्या खराब हुआ या आप क्या चाहते हैं।"
   },
   "settings.help.reportBug": {
     "defaultMessage": "बग की रिपोर्ट करें"
@@ -5143,6 +5146,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Goose {toolName} को कॉल करना चाहेंगे। अनुमति दें?"
+  },
+  "tryThese.news": {
+    "defaultMessage": "आज की सबसे बड़ी खबर खोलें और उसे तीन पंक्तियों में बताएँ।"
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "एक आसान पास्ता रेसिपी ढूँढें और उसे खोलें।"
+  },
+  "tryThese.tale": {
+    "defaultMessage": "tale.fyi खोलें और आज रात पढ़ने के लिए कुछ अच्छा ढूँढें।"
+  },
+  "tryThese.title": {
+    "defaultMessage": "इन्हें आज़माएँ"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "अपडेट बैकग्राउंड में अपने आप डाउनलोड हो जाएगा."

@@ -894,7 +894,7 @@
     "defaultMessage": "Hiện {count} tùy chọn"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "Nếu bạn báo lỗi, hãy cân nhắc đính kèm báo cáo chẩn đoán vào đó."
+    "defaultMessage": "Nếu bạn gửi email báo lỗi, hãy đính kèm báo cáo chẩn đoán nếu có thể."
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "Hủy"
@@ -903,7 +903,7 @@
     "defaultMessage": "Thiết lập cấu hình"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "Bạn có thể tải xuống báo cáo chẩn đoán dạng JSON để chia sẻ với nhóm, hoặc báo lỗi trực tiếp trên GitHub với thông tin hệ thống được điền sẵn. Báo cáo chẩn đoán bao gồm những nội dung sau:"
+    "defaultMessage": "Tải xuống báo cáo chẩn đoán, hoặc gửi email báo lỗi cho nhóm Skink với thông tin hệ thống đã được điền sẵn. Báo cáo chẩn đoán gồm:"
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "Không thể tải xuống báo cáo chẩn đoán"
@@ -918,7 +918,7 @@
     "defaultMessage": "Đang tải xuống..."
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "Báo lỗi trên GitHub"
+    "defaultMessage": "Gửi email báo lỗi"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "Tệp nhật ký gần đây"
@@ -2572,6 +2572,9 @@
   },
   "onboardingGuard.checkProviderErrorTitle": {
     "defaultMessage": "Skink không khởi động được trợ lý"
+  },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink là một bản thử nghiệm. Có thể còn vài chỗ chưa ổn."
   },
   "onboardingGuard.retry": {
     "defaultMessage": "Thử lại"
@@ -4266,7 +4269,7 @@
     "defaultMessage": "Biểu tượng dock"
   },
   "settings.help.description": {
-    "defaultMessage": "Giúp chúng tôi cải thiện goose bằng cách báo cáo sự cố hoặc yêu cầu tính năng mới"
+    "defaultMessage": "Gửi email cho nhóm Skink về điều gì bị lỗi hoặc điều bạn muốn có."
   },
   "settings.help.reportBug": {
     "defaultMessage": "Báo cáo lỗi"
@@ -5143,6 +5146,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Goose muốn gọi {toolName}. Cho phép?"
+  },
+  "tryThese.news": {
+    "defaultMessage": "Mở tin nổi bật nhất hôm nay và tóm tắt trong ba dòng."
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "Tìm một công thức mì Ý đơn giản cho bữa tối ngày thường và mở nó."
+  },
+  "tryThese.tale": {
+    "defaultMessage": "Mở tale.fyi và tìm cho tôi thứ gì đó hay để đọc tối nay."
+  },
+  "tryThese.title": {
+    "defaultMessage": "Thử những điều này"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "Goose sẽ tải bản cập nhật ở chế độ nền và cài đặt vào lần tiếp theo khi bạn thoát hoặc khởi động lại."

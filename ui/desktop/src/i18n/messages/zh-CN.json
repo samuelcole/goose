@@ -894,7 +894,7 @@
     "defaultMessage": "显示 {count} 项选项"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "如果你要提交 bug，建议将诊断报告一并附上。"
+    "defaultMessage": "如果通过电子邮件发送错误报告，请尽量附上诊断报告。"
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "取消"
@@ -903,7 +903,7 @@
     "defaultMessage": "配置项"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "你可以下载诊断 JSON 报告分享给团队，或直接在 GitHub 上提交一个预填了系统详情的 bug。诊断报告包含以下内容："
+    "defaultMessage": "下载诊断报告，或通过电子邮件向 Skink 团队发送已填好系统信息的错误报告。诊断报告包含："
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "下载诊断报告失败"
@@ -918,7 +918,7 @@
     "defaultMessage": "下载中…"
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "到 GitHub 提交 Bug"
+    "defaultMessage": "通过电子邮件报告错误"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "最近的日志文件"
@@ -2572,6 +2572,9 @@
   },
   "onboardingGuard.checkProviderErrorTitle": {
     "defaultMessage": "Skink 无法启动其智能体"
+  },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink 是一个探索性原型，可能还有不完善之处。"
   },
   "onboardingGuard.retry": {
     "defaultMessage": "重试"
@@ -4266,7 +4269,7 @@
     "defaultMessage": "Dock 图标"
   },
   "settings.help.description": {
-    "defaultMessage": "通过报告问题或请求新功能帮助我们改进 goose"
+    "defaultMessage": "通过电子邮件告诉 Skink 团队哪里出了问题或你想要什么。"
   },
   "settings.help.reportBug": {
     "defaultMessage": "报告 Bug"
@@ -5143,6 +5146,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Goose 想调用 {toolName}，允许吗？"
+  },
+  "tryThese.news": {
+    "defaultMessage": "打开今天的头条新闻，用三行概括。"
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "找一个简单的工作日晚餐意面食谱并打开它。"
+  },
+  "tryThese.tale": {
+    "defaultMessage": "打开 tale.fyi，帮我找点今晚值得读的东西。"
+  },
+  "tryThese.title": {
+    "defaultMessage": "试试这些"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "Goose 会在后台下载更新，并在你下次退出或重启时安装。"

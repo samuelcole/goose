@@ -972,7 +972,7 @@
     "defaultMessage": "{count} opties tonen"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "Doe het diagnoserapport erbij als je een bug meldt."
+    "defaultMessage": "Als je een foutmelding mailt, voeg dan zo mogelijk het diagnoserapport toe."
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "Annuleren"
@@ -981,7 +981,7 @@
     "defaultMessage": "Configuratie-instellingen"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "Je kunt een diagnoserapport in JSON downloaden om met het team te delen, of direct een bug melden op GitHub met je systeemgegevens al ingevuld. In een diagnoserapport zit het volgende:"
+    "defaultMessage": "Download een diagnoserapport, of mail een foutmelding naar het Skink-team met je systeemgegevens al ingevuld. Een diagnoserapport bevat:"
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "Diagnoserapport downloaden mislukt"
@@ -996,7 +996,7 @@
     "defaultMessage": "Bezig met downloaden..."
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "Bug melden op GitHub"
+    "defaultMessage": "Foutmelding mailen"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "Recente logbestanden"
@@ -2668,6 +2668,9 @@
   },
   "onboardingGuard.checkProviderErrorTitle": {
     "defaultMessage": "Skink kon zijn agent niet starten"
+  },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink is een verkennend prototype. Reken op wat ruwe randjes."
   },
   "onboardingGuard.retry": {
     "defaultMessage": "Opnieuw proberen"
@@ -4593,7 +4596,7 @@
     "defaultMessage": "Dock-icoon"
   },
   "settings.help.description": {
-    "defaultMessage": "Help goose beter te maken door problemen te melden of nieuwe functies te vragen"
+    "defaultMessage": "Mail het Skink-team over wat er misging of wat je graag zou willen."
   },
   "settings.help.reportBug": {
     "defaultMessage": "Bug melden"
@@ -5470,6 +5473,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Goose wil {toolName} aanroepen. Toestaan?"
+  },
+  "tryThese.news": {
+    "defaultMessage": "Open het belangrijkste nieuws van vandaag en vat het samen in drie regels."
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "Zoek een eenvoudig pastarecept voor doordeweeks en open het."
+  },
+  "tryThese.tale": {
+    "defaultMessage": "Open tale.fyi en zoek iets goeds voor me om vanavond te lezen."
+  },
+  "tryThese.title": {
+    "defaultMessage": "Probeer dit"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "Goose downloadt de update op de achtergrond en installeert hem zodra je afsluit of herstart."

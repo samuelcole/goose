@@ -9,6 +9,7 @@ test.describe('Skink onboarding', () => {
   }) => {
     await expect(page.getByRole('heading', { name: 'Welcome to Skink' })).toBeVisible();
     await expect(page.getByTestId('skink-logo')).toBeVisible();
+    await expect(page.getByText(/exploratory prototype/)).toBeVisible();
     await expect(page.getByRole('button', { name: /^Online/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^On this computer/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Your account/ })).toBeVisible();

@@ -894,7 +894,7 @@
     "defaultMessage": "{count} seçeneklerini göster"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "Bir hata bildirirseniz, teşhis raporunu buna eklemeyi düşünün."
+    "defaultMessage": "Hata raporunu e-postayla gönderirseniz, mümkünse tanılama raporunu da ekleyin."
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "İptal"
@@ -903,7 +903,7 @@
     "defaultMessage": "Yapılandırma ayarları"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "Ekiple paylaşmak için bir tanılama zip dosyası indirebilir veya sistem ayrıntılarınızı önceden doldurarak doğrudan GitHub üzerinden bir hata dosyası oluşturabilirsiniz. Bir teşhis raporu aşağıdakileri içerir:"
+    "defaultMessage": "Bir tanılama raporu indirin ya da sistem bilgileriniz doldurulmuş bir hata raporunu Skink ekibine e-postayla gönderin. Tanılama raporu şunları içerir:"
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "Teşhis indirilemedi"
@@ -918,7 +918,7 @@
     "defaultMessage": "İndiriliyor..."
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "GitHub'de Dosya Hatası"
+    "defaultMessage": "Hata raporunu e-postayla gönder"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "Son günlük dosyaları"
@@ -2572,6 +2572,9 @@
   },
   "onboardingGuard.checkProviderErrorTitle": {
     "defaultMessage": "Skink ajanını başlatamadı"
+  },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink keşif amaçlı bir prototiptir. Bazı pürüzler olabilir."
   },
   "onboardingGuard.retry": {
     "defaultMessage": "Yeniden dene"
@@ -4266,7 +4269,7 @@
     "defaultMessage": "Bağlantı noktası simgesi"
   },
   "settings.help.description": {
-    "defaultMessage": "Sorunları bildirerek veya yeni özellikler talep ederek goose'yi geliştirmemize yardımcı olun"
+    "defaultMessage": "Neyin bozulduğunu ya da ne istediğinizi Skink ekibine e-postayla bildirin."
   },
   "settings.help.reportBug": {
     "defaultMessage": "Hata Bildir"
@@ -5143,6 +5146,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Goose, {toolName}'yi aramak istiyor. İzin vermek?"
+  },
+  "tryThese.news": {
+    "defaultMessage": "Bugünün en önemli haberini aç ve üç satırda özetle."
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "Hafta içi akşamı için basit bir makarna tarifi bul ve aç."
+  },
+  "tryThese.tale": {
+    "defaultMessage": "tale.fyi'yi aç ve bu akşam okumam için güzel bir şey bul."
+  },
+  "tryThese.title": {
+    "defaultMessage": "Bunları dene"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "Güncelleme arka planda otomatik olarak indirilecektir."

@@ -894,7 +894,7 @@
     "defaultMessage": "顯示 {count} 個選項"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "如果您要回報錯誤，建議將診斷報告一併附上。"
+    "defaultMessage": "如果透過電子郵件傳送錯誤報告，請盡量附上診斷報告。"
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "取消"
@@ -903,7 +903,7 @@
     "defaultMessage": "設定項目"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "您可以下載診斷 JSON 報告與團隊分享，或直接在 GitHub 上回報錯誤並預先填入您的系統詳細資料。診斷報告包含下列內容："
+    "defaultMessage": "下載診斷報告，或透過電子郵件向 Skink 團隊傳送已填好系統資訊的錯誤報告。診斷報告包含："
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "無法下載診斷報告"
@@ -918,7 +918,7 @@
     "defaultMessage": "正在下載…"
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "在 GitHub 上回報錯誤"
+    "defaultMessage": "透過電子郵件回報錯誤"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "最近的記錄檔"
@@ -2572,6 +2572,9 @@
   },
   "onboardingGuard.checkProviderErrorTitle": {
     "defaultMessage": "Skink 無法啟動它的代理"
+  },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink 是一個探索性原型，可能還有不完善之處。"
   },
   "onboardingGuard.retry": {
     "defaultMessage": "重試"
@@ -4266,7 +4269,7 @@
     "defaultMessage": "Dock 圖示"
   },
   "settings.help.description": {
-    "defaultMessage": "回報問題或申請新功能，協助我們改善 goose"
+    "defaultMessage": "透過電子郵件告訴 Skink 團隊哪裡出了問題或你想要什麼。"
   },
   "settings.help.reportBug": {
     "defaultMessage": "回報錯誤"
@@ -5143,6 +5146,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Goose 想要呼叫 {toolName}。要允許嗎？"
+  },
+  "tryThese.news": {
+    "defaultMessage": "打開今天的頭條新聞，用三行概括。"
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "找一個簡單的平日晚餐義大利麵食譜並打開它。"
+  },
+  "tryThese.tale": {
+    "defaultMessage": "打開 tale.fyi，幫我找點今晚值得讀的東西。"
+  },
+  "tryThese.title": {
+    "defaultMessage": "試試這些"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "Goose 會在背景下載更新，並於您下次結束或重新啟動時安裝。"

@@ -4,6 +4,7 @@ import { Button } from './button';
 import { toastError } from '../../toasts';
 import { defineMessages, useIntl } from '../../i18n';
 import { getDiagnosticsReport } from '../../acp/diagnostics';
+import { feedbackMailto } from '../../skink/feedback';
 
 const i18n = defineMessages({
   reportProblem: {
@@ -13,7 +14,7 @@ const i18n = defineMessages({
   description: {
     id: 'diagnosticsModal.description',
     defaultMessage:
-      'You can download a diagnostics JSON report to share with the team, or file a bug directly on GitHub with your system details pre-filled. A diagnostics report contains the following:',
+      "Download a diagnostics report, or email a bug report to Skink's team with your system details filled in. A diagnostics report contains:",
   },
   systemInfo: {
     id: 'diagnosticsModal.systemInfo',
@@ -38,7 +39,7 @@ const i18n = defineMessages({
   },
   attachHint: {
     id: 'diagnosticsModal.attachHint',
-    defaultMessage: 'If you file a bug, consider attaching the diagnostics report to it.',
+    defaultMessage: 'If you email a bug report, attach the diagnostics report to it if you can.',
   },
   cancel: {
     id: 'diagnosticsModal.cancel',
@@ -58,7 +59,7 @@ const i18n = defineMessages({
   },
   fileBug: {
     id: 'diagnosticsModal.fileBug',
-    defaultMessage: 'File Bug on GitHub',
+    defaultMessage: 'Email a bug report',
   },
   diagnosticsErrorTitle: {
     id: 'diagnosticsModal.diagnosticsErrorTitle',
@@ -121,7 +122,7 @@ export const DiagnosticsModal: React.FC<DiagnosticsModalProps> = ({
     }
   };
 
-  const handleFileGitHubIssue = async () => {
+  const handleEmailBugReport = async () => {
     setIsFilingBug(true);
 
     try {
@@ -131,64 +132,24 @@ export const DiagnosticsModal: React.FC<DiagnosticsModalProps> = ({
       const providerModel =
         info.provider && info.model
           ? `${info.provider} - ${info.model}`
-          : info.provider || info.model || '[e.g. Google – gemini-1.5-pro]';
+          : info.provider || info.model || 'unknown';
 
       const extensions =
-        info.enabled_extensions.length > 0
-          ? info.enabled_extensions.join(', ')
-          : '[e.g. Computer Controller, Figma]';
+        info.enabled_extensions.length > 0 ? info.enabled_extensions.join(', ') : 'none';
 
-      const body = `**Describe the bug**
+      const body = [
+        'What happened:',
+        '',
+        'What you expected:',
+        '',
+        '---',
+        `OS: ${info.os} ${info.os_version} ${info.architecture}`,
+        `Version: ${info.app_version}`,
+        `Extensions: ${extensions}`,
+        `Provider and model: ${providerModel}`,
+      ].join('\n');
 
-💡 Before filing, please check common issues:  
-https://goose-docs.ai/docs/troubleshooting  
-
-📦 To help us debug faster, attach your **diagnostics JSON report** if possible.  
-👉 How to capture it: https://goose-docs.ai/docs/troubleshooting/diagnostics-and-reporting/
-
-A clear and concise description of what the bug is.
-
----
-
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
-
----
-
-**Expected behavior**
-A clear and concise description of what you expected to happen.
-
----
-
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
-
----
-
-**Please provide the following information**
-- **OS & Arch:** ${info.os} ${info.os_version} ${info.architecture}
-- **Interface:** UI
-- **Version:** ${info.app_version}
-- **Extensions enabled:** ${extensions}
-- **Provider & Model:** ${providerModel}
-
----
-
-**Additional context**
-Add any other context about the problem here.
-`;
-
-      const params = new URLSearchParams({
-        template: 'bug_report.md',
-        body: body,
-        labels: 'bug',
-      });
-
-      window.open(`https://github.com/aaif-goose/goose/issues/new?${params.toString()}`, '_blank');
+      window.open(feedbackMailto('Skink bug', body), '_blank');
       onClose();
     } catch {
       toastError({
@@ -245,7 +206,7 @@ Add any other context about the problem here.
             {isDownloading ? intl.formatMessage(i18n.downloading) : intl.formatMessage(i18n.download)}
           </Button>
           <Button
-            onClick={handleFileGitHubIssue}
+            onClick={handleEmailBugReport}
             variant="outline"
             size="sm"
             disabled={isDownloading || isFilingBug}
