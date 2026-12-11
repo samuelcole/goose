@@ -69,7 +69,10 @@ Apple M-series Mac (48 GB). Downloads are Q4_K_M. Each cell is passes out of 3 r
 | Model | Download | open | find | read | point | act | none |
 |---|---|---|---|---|---|---|---|
 | Gemma 4 E4B | 4.6 GB | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 |
+| Gemma 4 E4B (Ollama `gemma4:e4b`) | 9.5 GB | 3/3 | 3/3 | 3/3 | 2/3 | 3/3 | 3/3 |
+| Gemma 4 26B-A4B | 15.8 GB | 3/3 | 2/3 | 3/3 | 1/3 | 3/3 | 3/3 |
 | Gemma 4 12B | 6.6 GB | 3/3 | 3/3 | 3/3 | 0/3 | 3/3 | 3/3 |
+| Qwen 3.5 9B † | 5.3 GB | 3/3 | 2/3 | 3/3 | 0/3 | 3/3 | 3/3 |
 | Qwen 3.6 35B (Ollama) | 23 GB | 3/3 | 0/3 | 3/3 | 3/3 | 3/3 | 3/3 |
 | Qwen3 Coder 30B (Ollama) | 18 GB | 3/3 | 0/3 | 3/3 | 2/3 | 3/3 | 3/3 |
 | gpt-oss 20B (Ollama) | 13 GB | 3/3 | 0/3 | 3/3 | 3/3 | 0/3 | 3/3 |
@@ -81,9 +84,22 @@ Apple M-series Mac (48 GB). Downloads are Q4_K_M. Each cell is passes out of 3 r
 | LFM2.5 8B-A1B | 4.8 GB | 3/3 | 0/3 | 0/3 | 0/3 | 0/3 | 3/3 |
 | Qwen 2.5 3B (Ollama) | 1.9 GB | 3/3 | 0/3 | 3/3 | 0/3 | 0/3 | 3/3 |
 | Llama 3.2 3B (Ollama) | 2.0 GB | 3/3 | 0/3 | 3/3 | 0/3 | 0/3 | 2/3 |
+| Qwen 3.5 4B † | 2.6 GB | 3/3 | 2/3 | 2/3 | 2/3 | 1/3 | 0/3 |
 
 December 2026, goose 1.61.0-nightly. These runs gave the pane context
-without the page's title line, which the app now sends.
+without the page's title line, which the app now sends, except for Ollama's
+`gemma4:e4b`, which ran with this script.
+
+The machine was heavily loaded during these runs, so their timings aren't
+comparable and aren't shown. † Every Qwen 3.5 failure was the 5-minute
+limit, so those rows say more about speed under load than about skill;
+rerun them on a quiet machine. Most "point" failures are the model telling
+the user an internal ref ("element `e12`") instead of pointing at it.
+
+Timings also mislead because each task starts a fresh goose, which loads the
+model and reads Skink's tool instructions again. In the app, a model kept
+loaded skips both: Ollama's `gemma4:e4b` took 1 to 22 seconds per task here,
+under the same load. Measure speed separately, on a quiet machine.
 
 ## Where this could go
 
