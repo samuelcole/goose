@@ -282,16 +282,22 @@ async function check(
 }
 
 // Whether the element at the point is the target or inside it, so a menu,
-// banner or frame drawn over it can't take the click.
+// banner or frame drawn over it can't take the click. The point is in
+// viewport coordinates, like the quads and the mouse events, but
+// DOM.getNodeForLocation takes document ones, so add how far the page is
+// scrolled. Without it, a click below the first screen tested the wrong spot.
 async function hitsTarget(
   target: InspectTarget,
   backendNodeId: number,
   x: number,
   y: number
 ): Promise<boolean> {
+  const { cssVisualViewport } = (await target.debugger.sendCommand('Page.getLayoutMetrics')) as {
+    cssVisualViewport: { pageX: number; pageY: number };
+  };
   const { backendNodeId: hit } = (await target.debugger.sendCommand('DOM.getNodeForLocation', {
-    x: Math.round(x),
-    y: Math.round(y),
+    x: Math.round(x + cssVisualViewport.pageX),
+    y: Math.round(y + cssVisualViewport.pageY),
     includeUserAgentShadowDOM: false,
   })) as { backendNodeId?: number };
   if (hit === undefined) return false;
