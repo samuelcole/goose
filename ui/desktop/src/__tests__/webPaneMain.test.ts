@@ -147,7 +147,10 @@ vi.mock('../webPaneAct', () => ({
   describeRefs: vi.fn(async () => []),
 }));
 
+vi.mock('../utils/logger', () => ({ default: { error: vi.fn() } }));
+
 import { ipcMain } from 'electron';
+import log from '../utils/logger';
 import { actOn, type ActResult } from '../webPaneAct';
 import { registerWebPaneIpc, type WebPaneEvent } from '../webPaneMain';
 
@@ -337,6 +340,34 @@ describe('webPaneMain observed events', () => {
 
     resolveAct?.({ results: [] } as unknown as ActResult);
     await actPromise;
+  });
+
+  it("logs Skink's own failure while acting, without what was typed", async () => {
+    await openPane(owner, sessionId, 'https://shop.example/');
+    vi.mocked(actOn).mockResolvedValueOnce({
+      ok: false,
+      reason: 'failed',
+      error: 'Internal error',
+    });
+    const result = await invoke(
+      'web-pane:act',
+      { sender: owner },
+      sessionId,
+      'https://shop.example',
+      {
+        ref: 'e2',
+        do: 'type',
+        text: 'my secret words',
+        expect: { role: 'textbox', name: 'Name' },
+        approved: true,
+      }
+    );
+    expect(result).toEqual({ ok: false, reason: 'failed' });
+    expect(vi.mocked(log.error)).toHaveBeenCalledTimes(1);
+    const logged = vi.mocked(log.error).mock.calls[0].join(' ');
+    expect(logged).toMatch(/type/);
+    expect(logged).toMatch(/Internal error/);
+    expect(logged).not.toMatch(/secret/);
   });
 
   it('drops events over 20 observed events per second for one pane', async () => {

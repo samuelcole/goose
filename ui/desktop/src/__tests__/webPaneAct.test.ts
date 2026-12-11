@@ -52,6 +52,8 @@ function chromium(nodes: Record<number, FakeNode>) {
     selectFails: undefined as undefined | 'gone' | 'threw' | 'unselected',
     focused: undefined as number | undefined,
     renameDuringWait: undefined as { id: number; node: FakeNode } | undefined,
+    // A command that throws: Skink's own fault, or the page going away under it.
+    breaks: undefined as undefined | { method: string; message: string; closesPage?: boolean },
     url: 'https://shop.example/books/ghost-squad',
     destroyed: false,
     debugger: {
@@ -61,6 +63,10 @@ function chromium(nodes: Record<number, FakeNode>) {
       },
       sendCommand: vi.fn(async (method: string, params: Record<string, unknown> = {}) => {
         sent.push({ method, params });
+        if (page.breaks?.method === method) {
+          if (page.breaks.closesPage) page.destroyed = true;
+          throw new Error(page.breaks.message);
+        }
         if (method.endsWith('.enable')) {
           if (method === 'Overlay.enable' && !enabled.has('DOM')) {
             throw new Error('DOM should be enabled first');
@@ -646,6 +652,104 @@ describe('acting on the page, in main', () => {
       expect(methods(page)).not.toContain('Input.insertText');
     }
   );
+
+  it.each([
+    ['click', 'Input.dispatchMouseEvent'],
+    ['click', 'DOM.getNodeForLocation'],
+    ['type', 'Input.insertText'],
+    ['press', 'Input.dispatchKeyEvent'],
+  ] as const)(
+    "reports Skink's own failure, not a changed page, when a %s breaks at %s",
+    async (action, method) => {
+      const page = chromium(SHOP);
+      const state = newInspectState();
+      await snapshotPage(page, state, 10_000);
+      page.breaks = { method, message: 'Internal error' };
+      const result = await settle(
+        actOn(page, state, {
+          ref: action === 'click' ? 'e1' : 'e2',
+          do: action,
+          ...(action === 'type' ? { text: 'Mila' } : {}),
+          ...(action === 'press' ? { key: 'Tab' as const } : {}),
+          expect:
+            action === 'click'
+              ? { role: 'link', name: 'Hold for pickup' }
+              : { role: 'textbox', name: 'Name for the hold' },
+          approved: true,
+        })
+      );
+      expect(result).toEqual({ ok: false, reason: 'failed', error: 'Internal error' });
+    }
+  );
+
+  it.each([
+    'No node with given id found',
+    'Could not find node with given id',
+    'Node with given id does not belong to the document',
+    'Cannot find context with specified id',
+    'Execution context was destroyed.',
+    'Could not find object with given id',
+  ])('still calls it stale when Chromium says the element is gone: %s', async (message) => {
+    const page = chromium(SHOP);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    page.breaks = { method: 'Input.dispatchMouseEvent', message };
+    expect(
+      await settle(
+        actOn(page, state, {
+          ref: 'e1',
+          do: 'click',
+          expect: { role: 'link', name: 'Hold for pickup' },
+          approved: true,
+        })
+      )
+    ).toEqual({ ok: false, reason: 'stale' });
+  });
+
+  it('still calls it stale when the page closes mid-action, whatever the error says', async () => {
+    const page = chromium(SHOP);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    page.breaks = {
+      method: 'Input.dispatchMouseEvent',
+      message: 'Target closed',
+      closesPage: true,
+    };
+    expect(
+      await settle(
+        actOn(page, state, {
+          ref: 'e1',
+          do: 'click',
+          expect: { role: 'link', name: 'Hold for pickup' },
+          approved: true,
+        })
+      )
+    ).toEqual({ ok: false, reason: 'stale' });
+  });
+
+  it('still calls it stale when the page navigates mid-action, whatever the error says', async () => {
+    const page = chromium(SHOP);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    const original = page.debugger.sendCommand.getMockImplementation()!;
+    page.debugger.sendCommand.mockImplementation(async (method, params) => {
+      if (method === 'Input.dispatchMouseEvent') {
+        forgetRefs(state);
+        throw new Error('Internal error');
+      }
+      return original(method, params);
+    });
+    expect(
+      await settle(
+        actOn(page, state, {
+          ref: 'e1',
+          do: 'click',
+          expect: { role: 'link', name: 'Hold for pickup' },
+          approved: true,
+        })
+      )
+    ).toEqual({ ok: false, reason: 'stale' });
+  });
 
   it("skips a click that wasn't approved if it now always asks, since an earlier action may have changed the form", async () => {
     const page = chromium({ 42: { role: 'button', name: 'Weiter' } });
