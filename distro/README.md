@@ -22,6 +22,7 @@ To bring in upstream goose, use the [sync-upstream](../.agents/skills/sync-upstr
 
 ## Pieces
 
+- **Name**: the agent introduces itself as Skink. goose's prompt opens by calling it goose, so the desktop app appends a short identity section to each chat's system prompt (`ui/desktop/src/skink/identity.ts`, goose's `_goose/unstable/session/system-prompt/set` in `append` mode). The name comes from `productName` in `ui/desktop/package.json`. Appending, not replacing, keeps the rest of goose's prompt and its updates. goose stores the section with the session, and a chat's first message waits briefly for it.
 - **Consumer mode**: goose's developer tooling hidden and the agent kept away from your shell and files until you turn on Developer mode. See [consumer-mode.md](consumer-mode.md).
 - **Web panes**: real pages and MCP App fragments beside the chat, with page tools offered to the agent once you let a site in. See [web-panes.md](web-panes.md).
 - **Agent maps**: what the agent knows about how a site works, learned, shared or published by the site, in WebMCP's proposed site-guide shape. Maps guide the agent but never grant anything. See [agent-maps.md](agent-maps.md).
