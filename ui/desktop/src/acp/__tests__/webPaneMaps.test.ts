@@ -21,9 +21,9 @@ vi.mock('../acpConnection', () => ({
 
 let emit: (event: WebPaneEvent) => void = () => {};
 let pagesLoaded = 0;
-// A page loaded in the pane reports its document and then its tools, as the
-// page's preload and model-context shim do. A page that never reports would
-// make every open wait out webPane.ts's tools grace in real time.
+// A page loaded in the pane reports its document, then syncs its tool list, as
+// the preload and model-context shim do for a page that registers tools. A page
+// that never syncs makes every open wait out webPane.ts's tools grace.
 function loadPage(sessionId: string, url: string): void {
   const { host, origin } = new URL(url);
   const documentId = `page-${++pagesLoaded}`;
