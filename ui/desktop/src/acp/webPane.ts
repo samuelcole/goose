@@ -1259,6 +1259,7 @@ const ACT_SKIPS: Record<import('../webPaneAct').ActSkip, string> = {
   covered:
     'something else on the page, like a banner, dialog or menu, is on top of it; deal with that first or ask the user',
   unfocused: 'the page moved the typing focus somewhere else',
+  unfocusable: "the page doesn't let it take the keyboard, so typing and keys can't reach it",
   stale: 'the page changed, or the element is gone',
   changed: 'the element there is no longer the one approved',
   disabled: 'it is disabled',
