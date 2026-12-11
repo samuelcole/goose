@@ -21,6 +21,7 @@ import { getEffectiveWorkingDir, getInitialWorkingDir } from '../utils/workingDi
 import { createSession } from '../sessions';
 import { openBlankWebPane } from '../acp/webPane';
 import { WebPaneOpenButton } from './WebPane/OpenWebPaneButton';
+import MeetingListenButton from './Meeting/MeetingListenButton';
 import LoadingGoose from './LoadingGoose';
 import { UserInput } from '../types/message';
 import {
@@ -250,7 +251,8 @@ export default function Hub({
 
   return (
     <div className="flex flex-col h-full min-h-0 items-center justify-center px-6 relative">
-      <div className="absolute top-[14px] right-4 z-[60]">
+      <div className="absolute top-[14px] right-4 z-[60] flex flex-row items-center gap-1">
+        <MeetingListenButton />
         <WebPaneOpenButton onClick={() => void handleOpenWebPane()} />
       </div>
       <div className="w-full max-w-3xl">
