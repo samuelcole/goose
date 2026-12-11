@@ -1,5 +1,5 @@
 import { methods, type SessionInfo } from '@agentclientprotocol/sdk/unstable';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAcpClient } from '../acpConnection';
 import {
   acpGetSessionListItem,
@@ -124,6 +124,81 @@ describe('ACP sessions', () => {
     expect(sessionInfoToSession(result.sessionInfo).model_config?.model_name).toBe(
       'claude-sonnet-4-5'
     );
+  });
+
+  describe("a chat's pages server across restarts", () => {
+    const attach = vi.fn();
+
+    function loadClient(sessionType: string) {
+      const info = sessionInfo({
+        _meta: { createdAt: '2026-01-01T00:00:00Z', messageCount: 3, sessionType },
+      });
+      const client = {
+        connection: { agent: { request: vi.fn().mockResolvedValue({}) } },
+        goose: { sessionInfo_unstable: vi.fn().mockResolvedValue({ session: info }) },
+      };
+      vi.mocked(getAcpClient).mockResolvedValue(
+        client as unknown as Awaited<ReturnType<typeof getAcpClient>>
+      );
+      return client;
+    }
+
+    beforeEach(() => {
+      attach.mockReset();
+      Object.assign(window.electron, { pages: { attach } });
+    });
+
+    afterEach(() => {
+      Reflect.deleteProperty(window.electron, 'pages');
+    });
+
+    // goose replaces a saved extension with a same-named one sent on load,
+    // before it starts anything, so the last run's address is never tried.
+    it("sends this run's pages server when loading a chat", async () => {
+      attach.mockResolvedValue({ url: 'http://127.0.0.1:61000/pages/abc/mcp', token: 'tok' });
+      const client = loadClient('user');
+
+      await acpLoadSession('session-1');
+
+      expect(attach).toHaveBeenCalledWith('session-1');
+      expect(client.connection.agent.request).toHaveBeenCalledWith(methods.agent.session.load, {
+        sessionId: 'session-1',
+        cwd: '/tmp',
+        mcpServers: [
+          {
+            type: 'http',
+            name: 'pages',
+            url: 'http://127.0.0.1:61000/pages/abc/mcp',
+            headers: [{ name: 'Authorization', value: 'Bearer tok' }],
+          },
+        ],
+      });
+    });
+
+    it('gives a subagent chat no pages server, as the chat view gives it none', async () => {
+      const client = loadClient('sub_agent');
+
+      await acpLoadSession('session-1');
+
+      expect(attach).not.toHaveBeenCalled();
+      expect(client.connection.agent.request).toHaveBeenCalledWith(
+        methods.agent.session.load,
+        expect.objectContaining({ mcpServers: [] })
+      );
+    });
+
+    it('still loads the chat when the pages server cannot be reached', async () => {
+      attach.mockRejectedValue(new Error('no pages server'));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const client = loadClient('user');
+
+      await acpLoadSession('session-1');
+
+      expect(client.connection.agent.request).toHaveBeenCalledWith(
+        methods.agent.session.load,
+        expect.objectContaining({ mcpServers: [] })
+      );
+    });
   });
 
   it('sends an explicitly empty extension set as an empty list', async () => {

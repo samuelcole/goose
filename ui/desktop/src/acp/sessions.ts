@@ -8,6 +8,7 @@ import {
 } from '@agentclientprotocol/sdk/unstable';
 import type { GooseExtension, SessionExportFormat } from '@aaif/goose-acp-client';
 import { getAcpClient } from './acpConnection';
+import { pagesServersForLoad } from './pagesServer';
 import type { ExtensionLoadResult } from '../types/extensions';
 import type { Session } from '../types/session';
 import type { Recipe } from '../recipe';
@@ -211,7 +212,7 @@ async function loadAcpSession(sessionId: string): Promise<AcpLoadSessionResult> 
   const response = await client.connection.agent.request(methods.agent.session.load, {
     sessionId,
     cwd: initialSessionInfo.cwd,
-    mcpServers: [],
+    mcpServers: await pagesServersForLoad(initialSessionInfo),
   });
   // Loading can populate missing provider/model metadata.
   const sessionInfoResponse = await client.goose.sessionInfo_unstable({ sessionId });
