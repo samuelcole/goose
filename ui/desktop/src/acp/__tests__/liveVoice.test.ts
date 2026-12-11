@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import packageJson from '../../../package.json';
 import { getAcpClient } from '../acpConnection';
 import { acpGetLiveVoiceAvailability, acpStartLiveVoice, acpStopLiveVoice } from '../liveVoice';
 
@@ -65,13 +66,28 @@ describe('ACP Live voice', () => {
     });
     await acpStopLiveVoice('main-session', 'live-opaque');
 
-    expect(start).toHaveBeenCalledWith({
-      sessionId: 'main-session',
-      offerSdp: 'offer',
-    });
+    expect(start).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionId: 'main-session',
+        offerSdp: 'offer',
+      })
+    );
     expect(stop).toHaveBeenCalledWith({
       sessionId: 'main-session',
       interactionId: 'live-opaque',
     });
+  });
+
+  it("names the voice agent after the app, since goose's own voice instructions call it Goose", async () => {
+    const start = vi.fn().mockResolvedValue({ interactionId: 'live-opaque', answerSdp: 'answer' });
+    vi.mocked(getAcpClient).mockResolvedValue({
+      goose: { sessionLiveVoiceStart_unstable: start },
+    } as unknown as Awaited<ReturnType<typeof getAcpClient>>);
+
+    await acpStartLiveVoice('main-session', 'offer');
+
+    const { instructions } = start.mock.calls[0][0];
+    expect(instructions).toContain(`Your name is ${packageJson.productName}.`);
+    expect(instructions).toContain(`you are ${packageJson.productName}, not Goose`);
   });
 });
