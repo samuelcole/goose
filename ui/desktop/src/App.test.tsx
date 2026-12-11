@@ -301,6 +301,7 @@ describe('App Component - Brand New State', () => {
     });
 
     expect(await screen.findByText(/^Welcome to Skink/)).toBeInTheDocument();
+    expect(screen.getByText(/exploratory prototype/)).toBeInTheDocument();
   });
 
   it('should not redirect when provider is configured', async () => {
