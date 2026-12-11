@@ -1,6 +1,6 @@
 import { test as base, Page, Browser, chromium } from '@playwright/test';
 import { exec, spawn, ChildProcess } from 'child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { createConnection } from 'net';
 import { tmpdir } from 'os';
 import { join } from 'path';
@@ -19,8 +19,18 @@ function portInUse(port: number): Promise<boolean> {
   });
 }
 
-// An app that hasn't finished exiting still answers on the debug port, and the
-// next test would drive it instead of its own.
+// Chromium writes the debug port it bound to this file in its user data dir.
+// Reading it from this launch's own profile means the fixture can only reach
+// its own app, however many other apps hold debug ports.
+function boundDebugPort(profile: string): number | null {
+  try {
+    const port = Number(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
+    return port > 0 ? port : null;
+  } catch {
+    return null;
+  }
+}
+
 async function waitForPortFree(port: number, timeoutMs: number) {
   const deadline = Date.now() + timeoutMs;
   while (await portInUse(port)) {
@@ -60,13 +70,9 @@ export const test = base.extend<GooseTestFixtures>({
     let appProcess: ChildProcess | null = null;
     let browser: Browser | null = null;
     let dataRoot: string | null = null;
-    // A unique debug port per parallel slot: base 9222, offset by slot * 10.
-    const debugPort = 9222 + (testInfo.parallelIndex * 10);
+    let debugPort: number | null = null;
 
     try {
-      console.log(`Using debug port ${debugPort} for parallel test execution`);
-      await waitForPortFree(debugPort, 30_000);
-
       // Use detached mode on Unix to create a process group we can kill together.
       // A throwaway profile for every launch: without it the app opens the
       // real user data dir, and goose's data and keychain item under it.
@@ -89,7 +95,8 @@ export const test = base.extend<GooseTestFixtures>({
           NODE_ENV: 'development',
           GOOSE_ALLOWLIST_BYPASS: 'true',
           ENABLE_PLAYWRIGHT: 'true',
-          PLAYWRIGHT_DEBUG_PORT: debugPort.toString(), // Unique port per test for parallel execution
+          // 0: the app binds a free port, so concurrent runs never share one.
+          PLAYWRIGHT_DEBUG_PORT: '0',
           RUST_LOG: 'info', // Enable info-level logging for goosed backend
         }
       });
@@ -105,34 +112,32 @@ export const test = base.extend<GooseTestFixtures>({
         });
       }
 
-      // Wait for the app to start and remote debugging to be available
-      // Retry connection until it succeeds (app is ready) or timeout
-      console.log(`Waiting for Electron app to start on port ${debugPort}...`);
       // start-gui builds the ACP client and the renderer before Electron opens CDP.
+      const profile = join(dataRoot, 'electron');
+      console.log(`Waiting for Electron app to write its debug port to ${profile}...`);
       const maxRetries = 1200; // 1200 retries * 100ms = 120 seconds max
-      const retryDelay = 100; // 100ms between retries
+      const retryDelay = 100;
+      let lastError = 'no DevToolsActivePort yet';
 
       for (let attempt = 1; attempt <= maxRetries; attempt++) {
-        try {
-          browser = await chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`);
-          console.log(`Connected to Electron app on attempt ${attempt} (~${(attempt * retryDelay) / 1000}s)`);
-          break;
-        } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : String(error);
-          if (attempt === maxRetries) {
-            throw new Error(`Failed to connect to Electron app after ${maxRetries} attempts (${(maxRetries * retryDelay) / 1000}s). Last error: ${errorMessage}`, { cause: error });
+        debugPort = boundDebugPort(profile);
+        if (debugPort) {
+          try {
+            browser = await chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`);
+            console.log(`Connected to Electron app on port ${debugPort} (~${(attempt * retryDelay) / 1000}s)`);
+            break;
+          } catch (error) {
+            lastError = error instanceof Error ? error.message : String(error);
           }
-          // Wait before next retry
-          await new Promise(resolve => setTimeout(resolve, retryDelay));
         }
+        await new Promise((resolve) => setTimeout(resolve, retryDelay));
       }
 
       if (!browser) {
-        throw new Error('Browser connection failed unexpectedly');
-      }
-      const profile = join(dataRoot, 'electron');
-      if (!existsSync(profile) || readdirSync(profile).length === 0) {
-        throw new Error(`The app didn't open the throwaway profile ${dataRoot}`);
+        throw new Error(
+          `The app didn't open a debug port in its throwaway profile ${profile} within ${(maxRetries * retryDelay) / 1000}s ` +
+            `(it may have ignored --user-data-dir). Last error: ${lastError}`
+        );
       }
 
       // Wait for Electron to create its first window after the CDP endpoint is up.
@@ -201,7 +206,10 @@ export const test = base.extend<GooseTestFixtures>({
               // Process already exited
             }
           }
-          await waitForPortFree(debugPort, 30_000);
+          // The app may still be exiting; don't delete its profile under it.
+          if (debugPort) {
+            await waitForPortFree(debugPort, 30_000);
+          }
           console.log('Cleaned up app process');
         } catch (error) {
           if (
