@@ -85,18 +85,40 @@ describe('Otari in the provider grid', () => {
 
   it('shows a saved Otari once, on its own card', async () => {
     (window.electron as unknown as { otari: unknown }).otari = {
-      keyInfo: vi
-        .fn()
-        .mockResolvedValue({
-          provider: 'custom_otari__otari_ai',
-          revocable: true,
-          manageable: false,
-        }),
+      keyInfo: vi.fn().mockResolvedValue({
+        provider: 'custom_otari__otari_ai',
+        revocable: true,
+        manageable: false,
+      }),
     };
     renderGrid(false, [anthropic, savedOtari]);
     expect(await screen.findByRole('button', { name: 'Disconnect' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getAllByText('Otari (otari.ai)')).toHaveLength(1));
     expect(screen.getByText('Anthropic')).toBeInTheDocument();
+  });
+
+  it('never lists a saved Otari as a custom card while looking it up', () => {
+    (window.electron as unknown as { otari: unknown }).otari = {
+      keyInfo: vi.fn(() => new Promise(() => {})),
+    };
+    renderGrid(false, [anthropic, savedOtari]);
+    expect(screen.getByText('Anthropic')).toBeInTheDocument();
+    expect(screen.queryByText('Otari (otari.ai)')).not.toBeInTheDocument();
+  });
+
+  it('shows the saved Otari on its card when a search names it', async () => {
+    (window.electron as unknown as { otari: unknown }).otari = {
+      keyInfo: vi.fn().mockResolvedValue({
+        provider: 'custom_otari__otari_ai',
+        revocable: true,
+        manageable: false,
+      }),
+    };
+    const user = renderGrid(false, [anthropic, savedOtari]);
+    expect(await screen.findByRole('button', { name: 'Disconnect' })).toBeInTheDocument();
+    await user.type(screen.getByPlaceholderText('Search providers...'), 'otari (otari.ai)');
+    expect(screen.getByTestId('otari-settings-card')).toBeInTheDocument();
+    expect(screen.getAllByText('Otari (otari.ai)')).toHaveLength(1);
   });
 
   it('still lists a provider named Otari that Skink did not save', async () => {
