@@ -4469,6 +4469,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "(запустили вы; инструмент создал ваш агент)"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "(вы запустили)"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4645,6 +4648,12 @@
   },
   "siteToolsBench.failing": {
     "defaultMessage": "Недавно не сработал"
+  },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "От {site}"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "От {site}. Его словами:"
   },
   "siteToolsBench.heading": {
     "defaultMessage": "Ваши инструменты для сайтов"

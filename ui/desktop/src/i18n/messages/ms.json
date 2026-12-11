@@ -4469,6 +4469,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "(anda menjalankannya; ejen anda membuat alat itu)"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "(anda menjalankannya)"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4645,6 +4648,12 @@
   },
   "siteToolsBench.failing": {
     "defaultMessage": "Gagal baru-baru ini"
+  },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "Daripada {site}"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "Daripada {site}. Dalam kata-katanya:"
   },
   "siteToolsBench.heading": {
     "defaultMessage": "Alat anda untuk laman"

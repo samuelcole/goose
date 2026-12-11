@@ -4469,6 +4469,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "（由你运行；工具由你的智能体制作）"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "（你运行的）"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4645,6 +4648,12 @@
   },
   "siteToolsBench.failing": {
     "defaultMessage": "最近失败过"
+  },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "来自 {site}"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "来自 {site}。原话："
   },
   "siteToolsBench.heading": {
     "defaultMessage": "你的网站工具"

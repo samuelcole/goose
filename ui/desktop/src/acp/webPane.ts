@@ -15,6 +15,7 @@ import {
 import {
   handleCancel,
   removeDocumentTools,
+  runPageToolAsUser,
   setDocumentTools,
   setPaneTools,
   wirePagesRegistry,
@@ -1837,6 +1838,28 @@ export async function runSiteToolByUser(
     return { kind: 'refused', reason: 'not_shown' };
   }
   return runSiteToolAsUser(sessionId, request, siteToolsHost);
+}
+
+let pageToolRuns = 0;
+
+/**
+ * The user runs one of the site's own tools, offered by the page the pane
+ * shows, from the pane's toolbar. It runs only on that page: one that has
+ * gone or changed since the user chose the tool refuses.
+ */
+export function runPageToolByUser(
+  sessionId: string,
+  request: {
+    documentId: string;
+    name: string;
+    input: Record<string, unknown>;
+    revision: string;
+    confirmed: boolean;
+  }
+): Promise<UserRunOutcome> {
+  wire();
+  pageToolRuns += 1;
+  return runPageToolAsUser(sessionId, `user-page:${pageToolRuns}`, request);
 }
 
 /** Opens an empty pane, for the user to type an address into. */
