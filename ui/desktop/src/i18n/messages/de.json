@@ -2054,6 +2054,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Bild-in-Bild-Fenster in der Größe ändern"
   },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "Die Ansicht dieser Website erscheint nur, solange die Website im Bereich geöffnet ist und Zugriff hat."
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# Element gefunden} other{# Elemente gefunden}}"
   },

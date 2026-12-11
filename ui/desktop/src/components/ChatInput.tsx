@@ -1,5 +1,7 @@
 import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import { ArrowUp, Bug } from 'lucide-react';
+import { AppEvents } from '../constants/events';
+import type { ChatDraft } from '../acp/siteFrames';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/Tooltip';
 import { Button } from './ui/button';
 import type { View } from '../utils/navigationUtils';
@@ -265,6 +267,20 @@ export default function ChatInput({
     },
     [draftRef]
   );
+
+  // A site's MCP App frame can't send messages, only suggest them (acp/siteFrames.ts).
+  const displayValueRef = useRef(displayValue);
+  displayValueRef.current = displayValue;
+  useEffect(() => {
+    const onDraft = (event: Event) => {
+      const draft = (event as CustomEvent<ChatDraft>).detail;
+      if (!sessionId || draft.sessionId !== sessionId) return;
+      const current = displayValueRef.current;
+      applyInputValue(current.trim() ? `${current}\n\n${draft.text}` : draft.text);
+    };
+    window.addEventListener(AppEvents.CHAT_DRAFT, onDraft);
+    return () => window.removeEventListener(AppEvents.CHAT_DRAFT, onDraft);
+  }, [sessionId, applyInputValue]);
 
   // Derived state - chatState != Idle means we're in some form of loading state
   const isLoading = chatState !== ChatState.Idle;

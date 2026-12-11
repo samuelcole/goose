@@ -2054,6 +2054,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "ピクチャ・イン・ピクチャウィンドウのサイズを変更"
   },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "このサイトの表示は、サイトがペインで開かれ、アクセスが許可されている間だけ表示されます。"
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# 件見つかりました} other{# 件見つかりました}}"
   },

@@ -2054,6 +2054,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Resim İçinde Resim penceresini yeniden boyutlandırın"
   },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "Bu sitenin görünümü yalnızca site bölmede açıkken ve erişime izin verilmişken görünür."
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# öğe bulundu} other{# öğe bulundu}}"
   },

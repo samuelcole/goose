@@ -2054,6 +2054,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Redimensionar a janela Picture-in-Picture"
   },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "A visualização deste site só aparece enquanto o site estiver aberto no painel com acesso permitido."
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# item encontrado} other{# itens encontrados}}"
   },

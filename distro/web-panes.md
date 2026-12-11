@@ -207,13 +207,20 @@ Tools are dropped when their document goes away: on navigation, on a change of o
 
 MCP App fragments come from extensions the user installed, so their tools are offered without an origin grant.
 
+A site's own server can return an MCP App frame too (Tale's `open_reader` returns its reader). That frame is the site's code, so it gets less than an installed extension's (`acp/siteFrames.ts`; maintainer's decision, 2026-12-11):
+
+- **It shows only under the grant.** The frame loads in the chat, under the call, only while that site's server is attached and the site holds its expose grant. Otherwise, as in an old chat or once the pane has left the site or lost its grant, the frame is never loaded, and a line in its place says why. Revoking the grant removes a frame that's showing. Any extension whose name starts with `site_` is treated this way, even when no such server is attached, so it never gets an installed extension's reach.
+- **It calls only its own server's tools.** Those calls go through the relay, so the level gate and the page's `tools` list apply as for the agent's calls, and each gets a receipt.
+- **Its messages are drafts.** A frame's `ui/message` puts the text in the chat box, after anything the user typed, for the user to send or not.
+- **It can't reach the model or the agent.** It isn't offered `ui/update-model-context`, and refuses it. Tools a frame registers for the agent are ignored. Camera, microphone and other permissions it asks for are not granted.
+
 ## Receipts
 
 Every time the agent sends something to a site, the app records a receipt: which site, and exactly what it received (`acp/siteReceipts.ts`). Four things count:
 
 - **A page tool call**, recorded by the registry as it hands the call to the page, with the arguments the page gets. Fragment tools get no receipt: they belong to an installed extension, not a site.
 - **A visit**: the agent opening a page, recorded once it has loaded. The site sees the visit and its URL; if it redirects to another site, that site gets a visit receipt too.
-- **A call to the site's own MCP server.** The app learns of it from the chat's tool call stream (`acp/siteServerReceipts.ts`), and records the arguments goose reported once the call has run. Calls the user declined, calls cancelled while awaiting approval, and replays of a loaded chat aren't recorded. goose reports nothing when a call goes out, and fails calls it blocks itself (an earlier "Always deny", its own checks) without asking the app, so a failed call is shown as one the site may have received. goose's own context (chat ID, working folder, call and trace IDs) never reaches the site: the relay removes it (see [What a site may reach](#what-a-site-may-reach)).
+- **A call to the site's own MCP server.** The app learns of the agent's calls from the chat's tool call stream (`acp/siteServerReceipts.ts`), and of the site's own frame's calls as the frame makes them, and records the arguments once the call has run. Calls the user declined, calls cancelled while awaiting approval, and replays of a loaded chat aren't recorded. goose reports nothing when a call goes out, and fails calls it blocks itself (an earlier "Always deny", its own checks) without asking the app, so a failed call is shown as one the site may have received. goose's own context (chat ID, working folder, call and trace IDs) never reaches the site: the relay removes it (see [What a site may reach](#what-a-site-may-reach)).
 - **A page's own prompt** through `LanguageModel`: what the site sent (`prompt`) and the model's answer it received (`answer`), recorded once the answer is back. A prompt the model failed to answer isn't recorded: the site got nothing.
 
 In the chat, each such step shows "tale.fyi received: …". Below it, a collapsed **What stayed with you** section shows what the agent had to work with: the request that started the turn, how much of the conversation came before, the memories it recalled for that turn and where each came from, and which sites it had called earlier, since what they returned was available to it. Tool steps don't count as conversation. It makes no claim about which of these led to the call; the agent's reasoning isn't visible to the app.
