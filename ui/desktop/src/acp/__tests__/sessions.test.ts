@@ -1,5 +1,5 @@
 import { methods, type SessionInfo } from '@agentclientprotocol/sdk/unstable';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAcpClient } from '../acpConnection';
 import {
   acpGetSessionListItem,
@@ -146,6 +146,10 @@ describe('ACP sessions', () => {
     beforeEach(() => {
       attach.mockReset();
       Object.assign(window.electron, { pages: { attach } });
+    });
+
+    afterEach(() => {
+      Reflect.deleteProperty(window.electron, 'pages');
     });
 
     // goose replaces a saved extension with a same-named one sent on load,
