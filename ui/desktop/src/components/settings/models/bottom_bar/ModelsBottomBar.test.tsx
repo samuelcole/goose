@@ -260,6 +260,28 @@ describe('ModelsBottomBar', () => {
     expect(screen.queryByText(/on this computer/)).not.toBeInTheDocument();
   });
 
+  it('names a suggested local model plainly in the Local Model Settings title', () => {
+    renderWithIntl(
+      <ModelsBottomBar
+        sessionId="session-123"
+        dropdownRef={createDropdownRef()}
+        setView={vi.fn()}
+        sessionModel="unsloth/gemma-4-E4B-it-GGUF:Q4_K_M"
+        sessionProvider="local"
+        onModelChanged={mockOnModelChanged}
+        sessionLoaded={true}
+        disabled={false}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open model menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Local Model Settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Complete model menu close' }));
+    expect(
+      screen.getByRole('heading', { name: 'Local Model Settings — Gemma 4' })
+    ).toBeInTheDocument();
+  });
+
   it('names a suggested model plainly in the recent models list', async () => {
     vi.mocked(window.electron.getSetting).mockResolvedValueOnce([
       { provider: 'local', model: 'unsloth/gemma-4-E4B-it-GGUF:Q4_K_M' },
