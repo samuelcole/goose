@@ -1827,7 +1827,7 @@
     "defaultMessage": "取消麦克风静音"
   },
   "liveVoiceSettings.description": {
-    "defaultMessage": "与 Goose 进行实时语音对话"
+    "defaultMessage": "与 Skink 进行实时语音对话"
   },
   "liveVoiceSettings.title": {
     "defaultMessage": "实时语音"
