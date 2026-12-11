@@ -2888,6 +2888,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "Model değişti: {previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "Bu bilgisayardaki {modelName}"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model} (istenen)"
   },

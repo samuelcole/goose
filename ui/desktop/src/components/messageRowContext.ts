@@ -21,6 +21,7 @@ export interface ToolRenderState {
 }
 
 export interface InferenceModel {
+  provider: string;
   id: string;
   requestedModel: string;
   /** False when the provider did not report which model served the message. */
@@ -49,6 +50,7 @@ export function inferenceModel(message: Message): InferenceModel | null {
   const inference = message.metadata.inference;
   if (!inference) return null;
   return {
+    provider: inference.provider,
     id: inference.resolvedModel || inference.requestedModel,
     requestedModel: inference.requestedModel,
     confirmed: Boolean(inference.resolvedModel),
