@@ -2,8 +2,12 @@ import { spawn } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { launchSwapScript, prepareUpdateInstall } from './githubUpdater';
+import { verifyUpdateSignature } from './updateSignature';
+
+// The swap tests use unsigned stand-in apps; signature checks have their own tests.
+vi.mock('./updateSignature', () => ({ verifyUpdateSignature: vi.fn() }));
 
 const tempDirs: string[] = [];
 
@@ -159,6 +163,10 @@ afterEach(async () => {
   );
 });
 
+beforeEach(() => {
+  vi.mocked(verifyUpdateSignature).mockReset().mockResolvedValue(undefined);
+});
+
 describe('prepareUpdateInstall', () => {
   it('waits for the app to exit, swaps in the new version, and relaunches it', async () => {
     const workspace = await makeTempDir('goose-update-test-');
@@ -287,4 +295,43 @@ describe('prepareUpdateInstall', () => {
       })
     ).rejects.toThrow(/missing its executable/);
   }, 60000);
+
+  it.skipIf(process.platform !== 'darwin')(
+    'refuses an update whose signature cannot be verified, before preparing the swap',
+    async () => {
+      const workspace = await makeTempDir('goose-update-unverified-');
+      const stagingDir = path.join(workspace, 'staging');
+      const payloadSource = path.join(workspace, 'payload');
+      const installRoot = path.join(workspace, 'install');
+      const markerPath = path.join(workspace, 'relaunched.txt');
+      await fs.mkdir(stagingDir, { recursive: true });
+      await fs.mkdir(payloadSource, { recursive: true });
+      await fs.mkdir(installRoot, { recursive: true });
+
+      const payload = await makePayload(payloadSource, '2.0.0', markerPath);
+      const archivePath = path.join(stagingDir, 'Goose-2.0.0.zip');
+      await zip(payload, archivePath);
+      const installedRoot = await makePayload(installRoot, '1.0.0', markerPath);
+
+      vi.mocked(verifyUpdateSignature).mockRejectedValue(new Error('signed by team none'));
+
+      await expect(
+        prepareUpdateInstall({
+          archivePath,
+          targetPath: installedRoot,
+          relaunchPath: installedRoot,
+          executableRelativePath: executableRelativePath(),
+          pid: process.pid,
+        })
+      ).rejects.toThrow("This update couldn't be verified.");
+
+      expect(verifyUpdateSignature).toHaveBeenCalledWith(
+        path.join(stagingDir, 'extracted', 'Goose.app'),
+        installedRoot
+      );
+      expect((await fs.readdir(stagingDir)).sort()).toEqual(['Goose-2.0.0.zip', 'extracted']);
+      expect(await fs.readFile(path.join(installedRoot, 'version.txt'), 'utf8')).toBe('1.0.0');
+    },
+    60000
+  );
 });
