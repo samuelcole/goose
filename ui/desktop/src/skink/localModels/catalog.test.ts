@@ -11,32 +11,50 @@ const CATALOG: SuggestedModel[] = [
 
 describe('chooseSuggestion', () => {
   it('picks the largest tier that fits this much memory', () => {
-    const result = chooseSuggestion({ totalMemoryBytes: 32 * GiB, freeDiskBytes: 100 * GiB }, CATALOG);
+    const result = chooseSuggestion(
+      { totalMemoryBytes: 32 * GiB, freeDiskBytes: 100 * GiB },
+      CATALOG
+    );
     expect(result).toEqual({ kind: 'suggest', model: CATALOG[1] });
   });
 
   it('picks the largest tier when memory exceeds every tier', () => {
-    const result = chooseSuggestion({ totalMemoryBytes: 128 * GiB, freeDiskBytes: 100 * GiB }, CATALOG);
+    const result = chooseSuggestion(
+      { totalMemoryBytes: 128 * GiB, freeDiskBytes: 100 * GiB },
+      CATALOG
+    );
     expect(result).toEqual({ kind: 'suggest', model: CATALOG[2] });
   });
 
   it('says too-small below the smallest tier', () => {
-    const result = chooseSuggestion({ totalMemoryBytes: 8 * GiB, freeDiskBytes: 100 * GiB }, CATALOG);
+    const result = chooseSuggestion(
+      { totalMemoryBytes: 8 * GiB, freeDiskBytes: 100 * GiB },
+      CATALOG
+    );
     expect(result).toEqual({ kind: 'too-small' });
   });
 
   it('is exactly at the boundary: memory equal to a tier fits that tier', () => {
-    const result = chooseSuggestion({ totalMemoryBytes: 16 * GiB, freeDiskBytes: 100 * GiB }, CATALOG);
+    const result = chooseSuggestion(
+      { totalMemoryBytes: 16 * GiB, freeDiskBytes: 100 * GiB },
+      CATALOG
+    );
     expect(result).toEqual({ kind: 'suggest', model: CATALOG[0] });
   });
 
   it('is low-disk when free disk is less than the download plus 10 GiB headroom', () => {
-    const result = chooseSuggestion({ totalMemoryBytes: 16 * GiB, freeDiskBytes: 13 * GiB }, CATALOG);
+    const result = chooseSuggestion(
+      { totalMemoryBytes: 16 * GiB, freeDiskBytes: 13 * GiB },
+      CATALOG
+    );
     expect(result).toEqual({ kind: 'low-disk', model: CATALOG[0], neededBytes: 14 * GiB });
   });
 
   it('is exactly at the low-disk boundary: free disk equal to the needed bytes fits', () => {
-    const result = chooseSuggestion({ totalMemoryBytes: 16 * GiB, freeDiskBytes: 14 * GiB }, CATALOG);
+    const result = chooseSuggestion(
+      { totalMemoryBytes: 16 * GiB, freeDiskBytes: 14 * GiB },
+      CATALOG
+    );
     expect(result).toEqual({ kind: 'suggest', model: CATALOG[0] });
   });
 

@@ -4700,6 +4700,66 @@
   "skillsView.tryAgain": {
     "defaultMessage": "Coba Lagi"
   },
+  "skinkLocalModels.alreadyDownloaded": {
+    "defaultMessage": "Sudah diunduh dan siap digunakan."
+  },
+  "skinkLocalModels.cancelDownload": {
+    "defaultMessage": "Batalkan Unduhan"
+  },
+  "skinkLocalModels.checkingMachine": {
+    "defaultMessage": "Memeriksa komputer ini…"
+  },
+  "skinkLocalModels.downloadAndUse": {
+    "defaultMessage": "Unduh dan gunakan"
+  },
+  "skinkLocalModels.downloadFailed": {
+    "defaultMessage": "Unduhan gagal."
+  },
+  "skinkLocalModels.downloadSize": {
+    "defaultMessage": "Unduhan {size}"
+  },
+  "skinkLocalModels.downloading": {
+    "defaultMessage": "Mengunduh {modelName}"
+  },
+  "skinkLocalModels.failedToLoad": {
+    "defaultMessage": "Tidak dapat memeriksa komputer ini untuk model yang sesuai. Silakan coba lagi."
+  },
+  "skinkLocalModels.failedToStartDownload": {
+    "defaultMessage": "Gagal memulai unduhan. Silakan coba lagi."
+  },
+  "skinkLocalModels.lostConnection": {
+    "defaultMessage": "Koneksi ke unduhan terputus. Silakan coba lagi."
+  },
+  "skinkLocalModels.lowDisk": {
+    "defaultMessage": "Model ini memerlukan sekitar {gb} GB ruang kosong untuk diunduh."
+  },
+  "skinkLocalModels.ollamaAlready": {
+    "defaultMessage": "Sudah terpasang di Ollama pada komputer ini."
+  },
+  "skinkLocalModels.orDownloadInstead": {
+    "defaultMessage": "Atau, unduh model yang sesuai untuk komputer ini:"
+  },
+  "skinkLocalModels.runsPrivately": {
+    "defaultMessage": "Berjalan secara privat di komputer ini."
+  },
+  "skinkLocalModels.startingDownload": {
+    "defaultMessage": "Memulai unduhan..."
+  },
+  "skinkLocalModels.tooSmall": {
+    "defaultMessage": "Asisten lokal kemungkinan akan terasa lambat dan tidak dapat diandalkan di komputer ini."
+  },
+  "skinkLocalModels.tryAgain": {
+    "defaultMessage": "Coba Lagi"
+  },
+  "skinkLocalModels.useDownloaded": {
+    "defaultMessage": "Gunakan {modelId}"
+  },
+  "skinkLocalModels.useOllamaModel": {
+    "defaultMessage": "Gunakan {modelName}"
+  },
+  "skinkLocalModels.useOtariInstead": {
+    "defaultMessage": "Gunakan Otari sebagai gantinya"
+  },
   "spellcheckToggle.description": {
     "defaultMessage": "Periksa ejaan di input obrolan. Memerlukan mulai ulang agar berlaku."
   },

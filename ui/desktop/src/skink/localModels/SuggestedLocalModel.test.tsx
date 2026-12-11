@@ -61,9 +61,7 @@ describe('SuggestedLocalModel', () => {
     localModels.machineInfo.mockResolvedValue(TOO_SMALL_MACHINE);
     const { user, onChooseOtari } = renderPicker();
 
-    expect(
-      await screen.findByText(/slow and unreliable on this computer/i)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/slow and unreliable on this computer/i)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Use Otari instead/i }));
     expect(onChooseOtari).toHaveBeenCalled();
   });
@@ -108,8 +106,9 @@ describe('SuggestedLocalModel', () => {
     const { user, onConfigured } = renderPicker();
 
     const button = await screen.findByRole('button', { name: /Use already-here-model/ });
-    expect(screen.queryByRole('button', { name: new RegExp(`Use.*${OLLAMA_ALLOWLIST[0]}`) })).not
-      .toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: new RegExp(`Use.*${OLLAMA_ALLOWLIST[0]}`) })
+    ).not.toBeInTheDocument();
     await user.click(button);
     expect(onConfigured).toHaveBeenCalledWith('local', 'already-here-model');
   });

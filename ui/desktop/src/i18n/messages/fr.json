@@ -4700,6 +4700,66 @@
   "skillsView.tryAgain": {
     "defaultMessage": "Réessayer"
   },
+  "skinkLocalModels.alreadyDownloaded": {
+    "defaultMessage": "Déjà téléchargé et prêt à l'emploi."
+  },
+  "skinkLocalModels.cancelDownload": {
+    "defaultMessage": "Annuler le téléchargement"
+  },
+  "skinkLocalModels.checkingMachine": {
+    "defaultMessage": "Vérification de cet ordinateur…"
+  },
+  "skinkLocalModels.downloadAndUse": {
+    "defaultMessage": "Télécharger et utiliser"
+  },
+  "skinkLocalModels.downloadFailed": {
+    "defaultMessage": "Le téléchargement a échoué."
+  },
+  "skinkLocalModels.downloadSize": {
+    "defaultMessage": "Téléchargement de {size}"
+  },
+  "skinkLocalModels.downloading": {
+    "defaultMessage": "Téléchargement de {modelName}"
+  },
+  "skinkLocalModels.failedToLoad": {
+    "defaultMessage": "Impossible de vérifier cet ordinateur pour trouver un modèle adapté. Veuillez réessayer."
+  },
+  "skinkLocalModels.failedToStartDownload": {
+    "defaultMessage": "Échec du démarrage du téléchargement. Veuillez réessayer."
+  },
+  "skinkLocalModels.lostConnection": {
+    "defaultMessage": "Connexion au téléchargement perdue. Veuillez réessayer."
+  },
+  "skinkLocalModels.lowDisk": {
+    "defaultMessage": "Ce modèle nécessite environ {gb} Go d’espace libre pour être téléchargé."
+  },
+  "skinkLocalModels.ollamaAlready": {
+    "defaultMessage": "Déjà installé dans Ollama sur cet ordinateur."
+  },
+  "skinkLocalModels.orDownloadInstead": {
+    "defaultMessage": "Ou téléchargez un modèle adapté à cet ordinateur :"
+  },
+  "skinkLocalModels.runsPrivately": {
+    "defaultMessage": "Fonctionne en privé sur cet ordinateur."
+  },
+  "skinkLocalModels.startingDownload": {
+    "defaultMessage": "Démarrage du téléchargement..."
+  },
+  "skinkLocalModels.tooSmall": {
+    "defaultMessage": "Un assistant local serait probablement lent et peu fiable sur cet ordinateur."
+  },
+  "skinkLocalModels.tryAgain": {
+    "defaultMessage": "Réessayer"
+  },
+  "skinkLocalModels.useDownloaded": {
+    "defaultMessage": "Utiliser {modelId}"
+  },
+  "skinkLocalModels.useOllamaModel": {
+    "defaultMessage": "Utiliser {modelName}"
+  },
+  "skinkLocalModels.useOtariInstead": {
+    "defaultMessage": "Utiliser Otari à la place"
+  },
   "spellcheckToggle.description": {
     "defaultMessage": "Vérifier l'orthographe dans le champ de saisie de la discussion. Nécessite un redémarrage pour prendre effet."
   },

@@ -4700,6 +4700,66 @@
   "skillsView.tryAgain": {
     "defaultMessage": "Повторить попытку"
   },
+  "skinkLocalModels.alreadyDownloaded": {
+    "defaultMessage": "Уже скачано и готово к использованию."
+  },
+  "skinkLocalModels.cancelDownload": {
+    "defaultMessage": "Отменить скачивание"
+  },
+  "skinkLocalModels.checkingMachine": {
+    "defaultMessage": "Проверка этого компьютера…"
+  },
+  "skinkLocalModels.downloadAndUse": {
+    "defaultMessage": "Скачать и использовать"
+  },
+  "skinkLocalModels.downloadFailed": {
+    "defaultMessage": "Скачивание не удалось."
+  },
+  "skinkLocalModels.downloadSize": {
+    "defaultMessage": "Скачивание {size}"
+  },
+  "skinkLocalModels.downloading": {
+    "defaultMessage": "Скачивание {modelName}"
+  },
+  "skinkLocalModels.failedToLoad": {
+    "defaultMessage": "Не удалось проверить этот компьютер на подходящую модель. Повторите попытку."
+  },
+  "skinkLocalModels.failedToStartDownload": {
+    "defaultMessage": "Не удалось начать скачивание. Повторите попытку."
+  },
+  "skinkLocalModels.lostConnection": {
+    "defaultMessage": "Соединение для скачивания потеряно. Повторите попытку."
+  },
+  "skinkLocalModels.lowDisk": {
+    "defaultMessage": "Для скачивания этой модели требуется около {gb} ГБ свободного места."
+  },
+  "skinkLocalModels.ollamaAlready": {
+    "defaultMessage": "Уже установлено в Ollama на этом компьютере."
+  },
+  "skinkLocalModels.orDownloadInstead": {
+    "defaultMessage": "Либо скачайте модель, подходящую для этого компьютера:"
+  },
+  "skinkLocalModels.runsPrivately": {
+    "defaultMessage": "Работает приватно на этом компьютере."
+  },
+  "skinkLocalModels.startingDownload": {
+    "defaultMessage": "Начало скачивания..."
+  },
+  "skinkLocalModels.tooSmall": {
+    "defaultMessage": "На этом компьютере локальный ассистент, скорее всего, будет работать медленно и ненадёжно."
+  },
+  "skinkLocalModels.tryAgain": {
+    "defaultMessage": "Повторить попытку"
+  },
+  "skinkLocalModels.useDownloaded": {
+    "defaultMessage": "Использовать {modelId}"
+  },
+  "skinkLocalModels.useOllamaModel": {
+    "defaultMessage": "Использовать {modelName}"
+  },
+  "skinkLocalModels.useOtariInstead": {
+    "defaultMessage": "Использовать Otari вместо этого"
+  },
   "spellcheckToggle.description": {
     "defaultMessage": "Проверять орфографию в поле ввода чата. Для применения требуется перезапуск."
   },

@@ -4700,6 +4700,66 @@
   "skillsView.tryAgain": {
     "defaultMessage": "Intentar de nuevo"
   },
+  "skinkLocalModels.alreadyDownloaded": {
+    "defaultMessage": "Ya descargado y listo para usar."
+  },
+  "skinkLocalModels.cancelDownload": {
+    "defaultMessage": "Cancelar descarga"
+  },
+  "skinkLocalModels.checkingMachine": {
+    "defaultMessage": "Comprobando este equipo…"
+  },
+  "skinkLocalModels.downloadAndUse": {
+    "defaultMessage": "Descargar y usar"
+  },
+  "skinkLocalModels.downloadFailed": {
+    "defaultMessage": "La descarga falló."
+  },
+  "skinkLocalModels.downloadSize": {
+    "defaultMessage": "{size} de descarga"
+  },
+  "skinkLocalModels.downloading": {
+    "defaultMessage": "Descargando {modelName}"
+  },
+  "skinkLocalModels.failedToLoad": {
+    "defaultMessage": "No se pudo comprobar este equipo para encontrar un modelo adecuado. Inténtalo de nuevo."
+  },
+  "skinkLocalModels.failedToStartDownload": {
+    "defaultMessage": "No se pudo iniciar la descarga. Inténtalo de nuevo."
+  },
+  "skinkLocalModels.lostConnection": {
+    "defaultMessage": "Se perdió la conexión con la descarga. Inténtalo de nuevo."
+  },
+  "skinkLocalModels.lowDisk": {
+    "defaultMessage": "Este modelo necesita unos {gb} GB libres para descargarse."
+  },
+  "skinkLocalModels.ollamaAlready": {
+    "defaultMessage": "Ya está instalado en Ollama en este equipo."
+  },
+  "skinkLocalModels.orDownloadInstead": {
+    "defaultMessage": "O descarga un modelo adecuado para este equipo:"
+  },
+  "skinkLocalModels.runsPrivately": {
+    "defaultMessage": "Se ejecuta de forma privada en este equipo."
+  },
+  "skinkLocalModels.startingDownload": {
+    "defaultMessage": "Iniciando descarga..."
+  },
+  "skinkLocalModels.tooSmall": {
+    "defaultMessage": "Un asistente local probablemente se sentiría lento y poco fiable en este equipo."
+  },
+  "skinkLocalModels.tryAgain": {
+    "defaultMessage": "Intentar de nuevo"
+  },
+  "skinkLocalModels.useDownloaded": {
+    "defaultMessage": "Usar {modelId}"
+  },
+  "skinkLocalModels.useOllamaModel": {
+    "defaultMessage": "Usar {modelName}"
+  },
+  "skinkLocalModels.useOtariInstead": {
+    "defaultMessage": "Usar Otari en su lugar"
+  },
   "spellcheckToggle.description": {
     "defaultMessage": "Revisa la ortografía en la entrada del chat. Requiere reiniciar para que tenga efecto."
   },

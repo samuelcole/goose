@@ -5027,6 +5027,66 @@
   "skillsView.tryAgain": {
     "defaultMessage": "Opnieuw proberen"
   },
+  "skinkLocalModels.alreadyDownloaded": {
+    "defaultMessage": "Al gedownload en klaar voor gebruik."
+  },
+  "skinkLocalModels.cancelDownload": {
+    "defaultMessage": "Download afbreken"
+  },
+  "skinkLocalModels.checkingMachine": {
+    "defaultMessage": "Deze computer wordt gecontroleerd…"
+  },
+  "skinkLocalModels.downloadAndUse": {
+    "defaultMessage": "Downloaden en gebruiken"
+  },
+  "skinkLocalModels.downloadFailed": {
+    "defaultMessage": "De download is mislukt."
+  },
+  "skinkLocalModels.downloadSize": {
+    "defaultMessage": "{size} download"
+  },
+  "skinkLocalModels.downloading": {
+    "defaultMessage": "Bezig met downloaden van {modelName}"
+  },
+  "skinkLocalModels.failedToLoad": {
+    "defaultMessage": "Kon deze computer niet controleren op een passend model. Probeer het opnieuw."
+  },
+  "skinkLocalModels.failedToStartDownload": {
+    "defaultMessage": "Download starten mislukt. Probeer het opnieuw."
+  },
+  "skinkLocalModels.lostConnection": {
+    "defaultMessage": "Verbinding met de download verbroken. Probeer het opnieuw."
+  },
+  "skinkLocalModels.lowDisk": {
+    "defaultMessage": "Voor dit model is ongeveer {gb} GB vrije ruimte nodig om te downloaden."
+  },
+  "skinkLocalModels.ollamaAlready": {
+    "defaultMessage": "Al geïnstalleerd in Ollama op deze computer."
+  },
+  "skinkLocalModels.orDownloadInstead": {
+    "defaultMessage": "Of download een model dat bij deze computer past:"
+  },
+  "skinkLocalModels.runsPrivately": {
+    "defaultMessage": "Draait privé op deze computer."
+  },
+  "skinkLocalModels.startingDownload": {
+    "defaultMessage": "Download wordt gestart..."
+  },
+  "skinkLocalModels.tooSmall": {
+    "defaultMessage": "Een lokale assistent zou op deze computer waarschijnlijk traag en onbetrouwbaar aanvoelen."
+  },
+  "skinkLocalModels.tryAgain": {
+    "defaultMessage": "Opnieuw proberen"
+  },
+  "skinkLocalModels.useDownloaded": {
+    "defaultMessage": "{modelId} gebruiken"
+  },
+  "skinkLocalModels.useOllamaModel": {
+    "defaultMessage": "{modelName} gebruiken"
+  },
+  "skinkLocalModels.useOtariInstead": {
+    "defaultMessage": "In plaats daarvan Otari gebruiken"
+  },
   "spellcheckToggle.description": {
     "defaultMessage": "Controleer de spelling in het chatveld. Werkt pas na een herstart."
   },

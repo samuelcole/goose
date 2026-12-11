@@ -24,6 +24,7 @@ import type { OpenExternalUrlResult } from './utils/urlSecurity';
 import type { MapChangeSource, MemoryBridge, SiteToolRecord } from './skink/memory/types';
 import type { DisclosureIpcBridge } from './skink/memory/disclosureGuard';
 import type { OtariIpcBridge } from './skink/otari/otariMain';
+import type { LocalModelsMachineInfo } from './skink/localModels/localModelsMain';
 
 // Mapping from settings keys to their old localStorage keys for lazy migration
 const localStorageKeyMap: Partial<Record<SettingKey, string>> = {
@@ -274,6 +275,12 @@ type ElectronAPI = {
   };
   // Connecting to an Otari gateway (src/skink/otari/otariMain.ts).
   otari: OtariIpcBridge;
+  // Machine info and an Ollama check for onboarding's local model
+  // suggestion (src/skink/localModels/localModelsMain.ts).
+  localModels: {
+    machineInfo: () => Promise<LocalModelsMachineInfo>;
+    ollamaModels: () => Promise<string[]>;
+  };
   // Update-related functions
   getVersion: () => string;
   checkForUpdates: () => Promise<{ updateInfo: unknown; error: string | null }>;
@@ -581,6 +588,10 @@ const electronAPI: ElectronAPI = {
     keyInfo: (address: string) => ipcRenderer.invoke('skink-otari:key-info', address),
     openManage: (address: string) => ipcRenderer.invoke('skink-otari:open-manage', address),
     disconnect: (address: string) => ipcRenderer.invoke('skink-otari:disconnect', address),
+  },
+  localModels: {
+    machineInfo: () => ipcRenderer.invoke('skink-local-models:machine-info'),
+    ollamaModels: () => ipcRenderer.invoke('skink-local-models:ollama-models'),
   },
   getVersion: (): string => {
     return config.GOOSE_VERSION || ipcRenderer.sendSync('get-app-version') || '';

@@ -4700,6 +4700,66 @@
   "skillsView.tryAgain": {
     "defaultMessage": "Erneut versuchen"
   },
+  "skinkLocalModels.alreadyDownloaded": {
+    "defaultMessage": "Bereits heruntergeladen und bereit zur Nutzung."
+  },
+  "skinkLocalModels.cancelDownload": {
+    "defaultMessage": "Download abbrechen"
+  },
+  "skinkLocalModels.checkingMachine": {
+    "defaultMessage": "Dieser Computer wird geprüft…"
+  },
+  "skinkLocalModels.downloadAndUse": {
+    "defaultMessage": "Herunterladen und verwenden"
+  },
+  "skinkLocalModels.downloadFailed": {
+    "defaultMessage": "Der Download ist fehlgeschlagen."
+  },
+  "skinkLocalModels.downloadSize": {
+    "defaultMessage": "{size} Download"
+  },
+  "skinkLocalModels.downloading": {
+    "defaultMessage": "{modelName} wird heruntergeladen"
+  },
+  "skinkLocalModels.failedToLoad": {
+    "defaultMessage": "Dieser Computer konnte nicht auf ein passendes Modell geprüft werden. Bitte versuchen Sie es erneut."
+  },
+  "skinkLocalModels.failedToStartDownload": {
+    "defaultMessage": "Der Download konnte nicht gestartet werden. Bitte versuchen Sie es erneut."
+  },
+  "skinkLocalModels.lostConnection": {
+    "defaultMessage": "Verbindung zum Download verloren. Bitte versuchen Sie es erneut."
+  },
+  "skinkLocalModels.lowDisk": {
+    "defaultMessage": "Für diesen Download werden etwa {gb} GB freier Speicher benötigt."
+  },
+  "skinkLocalModels.ollamaAlready": {
+    "defaultMessage": "Bereits in Ollama auf diesem Computer installiert."
+  },
+  "skinkLocalModels.orDownloadInstead": {
+    "defaultMessage": "Oder laden Sie ein Modell herunter, das zu diesem Computer passt:"
+  },
+  "skinkLocalModels.runsPrivately": {
+    "defaultMessage": "Läuft privat auf diesem Computer."
+  },
+  "skinkLocalModels.startingDownload": {
+    "defaultMessage": "Download wird gestartet..."
+  },
+  "skinkLocalModels.tooSmall": {
+    "defaultMessage": "Ein lokaler Assistent würde sich auf diesem Computer wahrscheinlich langsam und unzuverlässig verhalten."
+  },
+  "skinkLocalModels.tryAgain": {
+    "defaultMessage": "Erneut versuchen"
+  },
+  "skinkLocalModels.useDownloaded": {
+    "defaultMessage": "{modelId} verwenden"
+  },
+  "skinkLocalModels.useOllamaModel": {
+    "defaultMessage": "{modelName} verwenden"
+  },
+  "skinkLocalModels.useOtariInstead": {
+    "defaultMessage": "Otari stattdessen verwenden"
+  },
   "spellcheckToggle.description": {
     "defaultMessage": "Rechtschreibung in der Chat-Eingabe prüfen. Erfordert einen Neustart, um wirksam zu werden."
   },

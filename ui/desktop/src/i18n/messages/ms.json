@@ -4700,6 +4700,66 @@
   "skillsView.tryAgain": {
     "defaultMessage": "Cuba Lagi"
   },
+  "skinkLocalModels.alreadyDownloaded": {
+    "defaultMessage": "Sudah dimuat turun dan sedia digunakan."
+  },
+  "skinkLocalModels.cancelDownload": {
+    "defaultMessage": "Batalkan Muat Turun"
+  },
+  "skinkLocalModels.checkingMachine": {
+    "defaultMessage": "Menyemak komputer ini…"
+  },
+  "skinkLocalModels.downloadAndUse": {
+    "defaultMessage": "Muat turun dan guna"
+  },
+  "skinkLocalModels.downloadFailed": {
+    "defaultMessage": "Muat turun gagal."
+  },
+  "skinkLocalModels.downloadSize": {
+    "defaultMessage": "Muat turun {size}"
+  },
+  "skinkLocalModels.downloading": {
+    "defaultMessage": "Memuat turun {modelName}"
+  },
+  "skinkLocalModels.failedToLoad": {
+    "defaultMessage": "Tidak dapat menyemak komputer ini untuk model yang sesuai. Sila cuba lagi."
+  },
+  "skinkLocalModels.failedToStartDownload": {
+    "defaultMessage": "Gagal memulakan muat turun. Sila cuba lagi."
+  },
+  "skinkLocalModels.lostConnection": {
+    "defaultMessage": "Sambungan ke muat turun terputus. Sila cuba lagi."
+  },
+  "skinkLocalModels.lowDisk": {
+    "defaultMessage": "Model ini memerlukan kira-kira {gb} GB ruang kosong untuk dimuat turun."
+  },
+  "skinkLocalModels.ollamaAlready": {
+    "defaultMessage": "Sudah dipasang dalam Ollama pada komputer ini."
+  },
+  "skinkLocalModels.orDownloadInstead": {
+    "defaultMessage": "Atau, muat turun model yang sesuai untuk komputer ini:"
+  },
+  "skinkLocalModels.runsPrivately": {
+    "defaultMessage": "Berjalan secara persendirian pada komputer ini."
+  },
+  "skinkLocalModels.startingDownload": {
+    "defaultMessage": "Memulakan muat turun..."
+  },
+  "skinkLocalModels.tooSmall": {
+    "defaultMessage": "Pembantu tempatan mungkin terasa perlahan dan tidak boleh dipercayai pada komputer ini."
+  },
+  "skinkLocalModels.tryAgain": {
+    "defaultMessage": "Cuba Lagi"
+  },
+  "skinkLocalModels.useDownloaded": {
+    "defaultMessage": "Guna {modelId}"
+  },
+  "skinkLocalModels.useOllamaModel": {
+    "defaultMessage": "Guna {modelName}"
+  },
+  "skinkLocalModels.useOtariInstead": {
+    "defaultMessage": "Guna Otari sebagai gantinya"
+  },
   "spellcheckToggle.description": {
     "defaultMessage": "Semak ejaan dalam input sembang. Memerlukan mula semula untuk berkuat kuasa."
   },

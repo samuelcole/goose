@@ -4700,6 +4700,66 @@
   "skillsView.tryAgain": {
     "defaultMessage": "Tekrar Deneyin"
   },
+  "skinkLocalModels.alreadyDownloaded": {
+    "defaultMessage": "Zaten indirildi ve kullanıma hazır."
+  },
+  "skinkLocalModels.cancelDownload": {
+    "defaultMessage": "İndirmeyi İptal Et"
+  },
+  "skinkLocalModels.checkingMachine": {
+    "defaultMessage": "Bu bilgisayar kontrol ediliyor…"
+  },
+  "skinkLocalModels.downloadAndUse": {
+    "defaultMessage": "İndir ve kullan"
+  },
+  "skinkLocalModels.downloadFailed": {
+    "defaultMessage": "İndirme başarısız oldu."
+  },
+  "skinkLocalModels.downloadSize": {
+    "defaultMessage": "{size} indirme"
+  },
+  "skinkLocalModels.downloading": {
+    "defaultMessage": "{modelName} indiriliyor"
+  },
+  "skinkLocalModels.failedToLoad": {
+    "defaultMessage": "Bu bilgisayar uygun bir model için kontrol edilemedi. Lütfen tekrar deneyin."
+  },
+  "skinkLocalModels.failedToStartDownload": {
+    "defaultMessage": "İndirme işlemi başlatılamadı. Lütfen tekrar deneyin."
+  },
+  "skinkLocalModels.lostConnection": {
+    "defaultMessage": "İndirmek için bağlantı kesildi. Lütfen tekrar deneyin."
+  },
+  "skinkLocalModels.lowDisk": {
+    "defaultMessage": "Bu modelin indirilmesi için yaklaşık {gb} GB boş alan gerekiyor."
+  },
+  "skinkLocalModels.ollamaAlready": {
+    "defaultMessage": "Bu bilgisayarda Ollama'da zaten yüklü."
+  },
+  "skinkLocalModels.orDownloadInstead": {
+    "defaultMessage": "Veya bu bilgisayara uygun bir model indirin:"
+  },
+  "skinkLocalModels.runsPrivately": {
+    "defaultMessage": "Bu bilgisayarda gizli olarak çalışır."
+  },
+  "skinkLocalModels.startingDownload": {
+    "defaultMessage": "İndirme başlatılıyor..."
+  },
+  "skinkLocalModels.tooSmall": {
+    "defaultMessage": "Bu bilgisayarda yerel bir asistan büyük olasılıkla yavaş ve güvenilmez hissettirir."
+  },
+  "skinkLocalModels.tryAgain": {
+    "defaultMessage": "Tekrar Deneyin"
+  },
+  "skinkLocalModels.useDownloaded": {
+    "defaultMessage": "{modelId} kullan"
+  },
+  "skinkLocalModels.useOllamaModel": {
+    "defaultMessage": "{modelName} kullan"
+  },
+  "skinkLocalModels.useOtariInstead": {
+    "defaultMessage": "Bunun yerine Otari kullan"
+  },
   "spellcheckToggle.description": {
     "defaultMessage": "Sohbet girişinde yazımı kontrol edin. Etkili olması için yeniden başlatma gerekir."
   },

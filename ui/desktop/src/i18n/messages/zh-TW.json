@@ -4700,6 +4700,66 @@
   "skillsView.tryAgain": {
     "defaultMessage": "重試"
   },
+  "skinkLocalModels.alreadyDownloaded": {
+    "defaultMessage": "已下載完成，可以使用。"
+  },
+  "skinkLocalModels.cancelDownload": {
+    "defaultMessage": "取消下載"
+  },
+  "skinkLocalModels.checkingMachine": {
+    "defaultMessage": "正在檢查這台電腦…"
+  },
+  "skinkLocalModels.downloadAndUse": {
+    "defaultMessage": "下載並使用"
+  },
+  "skinkLocalModels.downloadFailed": {
+    "defaultMessage": "下載失敗。"
+  },
+  "skinkLocalModels.downloadSize": {
+    "defaultMessage": "{size} 下載"
+  },
+  "skinkLocalModels.downloading": {
+    "defaultMessage": "正在下載 {modelName}"
+  },
+  "skinkLocalModels.failedToLoad": {
+    "defaultMessage": "無法檢查這台電腦是否適合某個模型，請再試一次。"
+  },
+  "skinkLocalModels.failedToStartDownload": {
+    "defaultMessage": "無法開始下載。請再試一次。"
+  },
+  "skinkLocalModels.lostConnection": {
+    "defaultMessage": "與下載的連線中斷。請再試一次。"
+  },
+  "skinkLocalModels.lowDisk": {
+    "defaultMessage": "此模型下載需要約 {gb} GB 的可用空間。"
+  },
+  "skinkLocalModels.ollamaAlready": {
+    "defaultMessage": "這台電腦上的 Ollama 已安裝。"
+  },
+  "skinkLocalModels.orDownloadInstead": {
+    "defaultMessage": "或者，下載適合這台電腦的模型："
+  },
+  "skinkLocalModels.runsPrivately": {
+    "defaultMessage": "在這台電腦上以私密方式執行。"
+  },
+  "skinkLocalModels.startingDownload": {
+    "defaultMessage": "正在開始下載…"
+  },
+  "skinkLocalModels.tooSmall": {
+    "defaultMessage": "在這台電腦上，本機助理可能會感覺緩慢且不可靠。"
+  },
+  "skinkLocalModels.tryAgain": {
+    "defaultMessage": "再試一次"
+  },
+  "skinkLocalModels.useDownloaded": {
+    "defaultMessage": "使用 {modelId}"
+  },
+  "skinkLocalModels.useOllamaModel": {
+    "defaultMessage": "使用 {modelName}"
+  },
+  "skinkLocalModels.useOtariInstead": {
+    "defaultMessage": "改用 Otari"
+  },
   "spellcheckToggle.description": {
     "defaultMessage": "檢查聊天輸入中的拼字。需重新啟動才會生效。"
   },
