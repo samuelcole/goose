@@ -8,7 +8,8 @@ use uuid::Uuid;
 use super::super::finalize_usage;
 use super::super::thinking_output::ThinkingOutputFilter;
 use super::inference_engine::{
-    generation_loop, prepare_generation, GenerationContext, StopSuffixTrimmer, TokenAction,
+    generation_loop, keep_context_for_next_turn, prepare_generation, GenerationContext,
+    StopSuffixTrimmer, TokenAction,
 };
 
 pub(super) fn generate_with_native_tools(
@@ -22,6 +23,7 @@ pub(super) fn generate_with_native_tools(
     let mut llama_ctx = prepared.llama_ctx;
     let prompt_token_count = prepared.prompt_token_count;
     let effective_ctx = prepared.effective_ctx;
+    let reuse = prepared.reuse;
 
     let message_id = ctx.message_id;
     let tx = ctx.tx;
@@ -133,6 +135,7 @@ pub(super) fn generate_with_native_tools(
             }
         },
     )?;
+    keep_context_for_next_turn(ctx.loaded, llama_ctx, reuse);
 
     // Finalize the streaming parser with is_partial=false
     if let Ok(final_deltas) = stream_parser.update("", false) {

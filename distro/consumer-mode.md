@@ -35,6 +35,7 @@ goose reports `developer` and `analyze` as enabled even when nothing is saved, s
 
 - Telemetry is off (`GOOSE_TELEMETRY_ENABLED: false`). There's no consent prompt, no opt-in on onboarding's last screen and no toggle in Settings: goose's telemetry goes to the goose project's PostHog.
 - goose's release announcements don't show.
+- Loading and working marks are the skink, not goose's logo or flying bird: the startup screen (`suspense-loader.tsx`), the chat's status line (`LoadingGoose.tsx`) and an MCP App frame's placeholder (`McpAppRenderer.tsx`). `ui/desktop/src/skink/ScurryingSkink.tsx` wiggles it while an answer streams, and holds it still when the system asks for reduced motion.
 
 ## Where it lives
 

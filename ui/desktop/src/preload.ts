@@ -163,16 +163,10 @@ type ElectronAPI = {
   openNotificationsSettings: () => Promise<boolean>;
   isAnyWindowFocused: () => Promise<boolean>;
   getIsFullScreen: () => Promise<boolean>;
-  onMouseBackButtonClicked: (callback: () => void) => void;
-  offMouseBackButtonClicked: (callback: () => void) => void;
   on: (
     channel: string,
     callback: (event: Electron.IpcRendererEvent, ...args: unknown[]) => void
-  ) => void;
-  off: (
-    channel: string,
-    callback: (event: Electron.IpcRendererEvent, ...args: unknown[]) => void
-  ) => void;
+  ) => () => void;
   emit: (channel: string, ...args: unknown[]) => void;
   broadcastThemeChange: (themeData: {
     mode: string;
@@ -240,6 +234,8 @@ type ElectronAPI = {
       tools?: string[] | null
     ) => Promise<{ url: string; token: string }>;
     close: (sessionId: string) => Promise<void>;
+    // Whether a saved site server's address is a relay open in this run, in any window.
+    isOpen: (url: string) => Promise<boolean>;
     // The level gate for a site server's calls (acp/siteServerGate.ts).
     onGate: (handler: (request: GateRequest) => Promise<GateAnswer>) => () => void;
     onGateWithdraw: (handler: (requestId: string) => void) => () => void;
@@ -396,26 +392,15 @@ const electronAPI: ElectronAPI = {
   openNotificationsSettings: () => ipcRenderer.invoke('open-notifications-settings'),
   isAnyWindowFocused: () => ipcRenderer.invoke('is-any-window-focused'),
   getIsFullScreen: () => ipcRenderer.invoke('get-is-fullscreen'),
-  onMouseBackButtonClicked: (callback: () => void) => {
-    // Wrapper that ignores the event parameter.
-    const wrappedCallback = (_event: Electron.IpcRendererEvent) => callback();
-    ipcRenderer.on('mouse-back-button-clicked', wrappedCallback);
-    return wrappedCallback;
-  },
-  offMouseBackButtonClicked: (callback: () => void) => {
-    ipcRenderer.removeListener('mouse-back-button-clicked', callback);
-  },
   on: (
     channel: string,
     callback: (event: Electron.IpcRendererEvent, ...args: unknown[]) => void
   ) => {
-    ipcRenderer.on(channel, callback);
-  },
-  off: (
-    channel: string,
-    callback: (event: Electron.IpcRendererEvent, ...args: unknown[]) => void
-  ) => {
-    ipcRenderer.off(channel, callback);
+    const listener: typeof callback = (event, ...args) => callback(event, ...args);
+    ipcRenderer.on(channel, listener);
+    return () => {
+      ipcRenderer.removeListener(channel, listener);
+    };
   },
   emit: (channel: string, ...args: unknown[]) => {
     ipcRenderer.emit(channel, ...args);
@@ -484,6 +469,7 @@ const electronAPI: ElectronAPI = {
     open: (sessionId, url, tools) =>
       ipcRenderer.invoke('site-relay:open', sessionId, url, tools ?? null),
     close: (sessionId) => ipcRenderer.invoke('site-relay:close', sessionId),
+    isOpen: (url) => ipcRenderer.invoke('site-relay:is-open', url),
     onGate: (handler) => {
       const listener = (_event: Electron.IpcRendererEvent, request: GateRequest) => {
         void handler(request).then((answer) =>

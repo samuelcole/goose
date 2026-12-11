@@ -19,6 +19,7 @@ import {
   type SystemNotificationContent,
 } from '../types/message';
 import { getModelDisplayName } from './settings/models/predefinedModelsUtils';
+import { suggestedModelName } from '../skink/localModels/catalog';
 import {
   deriveMessageRowContexts,
   type InferenceModel,
@@ -35,6 +36,10 @@ const i18n = defineMessages({
   requestedModel: {
     id: 'messageList.requestedModel',
     defaultMessage: '{model} (requested)',
+  },
+  onThisComputer: {
+    id: 'messageList.onThisComputer',
+    defaultMessage: '{modelName} on this computer',
   },
   hiddenMessages: {
     id: 'messageList.hiddenMessages',
@@ -230,18 +235,25 @@ export default function MessageList({
     const handleFindCommand = () => setShowAllMessages(true);
 
     window.addEventListener('keydown', handleKeyDown);
-    window.electron.on('find-command', handleFindCommand);
+    const unsubscribeFind = window.electron.on('find-command', handleFindCommand);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      window.electron.off('find-command', handleFindCommand);
+      unsubscribeFind();
     };
   }, [hasHiddenMessages]);
 
   const rowContexts = useMemo(() => deriveMessageRowContexts(messages), [messages]);
+  // Models Skink suggests go by their plain name, as in the model label; any other keeps its ID.
+  const modelName = (model: InferenceModel) => {
+    const plainName = suggestedModelName(model.provider, model.id);
+    return plainName
+      ? intl.formatMessage(i18n.onThisComputer, { modelName: plainName })
+      : getModelDisplayName(model.id);
+  };
   const modelLabel = (model: InferenceModel) =>
     model.confirmed
-      ? getModelDisplayName(model.id)
-      : intl.formatMessage(i18n.requestedModel, { model: getModelDisplayName(model.id) });
+      ? modelName(model)
+      : intl.formatMessage(i18n.requestedModel, { model: modelName(model) });
   const messageRows: React.ReactNode[] = [];
 
   displayedMessages.forEach(({ message, index }, displayedIndex) => {

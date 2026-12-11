@@ -728,9 +728,6 @@
   "customProviderForm.apiUrlRequired": {
     "defaultMessage": "URL API wajib diisi"
   },
-  "customProviderForm.attachments": {
-    "defaultMessage": "Lampiran"
-  },
   "customProviderForm.authHint": {
     "defaultMessage": "LLM lokal seperti Ollama biasanya tidak memerlukan kunci API."
   },
@@ -740,26 +737,11 @@
   "customProviderForm.availableModels": {
     "defaultMessage": "Model yang Tersedia (dipisahkan koma)"
   },
-  "customProviderForm.back": {
-    "defaultMessage": "← Kembali"
-  },
   "customProviderForm.cancel": {
     "defaultMessage": "Batal"
   },
   "customProviderForm.cannotDeleteActive": {
     "defaultMessage": "Anda tidak dapat menghapus penyedia ini selama sedang digunakan. Harap beralih ke model lain terlebih dahulu."
-  },
-  "customProviderForm.chooseSetup": {
-    "defaultMessage": "Pilih cara Anda ingin menyiapkan penyedia Anda."
-  },
-  "customProviderForm.clear": {
-    "defaultMessage": "Bersihkan"
-  },
-  "customProviderForm.configureManually": {
-    "defaultMessage": "Konfigurasikan secara manual"
-  },
-  "customProviderForm.configureManuallyDesc": {
-    "defaultMessage": "Masukkan sendiri semua detail penyedia"
   },
   "customProviderForm.confirmDelete": {
     "defaultMessage": "Konfirmasi Hapus"
@@ -791,9 +773,6 @@
   "customProviderForm.displayNameRequired": {
     "defaultMessage": "Nama tampilan wajib diisi"
   },
-  "customProviderForm.docs": {
-    "defaultMessage": "Dokumentasi"
-  },
   "customProviderForm.headerBothRequired": {
     "defaultMessage": "Nama dan nilai header keduanya harus diisi"
   },
@@ -821,17 +800,8 @@
   "customProviderForm.providerType": {
     "defaultMessage": "Tipe Penyedia"
   },
-  "customProviderForm.reasoning": {
-    "defaultMessage": "Penalaran"
-  },
   "customProviderForm.requiresApiKey": {
     "defaultMessage": "Penyedia ini memerlukan kunci API"
-  },
-  "customProviderForm.startFromTemplate": {
-    "defaultMessage": "Mulai dari templat penyedia"
-  },
-  "customProviderForm.startFromTemplateDesc": {
-    "defaultMessage": "Pilih penyedia yang dikenal dan kami akan mengisi konfigurasi secara otomatis"
   },
   "customProviderForm.submitError": {
     "defaultMessage": "Gagal menyimpan penyedia. Harap periksa konfigurasi Anda dan coba lagi."
@@ -839,14 +809,8 @@
   "customProviderForm.supportsStreaming": {
     "defaultMessage": "Penyedia mendukung respons streaming"
   },
-  "customProviderForm.toolCalling": {
-    "defaultMessage": "Pemanggilan alat"
-  },
   "customProviderForm.updateProvider": {
     "defaultMessage": "Perbarui Penyedia"
-  },
-  "customProviderForm.usingTemplate": {
-    "defaultMessage": "Menggunakan templat: {name}"
   },
   "customProviderForm.valuePlaceholder": {
     "defaultMessage": "Nilai"
@@ -1863,7 +1827,7 @@
     "defaultMessage": "Unmute microphone"
   },
   "liveVoiceSettings.description": {
-    "defaultMessage": "Lakukan percakapan suara real-time dengan Goose"
+    "defaultMessage": "Lakukan percakapan suara real-time dengan Skink"
   },
   "liveVoiceSettings.title": {
     "defaultMessage": "Suara langsung"
@@ -2089,6 +2053,9 @@
   },
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Ubah ukuran jendela Picture-in-Picture"
+  },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "Tampilan situs ini hanya muncul selama situs terbuka di panel dengan akses diizinkan."
   },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# item ditemukan} other{# item ditemukan}}"
@@ -2888,6 +2855,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "Model diubah: {previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "{modelName} di komputer ini"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model} (diminta)"
   },
@@ -2974,42 +2944,6 @@
   },
   "providerCard.unknownProvider": {
     "defaultMessage": "Penyedia Tidak Dikenal"
-  },
-  "providerCatalogPicker.anthropicCompatible": {
-    "defaultMessage": "Kompatibel dengan Anthropic"
-  },
-  "providerCatalogPicker.apiFormat": {
-    "defaultMessage": "Format API"
-  },
-  "providerCatalogPicker.chooseProvider": {
-    "defaultMessage": "Pilih Penyedia"
-  },
-  "providerCatalogPicker.errorPrefix": {
-    "defaultMessage": "Kesalahan: {error}"
-  },
-  "providerCatalogPicker.loadingProviders": {
-    "defaultMessage": "Memuat penyedia..."
-  },
-  "providerCatalogPicker.modelsAvailable": {
-    "defaultMessage": "{count} model tersedia"
-  },
-  "providerCatalogPicker.noProvidersAvailable": {
-    "defaultMessage": "Tidak ada penyedia yang tersedia"
-  },
-  "providerCatalogPicker.noProvidersFound": {
-    "defaultMessage": "Tidak ada penyedia yang ditemukan untuk \"{query}\""
-  },
-  "providerCatalogPicker.openaiCompatible": {
-    "defaultMessage": "Kompatibel dengan OpenAI"
-  },
-  "providerCatalogPicker.requiresEnvVar": {
-    "defaultMessage": "• Memerlukan {envVar}"
-  },
-  "providerCatalogPicker.searchProviders": {
-    "defaultMessage": "Cari penyedia..."
-  },
-  "providerCatalogPicker.selectFormatDescription": {
-    "defaultMessage": "Pilih format API dan penyedia. Kami akan mengisi konfigurasi secara otomatis untuk Anda."
   },
   "providerConfigForm.browserWindowOpen": {
     "defaultMessage": "Jendela browser akan terbuka agar Anda dapat menyelesaikan proses masuk."
@@ -3112,9 +3046,6 @@
   },
   "providerGrid.editProvider": {
     "defaultMessage": "Edit Penyedia"
-  },
-  "providerGrid.fromTemplateOrManual": {
-    "defaultMessage": "Dari templat atau penyiapan manual"
   },
   "providerGrid.noMatch": {
     "defaultMessage": "Tidak ada penyedia yang cocok dengan \"{query}\""
@@ -4478,6 +4409,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "(Anda menjalankannya; agen Anda membuat alatnya)"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "(Anda menjalankannya)"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4654,6 +4588,12 @@
   },
   "siteToolsBench.failing": {
     "defaultMessage": "Gagal belakangan ini"
+  },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "Dari {site}"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "Dari {site}. Dalam kata-katanya:"
   },
   "siteToolsBench.heading": {
     "defaultMessage": "Alat Anda untuk situs"

@@ -15,6 +15,7 @@ import {
 import {
   handleCancel,
   removeDocumentTools,
+  runPageToolAsUser,
   setDocumentTools,
   setPaneTools,
   wirePagesRegistry,
@@ -529,6 +530,20 @@ function changeRegisteredServer(
   };
 }
 
+// Everything a document offered or started ends with it, whether the pane
+// moved on to another document or the page crashed.
+function retireDocument(sessionId: string, doc: DocumentState): void {
+  withdrawDocument(sessionId, doc.documentId);
+  withdrawAgentPrompts(sessionId, doc.documentId);
+  endPromptSessions(sessionId, doc.documentId);
+  clearBanner(sessionId);
+  // A server registered from script belongs to the page that registered
+  // it; the next page, even on the same site, must register its own.
+  if (doc.siteServer?.registered && siteServers.get(sessionId)) {
+    detachSiteServerInBackground(sessionId);
+  }
+}
+
 function handleEvent(event: WebPaneEvent): void {
   const { sessionId } = event;
   switch (event.type) {
@@ -554,17 +569,7 @@ function handleEvent(event: WebPaneEvent): void {
     }
     case 'document': {
       const previous = documents.get(sessionId);
-      if (previous) {
-        withdrawDocument(sessionId, previous.documentId);
-        withdrawAgentPrompts(sessionId, previous.documentId);
-        endPromptSessions(sessionId, previous.documentId);
-        clearBanner(sessionId);
-        // A server registered from script belongs to the page that registered
-        // it; the next page, even on the same site, must register its own.
-        if (previous.siteServer?.registered && siteServers.get(sessionId)) {
-          detachSiteServerInBackground(sessionId);
-        }
-      }
+      if (previous) retireDocument(sessionId, previous);
       documents.set(sessionId, {
         documentId: event.documentId,
         host: event.host,
@@ -573,6 +578,13 @@ function handleEvent(event: WebPaneEvent): void {
         settled: false,
         offered: null,
       });
+      break;
+    }
+    case 'documentGone': {
+      const doc = documents.get(sessionId);
+      if (!doc || doc.documentId !== event.documentId) return;
+      retireDocument(sessionId, doc);
+      documents.delete(sessionId);
       break;
     }
     case 'tools': {
@@ -655,7 +667,7 @@ export const PANE_TOOLS: PageToolDescriptor[] = [
   {
     name: 'webpane_open',
     description:
-      "Use this to show the user the web: open the page that has the answer or the thing they want, rather than telling them about it. Load an http(s) URL into the web pane beside the chat, opening the pane if it is closed. Opening a site needs no permission; if it offers its own tools, the user is asked in the chat whether you may use them. Returns the page's final URL, title and HTTP status. A page that doesn't exist (404 or 410) is never shown: the pane stays as it was, and you get only its URL and status. This and the page's own tools are the only ways to change what the user sees. A site's server tools (site_*) never change what the user sees, even ones named or described as opening something: their frames aren't shown here. To show the user a page, call this tool with its URL, then say you've opened it.",
+      "Use this to show the user the web: open the page that has the answer or the thing they want, rather than telling them about it. Load an http(s) URL into the web pane beside the chat, opening the pane if it is closed. Opening a site needs no permission; if it offers its own tools, the user is asked in the chat whether you may use them. Returns the page's final URL, title and HTTP status. A page that doesn't exist (404 or 410) is never shown: the pane stays as it was, and you get only its URL and status. This and the page's own tools are the only ways to change what the user sees. A site's server tools (site_*) never change the pane, even ones named or described as opening something; at most they show the site's own view in the chat, under the call. To show the user a page, call this tool with its URL, then say you've opened it.",
     inputSchema: {
       type: 'object',
       properties: { url: { type: 'string', description: 'http or https URL' } },
@@ -1668,8 +1680,9 @@ async function openWebPaneTool(
     getBanner(sessionId)?.origin === parseWebUrl(page.url)?.origin
   ) {
     notes.push(
-      "This site offers its own tools. The user is being asked in the chat whether you may use them; you'll get them if they say yes. Until then, use the page as it is, and tell the user in one short line that letting you use the site's own tools would help."
+      "This site offers its own tools. The user is being asked in the chat whether you may use them. Until they say yes, use the page as it is, and tell the user in one short line that letting you use the site's own tools would help. If they say yes, even while you're still working, the tools appear in your tools: use them then, and don't ask again."
     );
+    toldAsked.set(sessionId, parseWebUrl(page.url)!.origin);
   }
   if (notes.length > 0) result.note = notes.join(' ');
   const map = await mapNote(sessionId, page.url);
@@ -1828,6 +1841,28 @@ export async function runSiteToolByUser(
   return runSiteToolAsUser(sessionId, request, siteToolsHost);
 }
 
+let pageToolRuns = 0;
+
+/**
+ * The user runs one of the site's own tools, offered by the page the pane
+ * shows, from the pane's toolbar. It runs only on that page: one that has
+ * gone or changed since the user chose the tool refuses.
+ */
+export function runPageToolByUser(
+  sessionId: string,
+  request: {
+    documentId: string;
+    name: string;
+    input: Record<string, unknown>;
+    revision: string;
+    confirmed: boolean;
+  }
+): Promise<UserRunOutcome> {
+  wire();
+  pageToolRuns += 1;
+  return runPageToolAsUser(sessionId, `user-page:${pageToolRuns}`, request);
+}
+
 /** Opens an empty pane, for the user to type an address into. */
 export function openBlankWebPane(sessionId: string): void {
   if (panes.has(sessionId)) return;
@@ -1972,34 +2007,39 @@ interface PaneCalls {
   withdraw: Map<string, () => void>;
 }
 
+// The origin whose tools the agent was last told wait on the user's yes, per
+// chat. goose sees a grant's tools at its next step, but the agent's reply can
+// still be asking for them, so its next pane call says they arrived. Only the
+// user's answer in pageGrants makes hasGrant true, so nothing the agent or a
+// page does can produce this note.
+const toldAsked = new Map<string, string>();
+
+function withGrantNote(sessionId: string, result: PagesToolResult): PagesToolResult {
+  const origin = toldAsked.get(sessionId);
+  // A failed or stopped call keeps the note for the next one that worked.
+  if (result.isError || !origin || !hasGrant(sessionId, origin)) return result;
+  toldAsked.delete(sessionId);
+  const note = `The user allowed ${origin}'s own tools. They're in your tools while one of its pages is open in the pane: use them, and don't ask for them again.`;
+  try {
+    const parsed: unknown = JSON.parse(result.text);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const fields = parsed as Record<string, unknown>;
+      fields.note = typeof fields.note === 'string' ? `${fields.note} ${note}` : note;
+      return { ...result, text: JSON.stringify(fields) };
+    }
+  } catch {
+    // Not JSON: page text. The note goes first, ahead of the untrusted
+    // header, so a copy of it in the page's own text reads as the page's.
+  }
+  return { ...result, text: `${note}\n\n${result.text}` };
+}
+
 function paneToolHandler(sessionId: string): ToolHandler {
   const calls: PaneCalls = { cancelled: new Set(), withdraw: new Map() };
   return {
     call: async (name, args, callId) => {
       try {
-        if (name === 'webpane_open') return await openWebPaneTool(sessionId, args, callId, calls);
-        if (name === 'webpane_read') return await readWebPaneTool(sessionId, args);
-        if (name === 'webpane_snapshot') return await snapshotWebPaneTool(sessionId, args);
-        if (name === 'webpane_point') return await pointWebPaneTool(sessionId, args);
-        if (name === 'webpane_act') return await actWebPaneTool(sessionId, args, callId, calls);
-        if (name === 'set_site_level')
-          return await setSiteLevelTool(sessionId, args, callId, calls);
-        if (name === 'webpane_map_save') return saveMapTool(sessionId, args);
-        if (name === 'webpane_tool_save')
-          return await saveSiteToolTool(sessionId, args, siteToolsHost);
-        if (name === 'webpane_tool_run') {
-          const refused = await openSiteForTool(sessionId, args, callId, calls);
-          if (refused) return refused;
-          if (calls.cancelled.has(callId)) return { text: STOPPED_OPEN, isError: true };
-          calls.withdraw.set(callId, () => handleCancel(sessionId, `${callId}#tool`));
-          return await runSiteToolTool(sessionId, args, callId, siteToolsHost);
-        }
-        if (name === 'webpane_tool_read')
-          return await readSiteToolTool(sessionId, args, siteToolsHost);
-        if (name === 'webpane_tool_result') return readToolResultTool(sessionId, args);
-        if (name === 'webpane_guide_read') return await readGuideTool(sessionId, args);
-        if (name === 'webpane_close') return await closeWebPaneTool(sessionId);
-        return { text: `Unknown pane tool: ${name}`, isError: true };
+        return withGrantNote(sessionId, await runPaneTool(sessionId, name, args, callId, calls));
       } finally {
         calls.cancelled.delete(callId);
         calls.withdraw.delete(callId);
@@ -2010,6 +2050,35 @@ function paneToolHandler(sessionId: string): ToolHandler {
       calls.withdraw.get(callId)?.();
     },
   };
+}
+
+async function runPaneTool(
+  sessionId: string,
+  name: string,
+  args: Record<string, unknown>,
+  callId: string,
+  calls: PaneCalls
+): Promise<PagesToolResult> {
+  if (name === 'webpane_open') return await openWebPaneTool(sessionId, args, callId, calls);
+  if (name === 'webpane_read') return await readWebPaneTool(sessionId, args);
+  if (name === 'webpane_snapshot') return await snapshotWebPaneTool(sessionId, args);
+  if (name === 'webpane_point') return await pointWebPaneTool(sessionId, args);
+  if (name === 'webpane_act') return await actWebPaneTool(sessionId, args, callId, calls);
+  if (name === 'set_site_level') return await setSiteLevelTool(sessionId, args, callId, calls);
+  if (name === 'webpane_map_save') return saveMapTool(sessionId, args);
+  if (name === 'webpane_tool_save') return await saveSiteToolTool(sessionId, args, siteToolsHost);
+  if (name === 'webpane_tool_run') {
+    const refused = await openSiteForTool(sessionId, args, callId, calls);
+    if (refused) return refused;
+    if (calls.cancelled.has(callId)) return { text: STOPPED_OPEN, isError: true };
+    calls.withdraw.set(callId, () => handleCancel(sessionId, `${callId}#tool`));
+    return await runSiteToolTool(sessionId, args, callId, siteToolsHost);
+  }
+  if (name === 'webpane_tool_read') return await readSiteToolTool(sessionId, args, siteToolsHost);
+  if (name === 'webpane_tool_result') return readToolResultTool(sessionId, args);
+  if (name === 'webpane_guide_read') return await readGuideTool(sessionId, args);
+  if (name === 'webpane_close') return await closeWebPaneTool(sessionId);
+  return { text: `Unknown pane tool: ${name}`, isError: true };
 }
 
 const PAGE_TOOLS_GRACE_MS = 1500;
@@ -2082,6 +2151,7 @@ export async function closeWebPane(request: { sessionId: string }): Promise<Reco
 
 export function resetWebPaneForTests(): void {
   panes.clear();
+  toldAsked.clear();
   openSessionIds = [];
   guests.clear();
   adopted.clear();

@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import {
   acpCreateCustomProviderFromRequest,
+  acpGetProviderDetails,
+  acpListCatalogProviderDetails,
   acpListSetupProviderDetails,
 } from '../../acp/providers';
 import type { ProviderDetails, UpdateCustomProviderRequest } from '../../types/providers';
@@ -139,7 +141,12 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
   useEffect(() => {
     const load = async () => {
       try {
-        setProviderList(await acpListSetupProviderDetails());
+        const [listed, catalog] = await Promise.all([
+          acpListSetupProviderDetails(),
+          acpListCatalogProviderDetails(),
+        ]);
+        const names = new Set(listed.map((provider) => provider.name));
+        setProviderList([...listed, ...catalog.filter((provider) => !names.has(provider.name))]);
       } catch (err) {
         console.error('Failed to fetch providers:', err);
         setProviderList([]);
@@ -193,9 +200,7 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
     return [...(providerList ?? [])]
       .filter((provider) => provider.name !== CHATGPT_PROVIDER)
       .sort((a, b) => {
-        const aPreferred = a.provider_type === 'Preferred' ? 0 : 1;
-        const bPreferred = b.provider_type === 'Preferred' ? 0 : 1;
-        if (aPreferred !== bPreferred) return aPreferred - bPreferred;
+        if (a.featured !== b.featured) return Number(b.featured) - Number(a.featured);
         return a.metadata.display_name.localeCompare(b.metadata.display_name);
       })
       .map((provider) => ({
@@ -219,6 +224,13 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
     setSelectedOption(null);
   };
 
+  const handleProviderSelect = async (option: ProviderOption | null) => {
+    if (option?.provider.provider_type === 'Catalog') {
+      option = { ...option, provider: await acpGetProviderDetails(option.value) };
+    }
+    setSelectedOption(option);
+  };
+
   const handleCreateCustomProvider = async (data: UpdateCustomProviderRequest) => {
     const result = await acpCreateCustomProviderFromRequest(data);
     setShowCustomModal(false);
@@ -234,7 +246,7 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
       <Select
         options={options}
         value={selectedOption}
-        onChange={(option) => setSelectedOption(option as ProviderOption | null)}
+        onChange={(option) => handleProviderSelect(option as ProviderOption | null)}
         placeholder={intl.formatMessage(i18n.selectProvider)}
         isClearable
         isSearchable

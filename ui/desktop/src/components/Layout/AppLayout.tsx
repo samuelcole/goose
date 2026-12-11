@@ -54,8 +54,7 @@ const AppLayoutContent: React.FC<AppLayoutContentProps> = ({ activeSessions, liv
     const handler = (_event: IpcRendererEvent, ...args: unknown[]) => {
       setIsFullScreen(Boolean(args[0]));
     };
-    window.electron.on('fullscreen-change', handler);
-    return () => window.electron.off('fullscreen-change', handler);
+    return window.electron.on('fullscreen-change', handler);
   }, [safeIsMacOS]);
 
   const { isNavExpanded, setIsNavExpanded, navWidth, setNavWidth } = useNavigationContext();

@@ -11,6 +11,7 @@ import { pageToolsSchema, type PageToolDescriptor } from './pageTool';
 import type { PagesIpcResult, PagesIpcTool } from './pagesIpc';
 import { recordReceipt } from './siteReceipts';
 import { ANSWER_RESULTS, askApproval, classifyTool, decide, decideUserRun } from './actionGate';
+import type { UserRunOutcome } from './siteToolsPane';
 
 export const MAX_TOOLS_PER_DOCUMENT = 64;
 const MAX_TOOL_NAME_LEN = 128;
@@ -95,6 +96,48 @@ const NO_ACTIVITY: readonly PageActivity[] = Object.freeze([]);
 const activityListeners = new Set<() => void>();
 // useSyncExternalStore needs the same snapshot until something changes.
 const activitySnapshots = new Map<string, readonly PageActivity[]>();
+
+/** The tools a page in the pane offers of its own, once the user let its site offer them. */
+export interface SitePageTools {
+  origin: string;
+  documentId: string;
+  tools: PageToolDescriptor[];
+}
+
+const NO_PAGE_TOOLS: readonly SitePageTools[] = Object.freeze([]);
+const pageToolsListeners = new Set<() => void>();
+const pageToolsSnapshots = new Map<string, readonly SitePageTools[]>();
+
+export function siteOwnTools(sessionId: string): readonly SitePageTools[] {
+  let snapshot = pageToolsSnapshots.get(sessionId);
+  if (!snapshot) {
+    const pages = [...(sessions.get(sessionId)?.values() ?? [])]
+      .sort((a, b) => b.syncedAt - a.syncedAt)
+      .flatMap((entry) =>
+        entry.origin !== undefined && !entry.yours
+          ? [{ origin: entry.origin, documentId: entry.documentId, tools: entry.tools }]
+          : []
+      );
+    snapshot = pages.length > 0 ? pages : NO_PAGE_TOOLS;
+    pageToolsSnapshots.set(sessionId, snapshot);
+  }
+  return snapshot;
+}
+
+export function subscribeToPageTools(listener: () => void): () => void {
+  pageToolsListeners.add(listener);
+  return () => pageToolsListeners.delete(listener);
+}
+
+function pageToolsChanged(sessionId: string): void {
+  pageToolsSnapshots.delete(sessionId);
+  for (const listener of pageToolsListeners) listener();
+}
+
+/** What the user's Run covers for a site's own tool: the tool exactly as they were shown it. */
+export function pageToolRevision(tool: PageToolDescriptor): string {
+  return JSON.stringify([tool.description, tool.inputSchema ?? null, tool.annotations ?? null]);
+}
 
 function setPendingCall(callId: string, call: PendingCall): void {
   pendingCalls.set(callId, call);
@@ -322,6 +365,7 @@ function setEntry(
       ...(yours ? { yours } : {}),
     });
   }
+  pageToolsChanged(sessionId);
   pushToolsToMain(sessionId);
 }
 
@@ -521,20 +565,23 @@ async function runCall(
   args: Record<string, unknown>,
   byUser?: UserRun
 ): Promise<PagesToolResult> {
-  // Only the agent's own tools can be the user's to run.
-  const userRun = entry.yours ? byUser : undefined;
+  // The user runs a site's tools from the pane: the agent's own, or the
+  // page's. An app fragment's tools aren't a site's.
+  const userRun = entry.origin ? byUser : undefined;
   if (byUser && !userRun) {
     return { text: `${exposed.toolName} isn't one of your tools.`, isError: true };
   }
   if (entry.origin) {
     // The agent's own tool never reads only: its code is the agent's, and
-    // the gate is what holds it, so its own claim isn't believed.
-    const annotations = entry.yours
-      ? {
-          readOnlyHint: false,
-          destructiveHint: exposed.descriptor.annotations?.destructiveHint === true,
-        }
-      : exposed.descriptor.annotations;
+    // the gate is what holds it, so its own claim isn't believed. Nor is a
+    // page's, when the user runs it with no agent turn to ask in.
+    const annotations =
+      entry.yours || userRun
+        ? {
+            readOnlyHint: false,
+            destructiveHint: exposed.descriptor.annotations?.destructiveHint === true,
+          }
+        : exposed.descriptor.annotations;
     if (userRun) {
       const decision = decideUserRun(entry.origin, annotations, userRun.confirmed);
       if (decision.kind === 'refuse') {
@@ -597,6 +644,53 @@ async function runCall(
   );
 }
 
+/**
+ * The user runs one of the site's own tools, offered by the page in the pane,
+ * from the pane's toolbar (distro/web-panes.md, "Running your tools
+ * yourself"): no turn, no model, pinned to the page and the tool as shown.
+ * The page's answer is only ever data: what it sends never stands for the
+ * app's own outcome.
+ */
+export async function runPageToolAsUser(
+  sessionId: string,
+  callId: string,
+  request: {
+    documentId: string;
+    name: string;
+    input: Record<string, unknown>;
+    revision: string;
+    confirmed: boolean;
+  }
+): Promise<UserRunOutcome> {
+  const entry = sessions.get(sessionId)?.get(request.documentId);
+  const descriptor =
+    entry?.origin && !entry.yours ? entry.tools.find((t) => t.name === request.name) : undefined;
+  if (!entry?.origin || !descriptor) return { kind: 'refused', reason: 'gone' };
+  if (pageToolRevision(descriptor) !== request.revision) {
+    return { kind: 'refused', reason: 'changed' };
+  }
+  const gate = decideUserRun(
+    entry.origin,
+    { readOnlyHint: false, destructiveHint: descriptor.annotations?.destructiveHint === true },
+    request.confirmed
+  );
+  if (gate.kind === 'refuse') return { kind: 'refused', reason: gate.reason };
+  const exposed: ExposedTool = {
+    exposedName:
+      entry.namespace === null
+        ? descriptor.name
+        : exposedToolName(entry.namespace, descriptor.name),
+    documentId: entry.documentId,
+    toolName: descriptor.name,
+    descriptor,
+  };
+  const result = await runCall(sessionId, callId, entry.documentId, entry, exposed, request.input, {
+    confirmed: request.confirmed,
+  });
+  if (result.isError) return { kind: 'failed', error: result.text };
+  return { kind: 'done', value: result.structuredContent ?? result.text };
+}
+
 export function handleCancel(sessionId: string, callId: string): void {
   const call = pendingCalls.get(callId);
   if (call?.sessionId === sessionId) call.handler.cancel(callId);
@@ -619,6 +713,7 @@ export function resetPagesRegistryForTests(): void {
   callIndexBySession.clear();
   pendingCalls.clear();
   activitySnapshots.clear();
+  pageToolsSnapshots.clear();
   syncCounter = 0;
   wired = false;
 }

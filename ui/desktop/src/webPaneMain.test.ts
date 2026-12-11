@@ -228,6 +228,85 @@ describe('web pane main', () => {
     expect(loading).toEqual([true, false]);
   });
 
+  describe('a page that crashes', () => {
+    async function crashedPage() {
+      const { owner, guest } = await setUp();
+      await handlers.get('web-pane:go')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/');
+      handlers.get('web-pane-page:document')!({ sender: guest }, 'doc-1', 'tale.fyi');
+      owner.sent = [];
+      guest.sent = [];
+      guest.emit('render-process-gone', {}, { reason: 'crashed' });
+      return { owner, guest };
+    }
+
+    it('tells the window its document is gone, so its tools are withdrawn', async () => {
+      const { owner } = await crashedPage();
+
+      const gone = owner.sent
+        .map(({ payload }) => payload as WebPaneEvent)
+        .filter((event) => event.type === 'documentGone');
+      expect(gone).toEqual([{ type: 'documentGone', sessionId: 's1', documentId: 'doc-1' }]);
+    });
+
+    it('fails a call that was waiting on the page when it crashed', async () => {
+      const { owner, guest } = await setUp();
+      await handlers.get('web-pane:go')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/');
+      handlers.get('web-pane-page:document')!({ sender: guest }, 'doc-1', 'tale.fyi');
+      const waiting = handlers.get('web-pane:call-tool')!(
+        { sender: owner },
+        's1',
+        'doc-1',
+        'call-1',
+        'go_to',
+        {}
+      );
+
+      guest.emit('render-process-gone', {}, { reason: 'crashed' });
+
+      await expect(waiting).resolves.toEqual({ text: 'The page crashed.', isError: true });
+    });
+
+    it('fails a later call to its tools at once, without sending it to the dead page', async () => {
+      const { owner, guest } = await crashedPage();
+
+      const result = await handlers.get('web-pane:call-tool')!(
+        { sender: owner },
+        's1',
+        'doc-1',
+        'call-1',
+        'go_to',
+        {}
+      );
+
+      expect(result).toMatchObject({ isError: true });
+      expect(guest.sent.filter(({ channel }) => channel === 'web-pane-page:call')).toEqual([]);
+    });
+
+    it("ignores the crashed document's late messages, and takes the next document's tools", async () => {
+      const { owner, guest } = await crashedPage();
+
+      handlers.get('web-pane-page:sync')!({ sender: guest }, 'doc-1', [{ name: 'go_to' }]);
+      handlers.get('web-pane-page:document')!({ sender: guest }, 'doc-2', 'tale.fyi');
+      handlers.get('web-pane-page:sync')!({ sender: guest }, 'doc-2', [{ name: 'go_to' }]);
+
+      const tools = owner.sent
+        .map(({ payload }) => payload as WebPaneEvent)
+        .filter((event) => event.type === 'tools')
+        .map((event) => (event.type === 'tools' ? event.documentId : ''));
+      expect(tools).toEqual(['doc-2']);
+    });
+
+    it('says nothing about a document when the page crashes before it had one', async () => {
+      const { owner, guest } = await setUp();
+      await handlers.get('web-pane:go')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/');
+
+      guest.emit('render-process-gone', {}, { reason: 'crashed' });
+
+      const types = owner.sent.map(({ payload }) => (payload as WebPaneEvent).type);
+      expect(types).not.toContain('documentGone');
+    });
+  });
+
   describe('an address the agent got wrong', () => {
     it('never shows the error page: the pane keeps the page it was showing', async () => {
       const { owner, guest } = await setUp();

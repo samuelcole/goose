@@ -728,9 +728,6 @@
   "customProviderForm.apiUrlRequired": {
     "defaultMessage": "L'URL API è obbligatorio"
   },
-  "customProviderForm.attachments": {
-    "defaultMessage": "Allegati"
-  },
   "customProviderForm.authHint": {
     "defaultMessage": "Gli LLM locali come Ollama in genere non richiedono una chiave API."
   },
@@ -740,26 +737,11 @@
   "customProviderForm.availableModels": {
     "defaultMessage": "Modelli disponibili (separati da virgola)"
   },
-  "customProviderForm.back": {
-    "defaultMessage": "← Indietro"
-  },
   "customProviderForm.cancel": {
     "defaultMessage": "Annulla"
   },
   "customProviderForm.cannotDeleteActive": {
     "defaultMessage": "Non puoi eliminare questo provider mentre è attualmente in uso. Passa prima a un modello diverso."
-  },
-  "customProviderForm.chooseSetup": {
-    "defaultMessage": "Scegli come configurare il tuo provider."
-  },
-  "customProviderForm.clear": {
-    "defaultMessage": "Cancella"
-  },
-  "customProviderForm.configureManually": {
-    "defaultMessage": "Configura manualmente"
-  },
-  "customProviderForm.configureManuallyDesc": {
-    "defaultMessage": "Inserisci tu stesso tutti i dettagli del provider"
   },
   "customProviderForm.confirmDelete": {
     "defaultMessage": "Conferma eliminazione"
@@ -791,9 +773,6 @@
   "customProviderForm.displayNameRequired": {
     "defaultMessage": "Il nome visualizzato è obbligatorio"
   },
-  "customProviderForm.docs": {
-    "defaultMessage": "Documentazione"
-  },
   "customProviderForm.headerBothRequired": {
     "defaultMessage": "Devono essere inseriti sia il nome che il valore dell'intestazione"
   },
@@ -821,17 +800,8 @@
   "customProviderForm.providerType": {
     "defaultMessage": "Tipo di provider"
   },
-  "customProviderForm.reasoning": {
-    "defaultMessage": "Ragionamento"
-  },
   "customProviderForm.requiresApiKey": {
     "defaultMessage": "Questo provider richiede una chiave API"
-  },
-  "customProviderForm.startFromTemplate": {
-    "defaultMessage": "Inizia da un modello di provider"
-  },
-  "customProviderForm.startFromTemplateDesc": {
-    "defaultMessage": "Scegli un provider conosciuto e compileremo automaticamente la configurazione"
   },
   "customProviderForm.submitError": {
     "defaultMessage": "Impossibile salvare il provider. Controlla la configurazione e riprova."
@@ -839,14 +809,8 @@
   "customProviderForm.supportsStreaming": {
     "defaultMessage": "Il provider supporta le risposte in streaming"
   },
-  "customProviderForm.toolCalling": {
-    "defaultMessage": "Chiamata di strumenti"
-  },
   "customProviderForm.updateProvider": {
     "defaultMessage": "Aggiorna provider"
-  },
-  "customProviderForm.usingTemplate": {
-    "defaultMessage": "Modello in uso: {name}"
   },
   "customProviderForm.valuePlaceholder": {
     "defaultMessage": "Valore"
@@ -1863,7 +1827,7 @@
     "defaultMessage": "Unmute microphone"
   },
   "liveVoiceSettings.description": {
-    "defaultMessage": "Parla con Goose in tempo reale"
+    "defaultMessage": "Parla con Skink in tempo reale"
   },
   "liveVoiceSettings.title": {
     "defaultMessage": "Voce in tempo reale"
@@ -2089,6 +2053,9 @@
   },
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Ridimensiona la finestra Picture-in-Picture"
+  },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "La vista di questo sito compare solo mentre il sito è aperto nel riquadro con accesso consentito."
   },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# elemento trovato} other{# elementi trovati}}"
@@ -2888,6 +2855,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "Modello cambiato: {previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "{modelName} su questo computer"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model} (richiesto)"
   },
@@ -2974,42 +2944,6 @@
   },
   "providerCard.unknownProvider": {
     "defaultMessage": "Provider sconosciuto"
-  },
-  "providerCatalogPicker.anthropicCompatible": {
-    "defaultMessage": "Compatibile con Anthropic"
-  },
-  "providerCatalogPicker.apiFormat": {
-    "defaultMessage": "Formato API"
-  },
-  "providerCatalogPicker.chooseProvider": {
-    "defaultMessage": "Scegli provider"
-  },
-  "providerCatalogPicker.errorPrefix": {
-    "defaultMessage": "Errore: {error}"
-  },
-  "providerCatalogPicker.loadingProviders": {
-    "defaultMessage": "Caricamento provider..."
-  },
-  "providerCatalogPicker.modelsAvailable": {
-    "defaultMessage": "{count} modelli disponibili"
-  },
-  "providerCatalogPicker.noProvidersAvailable": {
-    "defaultMessage": "Nessun provider disponibile"
-  },
-  "providerCatalogPicker.noProvidersFound": {
-    "defaultMessage": "Nessun provider trovato per \"{query}\""
-  },
-  "providerCatalogPicker.openaiCompatible": {
-    "defaultMessage": "Compatibile con OpenAI"
-  },
-  "providerCatalogPicker.requiresEnvVar": {
-    "defaultMessage": "• Richiede {envVar}"
-  },
-  "providerCatalogPicker.searchProviders": {
-    "defaultMessage": "Cerca provider..."
-  },
-  "providerCatalogPicker.selectFormatDescription": {
-    "defaultMessage": "Seleziona un formato API e un provider. Compileremo automaticamente la configurazione per te."
   },
   "providerConfigForm.browserWindowOpen": {
     "defaultMessage": "Si aprirà una finestra del browser per completare l'accesso."
@@ -3112,9 +3046,6 @@
   },
   "providerGrid.editProvider": {
     "defaultMessage": "Modifica provider"
-  },
-  "providerGrid.fromTemplateOrManual": {
-    "defaultMessage": "Da modello o configurazione manuale"
   },
   "providerGrid.noMatch": {
     "defaultMessage": "Nessun provider corrisponde a \"{query}\""
@@ -4478,6 +4409,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "(l’hai eseguito tu; il tuo agente ha creato lo strumento)"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "(l’hai eseguito tu)"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4654,6 +4588,12 @@
   },
   "siteToolsBench.failing": {
     "defaultMessage": "Non è riuscito di recente"
+  },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "Da {site}"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "Da {site}. Con parole sue:"
   },
   "siteToolsBench.heading": {
     "defaultMessage": "I tuoi strumenti per i siti"

@@ -10,6 +10,9 @@ vi.mock('../skink/developerMode', () => ({
   useDeveloperMode: () => ({ enabled: developerModeState.enabled, setEnabled: vi.fn() }),
 }));
 
+vi.mock('./FlyingBird', () => ({ default: () => <div data-testid="goose-flying-bird" /> }));
+vi.mock('./GooseLogo', () => ({ default: () => <div data-testid="goose-logo" /> }));
+
 describe('LoadingGoose', () => {
   beforeEach(() => {
     developerModeState.enabled = false;
@@ -36,4 +39,23 @@ describe('LoadingGoose', () => {
 
     expect(screen.getByTestId('loading-indicator')).toHaveTextContent('Compacting…');
   });
+
+  it.each([false, true])(
+    "shows the skink, never goose's bird or logo, in every chat state (Developer mode %s)",
+    (developerMode) => {
+      developerModeState.enabled = developerMode;
+      for (const chatState of Object.values(ChatState)) {
+        const { unmount } = render(<LoadingGoose chatState={chatState} />, {
+          wrapper: IntlTestWrapper,
+        });
+
+        expect(screen.queryByTestId('goose-flying-bird')).toBeNull();
+        expect(screen.queryByTestId('goose-logo')).toBeNull();
+        if (chatState === ChatState.Streaming || chatState === ChatState.Idle) {
+          expect(screen.getByTestId('skink-logo')).toBeInTheDocument();
+        }
+        unmount();
+      }
+    }
+  );
 });

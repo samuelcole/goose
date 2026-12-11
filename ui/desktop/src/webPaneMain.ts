@@ -52,6 +52,7 @@ export type WebPaneEvent =
   | { type: 'navigated'; sessionId: string; url: string; title: string; canGoBack: boolean }
   | { type: 'document'; sessionId: string; documentId: string; host: string; origin: string }
   | { type: 'tools'; sessionId: string; documentId: string; tools: unknown }
+  | { type: 'documentGone'; sessionId: string; documentId: string }
   | { type: 'mcpServer'; sessionId: string; documentId: string; url: string; title: string }
   | { type: 'loading'; sessionId: string; loading: boolean }
   | { type: 'closed'; sessionId: string }
@@ -683,6 +684,11 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
     emit(pane, { type: 'loading', sessionId: pane.sessionId, loading: false });
     forgetRefs(pane.inspect);
     failPendingCalls(pane, 'The page crashed.');
+    // A crashed page never answers again, so its tools go now rather than
+    // when the next document replaces it.
+    const documentId = pane.documentId;
+    pane.documentId = null;
+    if (documentId) emit(pane, { type: 'documentGone', sessionId: pane.sessionId, documentId });
   });
   page.once('destroyed', () => destroyPane(pane));
   owner.once('destroyed', () => destroyPane(pane));

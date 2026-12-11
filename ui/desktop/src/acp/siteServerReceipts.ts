@@ -11,7 +11,7 @@ import { extensionKeyFor } from './extensionKey';
 import { getSiteServer } from './webPane';
 import { getDisclosureBridge } from '../skink/memory/disclosureGuard';
 
-interface PendingSiteCall {
+export interface PendingSiteCall {
   sessionId: string;
   origin: string;
   tool: string;
@@ -63,10 +63,21 @@ async function finish(toolCallId: string, failed: boolean): Promise<void> {
   const call = pending.get(toolCallId);
   pending.delete(toolCallId);
   if (!call || declined.delete(toolCallId)) return;
+  await recordSiteServerCall({ id: toolCallId, ...call }, failed);
+}
+
+/**
+ * Records what a site's server received in one call. Also used for calls a
+ * site's own MCP App frame makes, which never appear in the chat's stream.
+ */
+export async function recordSiteServerCall(
+  call: PendingSiteCall & { id: string },
+  failed: boolean
+): Promise<void> {
   if (failed && takeWithheld(call)) return;
   const containsMemory = await containsRecalledMemory(call.sessionId, call.received);
   recordReceipt({
-    id: toolCallId,
+    id: call.id,
     origin: call.origin,
     sessionId: call.sessionId,
     kind: 'site_server',
