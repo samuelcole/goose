@@ -138,6 +138,28 @@ describe('OnboardingSuccess', () => {
     expect(onFinish).toHaveBeenCalledWith(false);
   });
 
+  it('shows the memory question as soon as its step opens, so a quick click cannot skip it', async () => {
+    const state: MemoryState = {
+      enabled: false,
+      server: 'disabled',
+      install: { state: 'not-installed' },
+    };
+    (window as unknown as { electron: { memory?: Partial<MemoryBridge> } }).electron.memory = {
+      getState: vi
+        .fn()
+        .mockResolvedValueOnce(state)
+        .mockImplementation(() => new Promise(() => {})),
+      getSettings: vi.fn().mockResolvedValue({ backend: 'off', mode: 'turn' }),
+    };
+    const { onFinish, user } = renderSuccess();
+    const getStarted = screen.getByRole('button', { name: 'Get Started' });
+    await waitFor(() => expect(getStarted).toBeEnabled());
+
+    await user.click(getStarted);
+    expect(screen.getByTestId('onboarding-memory')).toBeVisible();
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+
   it('skips the memory step when there is nothing to install', async () => {
     installMemory({ enabled: true, server: 'ready', install: null });
     const { onFinish, user } = renderSuccess();
