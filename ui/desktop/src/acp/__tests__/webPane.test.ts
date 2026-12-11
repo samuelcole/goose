@@ -330,6 +330,7 @@ describe('web pane', () => {
     expect(result.isError).toBeFalsy();
     expect(result.text).toContain('link "Books"');
     expect(result.text).toMatch(/webpane_point or webpane_act/);
+    expect(result.text).toMatch(/never in what you tell the user/);
   });
 
   it('gives a clear error when the page goes away mid-read', async () => {
@@ -964,6 +965,16 @@ describe('web pane', () => {
     expect(receipts.receiptsForOrigin('https://shop.example')).toHaveLength(before);
   });
 
+  it("tells the agent to describe what it pointed at, and doesn't hand it the ref to repeat", async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    electronWebPane.point.mockResolvedValueOnce({ ok: true });
+    const result = (await callPaneTool('webpane_point', { ref: 'e1' })) as { text: string };
+    expect(result.text).not.toMatch(/\be1\b/);
+    expect(result.text).toMatch(/plain words/);
+    expect(result.text).toMatch(/never its ref/);
+  });
+
   it("won't point when the user only wants guiding there, and says so in plain words", async () => {
     await webPane.attachPagesSession('s1');
     await showPage();
@@ -1001,6 +1012,7 @@ describe('web pane', () => {
     expect(result.isError).toBe(true);
     expect(result.text).toMatch(/error in Skink/);
     expect(result.text).not.toMatch(/doesn't name anything/);
+    expect(result.text).not.toMatch(/\be1\b/);
   });
 
   it('says so when no page is open', async () => {
