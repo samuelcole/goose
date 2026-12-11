@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { performance } from 'node:perf_hooks';
 import type { AgentMap } from '../agentMaps';
 import { generalizeMap, NO_TERMS } from '../mapPrivacy';
 import { installFakeMapMemory } from './fakeMapMemory';
