@@ -2028,9 +2028,10 @@ function withGrantNote(sessionId: string, result: PagesToolResult): PagesToolRes
       return { ...result, text: JSON.stringify(fields) };
     }
   } catch {
-    // Not JSON: the note goes on its own line.
+    // Not JSON: page text. The note goes first, ahead of the untrusted
+    // header, so a copy of it in the page's own text reads as the page's.
   }
-  return { ...result, text: `${result.text}\n\n${note}` };
+  return { ...result, text: `${note}\n\n${result.text}` };
 }
 
 function paneToolHandler(sessionId: string): ToolHandler {
