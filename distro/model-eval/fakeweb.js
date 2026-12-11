@@ -80,7 +80,9 @@ function call(name, args) {
     case 'webpane_point':
       if (!currentPage) return text('The web pane is closed.', true);
       if (!currentPage.snapshot.includes(`${args.ref} `)) return text(`No element ${args.ref}. Take a fresh snapshot.`, true);
-      return text(`Pointed at ${args.ref}.`);
+      return text(
+        'Highlighted it on the page for a few seconds. Tell the user what you pointed at in plain words, by its label or where it sits, never its ref.'
+      );
     case 'webpane_act': {
       if (!currentPage) return text('No page is open in the web pane.', true);
       if (!Array.isArray(args.actions) || args.actions.length === 0) return text('actions must be a non-empty array.', true);
