@@ -17,6 +17,39 @@ pub static APP_STRATEGY: Lazy<AppStrategyArgs> = Lazy::new(|| AppStrategyArgs {
     app_name: "goose".to_string(),
 });
 
+/// The `GOOSE_PATH_ROOT` override that goose's own `Paths` honors, so the
+/// built-in servers keep their files with the rest of goose's data.
+#[cfg(any(
+    feature = "autovisualiser",
+    feature = "computer-controller",
+    feature = "memory-server"
+))]
+fn goose_path_root() -> Option<std::path::PathBuf> {
+    std::env::var_os("GOOSE_PATH_ROOT")
+        .map(std::path::PathBuf::from)
+        .filter(|path| path.is_absolute())
+}
+
+#[cfg(feature = "memory-server")]
+pub(crate) fn in_config_dir(subpath: &str) -> Result<std::path::PathBuf, etcetera::HomeDirError> {
+    use etcetera::AppStrategy;
+    match goose_path_root() {
+        Some(root) => Ok(root.join("config").join(subpath)),
+        None => etcetera::choose_app_strategy(APP_STRATEGY.clone())
+            .map(|strategy| strategy.in_config_dir(subpath)),
+    }
+}
+
+#[cfg(any(feature = "autovisualiser", feature = "computer-controller"))]
+pub(crate) fn in_cache_dir(subpath: &str) -> Result<std::path::PathBuf, etcetera::HomeDirError> {
+    use etcetera::AppStrategy;
+    match goose_path_root() {
+        Some(root) => Ok(root.join("cache").join(subpath)),
+        None => etcetera::choose_app_strategy(APP_STRATEGY.clone())
+            .map(|strategy| strategy.in_cache_dir(subpath)),
+    }
+}
+
 #[cfg(feature = "autovisualiser")]
 pub mod autovisualiser;
 #[cfg(feature = "computer-controller")]
