@@ -2168,6 +2168,39 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Grootte van beeld-in-beeldvenster aanpassen"
   },
+  "meeting.connecting": {
+    "defaultMessage": "Verbinden met Solstone…"
+  },
+  "meeting.connectingHint": {
+    "defaultMessage": "Als je browser opent, voer dan een koppelcode uit Solstone in: “agents › connect an agent”."
+  },
+  "meeting.dismiss": {
+    "defaultMessage": "Sluiten"
+  },
+  "meeting.error": {
+    "defaultMessage": "Kon niet luisteren: {error}"
+  },
+  "meeting.listen": {
+    "defaultMessage": "Naar een vergadering luisteren"
+  },
+  "meeting.listening": {
+    "defaultMessage": "Luistert"
+  },
+  "meeting.recollection": {
+    "defaultMessage": "Van eerder"
+  },
+  "meeting.reflection": {
+    "defaultMessage": "Na {meeting}"
+  },
+  "meeting.stop": {
+    "defaultMessage": "Stoppen met luisteren"
+  },
+  "meeting.stopping": {
+    "defaultMessage": "Even nadenken…"
+  },
+  "meeting.talk": {
+    "defaultMessage": "Erover praten"
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# resultaat gevonden} other{# resultaten gevonden}}"
   },

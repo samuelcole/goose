@@ -2090,6 +2090,39 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Ubah saiz tetingkap Gambar-dalam-Gambar"
   },
+  "meeting.connecting": {
+    "defaultMessage": "Menyambung ke Solstone…"
+  },
+  "meeting.connectingHint": {
+    "defaultMessage": "Jika pelayar anda dibuka, masukkan kod gandingan daripada Solstone: “agents › connect an agent”."
+  },
+  "meeting.dismiss": {
+    "defaultMessage": "Tolak"
+  },
+  "meeting.error": {
+    "defaultMessage": "Tidak dapat mendengar: {error}"
+  },
+  "meeting.listen": {
+    "defaultMessage": "Dengar mesyuarat"
+  },
+  "meeting.listening": {
+    "defaultMessage": "Mendengar"
+  },
+  "meeting.recollection": {
+    "defaultMessage": "Dari sebelumnya"
+  },
+  "meeting.reflection": {
+    "defaultMessage": "Selepas {meeting}"
+  },
+  "meeting.stop": {
+    "defaultMessage": "Berhenti mendengar"
+  },
+  "meeting.stopping": {
+    "defaultMessage": "Sedang difikirkan…"
+  },
+  "meeting.talk": {
+    "defaultMessage": "Bincangkan"
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# item dijumpai} other{# item dijumpai}}"
   },

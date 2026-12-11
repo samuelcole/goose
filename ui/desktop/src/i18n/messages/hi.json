@@ -2090,6 +2090,39 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "पिक्चर-इन-पिक्चर विंडो का आकार बदलें"
   },
+  "meeting.connecting": {
+    "defaultMessage": "Solstone से कनेक्ट हो रहा है…"
+  },
+  "meeting.connectingHint": {
+    "defaultMessage": "अगर आपका ब्राउज़र खुलता है, तो Solstone से पेयरिंग कोड डालें: “agents › connect an agent”।"
+  },
+  "meeting.dismiss": {
+    "defaultMessage": "हटाएँ"
+  },
+  "meeting.error": {
+    "defaultMessage": "सुन नहीं सका: {error}"
+  },
+  "meeting.listen": {
+    "defaultMessage": "किसी मीटिंग को सुनें"
+  },
+  "meeting.listening": {
+    "defaultMessage": "सुन रहा है"
+  },
+  "meeting.recollection": {
+    "defaultMessage": "पहले से"
+  },
+  "meeting.reflection": {
+    "defaultMessage": "{meeting} के बाद"
+  },
+  "meeting.stop": {
+    "defaultMessage": "सुनना बंद करें"
+  },
+  "meeting.stopping": {
+    "defaultMessage": "विचार किया जा रहा है…"
+  },
+  "meeting.talk": {
+    "defaultMessage": "इस पर बात करें"
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# आइटम मिला} other{# आइटम मिले}}"
   },

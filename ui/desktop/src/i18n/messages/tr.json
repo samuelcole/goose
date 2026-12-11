@@ -2090,6 +2090,39 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Resim İçinde Resim penceresini yeniden boyutlandırın"
   },
+  "meeting.connecting": {
+    "defaultMessage": "Solstone'a bağlanılıyor…"
+  },
+  "meeting.connectingHint": {
+    "defaultMessage": "Tarayıcınız açılırsa Solstone'dan bir eşleme kodu girin: “agents › connect an agent”."
+  },
+  "meeting.dismiss": {
+    "defaultMessage": "Kapat"
+  },
+  "meeting.error": {
+    "defaultMessage": "Dinlenemedi: {error}"
+  },
+  "meeting.listen": {
+    "defaultMessage": "Bir toplantıyı dinle"
+  },
+  "meeting.listening": {
+    "defaultMessage": "Dinleniyor"
+  },
+  "meeting.recollection": {
+    "defaultMessage": "Önceden"
+  },
+  "meeting.reflection": {
+    "defaultMessage": "{meeting} sonrası"
+  },
+  "meeting.stop": {
+    "defaultMessage": "Dinlemeyi durdur"
+  },
+  "meeting.stopping": {
+    "defaultMessage": "Düşünülüyor…"
+  },
+  "meeting.talk": {
+    "defaultMessage": "Konuş"
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# öğe bulundu} other{# öğe bulundu}}"
   },

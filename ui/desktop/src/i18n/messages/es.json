@@ -2090,6 +2090,39 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Cambiar el tamaño de la ventana de imagen en imagen"
   },
+  "meeting.connecting": {
+    "defaultMessage": "Conectando con Solstone…"
+  },
+  "meeting.connectingHint": {
+    "defaultMessage": "Si se abre tu navegador, introduce un código de emparejamiento de Solstone: “agents › connect an agent”."
+  },
+  "meeting.dismiss": {
+    "defaultMessage": "Descartar"
+  },
+  "meeting.error": {
+    "defaultMessage": "No se pudo escuchar: {error}"
+  },
+  "meeting.listen": {
+    "defaultMessage": "Escuchar una reunión"
+  },
+  "meeting.listening": {
+    "defaultMessage": "Escuchando"
+  },
+  "meeting.recollection": {
+    "defaultMessage": "De antes"
+  },
+  "meeting.reflection": {
+    "defaultMessage": "Después de {meeting}"
+  },
+  "meeting.stop": {
+    "defaultMessage": "Dejar de escuchar"
+  },
+  "meeting.stopping": {
+    "defaultMessage": "Pensándolo…"
+  },
+  "meeting.talk": {
+    "defaultMessage": "Hablarlo"
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# elemento encontrado} other{# elementos encontrados}}"
   },

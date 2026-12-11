@@ -2090,6 +2090,39 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Изменить размер окна «картинка в картинке»"
   },
+  "meeting.connecting": {
+    "defaultMessage": "Подключение к Solstone…"
+  },
+  "meeting.connectingHint": {
+    "defaultMessage": "Если откроется браузер, введите код сопряжения из Solstone: “agents › connect an agent”."
+  },
+  "meeting.dismiss": {
+    "defaultMessage": "Закрыть"
+  },
+  "meeting.error": {
+    "defaultMessage": "Не удалось слушать: {error}"
+  },
+  "meeting.listen": {
+    "defaultMessage": "Слушать встречу"
+  },
+  "meeting.listening": {
+    "defaultMessage": "Слушаю"
+  },
+  "meeting.recollection": {
+    "defaultMessage": "Из прошлого"
+  },
+  "meeting.reflection": {
+    "defaultMessage": "После «{meeting}»"
+  },
+  "meeting.stop": {
+    "defaultMessage": "Перестать слушать"
+  },
+  "meeting.stopping": {
+    "defaultMessage": "Обдумываю…"
+  },
+  "meeting.talk": {
+    "defaultMessage": "Обсудить"
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count, plural, one {Найден # элемент} few {Найдено # элемента} many {Найдено # элементов} other {Найдено # элемента}}"
   },

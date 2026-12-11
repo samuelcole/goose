@@ -40,6 +40,7 @@ import { attachPagesSession, whenPagesAttached } from '../acp/webPane';
 import WebPanePanel, { useWebPane } from './WebPane/WebPanePanel';
 import { PendingQuestions } from './PendingQuestions/PendingQuestions';
 import OpenWebPaneButton from './WebPane/OpenWebPaneButton';
+import MeetingListenButton from './Meeting/MeetingListenButton';
 import { WebPaneLinks } from './WebPane/webPaneLinks';
 import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
 import { syncGooseMemoryExtension } from '../skink/memory/gooseMemoryExtension';
@@ -526,6 +527,7 @@ export default function BaseChat({
           <div className="flex flex-col flex-1 min-h-0 relative">
             {/* Goose watermark - top right */}
             <div className="absolute top-[14px] right-4 z-[60] flex flex-row items-center gap-1">
+              {!isSubagentSession && <MeetingListenButton />}
               {!isSubagentSession && <OpenWebPaneButton sessionId={sessionId} />}
               <GooseWatermark />
               <EnvironmentBadge className="translate-y-px" />

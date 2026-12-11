@@ -2090,6 +2090,39 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "ピクチャ・イン・ピクチャウィンドウのサイズを変更"
   },
+  "meeting.connecting": {
+    "defaultMessage": "Solstone に接続しています…"
+  },
+  "meeting.connectingHint": {
+    "defaultMessage": "ブラウザが開いたら、Solstone のペアリングコードを入力してください: “agents › connect an agent”。"
+  },
+  "meeting.dismiss": {
+    "defaultMessage": "閉じる"
+  },
+  "meeting.error": {
+    "defaultMessage": "聞き取れませんでした: {error}"
+  },
+  "meeting.listen": {
+    "defaultMessage": "会議を聞き取る"
+  },
+  "meeting.listening": {
+    "defaultMessage": "聞き取り中"
+  },
+  "meeting.recollection": {
+    "defaultMessage": "以前の内容から"
+  },
+  "meeting.reflection": {
+    "defaultMessage": "{meeting} の後"
+  },
+  "meeting.stop": {
+    "defaultMessage": "聞き取りを停止"
+  },
+  "meeting.stopping": {
+    "defaultMessage": "考えています…"
+  },
+  "meeting.talk": {
+    "defaultMessage": "話し合う"
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# 件見つかりました} other{# 件見つかりました}}"
   },

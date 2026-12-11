@@ -2090,6 +2090,39 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "調整子母畫面視窗大小"
   },
+  "meeting.connecting": {
+    "defaultMessage": "正在連線到 Solstone…"
+  },
+  "meeting.connectingHint": {
+    "defaultMessage": "如果瀏覽器開啟，請輸入 Solstone 的配對碼：“agents › connect an agent”。"
+  },
+  "meeting.dismiss": {
+    "defaultMessage": "關閉"
+  },
+  "meeting.error": {
+    "defaultMessage": "無法收聽：{error}"
+  },
+  "meeting.listen": {
+    "defaultMessage": "收聽會議"
+  },
+  "meeting.listening": {
+    "defaultMessage": "正在收聽"
+  },
+  "meeting.recollection": {
+    "defaultMessage": "來自之前"
+  },
+  "meeting.reflection": {
+    "defaultMessage": "{meeting} 之後"
+  },
+  "meeting.stop": {
+    "defaultMessage": "停止收聽"
+  },
+  "meeting.stopping": {
+    "defaultMessage": "正在思考…"
+  },
+  "meeting.talk": {
+    "defaultMessage": "聊聊這件事"
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{找到 # 個項目} other{找到 # 個項目}}"
   },
