@@ -3,7 +3,12 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { CommandResult, RunCommand, verifyUpdateSignature } from './updateSignature';
+import {
+  CommandResult,
+  RunCommand,
+  verifyUpdateSignature,
+  verifyUpdateVersion,
+} from './updateSignature';
 
 const RUNNING = '/Applications/Skink.app';
 const PAYLOAD = '/tmp/goose-update-x/extracted/Skink.app';
@@ -187,5 +192,58 @@ describe.skipIf(process.platform !== 'darwin')('verifyUpdateSignature with real 
     await expect(
       verifyUpdateSignature(payload, running, realToolsWithRunningTeam(running, '249EBRA29N'))
     ).rejects.toThrow(/249EBRA29N/);
+  });
+});
+
+describe('verifyUpdateVersion', () => {
+  function plutil(result: CommandResult) {
+    const calls: Array<{ command: string; args: string[] }> = [];
+    const run: RunCommand = async (command, args) => {
+      calls.push({ command, args });
+      return result;
+    };
+    return { run, calls };
+  }
+
+  it('reads the signed bundle’s own version and accepts a newer, advertised one', async () => {
+    const { run, calls } = plutil({ code: 0, output: '1.62.0\n' });
+
+    await expect(verifyUpdateVersion(PAYLOAD, '1.62.0', '1.61.0', run)).resolves.toBeUndefined();
+
+    expect(calls).toEqual([
+      {
+        command: '/usr/bin/plutil',
+        args: [
+          '-extract',
+          'CFBundleShortVersionString',
+          'raw',
+          '-o',
+          '-',
+          path.join(PAYLOAD, 'Contents', 'Info.plist'),
+        ],
+      },
+    ]);
+  });
+
+  it('refuses when plutil cannot read the version', async () => {
+    const { run } = plutil({ code: 1, output: 'No value at that key path or invalid key path' });
+
+    await expect(verifyUpdateVersion(PAYLOAD, '1.62.0', '1.61.0', run)).rejects.toThrow(
+      /no readable version/
+    );
+  });
+
+  it('refuses when the running app’s version cannot be compared', async () => {
+    const { run } = plutil({ code: 0, output: '1.62.0\n' });
+
+    await expect(verifyUpdateVersion(PAYLOAD, '1.62.0', 'dev', run)).rejects.toThrow(/not newer/);
+  });
+
+  it('refuses a bundle version that differs from the advertised one only by a v prefix', async () => {
+    const { run } = plutil({ code: 0, output: '1.62.0\n' });
+
+    await expect(verifyUpdateVersion(PAYLOAD, 'v1.62.0', '1.61.0', run)).rejects.toThrow(
+      /was offered/
+    );
   });
 });
