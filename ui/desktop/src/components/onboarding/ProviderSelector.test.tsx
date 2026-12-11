@@ -17,8 +17,12 @@ vi.mock('../../skink/localModels/localModelCheck', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../skink/localModels/localModelCheck')>()),
   ...localCheck,
 }));
+const otariProps = vi.hoisted(() => ({ last: null as unknown }));
 vi.mock('../../skink/otari/OtariConnect', () => ({
-  default: () => <div data-testid="otari-connect" />,
+  default: (props: unknown) => {
+    otariProps.last = props;
+    return <div data-testid="otari-connect" />;
+  },
 }));
 const suggestedProps = vi.hoisted(() => ({ last: null as unknown }));
 vi.mock('../../skink/localModels/SuggestedLocalModel', () => ({
@@ -84,6 +88,7 @@ beforeEach(() => {
   features.isLoading = false;
   localCheck.checkLocalModels.mockResolvedValue(FITS);
   suggestedProps.last = null;
+  otariProps.last = null;
 });
 
 describe('ProviderSelector', () => {
@@ -152,21 +157,26 @@ describe('ProviderSelector', () => {
       expect(screen.queryByTestId('otari-connect')).not.toBeInTheDocument();
     });
 
-    it('picks Online on a computer too small for a local model, and says why', async () => {
+    it('picks nothing on a computer too small for a local model, and turns that card off', async () => {
       localCheck.checkLocalModels.mockResolvedValue(TOO_SMALL);
       renderSelector();
 
-      await waitFor(() => expect(pressed(/^Online/)).toBe(true));
-      expect(pressed(/On this computer/)).toBe(false);
-      expect(screen.getByText('Picked to keep this computer light.')).toBeInTheDocument();
-      expect(screen.getByTestId('otari-connect')).toBeInTheDocument();
+      const local = screen.getByRole('button', { name: /On this computer/ });
+      await waitFor(() => expect(local).toHaveTextContent('Private. Needs a bigger computer.'));
+      expect(local).toBeDisabled();
+      expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0);
+      expect(screen.queryByText(/^Picked/)).not.toBeInTheDocument();
+      expect(screen.queryByTestId('otari-connect')).not.toBeInTheDocument();
     });
 
-    it('picks Online when there is not enough free disk for the download', async () => {
+    it('picks nothing when there is not enough free disk, and leaves that card on', async () => {
       localCheck.checkLocalModels.mockResolvedValue(LOW_DISK);
       renderSelector();
 
-      await waitFor(() => expect(pressed(/^Online/)).toBe(true));
+      const local = screen.getByRole('button', { name: /On this computer/ });
+      await waitFor(() => expect(local).toHaveTextContent('4.6 GB download.'));
+      expect(local).toBeEnabled();
+      expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0);
     });
 
     it('picks On this computer on a small computer that already has the model', async () => {
@@ -242,22 +252,35 @@ describe('ProviderSelector', () => {
       expect(screen.queryByText(/^Picked/)).not.toBeInTheDocument();
     });
 
-    it('picks Online with no reason when the check fails', async () => {
+    it('picks nothing when the check fails, and leaves the local card on', async () => {
       localCheck.checkLocalModels.mockRejectedValue(new Error('no answer'));
       renderSelector();
 
-      await waitFor(() => expect(pressed(/^Online/)).toBe(true));
+      await waitFor(() => expect(localCheck.checkLocalModels).toHaveBeenCalled());
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0);
+      expect(screen.getByRole('button', { name: /On this computer/ })).toBeEnabled();
       expect(screen.queryByText(/^Picked/)).not.toBeInTheDocument();
     });
 
-    it('picks Online with no reason, and checks nothing, when local models are off', async () => {
+    it('picks nothing, and checks nothing, when local models are off', async () => {
       features.localInference = false;
       renderSelector();
 
-      await waitFor(() => expect(pressed(/^Online/)).toBe(true));
+      expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0);
       expect(screen.queryByRole('button', { name: /On this computer/ })).not.toBeInTheDocument();
       expect(screen.queryByText(/^Picked/)).not.toBeInTheDocument();
       expect(localCheck.checkLocalModels).not.toHaveBeenCalled();
+    });
+
+    it('starts signing in to Online as soon as the user picks it', async () => {
+      localCheck.checkLocalModels.mockResolvedValue(TOO_SMALL);
+      const { user } = renderSelector();
+      await screen.findByText('Private. Needs a bigger computer.');
+
+      await user.click(screen.getByRole('button', { name: /^Online/ }));
+      expect(pressed(/^Online/)).toBe(true);
+      expect(otariProps.last).toMatchObject({ autoConnect: true });
     });
 
     it('hands its check to the local model panel so it does not check again', async () => {
@@ -295,10 +318,9 @@ describe('ProviderSelector', () => {
       }
     });
 
-    it('keeps the plain line when no model fits this computer', async () => {
-      localCheck.checkLocalModels.mockResolvedValue(TOO_SMALL);
+    it('keeps the plain line until the check is done', () => {
+      localCheck.checkLocalModels.mockReturnValue(new Promise(() => {}));
       renderSelector();
-      await waitFor(() => expect(pressed(/^Online/)).toBe(true));
       expect(screen.getByRole('button', { name: /On this computer/ })).toHaveTextContent(
         'Private. One download.'
       );
