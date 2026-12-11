@@ -198,6 +198,16 @@ describe('generalizing a guide', () => {
     );
   });
 
+  it('finds an email that starts right where another ends', () => {
+    const map = mapWithGuide(
+      'Contact bob@shop.example4000@foo.com or mailto:bob@shop.example4000support@help.example for help'
+    );
+    generalizeMap(map, NO_TERMS);
+    expect(map['x-skink']!.guide!.topics![0].text).toBe(
+      'Contact {email}{email} or {email}{email} for help'
+    );
+  });
+
   const idLike = (i: number) => `abcdefghijklmnopqrst${String(i).padStart(4, '0')}`;
   const urlOfIds = (first: number) =>
     '/' + Array.from({ length: 15 }, (_, i) => idLike(first + i)).join('/');
