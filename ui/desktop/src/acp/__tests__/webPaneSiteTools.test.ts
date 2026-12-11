@@ -31,12 +31,21 @@ vi.mock('../acpConnection', () => ({
 }));
 
 let emit: (event: WebPaneEvent) => void = () => {};
+let pagesLoaded = 0;
+// A page loaded in the pane reports its document, then syncs its tool list, as
+// the preload and model-context shim do for a page that registers tools. A page
+// that never syncs makes every open wait out webPane.ts's tools grace.
+function loadPage(sessionId: string, url: string): void {
+  const { host, origin } = new URL(url);
+  const documentId = `page-${++pagesLoaded}`;
+  emit({ type: 'document', sessionId, documentId, host, origin });
+  emit({ type: 'tools', sessionId, documentId, tools: [] });
+}
 const electronWebPane = {
-  open: vi.fn(async (_sessionId: string, _guestId: number, url: string) => ({
-    url,
-    title: 'Shop',
-    status: 200,
-  })),
+  open: vi.fn(async (sessionId: string, _guestId: number, url: string) => {
+    loadPage(sessionId, url);
+    return { url, title: 'Shop', status: 200 };
+  }),
   close: vi.fn(),
   callTool: vi.fn(),
   cancelTool: vi.fn(),

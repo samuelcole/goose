@@ -25,7 +25,8 @@ use oi_kit_provider_types::errors::ProviderError;
 
 use super::super::{finalize_usage, thinking_output::ThinkingOutputFilter, StreamSender};
 use super::inference_engine::{
-    generation_loop, prepare_generation, GenerationContext, StopSuffixTrimmer, TokenAction,
+    generation_loop, keep_context_for_next_turn, prepare_generation, GenerationContext,
+    StopSuffixTrimmer, TokenAction,
 };
 use crate::tool_emulation::{message_for_emulator_action, EmulatorAction, StreamingEmulatorParser};
 
@@ -50,6 +51,7 @@ pub(super) fn generate_with_emulated_tools(
     let mut llama_ctx = prepared.llama_ctx;
     let prompt_token_count = prepared.prompt_token_count;
     let effective_ctx = prepared.effective_ctx;
+    let reuse = prepared.reuse;
 
     let message_id = ctx.message_id;
     let tx = ctx.tx;
@@ -103,6 +105,7 @@ pub(super) fn generate_with_emulated_tools(
             }
         },
     )?;
+    keep_context_for_next_turn(ctx.loaded, llama_ctx, reuse);
 
     if !send_failed {
         let filtered = output_filter.finish();

@@ -89,6 +89,10 @@ interface Binding {
   // is pinned to that document, so a page replaced since can't receive it.
   listed: Map<string, string>;
   servers: Set<McpServer>;
+  // Servers whose client hasn't listed tools since they last changed. The SDK
+  // drops a list_changed sent while the client's GET stream is closed, so it's
+  // sent again when that stream opens.
+  unlisted: Set<McpServer>;
   transports: Map<string, StreamableHTTPServerTransport>;
   pendingCalls: Map<string, (result: PagesCallResult) => void>;
 }
@@ -96,6 +100,7 @@ interface Binding {
 const bindingsByPath = new Map<string, Binding>();
 const bindingsBySession = new Map<string, Binding>();
 const watchedOwners = new Set<number>();
+const serverByTransport = new WeakMap<StreamableHTTPServerTransport, McpServer>();
 
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
 
@@ -170,6 +175,9 @@ async function handleHttpRequest(
   const mcpSessionId = req.headers['mcp-session-id'];
   let transport =
     typeof mcpSessionId === 'string' ? binding.transports.get(mcpSessionId) : undefined;
+  if (transport && req.method === 'GET') {
+    resendWhenStreamOpens(binding, serverByTransport.get(transport), res);
+  }
   if (!transport) {
     // One MCP server per transport: an SDK server holds a single transport.
     const server = buildMcpServer(binding);
@@ -181,15 +189,36 @@ async function handleHttpRequest(
     });
     created.onclose = () => {
       binding.servers.delete(server);
+      binding.unlisted.delete(server);
       for (const [id, t] of binding.transports) {
         if (t === created) binding.transports.delete(id);
       }
     };
     binding.servers.add(server);
+    serverByTransport.set(created, server);
     await server.connect(created);
     transport = created;
   }
   await transport.handleRequest(req, res, body);
+}
+
+// The transport registers the GET stream before the response's headers are
+// written, so a notification sent then is the stream's first event.
+function resendWhenStreamOpens(
+  binding: Binding,
+  server: McpServer | undefined,
+  res: import('node:http').ServerResponse
+): void {
+  if (!server) return;
+  const writeHead = res.writeHead;
+  res.writeHead = function (this: typeof res, ...args: Parameters<typeof writeHead>) {
+    res.writeHead = writeHead;
+    const result = writeHead.apply(this, args);
+    if (res.statusCode === 200 && binding.unlisted.has(server)) {
+      void server.sendToolListChanged().catch(() => {});
+    }
+    return result;
+  } as typeof writeHead;
 }
 
 function toMcpResult(result: PagesCallResult) {
@@ -277,6 +306,7 @@ function buildMcpServer(binding: Binding): McpServer {
   // tool marked readOnlyHint without asking, so they never reach goose.
   server.setRequestHandler(ListToolsRequestSchema, async () => {
     binding.listed = new Map(binding.tools.map((tool) => [tool.name, tool.binding]));
+    binding.unlisted.delete(server);
     return {
       tools: binding.tools.map((tool) => ({
         name: tool.name,
@@ -312,6 +342,7 @@ function dropBinding(sessionId: string): void {
     void transport.close();
   }
   binding.servers.clear();
+  binding.unlisted.clear();
   for (const finish of binding.pendingCalls.values()) {
     finish({ text: 'The chat window closed before this call finished.', isError: true });
   }
@@ -359,6 +390,7 @@ export async function attachSession(
     tools: [],
     listed: new Map(),
     servers: new Set(),
+    unlisted: new Set(),
     transports: new Map(),
     pendingCalls: new Map(),
   };
@@ -378,6 +410,7 @@ export function setSessionTools(sessionId: string, tools: unknown, sender: Pages
   if (!binding) return;
   binding.tools = pagesToolsSchema.catch([]).parse(tools);
   for (const server of binding.servers) {
+    binding.unlisted.add(server);
     void server.sendToolListChanged().catch(() => {});
   }
 }

@@ -22,17 +22,26 @@ vi.mock('../acpConnection', () => ({
 }));
 
 let emit: (event: WebPaneEvent) => void = () => {};
+let pagesLoaded = 0;
+// A page loaded in the pane reports its document, then syncs its tool list, as
+// the preload and model-context shim do for a page that registers tools. A page
+// that never syncs makes every open wait out webPane.ts's tools grace.
+function loadPage(sessionId: string, url: string): void {
+  const { host, origin } = new URL(url);
+  const documentId = `page-${++pagesLoaded}`;
+  emit({ type: 'document', sessionId, documentId, host, origin });
+  emit({ type: 'tools', sessionId, documentId, tools: [] });
+}
 const electronWebPane = {
   open: vi.fn(
     async (
-      _sessionId: string,
+      sessionId: string,
       _guestId: number,
       url: string
-    ): Promise<{ url: string; title: string; status: number; shown?: false }> => ({
-      url,
-      title: 'Tale',
-      status: 200,
-    })
+    ): Promise<{ url: string; title: string; status: number; shown?: false }> => {
+      loadPage(sessionId, url);
+      return { url, title: 'Tale', status: 200 };
+    }
   ),
   go: vi.fn(async (_sessionId: string, _guestId: number, url: string) => ({
     url,
@@ -53,6 +62,14 @@ const electronWebPane = {
     return () => {};
   }),
 };
+// The page an open lands on, when it isn't the URL the agent asked for.
+function opensPage(page: { url: string; title: string; status: number }): void {
+  electronWebPane.open.mockImplementationOnce(async (sessionId: string) => {
+    loadPage(sessionId, page.url);
+    return page;
+  });
+}
+
 const electronPages = {
   attach: vi.fn(async (sessionId: string) => ({
     url: `http://127.0.0.1:0/pages/${sessionId}/mcp`,
@@ -1008,9 +1025,27 @@ describe('web pane', () => {
     ]);
   });
 
-  it('credits a visit that redirects to the site it lands on as well', async () => {
+  it("still answers an open, once the grace for a page's tools runs out, when the page never reports them", async () => {
     await webPane.attachPagesSession('s1');
     electronWebPane.open.mockResolvedValueOnce({
+      url: 'https://quiet.example/',
+      title: 'Quiet',
+      status: 200,
+    });
+    const started = Date.now();
+    const result = (await callPaneTool('webpane_open', { url: 'https://quiet.example/' })) as {
+      text: string;
+    };
+    expect(Date.now() - started).toBeGreaterThanOrEqual(1500);
+    expect(JSON.parse(result.text)).toMatchObject({
+      url: 'https://quiet.example/',
+      title: 'Quiet',
+    });
+  });
+
+  it('credits a visit that redirects to the site it lands on as well', async () => {
+    await webPane.attachPagesSession('s1');
+    opensPage({
       url: 'https://landing.example/walden',
       title: 'Walden',
       status: 200,
@@ -1030,7 +1065,7 @@ describe('web pane', () => {
 
   it('says a bot check is one the user can solve, rather than calling the address wrong', async () => {
     await webPane.attachPagesSession('s1');
-    electronWebPane.open.mockResolvedValueOnce({
+    opensPage({
       url: 'https://papers.example/sol3/papers.cfm?abstract_id=1',
       title: 'Just a moment...',
       status: 403,
@@ -1055,7 +1090,7 @@ describe('web pane', () => {
 
   it('still calls an ordinary error page a wrong address', async () => {
     await webPane.attachPagesSession('s1');
-    electronWebPane.open.mockResolvedValueOnce({
+    opensPage({
       url: 'https://shop.example/old',
       title: 'Not found',
       status: 404,
@@ -1068,7 +1103,7 @@ describe('web pane', () => {
   it('keeps the wrong-address note when the site also offers tools', async () => {
     await webPane.attachPagesSession('s1');
     grants.noteUngrantedOffer('s1', 'https://www.aboutamazon.com');
-    electronWebPane.open.mockResolvedValueOnce({
+    opensPage({
       url: 'https://www.aboutamazon.com/news/guessed-slug',
       title: 'aboutamazon.com/news/guessed-slug',
       status: 404,
@@ -2124,10 +2159,11 @@ describe('web pane', () => {
     function openSlowly(url: string, title: string): () => void {
       let finish!: () => void;
       electronWebPane.open.mockImplementationOnce(
-        (_sessionId: string, _guestId: number, _url: string) =>
+        (sessionId: string, _guestId: number, _url: string) =>
           new Promise((resolve) => {
             finish = () => {
               shown = { url, title };
+              loadPage(sessionId, url);
               resolve({ url, title, status: 200 });
             };
           })
