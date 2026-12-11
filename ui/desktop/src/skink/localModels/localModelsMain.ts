@@ -55,7 +55,37 @@ export const LOCAL_MODELS_IPC = {
   ollamaModels: 'skink-local-models:ollama-models',
 } as const;
 
-export function registerLocalModelsIpc(ipcMain: IpcMain): void {
+export interface MachineStandIn extends LocalModelsMachineInfo {
+  ollamaModels: string[];
+}
+
+// End-to-end tests stand in a small or a large computer through
+// SKINK_E2E_MACHINE, a JSON MachineStandIn, so onboarding's pick can be
+// checked on any machine. A packaged app ignores it.
+export function machineStandIn(
+  env: Record<string, string | undefined>,
+  isPackaged: boolean
+): MachineStandIn | null {
+  const raw = env.SKINK_E2E_MACHINE;
+  if (isPackaged || !raw) return null;
+  const parsed = JSON.parse(raw) as Partial<MachineStandIn>;
+  const { totalMemoryBytes, freeDiskBytes, ollamaModels = [] } = parsed;
+  if (typeof totalMemoryBytes !== 'number' || typeof freeDiskBytes !== 'number') {
+    throw new Error(`SKINK_E2E_MACHINE needs totalMemoryBytes and freeDiskBytes: ${raw}`);
+  }
+  return { totalMemoryBytes, freeDiskBytes, ollamaModels };
+}
+
+export function registerLocalModelsIpc(
+  ipcMain: IpcMain,
+  standIn: MachineStandIn | null = null
+): void {
+  if (standIn) {
+    const { ollamaModels, ...machine } = standIn;
+    ipcMain.handle(LOCAL_MODELS_IPC.machineInfo, async () => machine);
+    ipcMain.handle(LOCAL_MODELS_IPC.ollamaModels, async () => ollamaModels);
+    return;
+  }
   ipcMain.handle(LOCAL_MODELS_IPC.machineInfo, () => getMachineInfo());
   ipcMain.handle(LOCAL_MODELS_IPC.ollamaModels, () => listInstalledOllamaModels());
 }

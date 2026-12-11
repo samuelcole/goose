@@ -15,17 +15,40 @@ import { LINK_CLASS, MoreOptions } from '../../skink/onboarding/MoreOptions';
 import { CHATGPT_PROVIDER, SignInWithChatGpt } from '../../skink/onboarding/SignInWithChatGpt';
 import { defineMessages, useIntl } from '../../i18n';
 import { useFeatures } from '../../contexts/FeaturesContext';
+import { formatGB } from '../../skink/localModels/catalog';
+import {
+  checkLocalModels,
+  localCardSize,
+  runsLocally,
+  type LocalModelCheck,
+} from '../../skink/localModels/localModelCheck';
 
 const i18n = defineMessages({
   online: { id: 'providerSelector.online', defaultMessage: 'Online' },
   onlineDescription: {
-    id: 'providerSelector.onlineDescription',
-    defaultMessage: 'Ready in seconds.',
+    id: 'providerSelector.onlineRunBy',
+    defaultMessage: 'Run by {operator}. Ready in seconds.',
   },
   onThisComputer: { id: 'providerSelector.onThisComputer', defaultMessage: 'On this computer' },
   onThisComputerDescription: {
     id: 'providerSelector.onThisComputerDescription',
     defaultMessage: 'Private. One download.',
+  },
+  onThisComputerDownloadSize: {
+    id: 'providerSelector.onThisComputerDownloadSize',
+    defaultMessage: 'Private. {size} download.',
+  },
+  onThisComputerAlreadyHere: {
+    id: 'providerSelector.onThisComputerAlreadyHere',
+    defaultMessage: 'Private. Already on this computer.',
+  },
+  pickedLocal: {
+    id: 'providerSelector.pickedLocal',
+    defaultMessage: 'Picked because this computer can run it.',
+  },
+  pickedOnline: {
+    id: 'providerSelector.pickedOnline',
+    defaultMessage: 'Picked to keep this computer light.',
   },
   yourAccount: { id: 'providerSelector.yourAccount', defaultMessage: 'Your account' },
   yourAccountDescription: {
@@ -45,6 +68,9 @@ const i18n = defineMessages({
     defaultMessage: 'Add Custom Provider',
   },
 });
+
+// Who runs the hosted Otari that Online uses by default (distro/otari.md).
+const ONLINE_OPERATOR = 'Mozilla.ai';
 
 const OTARI = 'otari' as const;
 const LOCAL_MODEL = 'local-model' as const;
@@ -93,11 +119,14 @@ function ChoiceCard({
 
 export default function ProviderSelector({ onConfigured }: ProviderSelectorProps) {
   const intl = useIntl();
-  const { localInference } = useFeatures();
+  const { localInference, isLoading: featuresLoading } = useFeatures();
   const [providerList, setProviderList] = useState<ProviderDetails[] | null>(null);
   const [selectedOption, setSelectedOption] = useState<ProviderOption | null>(null);
-  // Skink's default path is Otari (distro/otari.md).
-  const [selectedPath, setSelectedPath] = useState<SelectedPath>(OTARI);
+  // Nothing starts selected until we know which card suits this computer, so
+  // nothing connects or downloads before then.
+  const [selectedPath, setSelectedPath] = useState<SelectedPath | null>(null);
+  const [pickedPath, setPickedPath] = useState<SelectedPath | null>(null);
+  const [localCheck, setLocalCheck] = useState<LocalModelCheck | null>(null);
   const [showMoreProviders, setShowMoreProviders] = useState(false);
   const [showCustomModal, setShowCustomModal] = useState(false);
 
@@ -112,6 +141,44 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
     };
     load();
   }, []);
+
+  useEffect(() => {
+    if (featuresLoading) return;
+    // Online is Skink's default (distro/otari.md) whenever no local model suits.
+    const preselect = (path: SelectedPath, picked: boolean) => {
+      setSelectedPath((current) => current ?? path);
+      if (picked) setPickedPath(path);
+    };
+    if (!localInference) {
+      preselect(OTARI, false);
+      return;
+    }
+    let cancelled = false;
+    checkLocalModels().then(
+      (check) => {
+        if (cancelled) return;
+        setLocalCheck(check);
+        preselect(runsLocally(check) ? LOCAL_MODEL : OTARI, true);
+      },
+      (error) => {
+        if (cancelled) return;
+        console.error('Failed to check this computer for a local model:', error);
+        preselect(OTARI, false);
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [featuresLoading, localInference]);
+
+  const localDescription = () => {
+    const size = localCheck ? localCardSize(localCheck) : { kind: 'unknown' as const };
+    if (size.kind === 'download') {
+      return intl.formatMessage(i18n.onThisComputerDownloadSize, { size: formatGB(size.bytes) });
+    }
+    if (size.kind === 'here') return intl.formatMessage(i18n.onThisComputerAlreadyHere);
+    return intl.formatMessage(i18n.onThisComputerDescription);
+  };
 
   const canSignInWithChatGpt =
     providerList?.some((provider) => provider.name === CHATGPT_PROVIDER) ?? false;
@@ -187,13 +254,15 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
 
   return (
     <div>
-      <div className={`grid ${localInference ? 'grid-cols-3' : 'grid-cols-2'} gap-3 mb-6`}>
+      <div className={`grid ${localInference ? 'grid-cols-3' : 'grid-cols-2'} gap-3`}>
         <ChoiceCard
           selected={selectedPath === OTARI}
           onSelect={() => choosePath(OTARI)}
           icon={<Cloud size={20} className="text-text-muted mb-2" />}
           title={intl.formatMessage(i18n.online)}
-          description={intl.formatMessage(i18n.onlineDescription)}
+          description={intl.formatMessage(i18n.onlineDescription, {
+            operator: ONLINE_OPERATOR,
+          })}
         />
         {localInference && (
           <ChoiceCard
@@ -201,7 +270,7 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
             onSelect={() => choosePath(LOCAL_MODEL)}
             icon={<HardDrive size={20} className="text-text-muted mb-2" />}
             title={intl.formatMessage(i18n.onThisComputer)}
-            description={intl.formatMessage(i18n.onThisComputerDescription)}
+            description={localDescription()}
           />
         )}
         <ChoiceCard
@@ -212,6 +281,11 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
           description={intl.formatMessage(i18n.yourAccountDescription)}
         />
       </div>
+      <p className="text-text-muted text-sm mt-2 mb-6 min-h-5">
+        {pickedPath && selectedPath === pickedPath
+          ? intl.formatMessage(pickedPath === LOCAL_MODEL ? i18n.pickedLocal : i18n.pickedOnline)
+          : null}
+      </p>
 
       {selectedPath === OTARI && (
         <div className="animate-in fade-in slide-in-from-top-2 duration-300">
@@ -222,6 +296,7 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
       {localInference && selectedPath === LOCAL_MODEL && (
         <div className="animate-in fade-in slide-in-from-top-2 duration-300">
           <SuggestedLocalModel
+            initialCheck={localCheck ?? undefined}
             onConfigured={onConfigured}
             onChooseOtari={() => choosePath(OTARI)}
           />

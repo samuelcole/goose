@@ -3134,14 +3134,26 @@
   "providerSelector.onThisComputer": {
     "defaultMessage": "在這台電腦上"
   },
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "私密。已在這台電腦上。"
+  },
   "providerSelector.onThisComputerDescription": {
     "defaultMessage": "私密，只需下載一次。"
+  },
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "私密。{size} 下載。"
   },
   "providerSelector.online": {
     "defaultMessage": "線上"
   },
-  "providerSelector.onlineDescription": {
-    "defaultMessage": "幾秒內就緒。"
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "由 {operator} 營運。幾秒內就緒。"
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "已選擇，因為這台電腦可以執行它。"
+  },
+  "providerSelector.pickedOnline": {
+    "defaultMessage": "已選擇，以減輕這台電腦的負擔。"
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "選取提供者"

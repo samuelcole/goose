@@ -5,7 +5,12 @@ import type { LocalModelResponse } from '../../acp/local-inference';
 const localInference = vi.hoisted(() => ({ listLocalModels: vi.fn() }));
 vi.mock('../../acp/local-inference', () => localInference);
 
-import { checkLocalModels, localCardSize, runsLocally, type LocalModelCheck } from './localModelCheck';
+import {
+  checkLocalModels,
+  localCardSize,
+  runsLocally,
+  type LocalModelCheck,
+} from './localModelCheck';
 
 const GiB = 1024 ** 3;
 const MODEL: SuggestedModel = SUGGESTED_LOCAL_MODELS[0];
@@ -25,7 +30,10 @@ function check(overrides: Partial<LocalModelCheck>): LocalModelCheck {
   };
 }
 
-let electronLocalModels: { machineInfo: ReturnType<typeof vi.fn>; ollamaModels: ReturnType<typeof vi.fn> };
+let electronLocalModels: {
+  machineInfo: ReturnType<typeof vi.fn>;
+  ollamaModels: ReturnType<typeof vi.fn>;
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -115,4 +123,3 @@ describe('localCardSize', () => {
     });
   });
 });
-

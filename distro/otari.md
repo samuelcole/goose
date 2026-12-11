@@ -6,7 +6,7 @@ The design follows [Thunderbolt](https://github.com/thunderbird/thunderbolt)'s O
 
 ## Connecting
 
-Onboarding opens on **Online**, which is Otari; the screen doesn't name it, since newcomers don't know the word. It looks for Otari at `http://localhost:8000` straight away. If Otari is running there, Skink uses it. Otherwise (nothing answers, or something that isn't Otari), it opens on [otari.ai](https://otari.ai), the Otari Mozilla hosts, so someone who has never run a server can still connect. The screen then says one of:
+**Online** is Otari; the screen doesn't name it, since newcomers don't know the word. Its card says who runs it ("Run by Mozilla.ai"). Onboarding starts on Online unless this computer can run a local model (see `distro/README.md`, Local models). Whenever Online is selected, it looks for Otari at `http://localhost:8000` straight away. If Otari is running there, Skink uses it. Otherwise (nothing answers, or something that isn't Otari), it opens on [otari.ai](https://otari.ai), the Otari Mozilla hosts, so someone who has never run a server can still connect. The screen then says one of:
 
 - **Found on this computer**: "Your chats stay on this computer."
 - **Found elsewhere**, otari.ai included: "Your chats go to *host*." Only a loopback address (`localhost`, `127.0.0.1`, `[::1]`) counts as local. "Local" is never inferred from a model ID: `ollama:…` on someone else's server is still their server.

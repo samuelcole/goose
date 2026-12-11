@@ -272,9 +272,7 @@ describe('ProviderSelector', () => {
           wrapper: IntlTestWrapper,
         });
         const card = screen.getByRole('button', { name: /On this computer/ });
-        await waitFor(() =>
-          expect(card).toHaveTextContent('Private. Already on this computer.')
-        );
+        await waitFor(() => expect(card).toHaveTextContent('Private. Already on this computer.'));
         expect(card).not.toHaveTextContent(/GB|download/i);
         unmount();
       }

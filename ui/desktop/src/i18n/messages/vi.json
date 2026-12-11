@@ -3134,14 +3134,26 @@
   "providerSelector.onThisComputer": {
     "defaultMessage": "Trên máy tính này"
   },
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "Riêng tư. Đã có trên máy tính này."
+  },
   "providerSelector.onThisComputerDescription": {
     "defaultMessage": "Riêng tư. Tải về một lần."
+  },
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "Riêng tư. Tải xuống {size}."
   },
   "providerSelector.online": {
     "defaultMessage": "Trực tuyến"
   },
-  "providerSelector.onlineDescription": {
-    "defaultMessage": "Sẵn sàng trong vài giây."
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "Do {operator} vận hành. Sẵn sàng trong vài giây."
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "Được chọn vì máy tính này chạy được."
+  },
+  "providerSelector.pickedOnline": {
+    "defaultMessage": "Được chọn để máy tính này nhẹ nhàng hơn."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Chọn một nhà cung cấp"

@@ -3134,14 +3134,26 @@
   "providerSelector.onThisComputer": {
     "defaultMessage": "このコンピューター"
   },
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "プライベート。すでにこのコンピューターにあります。"
+  },
   "providerSelector.onThisComputerDescription": {
     "defaultMessage": "プライベート。ダウンロードは 1 回。"
+  },
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "プライベート。{size}のダウンロード。"
   },
   "providerSelector.online": {
     "defaultMessage": "オンライン"
   },
-  "providerSelector.onlineDescription": {
-    "defaultMessage": "数秒で準備完了。"
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "{operator} が運営。数秒で準備完了。"
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "このコンピューターで動かせるため選択しました。"
+  },
+  "providerSelector.pickedOnline": {
+    "defaultMessage": "このコンピューターの負担を軽くするため選択しました。"
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "プロバイダーを選択"

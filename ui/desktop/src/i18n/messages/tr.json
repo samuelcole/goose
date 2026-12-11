@@ -3134,14 +3134,26 @@
   "providerSelector.onThisComputer": {
     "defaultMessage": "Bu bilgisayarda"
   },
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "Gizli. Zaten bu bilgisayarda."
+  },
   "providerSelector.onThisComputerDescription": {
     "defaultMessage": "Gizli. Tek indirme."
+  },
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "Gizli. {size} indirme."
   },
   "providerSelector.online": {
     "defaultMessage": "Çevrimiçi"
   },
-  "providerSelector.onlineDescription": {
-    "defaultMessage": "Saniyeler içinde hazır."
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "{operator} tarafından işletilir. Saniyeler içinde hazır."
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "Bu bilgisayar çalıştırabildiği için seçildi."
+  },
+  "providerSelector.pickedOnline": {
+    "defaultMessage": "Bu bilgisayarı yormamak için seçildi."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Bir sağlayıcı seçin"

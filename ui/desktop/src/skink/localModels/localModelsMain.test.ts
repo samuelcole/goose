@@ -126,6 +126,7 @@ describe('machineStandIn', () => {
   it('answers both handlers without looking at this computer or Ollama', async () => {
     const handlers = new Map<string, () => unknown>();
     const fetchMock = vi.fn();
+    const originalFetch = globalThis.fetch;
     globalThis.fetch = fetchMock as unknown as typeof fetch;
     statfs.mockClear();
     registerLocalModelsIpc(
@@ -140,5 +141,6 @@ describe('machineStandIn', () => {
     expect(await handlers.get('skink-local-models:ollama-models')!()).toEqual(['gemma4:e4b']);
     expect(statfs).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
+    globalThis.fetch = originalFetch;
   });
 });

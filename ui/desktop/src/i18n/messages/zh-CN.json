@@ -3134,14 +3134,26 @@
   "providerSelector.onThisComputer": {
     "defaultMessage": "在此电脑上"
   },
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "私密。已在此电脑上。"
+  },
   "providerSelector.onThisComputerDescription": {
     "defaultMessage": "私密，只需下载一次。"
+  },
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "私密。{size} 下载。"
   },
   "providerSelector.online": {
     "defaultMessage": "在线"
   },
-  "providerSelector.onlineDescription": {
-    "defaultMessage": "几秒即可就绪。"
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "由 {operator} 运营。几秒即可就绪。"
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "已选择，因为这台电脑可以运行它。"
+  },
+  "providerSelector.pickedOnline": {
+    "defaultMessage": "已选择，以减轻这台电脑的负担。"
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "选择提供商"
