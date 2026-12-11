@@ -4706,6 +4706,72 @@
   "skillsView.tryAgain": {
     "defaultMessage": "再試行"
   },
+  "skinkLocalModels.alreadyDownloaded": {
+    "defaultMessage": "すでにダウンロード済みで、すぐに使用できます。"
+  },
+  "skinkLocalModels.cancelDownload": {
+    "defaultMessage": "ダウンロードをキャンセル"
+  },
+  "skinkLocalModels.checkingMachine": {
+    "defaultMessage": "このコンピューターを確認中…"
+  },
+  "skinkLocalModels.downloadAndUse": {
+    "defaultMessage": "ダウンロードして使用"
+  },
+  "skinkLocalModels.downloadFailed": {
+    "defaultMessage": "ダウンロードに失敗しました。"
+  },
+  "skinkLocalModels.downloadSize": {
+    "defaultMessage": "{size}のダウンロード"
+  },
+  "skinkLocalModels.downloadedOfTotal": {
+    "defaultMessage": "{downloaded} / {total}"
+  },
+  "skinkLocalModels.downloading": {
+    "defaultMessage": "{modelName}をダウンロード中"
+  },
+  "skinkLocalModels.failedToLoad": {
+    "defaultMessage": "このコンピューターに適したモデルを確認できませんでした。もう一度お試しください。"
+  },
+  "skinkLocalModels.failedToStartDownload": {
+    "defaultMessage": "ダウンロードを開始できませんでした。もう一度お試しください。"
+  },
+  "skinkLocalModels.lostConnection": {
+    "defaultMessage": "ダウンロード接続が切断されました。もう一度お試しください。"
+  },
+  "skinkLocalModels.lowDisk": {
+    "defaultMessage": "このモデルをダウンロードするには約{gb} GBの空き容量が必要です。"
+  },
+  "skinkLocalModels.ollamaAlready": {
+    "defaultMessage": "このコンピューターのOllamaに既にインストールされています。"
+  },
+  "skinkLocalModels.orDownloadInstead": {
+    "defaultMessage": "または、このコンピューターに適したモデルをダウンロードしてください:"
+  },
+  "skinkLocalModels.runsPrivately": {
+    "defaultMessage": "このコンピューター上でプライベートに動作します。"
+  },
+  "skinkLocalModels.startingDownload": {
+    "defaultMessage": "ダウンロードを開始中..."
+  },
+  "skinkLocalModels.timeRemaining": {
+    "defaultMessage": "残り約{time}"
+  },
+  "skinkLocalModels.tooSmall": {
+    "defaultMessage": "このコンピューターでは、ローカルアシスタントの動作が遅く、不安定になる可能性があります。"
+  },
+  "skinkLocalModels.tryAgain": {
+    "defaultMessage": "再試行"
+  },
+  "skinkLocalModels.useDownloaded": {
+    "defaultMessage": "{modelId}を使用"
+  },
+  "skinkLocalModels.useOllamaModel": {
+    "defaultMessage": "{modelName}を使用"
+  },
+  "skinkLocalModels.useOtariInstead": {
+    "defaultMessage": "代わりにOtariを使用"
+  },
   "spellcheckToggle.description": {
     "defaultMessage": "チャット入力のスペルをチェックします。反映するには再起動が必要です。"
   },

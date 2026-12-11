@@ -6,11 +6,11 @@ import {
 import type { ProviderDetails, UpdateCustomProviderRequest } from '../../types/providers';
 import { Select } from '../ui/Select';
 import ProviderConfigForm from './ProviderConfigForm';
-import LocalModelPicker from './LocalModelPicker';
 import CustomProviderForm from '../settings/providers/modal/subcomponents/forms/CustomProviderForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 import { HardDrive, Key, Plus, Server } from 'lucide-react';
 import OtariConnect from '../../skink/otari/OtariConnect';
+import SuggestedLocalModel from '../../skink/localModels/SuggestedLocalModel';
 import { defineMessages, useIntl } from '../../i18n';
 import { useFeatures } from '../../contexts/FeaturesContext';
 
@@ -212,7 +212,10 @@ export default function ProviderSelector({
 
       {localInference && selectedPath === LOCAL_MODEL && (
         <div className="animate-in fade-in slide-in-from-top-2 duration-300">
-          <LocalModelPicker onConfigured={onConfigured} />
+          <SuggestedLocalModel
+            onConfigured={onConfigured}
+            onChooseOtari={() => setSelectedPath(OTARI)}
+          />
         </div>
       )}
 

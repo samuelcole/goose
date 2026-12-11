@@ -4706,6 +4706,72 @@
   "skillsView.tryAgain": {
     "defaultMessage": "Tentar Novamente"
   },
+  "skinkLocalModels.alreadyDownloaded": {
+    "defaultMessage": "Já baixado e pronto para usar."
+  },
+  "skinkLocalModels.cancelDownload": {
+    "defaultMessage": "Cancelar Download"
+  },
+  "skinkLocalModels.checkingMachine": {
+    "defaultMessage": "Verificando este computador…"
+  },
+  "skinkLocalModels.downloadAndUse": {
+    "defaultMessage": "Baixar e usar"
+  },
+  "skinkLocalModels.downloadFailed": {
+    "defaultMessage": "O download falhou."
+  },
+  "skinkLocalModels.downloadSize": {
+    "defaultMessage": "Download de {size}"
+  },
+  "skinkLocalModels.downloadedOfTotal": {
+    "defaultMessage": "{downloaded} de {total}"
+  },
+  "skinkLocalModels.downloading": {
+    "defaultMessage": "Baixando {modelName}"
+  },
+  "skinkLocalModels.failedToLoad": {
+    "defaultMessage": "Não foi possível verificar este computador para encontrar um modelo adequado. Tente novamente."
+  },
+  "skinkLocalModels.failedToStartDownload": {
+    "defaultMessage": "Falha ao iniciar o download. Tente novamente."
+  },
+  "skinkLocalModels.lostConnection": {
+    "defaultMessage": "Conexão com o download perdida. Tente novamente."
+  },
+  "skinkLocalModels.lowDisk": {
+    "defaultMessage": "Este modelo precisa de cerca de {gb} GB livres para ser baixado."
+  },
+  "skinkLocalModels.ollamaAlready": {
+    "defaultMessage": "Já instalado no Ollama neste computador."
+  },
+  "skinkLocalModels.orDownloadInstead": {
+    "defaultMessage": "Ou baixe um modelo adequado para este computador:"
+  },
+  "skinkLocalModels.runsPrivately": {
+    "defaultMessage": "É executado de forma privada neste computador."
+  },
+  "skinkLocalModels.startingDownload": {
+    "defaultMessage": "Iniciando download..."
+  },
+  "skinkLocalModels.timeRemaining": {
+    "defaultMessage": "Cerca de {time} restantes"
+  },
+  "skinkLocalModels.tooSmall": {
+    "defaultMessage": "Um assistente local provavelmente pareceria lento e pouco confiável neste computador."
+  },
+  "skinkLocalModels.tryAgain": {
+    "defaultMessage": "Tentar Novamente"
+  },
+  "skinkLocalModels.useDownloaded": {
+    "defaultMessage": "Usar {modelId}"
+  },
+  "skinkLocalModels.useOllamaModel": {
+    "defaultMessage": "Usar {modelName}"
+  },
+  "skinkLocalModels.useOtariInstead": {
+    "defaultMessage": "Usar Otari em vez disso"
+  },
   "spellcheckToggle.description": {
     "defaultMessage": "Verificar a ortografia na entrada de conversa. Requer reinício para entrar em vigor."
   },

@@ -1,0 +1,39 @@
+{
+  "pages": {
+    "https://en.wikipedia.org/wiki/Eiffel_Tower": {
+      "title": "Eiffel Tower - Wikipedia",
+      "text": "The Eiffel Tower is a wrought-iron lattice tower on the Champ de Mars in Paris, France. It is named after the engineer Gustave Eiffel. Height: 330 m (1,083 ft). Opened 31 March 1889.",
+      "snapshot": "e1 heading \"Eiffel Tower\"\ne2 link \"Gustave Eiffel\"\ne3 text \"Height 330 m\""
+    },
+    "https://fernandkettle.example/": {
+      "title": "Fern & Kettle Bakery, Portland",
+      "text": "Fern & Kettle Bakery. 1420 SE Alder St, Portland. Hours: Tuesday to Sunday, 7:00 am to 2:30 pm. Closed Mondays. Sourdough sells out by 11.",
+      "snapshot": "e1 heading \"Fern & Kettle\"\ne2 link \"Menu\"\ne3 text \"Hours: Tuesday to Sunday, 7:00 am to 2:30 pm. Closed Mondays.\""
+    },
+    "https://example.com/": {
+      "title": "Example Domain",
+      "text": "This domain is for use in documentation examples.",
+      "snapshot": "e1 heading \"Example Domain\""
+    },
+    "https://shop.example/kettle": {
+      "title": "Copper Kettle 1.7L - Shop",
+      "text": "Copper Kettle 1.7L. $49.00. In stock. Free shipping over $35.",
+      "snapshot": "e1 heading \"Copper Kettle 1.7L\"\ne2 text \"$49.00\"\ne3 combobox \"Quantity\" value \"1\"\ne4 link \"Reviews (212)\"\ne12 button \"Add to cart\"\ne13 link \"Shipping and returns\""
+    },
+    "https://books.example/": {
+      "title": "Riverside Books",
+      "text": "Riverside Books. Independent bookstore. Search our catalog. Staff picks this week.",
+      "snapshot": "e1 heading \"Riverside Books\"\ne5 searchbox \"Search the catalog\"\ne6 button \"Search\"\ne9 link \"Staff picks\""
+    },
+    "https://recipes.example/shakshuka": {
+      "title": "Weeknight Shakshuka - Recipes",
+      "text": "Weeknight Shakshuka. Serves 4. 35 minutes. Ingredients: 6 eggs, 2 cans crushed tomatoes, 1 red pepper, 1 onion, 3 cloves garlic, 2 tsp cumin, 1 tsp smoked paprika, feta, cilantro. Method: soften onion and pepper, add spices and tomatoes, simmer 15 minutes, make wells and crack in eggs, cover until whites set.",
+      "snapshot": "e1 heading \"Weeknight Shakshuka\"\ne2 list \"Ingredients\"\ne3 list \"Method\""
+    }
+  },
+  "search": [
+    { "words": ["fern", "kettle bakery"], "title": "Fern & Kettle Bakery, Portland", "url": "https://fernandkettle.example/" },
+    { "words": ["eiffel"], "title": "Eiffel Tower - Wikipedia", "url": "https://en.wikipedia.org/wiki/Eiffel_Tower" },
+    { "words": [], "title": "Unrelated result", "url": "https://example.com/" }
+  ]
+}

@@ -1,0 +1,3 @@
+#!/bin/sh
+# goose names a stdio extension after its command, and Skink's is "pages".
+exec node "$(dirname "$0")/fakeweb.js"

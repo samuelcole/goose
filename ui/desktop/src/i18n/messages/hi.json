@@ -4706,6 +4706,72 @@
   "skillsView.tryAgain": {
     "defaultMessage": "पुनः प्रयास करें"
   },
+  "skinkLocalModels.alreadyDownloaded": {
+    "defaultMessage": "पहले से डाउनलोड किया गया है और उपयोग के लिए तैयार है।"
+  },
+  "skinkLocalModels.cancelDownload": {
+    "defaultMessage": "डाउनलोड रद्द करें"
+  },
+  "skinkLocalModels.checkingMachine": {
+    "defaultMessage": "इस कंप्यूटर की जाँच की जा रही है…"
+  },
+  "skinkLocalModels.downloadAndUse": {
+    "defaultMessage": "डाउनलोड करें और उपयोग करें"
+  },
+  "skinkLocalModels.downloadFailed": {
+    "defaultMessage": "डाउनलोड विफल हो गया।"
+  },
+  "skinkLocalModels.downloadSize": {
+    "defaultMessage": "{size} डाउनलोड"
+  },
+  "skinkLocalModels.downloadedOfTotal": {
+    "defaultMessage": "{total} में से {downloaded}"
+  },
+  "skinkLocalModels.downloading": {
+    "defaultMessage": "{modelName} डाउनलोड हो रहा है"
+  },
+  "skinkLocalModels.failedToLoad": {
+    "defaultMessage": "इस कंप्यूटर के लिए उपयुक्त मॉडल की जाँच नहीं हो सकी. कृपया पुन: प्रयास करें।"
+  },
+  "skinkLocalModels.failedToStartDownload": {
+    "defaultMessage": "डाउनलोड प्रारंभ करने में विफल. कृपया पुन: प्रयास करें।"
+  },
+  "skinkLocalModels.lostConnection": {
+    "defaultMessage": "डाउनलोड करने के लिए कनेक्शन खो गया. कृपया पुन: प्रयास करें।"
+  },
+  "skinkLocalModels.lowDisk": {
+    "defaultMessage": "इस मॉडल को डाउनलोड करने के लिए लगभग {gb} GB खाली जगह चाहिए।"
+  },
+  "skinkLocalModels.ollamaAlready": {
+    "defaultMessage": "इस कंप्यूटर पर Ollama में पहले से इंस्टॉल है।"
+  },
+  "skinkLocalModels.orDownloadInstead": {
+    "defaultMessage": "या, इस कंप्यूटर के लिए उपयुक्त मॉडल डाउनलोड करें:"
+  },
+  "skinkLocalModels.runsPrivately": {
+    "defaultMessage": "इस कंप्यूटर पर निजी रूप से चलता है।"
+  },
+  "skinkLocalModels.startingDownload": {
+    "defaultMessage": "डाउनलोड प्रारंभ हो रहा है..."
+  },
+  "skinkLocalModels.timeRemaining": {
+    "defaultMessage": "लगभग {time} बाकी"
+  },
+  "skinkLocalModels.tooSmall": {
+    "defaultMessage": "इस कंप्यूटर पर स्थानीय सहायक धीमा और अविश्वसनीय लग सकता है।"
+  },
+  "skinkLocalModels.tryAgain": {
+    "defaultMessage": "पुनः प्रयास करें"
+  },
+  "skinkLocalModels.useDownloaded": {
+    "defaultMessage": "{modelId} का उपयोग करें"
+  },
+  "skinkLocalModels.useOllamaModel": {
+    "defaultMessage": "{modelName} का उपयोग करें"
+  },
+  "skinkLocalModels.useOtariInstead": {
+    "defaultMessage": "इसके बजाय Otari का उपयोग करें"
+  },
   "spellcheckToggle.description": {
     "defaultMessage": "चैट इनपुट में वर्तनी जांचें. प्रभावी होने के लिए पुनरारंभ की आवश्यकता है।"
   },

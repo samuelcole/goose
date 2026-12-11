@@ -4706,6 +4706,72 @@
   "skillsView.tryAgain": {
     "defaultMessage": "Thử lại"
   },
+  "skinkLocalModels.alreadyDownloaded": {
+    "defaultMessage": "Đã tải xuống và sẵn sàng sử dụng."
+  },
+  "skinkLocalModels.cancelDownload": {
+    "defaultMessage": "Hủy tải xuống"
+  },
+  "skinkLocalModels.checkingMachine": {
+    "defaultMessage": "Đang kiểm tra máy tính này…"
+  },
+  "skinkLocalModels.downloadAndUse": {
+    "defaultMessage": "Tải xuống và sử dụng"
+  },
+  "skinkLocalModels.downloadFailed": {
+    "defaultMessage": "Tải xuống không thành công."
+  },
+  "skinkLocalModels.downloadSize": {
+    "defaultMessage": "Tải xuống {size}"
+  },
+  "skinkLocalModels.downloadedOfTotal": {
+    "defaultMessage": "{downloaded} / {total}"
+  },
+  "skinkLocalModels.downloading": {
+    "defaultMessage": "Đang tải xuống {modelName}"
+  },
+  "skinkLocalModels.failedToLoad": {
+    "defaultMessage": "Không thể kiểm tra máy tính này để tìm mô hình phù hợp. Vui lòng thử lại."
+  },
+  "skinkLocalModels.failedToStartDownload": {
+    "defaultMessage": "Không bắt đầu được tải xuống. Vui lòng thử lại."
+  },
+  "skinkLocalModels.lostConnection": {
+    "defaultMessage": "Mất kết nối tải xuống. Vui lòng thử lại."
+  },
+  "skinkLocalModels.lowDisk": {
+    "defaultMessage": "Mô hình này cần khoảng {gb} GB dung lượng trống để tải xuống."
+  },
+  "skinkLocalModels.ollamaAlready": {
+    "defaultMessage": "Đã được cài đặt trong Ollama trên máy tính này."
+  },
+  "skinkLocalModels.orDownloadInstead": {
+    "defaultMessage": "Hoặc tải xuống một mô hình phù hợp với máy tính này:"
+  },
+  "skinkLocalModels.runsPrivately": {
+    "defaultMessage": "Chạy riêng tư trên máy tính này."
+  },
+  "skinkLocalModels.startingDownload": {
+    "defaultMessage": "Đang bắt đầu tải xuống..."
+  },
+  "skinkLocalModels.timeRemaining": {
+    "defaultMessage": "Còn khoảng {time}"
+  },
+  "skinkLocalModels.tooSmall": {
+    "defaultMessage": "Trợ lý cục bộ có thể sẽ chậm và không ổn định trên máy tính này."
+  },
+  "skinkLocalModels.tryAgain": {
+    "defaultMessage": "Thử lại"
+  },
+  "skinkLocalModels.useDownloaded": {
+    "defaultMessage": "Sử dụng {modelId}"
+  },
+  "skinkLocalModels.useOllamaModel": {
+    "defaultMessage": "Sử dụng {modelName}"
+  },
+  "skinkLocalModels.useOtariInstead": {
+    "defaultMessage": "Sử dụng Otari thay thế"
+  },
   "spellcheckToggle.description": {
     "defaultMessage": "Kiểm tra chính tả trong ô nhập trò chuyện. Cần khởi động lại để có hiệu lực."
   },

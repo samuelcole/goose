@@ -104,5 +104,11 @@ Object.defineProperty(window, 'electron', {
       openManage: vi.fn(() => Promise.resolve(false)),
       disconnect: vi.fn(() => Promise.resolve('none')),
     },
+    localModels: {
+      machineInfo: vi.fn(() =>
+        Promise.resolve({ totalMemoryBytes: 16 * 1024 ** 3, freeDiskBytes: 100 * 1024 ** 3 })
+      ),
+      ollamaModels: vi.fn(() => Promise.resolve([])),
+    },
   },
 });
