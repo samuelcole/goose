@@ -1,6 +1,6 @@
 // Otari's card in Settings → Providers: the same connect flow as onboarding,
 // plus managing and disconnecting a connected Otari (distro/otari.md).
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { defineMessages, useIntl } from '../../i18n';
 import type { ProviderDetails } from '../../types/providers';
 import {
@@ -14,7 +14,8 @@ import CardContainer from '../../components/settings/providers/subcomponents/Car
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import OtariConnect from './OtariConnect';
-import type { OtariDisconnect, OtariKeyInfo } from './otariMain';
+import type { OtariDisconnect } from './otariMain';
+import type { SavedOtari } from './useSavedOtari';
 import { otariOperator, otariProviderName, parseOtariAddress } from './otariAddress';
 
 const i18n = defineMessages({
@@ -89,67 +90,38 @@ export async function deleteProviderRevokingOtari(
   });
 }
 
-export function otariCardMatches(query: string): boolean {
-  return 'otari'.includes(query.trim().toLowerCase());
+/** A search for Otari, or for the name of the saved one, finds Otari's card. */
+export function otariCardMatches(query: string, saved: SavedOtari | null = null): boolean {
+  const q = query.trim().toLowerCase();
+  return (
+    'otari'.includes(q) ||
+    (saved?.provider.metadata.display_name.toLowerCase().includes(q) ?? false)
+  );
 }
 
 interface OtariSettingsCardProps {
-  providers: ProviderDetails[];
+  /** From `useSavedOtari`, which the grid also uses to keep it off the list. */
+  saved: SavedOtari | null;
+  onDisconnected: () => void;
   onChanged: () => void;
-  /** The provider this card shows, so the grid doesn't list it again. */
-  onConnectedChange?: (providerName: string | null) => void;
 }
 
 type Problem = 'disconnectFailed' | 'keyNotRevoked' | 'inUse';
 
 export default function OtariSettingsCard({
-  providers,
+  saved: connected,
+  onDisconnected,
   onChanged,
-  onConnectedChange,
 }: OtariSettingsCardProps) {
   const intl = useIntl();
   const { refreshCurrentModelAndProvider } = useModelAndProvider();
-  const [connected, setConnected] = useState<{
-    provider: ProviderDetails;
-    address: string;
-  } | null>(null);
   const [connecting, setConnecting] = useState(false);
-  const [keyInfo, setKeyInfo] = useState<OtariKeyInfo | null>(null);
   const [busy, setBusy] = useState(false);
   // A problem belongs to the connection it was about (null: none), so it
   // disappears when that connection changes some other way.
   const [problem, setProblem] = useState<{ kind: Problem; about: string | null } | null>(null);
   const connectedName = connected?.provider.name ?? null;
   const shownProblem = problem?.about === connectedName ? problem.kind : null;
-
-  useEffect(() => {
-    onConnectedChange?.(connectedName);
-    return () => onConnectedChange?.(null);
-  }, [connectedName, onConnectedChange]);
-
-  // Each look for the saved Otari gets a number; Disconnect bumps it so a
-  // look still in flight can't bring back the provider it just removed.
-  const look = useRef(0);
-
-  useEffect(() => {
-    const mine = ++look.current;
-    void (async () => {
-      let found: { provider: ProviderDetails; address: string; info: OtariKeyInfo } | null = null;
-      for (const provider of providers.filter(isSavedOtari)) {
-        const address = await savedOtariAddress(provider).catch(() => null);
-        if (!address) continue;
-        // Only a provider Skink saved counts; a look-alike made by hand doesn't.
-        const info = await window.electron.otari.keyInfo(address);
-        if (info.provider === provider.name) {
-          found = { provider, address, info };
-          break;
-        }
-      }
-      if (look.current !== mine) return;
-      setConnected(found && { provider: found.provider, address: found.address });
-      setKeyInfo(found?.info ?? null);
-    })().catch((error) => console.error('Failed to read the saved Otari:', error));
-  }, [providers]);
 
   const handleConfigured = useCallback(
     async (providerName: string, modelId?: string) => {
@@ -172,9 +144,7 @@ export default function OtariSettingsCard({
         return;
       }
       const revoked = await deleteProviderRevokingOtari(connected.provider);
-      look.current++;
-      setConnected(null);
-      setKeyInfo(null);
+      onDisconnected();
       if (revoked === 'failed') setProblem({ kind: 'keyNotRevoked', about: null });
       onChanged();
     } catch (error) {
@@ -227,7 +197,7 @@ export default function OtariSettingsCard({
               >
                 {intl.formatMessage(i18n.connectAgain)}
               </Button>
-              {keyInfo?.manageable && (
+              {connected.info.manageable && (
                 <Button
                   size="xs"
                   variant="outline"
