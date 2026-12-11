@@ -1,9 +1,9 @@
-import GooseLogo from './GooseLogo';
 import AnimatedIcons from './AnimatedIcons';
-import FlyingBird from './FlyingBird';
 import { ChatState } from '../types/chatState';
 import { defineMessages, useIntl } from '../i18n';
 import { useDeveloperMode } from '../skink/developerMode';
+import { ScurryingSkink } from '../skink/ScurryingSkink';
+import { SkinkLogo } from '../skink/SkinkLogo';
 
 interface LoadingGooseProps {
   message?: string;
@@ -63,12 +63,12 @@ const CONSUMER_MESSAGES: Partial<Record<ChatState, keyof typeof consumerI18n>> =
 const STATE_ICONS: Record<ChatState, React.ReactNode> = {
   [ChatState.LoadingConversation]: <AnimatedIcons className="flex-shrink-0" cycleInterval={600} />,
   [ChatState.Thinking]: <AnimatedIcons className="flex-shrink-0" cycleInterval={600} />,
-  [ChatState.Streaming]: <FlyingBird className="flex-shrink-0" cycleInterval={150} />,
+  [ChatState.Streaming]: <ScurryingSkink className="flex-shrink-0" />,
   [ChatState.WaitingForUserInput]: (
     <AnimatedIcons className="flex-shrink-0" cycleInterval={600} variant="waiting" />
   ),
   [ChatState.Compacting]: <AnimatedIcons className="flex-shrink-0" cycleInterval={600} />,
-  [ChatState.Idle]: <GooseLogo size="small" hover={false} />,
+  [ChatState.Idle]: <SkinkLogo className="size-4 flex-shrink-0" />,
   [ChatState.RestartingAgent]: <AnimatedIcons className="flex-shrink-0" cycleInterval={600} />,
 };
 
