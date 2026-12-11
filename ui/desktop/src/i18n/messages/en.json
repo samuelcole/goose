@@ -936,7 +936,7 @@
     "defaultMessage": "Show {count} options"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "If you file a bug, consider attaching the diagnostics report to it."
+    "defaultMessage": "If you email a bug report, attach the diagnostics report to it if you can."
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "Cancel"
@@ -945,7 +945,7 @@
     "defaultMessage": "Configuration settings"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "You can download a diagnostics JSON report to share with the team, or file a bug directly on GitHub with your system details pre-filled. A diagnostics report contains the following:"
+    "defaultMessage": "Download a diagnostics report, or email a bug report to Skink's team with your system details filled in. A diagnostics report contains:"
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "Failed to download diagnostics report"
@@ -960,7 +960,7 @@
     "defaultMessage": "Downloading..."
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "File Bug on GitHub"
+    "defaultMessage": "Email a bug report"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "Recent log files"
@@ -2635,6 +2635,9 @@
   },
   "onboardingGuard.checkProviderErrorTitle": {
     "defaultMessage": "Skink couldn't start its agent"
+  },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink is an exploratory prototype. Expect rough edges."
   },
   "onboardingGuard.retry": {
     "defaultMessage": "Retry"
@@ -4521,7 +4524,7 @@
     "defaultMessage": "Dock icon"
   },
   "settings.help.description": {
-    "defaultMessage": "Help us improve goose by reporting issues or requesting new features"
+    "defaultMessage": "Email Skink's team about what broke or what you'd like."
   },
   "settings.help.reportBug": {
     "defaultMessage": "Report a Bug"
@@ -5407,6 +5410,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Goose would like to call {toolName}. Allow?"
+  },
+  "tryThese.news": {
+    "defaultMessage": "Open today's top news story and sum it up in three lines."
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "Find a simple weeknight pasta recipe and open it."
+  },
+  "tryThese.tale": {
+    "defaultMessage": "Open tale.fyi and find me something good to read tonight."
+  },
+  "tryThese.title": {
+    "defaultMessage": "Try these"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "Goose will download the update in the background and install it the next time you quit or restart."

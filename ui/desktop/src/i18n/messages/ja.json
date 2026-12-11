@@ -858,7 +858,7 @@
     "defaultMessage": "{count}件のオプションを表示"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "バグ報告時は、診断レポートの添付もご検討ください。"
+    "defaultMessage": "バグ報告をメールで送る場合は、できれば診断レポートを添付してください。"
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "キャンセル"
@@ -867,7 +867,7 @@
     "defaultMessage": "構成設定"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "診断用のzipファイルをダウンロードしてチームに共有するか、システム詳細を事前入力した状態でGitHubに直接バグを報告できます。診断レポートには以下が含まれます:"
+    "defaultMessage": "診断レポートをダウンロードするか、システム情報を入力済みのバグ報告を Skink のチームにメールで送ります。診断レポートの内容:"
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "診断情報のダウンロードに失敗しました"
@@ -882,7 +882,7 @@
     "defaultMessage": "ダウンロード中..."
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "GitHubでバグを報告"
+    "defaultMessage": "バグ報告をメールで送る"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "最近のログファイル"
@@ -2540,6 +2540,9 @@
   "onboardingGuard.checkProviderErrorTitle": {
     "defaultMessage": "Skink はエージェントを起動できませんでした"
   },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink は試作中のプロトタイプです。不具合があるかもしれません。"
+  },
   "onboardingGuard.retry": {
     "defaultMessage": "再試行"
   },
@@ -4194,7 +4197,7 @@
     "defaultMessage": "Dockアイコン"
   },
   "settings.help.description": {
-    "defaultMessage": "問題の報告や新機能のリクエストでgooseの改善にご協力ください"
+    "defaultMessage": "うまくいかなかったことや欲しい機能を Skink のチームにメールで伝えます。"
   },
   "settings.help.reportBug": {
     "defaultMessage": "バグを報告"
@@ -5080,6 +5083,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Gooseが{toolName}を実行しようとしています。許可しますか？"
+  },
+  "tryThese.news": {
+    "defaultMessage": "今日のトップニュースを開いて、3行でまとめて。"
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "平日の夜に作れる簡単なパスタのレシピを探して開いて。"
+  },
+  "tryThese.tale": {
+    "defaultMessage": "tale.fyi を開いて、今夜読むのにいいものを探して。"
+  },
+  "tryThese.title": {
+    "defaultMessage": "試してみる"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "アップデートはバックグラウンドで自動的にダウンロードされます。"

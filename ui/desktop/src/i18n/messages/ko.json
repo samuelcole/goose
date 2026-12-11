@@ -858,7 +858,7 @@
     "defaultMessage": "{count} 옵션 표시"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "버그를 신고하는 경우 진단 보고서를 첨부해 보세요."
+    "defaultMessage": "버그 보고를 이메일로 보낼 때는 가능하면 진단 보고서를 첨부해 주세요."
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "취소"
@@ -867,7 +867,7 @@
     "defaultMessage": "구성 설정"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "JSON 진단 보고서를 다운로드하여 팀과 공유하거나 시스템 세부 정보가 미리 입력된 상태로 GitHub에 직접 버그를 신고할 수 있습니다. 진단 보고서에는 다음이 포함됩니다."
+    "defaultMessage": "진단 보고서를 다운로드하거나, 시스템 정보가 채워진 버그 보고를 Skink 팀에 이메일로 보내세요. 진단 보고서에는 다음이 포함됩니다:"
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "진단 보고서를 다운로드하지 못했습니다."
@@ -882,7 +882,7 @@
     "defaultMessage": "다운로드 중..."
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "GitHub에 버그 신고"
+    "defaultMessage": "버그 보고 이메일 보내기"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "최근 로그 파일"
@@ -2540,6 +2540,9 @@
   "onboardingGuard.checkProviderErrorTitle": {
     "defaultMessage": "Skink가 에이전트를 시작하지 못했습니다"
   },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink는 실험적인 프로토타입입니다. 부족한 점이 있을 수 있습니다."
+  },
   "onboardingGuard.retry": {
     "defaultMessage": "다시 시도"
   },
@@ -4194,7 +4197,7 @@
     "defaultMessage": "Dock 아이콘"
   },
   "settings.help.description": {
-    "defaultMessage": "문제를 신고하거나 새 기능을 요청하여 goose 개선에 도움을 주세요."
+    "defaultMessage": "문제가 된 점이나 원하는 기능을 Skink 팀에 이메일로 알려 주세요."
   },
   "settings.help.reportBug": {
     "defaultMessage": "버그 신고"
@@ -5080,6 +5083,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "goose가 {toolName}을 호출하려고 합니다. 허용하시겠습니까?"
+  },
+  "tryThese.news": {
+    "defaultMessage": "오늘의 주요 뉴스를 열고 세 줄로 요약해 줘."
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "평일 저녁에 만들 수 있는 간단한 파스타 레시피를 찾아서 열어 줘."
+  },
+  "tryThese.tale": {
+    "defaultMessage": "tale.fyi를 열고 오늘 밤 읽을 만한 좋은 글을 찾아 줘."
+  },
+  "tryThese.title": {
+    "defaultMessage": "이것부터 해 보세요"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "goose가 백그라운드에서 업데이트를 다운로드하며, 종료하거나 다시 시작할 때 설치합니다."

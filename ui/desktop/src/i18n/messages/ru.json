@@ -858,7 +858,7 @@
     "defaultMessage": "Показать {count} параметров"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "Если вы создаете отчет об ошибке, приложите к нему диагностический отчет."
+    "defaultMessage": "Если отправляете письмо об ошибке, по возможности приложите диагностический отчёт."
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "Отмена"
@@ -867,7 +867,7 @@
     "defaultMessage": "Настройки конфигурации"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "Вы можете скачать ZIP-файл диагностики, чтобы поделиться им с командой, или сразу создать ошибку на GitHub с предзаполненными сведениями о системе. Диагностический отчет содержит:"
+    "defaultMessage": "Скачайте диагностический отчёт или отправьте команде Skink письмо об ошибке с уже заполненными данными о системе. Диагностический отчёт содержит:"
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "Не удалось скачать диагностику"
@@ -882,7 +882,7 @@
     "defaultMessage": "Загрузка..."
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "Сообщить об ошибке на GitHub"
+    "defaultMessage": "Сообщить об ошибке по почте"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "Недавние файлы журналов"
@@ -2540,6 +2540,9 @@
   "onboardingGuard.checkProviderErrorTitle": {
     "defaultMessage": "Skink не удалось запустить агента"
   },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink — экспериментальный прототип. Возможны шероховатости."
+  },
   "onboardingGuard.retry": {
     "defaultMessage": "Повторить"
   },
@@ -4194,7 +4197,7 @@
     "defaultMessage": "Значок Dock"
   },
   "settings.help.description": {
-    "defaultMessage": "Помогите улучшить goose: сообщайте о проблемах или запрашивайте новые функции"
+    "defaultMessage": "Напишите команде Skink, что сломалось или чего бы вам хотелось."
   },
   "settings.help.reportBug": {
     "defaultMessage": "Сообщить об ошибке"
@@ -5080,6 +5083,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Goose хочет вызвать {toolName}. Разрешить?"
+  },
+  "tryThese.news": {
+    "defaultMessage": "Открой главную новость дня и перескажи её в трёх строках."
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "Найди простой рецепт пасты на будний вечер и открой его."
+  },
+  "tryThese.tale": {
+    "defaultMessage": "Открой tale.fyi и найди мне что-нибудь хорошее почитать сегодня вечером."
+  },
+  "tryThese.title": {
+    "defaultMessage": "Попробуйте"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "Обновление будет автоматически скачано в фоновом режиме."

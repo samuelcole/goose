@@ -12,30 +12,32 @@ const { execFileSync } = require('child_process');
 const projectDir = path.join(__dirname, '..');
 const formatjs = require.resolve('@formatjs/cli/bin/formatjs');
 const enFile = path.join(projectDir, 'src', 'i18n', 'messages', 'en.json');
-const tmpFile = path.join(os.tmpdir(), 'en.i18n-check.json');
+// A directory of its own, so checks running at once in other worktrees can't swap or delete the file.
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-check-'));
+const tmpFile = path.join(tmpDir, 'en.json');
 
-execFileSync(
-  process.execPath,
-  [
-    formatjs,
-    'extract',
-    'src/**/*.{ts,tsx}',
-    '--ignore',
-    '**/*.d.ts',
-    '--out-file',
-    tmpFile,
-    '--flatten',
-  ],
-  { stdio: 'inherit', cwd: projectDir }
-);
-
-const committed = fs.readFileSync(enFile, 'utf8');
-const extracted = fs.readFileSync(tmpFile, 'utf8');
-
+let committed;
+let extracted;
 try {
-  fs.unlinkSync(tmpFile);
-} catch (_) {
-  // ignore cleanup errors
+  execFileSync(
+    process.execPath,
+    [
+      formatjs,
+      'extract',
+      'src/**/*.{ts,tsx}',
+      '--ignore',
+      '**/*.d.ts',
+      '--out-file',
+      tmpFile,
+      '--flatten',
+    ],
+    { stdio: 'inherit', cwd: projectDir }
+  );
+
+  committed = fs.readFileSync(enFile, 'utf8');
+  extracted = fs.readFileSync(tmpFile, 'utf8');
+} finally {
+  fs.rmSync(tmpDir, { recursive: true, force: true });
 }
 
 if (JSON.stringify(JSON.parse(committed)) !== JSON.stringify(JSON.parse(extracted))) {

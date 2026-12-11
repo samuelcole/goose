@@ -858,7 +858,7 @@
     "defaultMessage": "Mostrar {count} opções"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "Se você registrar um bug, considere anexar o relatório de diagnóstico a ele."
+    "defaultMessage": "Se enviar um relatório de bug por e-mail, anexe o relatório de diagnóstico se puder."
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "Cancelar"
@@ -867,7 +867,7 @@
     "defaultMessage": "Definições de configuração"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "Você pode baixar um relatório de diagnóstico em JSON para compartilhar com a equipe ou registrar um bug diretamente no GitHub com os detalhes do seu sistema já preenchidos. Um relatório de diagnóstico contém o seguinte:"
+    "defaultMessage": "Baixe um relatório de diagnóstico ou envie por e-mail um relatório de bug à equipe do Skink com os dados do seu sistema já preenchidos. Um relatório de diagnóstico contém:"
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "Falha ao baixar o relatório de diagnóstico"
@@ -882,7 +882,7 @@
     "defaultMessage": "Baixando..."
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "Registrar bug no GitHub"
+    "defaultMessage": "Enviar relatório de bug por e-mail"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "Arquivos de log recentes"
@@ -2540,6 +2540,9 @@
   "onboardingGuard.checkProviderErrorTitle": {
     "defaultMessage": "O Skink não conseguiu iniciar o agente"
   },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "O Skink é um protótipo exploratório. Pode ter falhas."
+  },
   "onboardingGuard.retry": {
     "defaultMessage": "Tentar novamente"
   },
@@ -4194,7 +4197,7 @@
     "defaultMessage": "Ícone da dock"
   },
   "settings.help.description": {
-    "defaultMessage": "Ajude-nos a melhorar o goose comunicando problemas ou solicitando novas funcionalidades"
+    "defaultMessage": "Envie um e-mail à equipe do Skink sobre o que falhou ou o que você gostaria."
   },
   "settings.help.reportBug": {
     "defaultMessage": "Comunicar um Erro"
@@ -5080,6 +5083,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "O Goose gostaria de invocar {toolName}. Permitir?"
+  },
+  "tryThese.news": {
+    "defaultMessage": "Abra a principal notícia de hoje e resuma-a em três linhas."
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "Encontre uma receita de massa simples para um dia de semana e abra-a."
+  },
+  "tryThese.tale": {
+    "defaultMessage": "Abra tale.fyi e encontre algo bom para eu ler hoje à noite."
+  },
+  "tryThese.title": {
+    "defaultMessage": "Experimente"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "O Goose transferirá a atualização em segundo plano e instalá-la-á da próxima vez que sair ou reiniciar."

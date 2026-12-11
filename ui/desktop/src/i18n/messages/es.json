@@ -858,7 +858,7 @@
     "defaultMessage": "Mostrar {count} opciones"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "Si reportas un error, considera adjuntarle el informe de diagnóstico."
+    "defaultMessage": "Si envías un informe de error por correo, adjunta el informe de diagnóstico si puedes."
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "Cancelar"
@@ -867,7 +867,7 @@
     "defaultMessage": "Ajustes de configuración"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "Puedes descargar un archivo zip de diagnóstico para compartir con el equipo, o reportar un error directamente en GitHub con los detalles de tu sistema ya rellenados. Un informe de diagnóstico contiene lo siguiente:"
+    "defaultMessage": "Descarga un informe de diagnóstico o envía por correo un informe de error al equipo de Skink con los datos de tu sistema ya incluidos. Un informe de diagnóstico contiene:"
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "No se pudo descargar el diagnóstico"
@@ -882,7 +882,7 @@
     "defaultMessage": "Descargando..."
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "Reportar error en GitHub"
+    "defaultMessage": "Enviar informe de error por correo"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "Archivos de registro recientes"
@@ -2540,6 +2540,9 @@
   "onboardingGuard.checkProviderErrorTitle": {
     "defaultMessage": "Skink no pudo iniciar su agente"
   },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink es un prototipo exploratorio. Puede tener fallos."
+  },
   "onboardingGuard.retry": {
     "defaultMessage": "Reintentar"
   },
@@ -4194,7 +4197,7 @@
     "defaultMessage": "Icono del dock"
   },
   "settings.help.description": {
-    "defaultMessage": "Ayúdanos a mejorar goose reportando problemas o solicitando nuevas funciones"
+    "defaultMessage": "Escribe al equipo de Skink sobre lo que falló o lo que te gustaría."
   },
   "settings.help.reportBug": {
     "defaultMessage": "Reportar un error"
@@ -5080,6 +5083,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Goose quiere invocar {toolName}. ¿Permitir?"
+  },
+  "tryThese.news": {
+    "defaultMessage": "Abre la noticia principal de hoy y resúmela en tres líneas."
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "Busca una receta de pasta sencilla para entre semana y ábrela."
+  },
+  "tryThese.tale": {
+    "defaultMessage": "Abre tale.fyi y búscame algo bueno para leer esta noche."
+  },
+  "tryThese.title": {
+    "defaultMessage": "Prueba esto"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "La actualización se descargará automáticamente en segundo plano."
