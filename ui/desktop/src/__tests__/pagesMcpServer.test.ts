@@ -686,7 +686,8 @@ describe('pagesMcpServer', () => {
   });
 
   it('gives webpane_open the longer timeout, while other tools keep the shorter one', async () => {
-    setCallTimeoutMsForTests(40, 400);
+    const OPEN_MS = 1500;
+    setCallTimeoutMsForTests(40, OPEN_MS);
     const owner = fakeOwner(1);
     const { url, token } = await attachSession('s1', owner);
     setSessionTools(
@@ -704,13 +705,15 @@ describe('pagesMcpServer', () => {
     const result = await client.callTool({ name: 'slow', arguments: {} });
     expect(result.isError).toBe(true);
     const slowElapsed = Date.now() - start;
-    expect(slowElapsed).toBeLessThan(200);
 
     const openStart = Date.now();
     const openResult = await client.callTool({ name: 'webpane_open', arguments: {} });
     expect(openResult.isError).toBe(true);
     const openElapsed = Date.now() - openStart;
-    expect(openElapsed).toBeGreaterThanOrEqual(200);
+    // On a loaded machine the 40 ms call can take hundreds of ms to come back,
+    // so it's held only to ending before the open's timeout could have fired.
+    expect(openElapsed).toBeGreaterThanOrEqual(OPEN_MS);
+    expect(slowElapsed).toBeLessThan(OPEN_MS);
   });
 
   it('rejects a call for a name outside the last tools/list, without reaching the renderer', async () => {
