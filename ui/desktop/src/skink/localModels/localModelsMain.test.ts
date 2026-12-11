@@ -12,6 +12,7 @@ vi.mock('node:fs', () => ({ default: { promises: { statfs } }, promises: { statf
 import {
   getMachineInfo,
   listInstalledOllamaModels,
+  machineStandIn,
   registerLocalModelsIpc,
 } from './localModelsMain';
 
@@ -95,5 +96,49 @@ describe('registerLocalModelsIpc', () => {
         'skink-local-models:ollama-models',
       ])
     );
+  });
+});
+
+describe('machineStandIn', () => {
+  const STAND_IN = { totalMemoryBytes: 8, freeDiskBytes: 9, ollamaModels: ['gemma4:e4b'] };
+  const env = { SKINK_E2E_MACHINE: JSON.stringify(STAND_IN) };
+
+  it('is a stand-in computer from the environment, for end-to-end tests', () => {
+    expect(machineStandIn(env, false)).toEqual(STAND_IN);
+    expect(
+      machineStandIn({ SKINK_E2E_MACHINE: '{"totalMemoryBytes":8,"freeDiskBytes":9}' }, false)
+    ).toEqual({ totalMemoryBytes: 8, freeDiskBytes: 9, ollamaModels: [] });
+  });
+
+  it('is never used by a packaged app', () => {
+    expect(machineStandIn(env, true)).toBeNull();
+  });
+
+  it('is absent when not set', () => {
+    expect(machineStandIn({}, false)).toBeNull();
+  });
+
+  it('fails loudly on a malformed stand-in rather than checking the real computer', () => {
+    expect(() => machineStandIn({ SKINK_E2E_MACHINE: '{"totalMemoryBytes":8}' }, false)).toThrow();
+    expect(() => machineStandIn({ SKINK_E2E_MACHINE: 'big' }, false)).toThrow();
+  });
+
+  it('answers both handlers without looking at this computer or Ollama', async () => {
+    const handlers = new Map<string, () => unknown>();
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    statfs.mockClear();
+    registerLocalModelsIpc(
+      { handle: (channel: string, fn: () => unknown) => handlers.set(channel, fn) } as never,
+      STAND_IN
+    );
+
+    expect(await handlers.get('skink-local-models:machine-info')!()).toEqual({
+      totalMemoryBytes: 8,
+      freeDiskBytes: 9,
+    });
+    expect(await handlers.get('skink-local-models:ollama-models')!()).toEqual(['gemma4:e4b']);
+    expect(statfs).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
