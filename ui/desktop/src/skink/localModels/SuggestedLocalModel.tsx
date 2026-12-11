@@ -220,7 +220,7 @@ export default function SuggestedLocalModel({
       const alreadyDownloaded = models.find((model) => model.status.state === 'Downloaded');
       setDownloaded(alreadyDownloaded ?? null);
 
-      const allowlisted = ollamaModels.find((name) => OLLAMA_ALLOWLIST.includes(name));
+      const allowlisted = ollamaModels.find((name) => Object.hasOwn(OLLAMA_ALLOWLIST, name));
       setOllamaModel(allowlisted ?? null);
 
       setSuggestion(chooseSuggestion(machine));
@@ -402,7 +402,7 @@ export default function SuggestedLocalModel({
             onClick={() => void finishSetup('ollama', ollamaModel)}
             className="w-full px-4 py-2.5 bg-blue-600 rounded-lg text-white text-sm font-medium transition-colors hover:bg-blue-700 cursor-pointer"
           >
-            {intl.formatMessage(i18n.useOllamaModel, { modelName: ollamaModel })}
+            {intl.formatMessage(i18n.useOllamaModel, { modelName: OLLAMA_ALLOWLIST[ollamaModel] })}
           </button>
         </div>
         {suggestionCard && (
