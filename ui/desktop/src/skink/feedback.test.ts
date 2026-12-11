@@ -16,3 +16,14 @@ describe('feedbackMailto', () => {
     expect(url).not.toContain('+');
   });
 });
+
+describe('settings feedback links', () => {
+  it('name Skink and carry the version', async () => {
+    const { bugReportMailto, ideaMailto } = await import('./feedback');
+    for (const make of [bugReportMailto, ideaMailto]) {
+      const text = decodeURIComponent(make('1.61.0-nightly.1'));
+      expect(text).toContain('Skink');
+      expect(text).toContain('Version: 1.61.0-nightly.1');
+    }
+  });
+});
