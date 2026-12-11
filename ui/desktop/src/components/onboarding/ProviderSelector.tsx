@@ -258,37 +258,39 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
 
   return (
     <div>
-      <div className={`grid ${localInference ? 'grid-cols-3' : 'grid-cols-2'} gap-3`}>
-        <ChoiceCard
-          selected={selectedPath === OTARI}
-          onSelect={() => choosePath(OTARI)}
-          icon={<Cloud size={20} className="text-text-muted mb-2" />}
-          title={intl.formatMessage(i18n.online)}
-          description={intl.formatMessage(i18n.onlineDescription, {
-            operator: ONLINE_OPERATOR,
-          })}
-        />
-        {localInference && (
+      <div className="mb-6">
+        <div className={`grid ${localInference ? 'grid-cols-3' : 'grid-cols-2'} gap-3`}>
           <ChoiceCard
-            selected={selectedPath === LOCAL_MODEL}
-            onSelect={() => choosePath(LOCAL_MODEL)}
-            icon={<HardDrive size={20} className="text-text-muted mb-2" />}
-            title={intl.formatMessage(i18n.onThisComputer)}
-            description={localDescription()}
-            disabled={localTooSmall}
+            selected={selectedPath === OTARI}
+            onSelect={() => choosePath(OTARI)}
+            icon={<Cloud size={20} className="text-text-muted mb-2" />}
+            title={intl.formatMessage(i18n.online)}
+            description={intl.formatMessage(i18n.onlineDescription, {
+              operator: ONLINE_OPERATOR,
+            })}
           />
+          {localInference && (
+            <ChoiceCard
+              selected={selectedPath === LOCAL_MODEL}
+              onSelect={() => choosePath(LOCAL_MODEL)}
+              icon={<HardDrive size={20} className="text-text-muted mb-2" />}
+              title={intl.formatMessage(i18n.onThisComputer)}
+              description={localDescription()}
+              disabled={localTooSmall}
+            />
+          )}
+          <ChoiceCard
+            selected={selectedPath === OWN_PROVIDER}
+            onSelect={() => choosePath(OWN_PROVIDER)}
+            icon={<UserRound size={20} className="text-text-muted mb-2" />}
+            title={intl.formatMessage(i18n.yourAccount)}
+            description={intl.formatMessage(i18n.yourAccountDescription)}
+          />
+        </div>
+        {pickedLocal && selectedPath === LOCAL_MODEL && (
+          <p className="text-text-muted text-sm mt-3">{intl.formatMessage(i18n.pickedLocal)}</p>
         )}
-        <ChoiceCard
-          selected={selectedPath === OWN_PROVIDER}
-          onSelect={() => choosePath(OWN_PROVIDER)}
-          icon={<UserRound size={20} className="text-text-muted mb-2" />}
-          title={intl.formatMessage(i18n.yourAccount)}
-          description={intl.formatMessage(i18n.yourAccountDescription)}
-        />
       </div>
-      <p className="text-text-muted text-sm mt-2 mb-6 min-h-5">
-        {pickedLocal && selectedPath === LOCAL_MODEL ? intl.formatMessage(i18n.pickedLocal) : null}
-      </p>
 
       {selectedPath === OTARI && (
         <div className="animate-in fade-in slide-in-from-top-2 duration-300">

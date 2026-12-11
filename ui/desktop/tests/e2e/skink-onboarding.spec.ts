@@ -88,6 +88,26 @@ test.describe('Skink onboarding', () => {
       // Nothing connects until the user picks a card.
       await expect(page.getByTestId('otari-connect')).toHaveCount(0);
     });
+
+    test("puts a picked card's panel right under the cards, with no blank line", async ({
+      goosePage: page,
+    }) => {
+      await expect(page.getByRole('button', { name: /^On this computer/ })).toBeDisabled();
+      await page.getByRole('button', { name: /^Your account/ }).click();
+      const panel = page.getByRole('button', { name: 'More options' });
+      await expect(panel).toBeVisible();
+
+      // From the bottom of the cards to the first thing under them that shows anything.
+      const gap = await page.getByRole('button', { name: /^Your account/ }).evaluate((card) => {
+        const cards = card.parentElement!;
+        let from: Element = cards;
+        while (!from.nextElementSibling) from = from.parentElement!;
+        let next: Element | null = from.nextElementSibling;
+        while (next && !next.textContent?.trim()) next = next.nextElementSibling;
+        return next!.getBoundingClientRect().top - cards.getBoundingClientRect().bottom;
+      });
+      expect(gap).toBeLessThanOrEqual(24);
+    });
   });
 
   test.describe('on a small computer whose Ollama already has the model', () => {
