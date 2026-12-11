@@ -4718,6 +4718,9 @@
   "skinkLocalModels.downloadSize": {
     "defaultMessage": "Tải xuống {size}"
   },
+  "skinkLocalModels.downloadedOfTotal": {
+    "defaultMessage": "{downloaded} / {total}"
+  },
   "skinkLocalModels.downloading": {
     "defaultMessage": "Đang tải xuống {modelName}"
   },
@@ -4744,6 +4747,9 @@
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Đang bắt đầu tải xuống..."
+  },
+  "skinkLocalModels.timeRemaining": {
+    "defaultMessage": "Còn khoảng {time}"
   },
   "skinkLocalModels.tooSmall": {
     "defaultMessage": "Trợ lý cục bộ có thể sẽ chậm và không ổn định trên máy tính này."

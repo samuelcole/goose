@@ -5045,6 +5045,9 @@
   "skinkLocalModels.downloadSize": {
     "defaultMessage": "{size} download"
   },
+  "skinkLocalModels.downloadedOfTotal": {
+    "defaultMessage": "{downloaded} van {total}"
+  },
   "skinkLocalModels.downloading": {
     "defaultMessage": "Bezig met downloaden van {modelName}"
   },
@@ -5071,6 +5074,9 @@
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Download wordt gestart..."
+  },
+  "skinkLocalModels.timeRemaining": {
+    "defaultMessage": "Nog ongeveer {time}"
   },
   "skinkLocalModels.tooSmall": {
     "defaultMessage": "Een lokale assistent zou op deze computer waarschijnlijk traag en onbetrouwbaar aanvoelen."

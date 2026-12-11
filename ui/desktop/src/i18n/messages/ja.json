@@ -4718,6 +4718,9 @@
   "skinkLocalModels.downloadSize": {
     "defaultMessage": "{size}のダウンロード"
   },
+  "skinkLocalModels.downloadedOfTotal": {
+    "defaultMessage": "{downloaded} / {total}"
+  },
   "skinkLocalModels.downloading": {
     "defaultMessage": "{modelName}をダウンロード中"
   },
@@ -4744,6 +4747,9 @@
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "ダウンロードを開始中..."
+  },
+  "skinkLocalModels.timeRemaining": {
+    "defaultMessage": "残り約{time}"
   },
   "skinkLocalModels.tooSmall": {
     "defaultMessage": "このコンピューターでは、ローカルアシスタントの動作が遅く、不安定になる可能性があります。"

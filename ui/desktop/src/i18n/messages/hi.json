@@ -4718,6 +4718,9 @@
   "skinkLocalModels.downloadSize": {
     "defaultMessage": "{size} डाउनलोड"
   },
+  "skinkLocalModels.downloadedOfTotal": {
+    "defaultMessage": "{total} में से {downloaded}"
+  },
   "skinkLocalModels.downloading": {
     "defaultMessage": "{modelName} डाउनलोड हो रहा है"
   },
@@ -4744,6 +4747,9 @@
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "डाउनलोड प्रारंभ हो रहा है..."
+  },
+  "skinkLocalModels.timeRemaining": {
+    "defaultMessage": "लगभग {time} बाकी"
   },
   "skinkLocalModels.tooSmall": {
     "defaultMessage": "इस कंप्यूटर पर स्थानीय सहायक धीमा और अविश्वसनीय लग सकता है।"

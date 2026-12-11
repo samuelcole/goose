@@ -4718,6 +4718,9 @@
   "skinkLocalModels.downloadSize": {
     "defaultMessage": "{size} 下載"
   },
+  "skinkLocalModels.downloadedOfTotal": {
+    "defaultMessage": "{downloaded} / {total}"
+  },
   "skinkLocalModels.downloading": {
     "defaultMessage": "正在下載 {modelName}"
   },
@@ -4744,6 +4747,9 @@
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "正在開始下載…"
+  },
+  "skinkLocalModels.timeRemaining": {
+    "defaultMessage": "大約還剩 {time}"
   },
   "skinkLocalModels.tooSmall": {
     "defaultMessage": "在這台電腦上，本機助理可能會感覺緩慢且不可靠。"

@@ -4718,6 +4718,9 @@
   "skinkLocalModels.downloadSize": {
     "defaultMessage": "Muat turun {size}"
   },
+  "skinkLocalModels.downloadedOfTotal": {
+    "defaultMessage": "{downloaded} daripada {total}"
+  },
   "skinkLocalModels.downloading": {
     "defaultMessage": "Memuat turun {modelName}"
   },
@@ -4744,6 +4747,9 @@
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Memulakan muat turun..."
+  },
+  "skinkLocalModels.timeRemaining": {
+    "defaultMessage": "Lebih kurang {time} lagi"
   },
   "skinkLocalModels.tooSmall": {
     "defaultMessage": "Pembantu tempatan mungkin terasa perlahan dan tidak boleh dipercayai pada komputer ini."

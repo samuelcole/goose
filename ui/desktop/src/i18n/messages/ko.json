@@ -4718,6 +4718,9 @@
   "skinkLocalModels.downloadSize": {
     "defaultMessage": "{size} 다운로드"
   },
+  "skinkLocalModels.downloadedOfTotal": {
+    "defaultMessage": "{total} 중 {downloaded}"
+  },
   "skinkLocalModels.downloading": {
     "defaultMessage": "{modelName} 다운로드 중"
   },
@@ -4744,6 +4747,9 @@
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "다운로드 시작 중..."
+  },
+  "skinkLocalModels.timeRemaining": {
+    "defaultMessage": "약 {time} 남음"
   },
   "skinkLocalModels.tooSmall": {
     "defaultMessage": "이 컴퓨터에서는 로컬 어시스턴트가 느리고 불안정하게 느껴질 수 있습니다."

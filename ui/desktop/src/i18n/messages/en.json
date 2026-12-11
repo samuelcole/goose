@@ -5045,6 +5045,9 @@
   "skinkLocalModels.downloadSize": {
     "defaultMessage": "{size} download"
   },
+  "skinkLocalModels.downloadedOfTotal": {
+    "defaultMessage": "{downloaded} of {total}"
+  },
   "skinkLocalModels.downloading": {
     "defaultMessage": "Downloading {modelName}"
   },
@@ -5071,6 +5074,9 @@
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Starting download..."
+  },
+  "skinkLocalModels.timeRemaining": {
+    "defaultMessage": "About {time} remaining"
   },
   "skinkLocalModels.tooSmall": {
     "defaultMessage": "A local assistant would likely feel slow and unreliable on this computer."

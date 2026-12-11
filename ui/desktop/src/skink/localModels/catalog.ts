@@ -35,6 +35,13 @@ export const OLLAMA_ALLOWLIST: string[] = ['gemma3:4b', 'gemma3:12b', 'qwen3:8b'
 // model's own working files.
 const DOWNLOAD_HEADROOM_BYTES = 10 * GiB;
 
+export function plainModelName(
+  modelId: string,
+  catalog: SuggestedModel[] = SUGGESTED_LOCAL_MODELS
+): string {
+  return catalog.find((model) => model.spec === modelId)?.name ?? modelId;
+}
+
 export type SuggestionResult =
   | { kind: 'suggest'; model: SuggestedModel }
   | { kind: 'too-small' }

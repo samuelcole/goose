@@ -13,7 +13,12 @@ import {
 } from '../../acp/local-inference';
 import { defineMessages, useIntl } from '../../i18n';
 import { errorMessage as formatErrorMessage } from '../../utils/conversionUtils';
-import { chooseSuggestion, OLLAMA_ALLOWLIST, type SuggestionResult } from './catalog';
+import {
+  chooseSuggestion,
+  OLLAMA_ALLOWLIST,
+  plainModelName,
+  type SuggestionResult,
+} from './catalog';
 
 const i18n = defineMessages({
   checkingMachine: {
@@ -95,6 +100,14 @@ const i18n = defineMessages({
   downloadFailed: {
     id: 'skinkLocalModels.downloadFailed',
     defaultMessage: 'The download failed.',
+  },
+  downloadedOfTotal: {
+    id: 'skinkLocalModels.downloadedOfTotal',
+    defaultMessage: '{downloaded} of {total}',
+  },
+  timeRemaining: {
+    id: 'skinkLocalModels.timeRemaining',
+    defaultMessage: 'About {time} remaining',
   },
 });
 
@@ -249,7 +262,7 @@ export default function SuggestedLocalModel({
       // best-effort
     }
     setDownloadProgress(null);
-    setPhase('ready');
+    await load();
   };
 
   if (phase === 'loading') {
@@ -278,7 +291,7 @@ export default function SuggestedLocalModel({
   }
 
   if (phase === 'downloading') {
-    const modelName = downloadModelId ?? '';
+    const modelName = downloadModelId ? plainModelName(downloadModelId) : '';
     return (
       <div className="p-4 border rounded-xl bg-background-muted space-y-3">
         <div className="border border-border-subtle rounded-lg p-4 bg-background-default">
@@ -297,8 +310,10 @@ export default function SuggestedLocalModel({
 
               <div className="flex justify-between text-xs text-text-muted">
                 <span>
-                  {formatBytes(downloadProgress.bytesDownloaded)} of{' '}
-                  {formatBytes(downloadProgress.totalBytes)}
+                  {intl.formatMessage(i18n.downloadedOfTotal, {
+                    downloaded: formatBytes(downloadProgress.bytesDownloaded),
+                    total: formatBytes(downloadProgress.totalBytes),
+                  })}
                 </span>
                 <span>{downloadProgress.progressPercent.toFixed(0)}%</span>
               </div>
@@ -311,11 +326,12 @@ export default function SuggestedLocalModel({
                 )}
                 {downloadProgress.etaSeconds != null && downloadProgress.etaSeconds > 0 && (
                   <span>
-                    ~
-                    {downloadProgress.etaSeconds < 60
-                      ? `${Math.round(downloadProgress.etaSeconds)}s`
-                      : `${Math.round(downloadProgress.etaSeconds / 60)}m`}{' '}
-                    remaining
+                    {intl.formatMessage(i18n.timeRemaining, {
+                      time:
+                        downloadProgress.etaSeconds < 60
+                          ? `${Math.round(downloadProgress.etaSeconds)}s`
+                          : `${Math.round(downloadProgress.etaSeconds / 60)}m`,
+                    })}
                   </span>
                 )}
               </div>
@@ -349,7 +365,7 @@ export default function SuggestedLocalModel({
           onClick={() => void finishSetup('local', downloaded.id)}
           className="w-full px-4 py-2.5 bg-blue-600 rounded-lg text-white text-sm font-medium transition-colors hover:bg-blue-700 cursor-pointer"
         >
-          {intl.formatMessage(i18n.useDownloaded, { modelId: downloaded.id })}
+          {intl.formatMessage(i18n.useDownloaded, { modelId: plainModelName(downloaded.id) })}
         </button>
       </div>
     );

@@ -142,9 +142,9 @@ describe('SuggestedLocalModel', () => {
     const { user } = renderPicker();
 
     await user.click(await screen.findByRole('button', { name: /Download and use/i }));
-    expect(await screen.findByText(new RegExp(`Downloading ${suggestion.model.name}`))).toBeInTheDocument();
+    expect(await screen.findByText(`Downloading ${suggestion.model.name}`)).toBeInTheDocument();
     await screen.findByText(/remaining/);
-    expect(screen.queryByText(new RegExp(suggestion.model.spec))).not.toBeInTheDocument();
+    expect(screen.queryByText(suggestion.model.spec, { exact: false })).not.toBeInTheDocument();
   });
 
   it('names an already-downloaded suggested model in plain words', async () => {
@@ -155,9 +155,7 @@ describe('SuggestedLocalModel', () => {
     ]);
     const { user, onConfigured } = renderPicker();
 
-    await user.click(
-      await screen.findByRole('button', { name: `Use ${suggestion.model.name}` })
-    );
+    await user.click(await screen.findByRole('button', { name: `Use ${suggestion.model.name}` }));
     expect(onConfigured).toHaveBeenCalledWith('local', suggestion.model.spec);
   });
 
