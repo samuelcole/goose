@@ -1543,7 +1543,70 @@ describe('web pane', () => {
     const note = JSON.parse(result.text).note;
     expect(note).toMatch(/offers its own tools.*asked in the chat/);
     expect(note).toMatch(/tell the user/i);
+    expect(note).toMatch(/appear in your tools/i);
+    expect(note).toMatch(/don't ask again/i);
     expect(grants.hasGrant('s1', 'https://tale.fyi')).toBe(false);
+  });
+
+  describe('when the user allows the site mid-turn', () => {
+    const page = {
+      url: 'https://tale.fyi/walden',
+      title: 'Walden',
+      text: 'Chapter one.',
+      selection: '',
+    };
+
+    async function openAskedSite(): Promise<void> {
+      await webPane.attachPagesSession('s1');
+      grants.noteUngrantedOffer('s1', 'https://tale.fyi');
+      await callPaneTool('webpane_open', { url: 'https://tale.fyi/walden' });
+    }
+
+    async function readText(): Promise<string> {
+      electronWebPane.read.mockResolvedValueOnce(page);
+      return ((await callPaneTool('webpane_read')) as { text: string }).text;
+    }
+
+    it.each(['session', 'always'] as const)(
+      "tells the agent's next pane call, once, after %s",
+      async (scope) => {
+        await openAskedSite();
+        grants.answerBanner('s1', scope);
+
+        const next = await readText();
+        expect(next).toMatch(/The user allowed https:\/\/tale\.fyi's own tools/);
+        expect(next).toMatch(/don't ask for them again/i);
+        expect(next).toContain('Chapter one.');
+        expect(await readText()).not.toMatch(/allowed/);
+      }
+    );
+
+    it('says nothing while the question is unanswered, or after "Not now"', async () => {
+      await openAskedSite();
+      expect(await readText()).not.toMatch(/allowed/);
+      grants.dismissOffer('s1');
+      expect(await readText()).not.toMatch(/allowed/);
+      expect(grants.hasGrant('s1', 'https://tale.fyi')).toBe(false);
+    });
+
+    it("says nothing in another chat, or for a site the agent wasn't told about", async () => {
+      await openAskedSite();
+      await webPane.attachPagesSession('s2');
+      grants.noteUngrantedOffer('s2', 'https://other.example');
+      grants.answerBanner('s2', 'session');
+      expect(await readText()).not.toMatch(/allowed/);
+    });
+
+    it('keeps the open result parseable when it carries the note', async () => {
+      await openAskedSite();
+      grants.answerBanner('s1', 'session');
+      const result = (await callPaneTool('webpane_open', {
+        url: 'https://tale.fyi/walden',
+      })) as { text: string };
+      const parsed = JSON.parse(result.text);
+      expect(parsed.url).toBe('https://tale.fyi/walden');
+      expect(parsed.note).toMatch(/The user allowed https:\/\/tale\.fyi's own tools/);
+    });
   });
 
   it('offers page tools per document only once the origin has a grant, and withdraws them on navigation and close', async () => {
