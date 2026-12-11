@@ -187,6 +187,45 @@ describe('Hub', () => {
     await vi.waitFor(() => expect(retainUserTurn).toHaveBeenCalledWith('session-1', DRAFT));
   });
 
+  it('starts a chat from a Try these prompt, as a suggestion rather than something the user typed', async () => {
+    vi.mocked(createSession).mockResolvedValue({ id: 'session-1' } as Session);
+    const recallForTurn = vi.fn().mockResolvedValue([]);
+    Object.defineProperty(window, 'electron', {
+      writable: true,
+      value: {
+        ...window.electron,
+        memory: {
+          getSettings: vi.fn().mockResolvedValue({ backend: 'milamem', mode: 'turn' }),
+          recallForTurn,
+          retainUserTurn: vi.fn(),
+        },
+      },
+    });
+    const setView = vi.fn();
+    renderHub({ current: '' }, setView);
+
+    const tale = screen.getByRole('button', { name: /tale\.fyi/ });
+    const prompt = tale.textContent ?? '';
+    await act(async () => fireEvent.click(tale));
+
+    await waitFor(() =>
+      expect(setView).toHaveBeenCalledWith('pair', {
+        disableAnimation: true,
+        resumeSessionId: 'session-1',
+        initialMessage: { msg: prompt, images: [] },
+      })
+    );
+    const message: Message = {
+      id: 'suggested-message',
+      role: 'user',
+      created: 1,
+      content: [{ type: 'text', text: prompt }],
+      metadata: { userVisible: true, agentVisible: true },
+    };
+    await takeTurnRecallBlocks('session-1', message);
+    expect(recallForTurn).not.toHaveBeenCalled();
+  });
+
   it.each([undefined, '/projects/payments'])(
     'starts in the inherited folder unless another folder is selected (%s)',
     async (selectedDir) => {
