@@ -227,7 +227,7 @@ describe('generalizing a guide', () => {
     };
     const started = Date.now();
     generalizeMap(map, NO_TERMS);
-    expect(Date.now() - started).toBeLessThan(250);
+    expect(Date.now() - started).toBeLessThan(150);
   });
 
   it('replaces the whole of an id that contains another, leaving no part of it', () => {

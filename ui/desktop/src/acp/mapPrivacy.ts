@@ -171,12 +171,24 @@ export function generalizeMap(map: AgentMap, terms: PersonalTerms): number {
     );
   }
 
+  // One pattern for every id, longest first, so an id that contains another
+  // is replaced whole and each field is scanned once rather than once per id.
+  const idPattern =
+    ids.size > 0
+      ? new RegExp(
+          [...ids]
+            .sort((a, b) => b.length - a.length)
+            .map(escapeRegExp)
+            .join('|'),
+          'gi'
+        )
+      : null;
   // Each match starts only where its run of characters starts. A match found
   // later in a run would also be found at its start, so nothing changes,
   // but a long run is scanned once rather than again from every character.
   const replacements: Array<[RegExp, string]> = [
     [/(?<![^\s/@])[^\s/@]+@[^\s/@]+\.[a-z]{2,}/gi, '{email}'],
-    ...[...ids].map((id): [RegExp, string] => [new RegExp(escapeRegExp(id), 'gi'), '{id}']),
+    ...(idPattern ? [[idPattern, '{id}'] as [RegExp, string]] : []),
     // Order, tracking and account numbers reach names and titles without
     // passing through a path, as in a link called "Order 88123".
     [/(?<![\p{L}\p{N}])[\p{L}\p{N}]*\d{4,}[\p{L}\p{N}]*/gu, '{id}'],
