@@ -80,7 +80,8 @@ if (process.isMainFrame) {
   // Most pages never register a tool, so they never sync. Saying they loaded
   // lets the agent's open stop waiting for tools that won't come. The task
   // queues it behind a tool list the page's load handlers just registered.
-  window.addEventListener('load', () => {
+  window.addEventListener('load', (event) => {
+    if (!event.isTrusted) return;
     setTimeout(() => ipcRenderer.send('web-pane-page:loaded', documentId), 0);
   });
 

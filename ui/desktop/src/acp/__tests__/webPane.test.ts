@@ -1116,7 +1116,7 @@ describe('web pane', () => {
     expect(JSON.parse(result.text).note).toMatch(/offers its own tools/);
   });
 
-  it("waits out the grace when only an earlier document reported it loaded", async () => {
+  it('waits out the grace when only an earlier document reported it loaded', async () => {
     await webPane.attachPagesSession('s1');
     electronWebPane.open.mockImplementationOnce(async (sessionId: string, _guestId, url) => {
       const { host, origin } = new URL(url);
