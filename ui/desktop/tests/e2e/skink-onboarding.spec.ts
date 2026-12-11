@@ -42,5 +42,11 @@ test.describe('Skink onboarding', () => {
       await expect(page.locator('[data-testid="chat-input"]')).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Welcome to Skink' })).toHaveCount(0);
     });
+
+    test('an empty chat offers a few things to try, Tale first', async ({ goosePage: page }) => {
+      const tryThese = page.getByTestId('try-these');
+      await expect(tryThese.getByRole('heading', { name: 'Try these' })).toBeVisible();
+      await expect(tryThese.getByRole('button').first()).toContainText('tale.fyi');
+    });
   });
 });
