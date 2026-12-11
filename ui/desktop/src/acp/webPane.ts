@@ -25,6 +25,7 @@ import { recordReceipt } from './siteReceipts';
 import { answerPromptRequest, endPromptSessions } from './pagePrompts';
 import { traceAction, traceOpen, traceRead } from './mapInduction';
 import { BOT_CHECK_NOTE, isBotCheck } from './botCheck';
+import { pagesMcpServer } from './pagesServer';
 import {
   learnedMapsOn,
   parseGuide,
@@ -2028,19 +2029,11 @@ async function pageSettled(sessionId: string): Promise<void> {
 }
 
 async function attach(sessionId: string): Promise<void> {
-  const { url, token } = await window.electron.pages.attach(sessionId);
+  const server = await pagesMcpServer(sessionId);
   const client = await getAcpClient();
   await client.goose.sessionExtensionsAdd_unstable({
     sessionId,
-    extension: {
-      type: 'mcp',
-      server: {
-        type: 'http',
-        name: 'pages',
-        url,
-        headers: [{ name: 'Authorization', value: `Bearer ${token}` }],
-      },
-    },
+    extension: { type: 'mcp', server },
   });
   setPaneTools(sessionId, PANE_TOOLS, paneToolHandler(sessionId));
 }
