@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { parseEntry, createTranscriptCursor } from './solstone';
+import { describe, expect, it, vi } from 'vitest';
+import { parseEntry, createTranscriptCursor, readSolstoneDay } from './solstone';
 
 // Solstone escapes markdown punctuation in transcript entries.
 const esc = (s: string) => s.replace(/([[\]():.,'!\\-])/g, '\\$1');
@@ -55,5 +55,54 @@ describe('createTranscriptCursor', () => {
     const cursor = createTranscriptCursor(day, start);
     const lines = cursor.take([esc('[14:00:01] A: yes'), esc('[14:00:09] A: yes')]);
     expect(lines).toHaveLength(2);
+  });
+});
+
+describe('readSolstoneDay', () => {
+  const page = (entries: string[][], next_cursor: string | null) => ({
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          segments: entries.map((e, i) => ({
+            date: '20261211',
+            time: `14:${i}0-14:${i}5`,
+            entries: e,
+          })),
+          next_cursor,
+        }),
+      },
+    ],
+  });
+
+  it('reads every page of the day, in order', async () => {
+    const callTool = vi
+      .fn()
+      .mockResolvedValueOnce(page([['a1', 'a2'], ['b1']], 'c2'))
+      .mockResolvedValueOnce(page([['c1']], null));
+    expect(await readSolstoneDay(callTool, '2026-12-11')).toEqual(['a1', 'a2', 'b1', 'c1']);
+    expect(callTool).toHaveBeenNthCalledWith(1, 'get_transcript', { day: '2026-12-11' });
+    expect(callTool).toHaveBeenNthCalledWith(2, 'get_transcript', {
+      day: '2026-12-11',
+      cursor: 'c2',
+    });
+  });
+
+  it('fails on an error result or an unreadable reply, rather than reading nothing', async () => {
+    await expect(
+      readSolstoneDay(
+        async () => ({ isError: true, content: [{ type: 'text', text: 'no' }] }),
+        '2026-12-11'
+      )
+    ).rejects.toThrow();
+    await expect(
+      readSolstoneDay(async () => ({ content: [{ type: 'text', text: 'not json' }] }), '2026-12-11')
+    ).rejects.toThrow();
+  });
+
+  it('stops after a bounded number of pages', async () => {
+    const callTool = vi.fn(async () => page([['x']], 'again'));
+    await expect(readSolstoneDay(callTool, '2026-12-11')).rejects.toThrow(/pages/);
+    expect(callTool.mock.calls.length).toBeLessThanOrEqual(50);
   });
 });

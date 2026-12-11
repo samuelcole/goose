@@ -58,3 +58,38 @@ export function createTranscriptCursor(day: string, startedAt: string) {
     },
   };
 }
+
+export interface ToolResult {
+  isError?: boolean;
+  content?: { type: string; text?: string }[];
+}
+
+/** Calls one of the journal's tools, by its own name, with Skink as the client. */
+export type SolstoneCall = (name: string, args: Record<string, unknown>) => Promise<ToolResult>;
+
+const MAX_PAGES = 50;
+
+/** Every spoken transcript entry of a day, in order, following the journal's pages. */
+export async function readSolstoneDay(callTool: SolstoneCall, day: string): Promise<string[]> {
+  const entries: string[] = [];
+  let cursor: string | null = null;
+  for (let pages = 0; pages < MAX_PAGES; pages++) {
+    const result = await callTool('get_transcript', cursor ? { day, cursor } : { day });
+    const text = (result.content ?? [])
+      .map((c) => (c.type === 'text' ? (c.text ?? '') : ''))
+      .join('');
+    if (result.isError) throw new Error(`get_transcript failed: ${text.slice(0, 200)}`);
+    const page = JSON.parse(text) as {
+      segments?: { entries?: unknown[] }[];
+      next_cursor?: string | null;
+    };
+    for (const segment of page.segments ?? []) {
+      for (const entry of segment.entries ?? []) {
+        if (typeof entry === 'string') entries.push(entry);
+      }
+    }
+    cursor = page.next_cursor ?? null;
+    if (!cursor) return entries;
+  }
+  throw new Error(`get_transcript returned more than ${MAX_PAGES} pages for ${day}`);
+}
