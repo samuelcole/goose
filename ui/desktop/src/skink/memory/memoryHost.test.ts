@@ -1162,7 +1162,8 @@ describe('memoryHost after the server stops unexpectedly', () => {
   function crashableHost(
     extraArgs: string[] = [],
     backend: () => MemoryBackend = () => 'milamem',
-    logger?: MemoryHostOptions['logger']
+    logger?: MemoryHostOptions['logger'],
+    restartBackoff = backoff
   ) {
     const storageDir = makeTmpDir();
     const pidFile = path.join(storageDir, 'server.pid');
@@ -1182,7 +1183,7 @@ describe('memoryHost after the server stops unexpectedly', () => {
     const { host } = makeHost({
       storageDir,
       readMemorySettings: () => ({ backend: backend(), mode: 'turn' }),
-      restartBackoff: backoff,
+      restartBackoff,
       logger,
       env: {
         ...process.env,
@@ -1242,6 +1243,34 @@ describe('memoryHost after the server stops unexpectedly', () => {
       expect(starts[i] - starts[i - 1]).toBeGreaterThanOrEqual(delays[i - 1]);
     }
   }, 30_000);
+
+  it('restarts promptly again after a server that stayed up crashes, and backs off only in a loop', async () => {
+    const infos: string[] = [];
+    const { host, pidFile } = crashableHost(
+      [],
+      () => 'milamem',
+      { info: (...args) => infos.push(args.join(' ')), error: () => {} },
+      { initialMs: 100, maxMs: 400, stableMs: 1000 }
+    );
+    const delays = () =>
+      infos
+        .map((line) => /restarting the memory server in (\d+)ms/.exec(line)?.[1])
+        .filter(Boolean)
+        .map(Number);
+    const killAndAwaitRestart = async (count: number) => {
+      process.kill(Number(fs.readFileSync(pidFile, 'utf8')), 'SIGKILL');
+      await expect.poll(() => delays().length, { timeout: 5000 }).toBe(count);
+      await expect.poll(() => host.getStatus(), { timeout: 10_000 }).toBe('ready');
+    };
+    await host.start();
+
+    await killAndAwaitRestart(1);
+    await killAndAwaitRestart(2);
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await killAndAwaitRestart(3);
+
+    expect(delays()).toEqual([100, 200, 100]);
+  }, 40_000);
 
   it('closes a restarting server when the app stops before it is up, and restarts nothing', async () => {
     const { host, pidFile, startsFile } = crashableHost(['--init-delay-ms', '500']);
