@@ -2546,6 +2546,9 @@
   "modelsBottomBar.localModelSettingsTitle": {
     "defaultMessage": "Local Model Settings — {modelName}"
   },
+  "modelsBottomBar.onThisComputer": {
+    "defaultMessage": "{modelName} on this computer"
+  },
   "modelsBottomBar.recentModels": {
     "defaultMessage": "Recent"
   },

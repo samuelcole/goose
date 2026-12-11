@@ -21,6 +21,7 @@ import type { Message } from '../../../../types/message';
 import type { RecentModel } from '../../../../utils/settings';
 import { addToRecentModels } from '../../../../utils/recentModels';
 import { trackModelChanged } from '../../../../utils/analytics';
+import { suggestedModelName } from '../../../../skink/localModels/catalog';
 
 const i18n = defineMessages({
   selectModel: {
@@ -54,6 +55,10 @@ const i18n = defineMessages({
   recentModels: {
     id: 'modelsBottomBar.recentModels',
     defaultMessage: 'Recent',
+  },
+  onThisComputer: {
+    id: 'modelsBottomBar.onThisComputer',
+    defaultMessage: '{modelName} on this computer',
   },
 });
 
@@ -116,7 +121,14 @@ export default function ModelsBottomBar({
   // Show a visible loading placeholder while session metadata is still being fetched,
   // rather than flashing the config default or leaving the footer blank.
   const isModelLoading = Boolean(sessionId && !sessionLoaded);
-  const displayModel = currentModel || providerDefaultModel || displayModelName;
+  // Models Skink suggests go by their plain name; any other keeps its ID.
+  const plainLabel = (provider: string | null, model: string | null) => {
+    const modelName = provider ? suggestedModelName(provider, model) : null;
+    return modelName ? intl.formatMessage(i18n.onThisComputer, { modelName }) : null;
+  };
+  const currentPlainLabel = plainLabel(currentProvider, currentModel);
+  const displayModel =
+    currentPlainLabel || currentModel || providerDefaultModel || displayModelName;
   const resolvedModel = latestInference?.resolvedModel ?? null;
   const shouldShowResolvedModel = Boolean(
     !isModelLoading &&
@@ -128,9 +140,17 @@ export default function ModelsBottomBar({
   const loadingModelLabel = intl.formatMessage(i18n.loadingModel);
   const triggerLabel = isModelLoading ? loadingModelLabel : displayModel;
   const triggerProvider =
-    currentProvider && (currentModel || providerDefaultModel) ? currentProvider : null;
-  const triggerTitle = triggerProvider ? `${triggerProvider}/${triggerLabel}` : triggerLabel;
-  const menuModelLabel = isModelLoading ? loadingModelLabel : displayModelName;
+    currentProvider && (currentModel || providerDefaultModel) && !currentPlainLabel
+      ? currentProvider
+      : null;
+  const triggerTitle = currentPlainLabel
+    ? `${currentProvider}/${currentModel}`
+    : triggerProvider
+      ? `${triggerProvider}/${triggerLabel}`
+      : triggerLabel;
+  const menuModelLabel = isModelLoading
+    ? loadingModelLabel
+    : (currentPlainLabel ?? displayModelName);
 
   useEffect(() => {
     if (!currentProvider) return;
@@ -272,7 +292,7 @@ export default function ModelsBottomBar({
           </h6>
           <p className="flex items-center justify-between text-sm mx-2 pb-2 border-b mb-2">
             {menuModelLabel}
-            {!isModelLoading && displayProvider && ` — ${displayProvider}`}
+            {!isModelLoading && !currentPlainLabel && displayProvider && ` — ${displayProvider}`}
           </p>
           {shouldShowResolvedModel && resolvedDisplayModelName && (
             <div className="mx-2 pb-2 border-b mb-2">
@@ -296,7 +316,8 @@ export default function ModelsBottomBar({
                 >
                   <History className="mr-2 h-3.5 w-3.5 flex-shrink-0 text-text-secondary" />
                   <span className="truncate">
-                    {getModelDisplayName(recent.model)} — {recent.provider}
+                    {plainLabel(recent.provider, recent.model) ??
+                      `${getModelDisplayName(recent.model)} — ${recent.provider}`}
                   </span>
                 </DropdownMenuItem>
               ))}
