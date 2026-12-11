@@ -12,7 +12,6 @@ export interface LocalModelsMachineInfo {
   freeDiskBytes: number;
 }
 
-const OLLAMA_TAGS_URL = `${OLLAMA_URL}/api/tags`;
 const OLLAMA_TIMEOUT_MS = 1_000;
 
 export async function getMachineInfo(): Promise<LocalModelsMachineInfo> {
@@ -23,19 +22,27 @@ export async function getMachineInfo(): Promise<LocalModelsMachineInfo> {
   };
 }
 
-interface OllamaTagsResponse {
-  models?: { name?: unknown }[];
+async function getOllamaJson(path: string): Promise<unknown> {
+  const response = await fetch(`${OLLAMA_URL}${path}`, {
+    signal: AbortSignal.timeout(OLLAMA_TIMEOUT_MS),
+  });
+  return response.ok ? response.json() : null;
+}
+
+// Something else can hold Ollama's port. Ollama reports its version; other
+// servers there are left alone. A program set on posing as Ollama can still
+// pass, as with any local address.
+async function isOllama(): Promise<boolean> {
+  const body = (await getOllamaJson('/api/version')) as { version?: unknown } | null;
+  return typeof body?.version === 'string' && body.version.length > 0;
 }
 
 /** Never throws: Ollama not running, or not answering, is just no models. */
 export async function listInstalledOllamaModels(): Promise<string[]> {
   try {
-    const response = await fetch(OLLAMA_TAGS_URL, {
-      signal: AbortSignal.timeout(OLLAMA_TIMEOUT_MS),
-    });
-    if (!response.ok) return [];
-    const body = (await response.json()) as OllamaTagsResponse;
-    return (body.models ?? [])
+    if (!(await isOllama())) return [];
+    const body = (await getOllamaJson('/api/tags')) as { models?: { name?: unknown }[] } | null;
+    return (body?.models ?? [])
       .map((model) => model.name)
       .filter((name): name is string => typeof name === 'string' && name.length > 0);
   } catch {
