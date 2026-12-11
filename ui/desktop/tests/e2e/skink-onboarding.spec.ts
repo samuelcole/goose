@@ -4,17 +4,30 @@ import { test, expect } from './fixtures';
 // Needs no model, network or account: nothing here completes a sign-in.
 
 test.describe('Skink onboarding', () => {
-  test('a first launch welcomes you to Skink and offers Otari or your own provider', async ({
+  test('a first launch welcomes you to Skink with its own logo and three plain choices', async ({
     goosePage: page,
   }) => {
     await expect(page.getByRole('heading', { name: 'Welcome to Skink' })).toBeVisible();
-    await expect(page.getByText('Use Otari', { exact: true })).toBeVisible();
-    await expect(page.getByText('Connect to a Provider', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('skink-logo')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Online/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^On this computer/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Your account/ })).toBeVisible();
+    await expect(page.getByText(/gateway/)).toHaveCount(0);
     await expect(page.locator('[data-testid="chat-input"]')).toHaveCount(0);
   });
 
-  test("choosing your own provider lists goose's providers", async ({ goosePage: page }) => {
-    await page.getByText('Connect to a Provider', { exact: true }).click();
+  test('the welcome stays on screen after choosing', async ({ goosePage: page }) => {
+    await page.getByRole('button', { name: /^Your account/ }).click();
+    await expect(page.getByRole('button', { name: 'More options' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome to Skink' })).toBeVisible();
+    await expect(page.getByTestId('skink-logo')).toBeVisible();
+  });
+
+  test("More options under Your account lists goose's providers", async ({ goosePage: page }) => {
+    await page.getByRole('button', { name: /^Your account/ }).click();
+    const more = page.getByRole('button', { name: 'More options' });
+    await expect(more).toHaveCSS('cursor', 'pointer');
+    await more.click();
     // The picker takes focus when it opens.
     await expect(page.getByText('Select a provider', { exact: true })).toBeVisible();
     await page.keyboard.type('Anthropic');
