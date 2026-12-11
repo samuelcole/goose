@@ -88,7 +88,7 @@
         },
         "text": {
          "type": "string",
-         "description": "For type: the text to put in the field."
+         "description": "For type only: the text to put in the field."
         },
         "key": {
          "type": "string",
@@ -104,7 +104,7 @@
           "Backspace",
           "Delete"
          ],
-         "description": "For press: the key to send to the focused ref."
+         "description": "For press only: the key to send to the focused ref. To press a key after typing, add a press action after the type."
         },
         "why": {
          "type": "string",
