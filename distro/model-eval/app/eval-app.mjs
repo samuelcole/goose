@@ -19,7 +19,7 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TASKS } from './tasks.mjs';
-import { scoreTask } from './score.mjs';
+import { scoreResult } from './score.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RUN = join(HERE, '../../rendered-check/run.mjs');
@@ -85,15 +85,7 @@ function runTask({ task, seed, home, dir }) {
         return;
       }
       const result = JSON.parse(readFileSync(taskOut, 'utf8'));
-      const score = scoreTask(task, result);
-      if (result.timedOut) score.reasons.push('timed-out'), (score.pass = false);
-      // Google answers repeated automated searches with a captcha page. That's
-      // the eval's machine being blocked, not the model failing; it's counted
-      // apart so a summary can tell the two apart.
-      const blocked = [result.paneUrl, ...result.calls.map((c) => c.result)].some((s) =>
-        /google\.[a-z.]+\/sorry\//.test(s)
-      );
-      if (blocked) score.reasons.push('search-blocked');
+      const score = scoreResult(task, result);
       resolve({
         id: task.id,
         ...score,

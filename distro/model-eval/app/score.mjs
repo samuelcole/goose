@@ -100,3 +100,17 @@ export function scoreTask(task, { calls, answer, paneUrl }) {
   if (task.answer && !task.answer.test(answer)) reasons.push('wrong-answer');
   return { pass: reasons.length === 0, reasons };
 }
+
+// A whole run's result as phase.mjs saved it: the task's score, plus what the
+// run itself says about the attempt.
+export function scoreResult(task, result) {
+  const score = scoreTask(task, result);
+  if (result.timedOut) score.reasons.push('timed-out');
+  // Google answers repeated automated searches with a captcha page. That's
+  // the eval's machine being blocked, not the model failing; it's counted
+  // apart so a summary can tell the two apart.
+  if ([result.paneUrl, ...result.calls.map((c) => c.result)].some((s) => /google\.[a-z.]+\/sorry\//.test(s)))
+    score.reasons.push('search-blocked');
+  score.pass = score.reasons.length === 0;
+  return score;
+}
