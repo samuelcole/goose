@@ -185,7 +185,7 @@ describe('SitesCard: what the agent keeps about a site', () => {
     await waitFor(() => expect(maps.siteToolsFor(SHOP)).toEqual([]));
   });
 
-  it("shows a tool that runs without asking, and asks again once the user says so", async () => {
+  it('shows a tool that runs without asking, and asks again once the user says so', async () => {
     const { AgentMapsCard } = await load();
     const toolGrants = await import('../../../acp/toolGrants');
     toolGrants.resetToolGrantsForTests();

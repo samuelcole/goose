@@ -68,6 +68,9 @@
   "acting.yes": {
     "defaultMessage": "Ja"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "Ja, niet meer vragen voor deze tool"
+  },
   "acting.yourTool": {
     "defaultMessage": "Een hulpmiddel dat je agent voor deze site heeft gemaakt. In zijn eigen woorden:"
   },
@@ -4463,8 +4466,17 @@
   "settings.agentMaps.titleField": {
     "defaultMessage": "Titel"
   },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "Opnieuw vragen"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "Opnieuw vragen voordat {name} wordt uitgevoerd"
+  },
   "settings.agentMaps.toolInputs": {
     "defaultMessage": "Invoer: {inputs}"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "Wordt uitgevoerd zonder te vragen"
   },
   "settings.agentMaps.toolsHeading": {
     "defaultMessage": "De eigen tools van de agent voor deze site"

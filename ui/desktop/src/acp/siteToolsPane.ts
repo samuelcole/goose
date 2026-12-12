@@ -37,6 +37,8 @@ import {
 const documentIdFor = (sessionId: string) => `site-tools:${sessionId}`;
 // The user's own runs, by call: the tool revision they saw when they pressed Run.
 const pinnedRevisions = new Map<string, string>();
+// The agent's runs by name, by call: the revision the gate was asked about.
+const agentRevisions = new Map<string, string>();
 let userRunCounter = 0;
 const offered = new Map<string, string>();
 // Calls stopped by the user or the agent: their outcome says nothing about the tool.
@@ -122,6 +124,14 @@ function handlerFor(sessionId: string, origin: string, host: SiteToolsPaneHost):
           text: `${name} changed since you opened it.`,
           isError: true,
           structuredContent: { userRun: { kind: 'refused', reason: 'changed' } },
+        };
+      }
+      // So does the user's yes, or their "don't ask again", to the agent's run.
+      const gated = agentRevisions.get(callId);
+      if (gated !== undefined && gated !== toolRevision(tool)) {
+        return {
+          text: `${name} changed while the call waited, so it didn't run. Run it again.`,
+          isError: true,
         };
       }
       const outcome = await window.electron.siteTools.run(sessionId, callId, {
@@ -233,7 +243,7 @@ export async function saveSiteToolTool(
   return {
     text: [
       `Saved ${saved.name} to your tools for ${origin}. Run it with webpane_tool_run({name: "${saved.name}", input}); later chats see it in the site's map.`,
-      'Each call asks the user first, or runs on its own only where they let you act on your own.',
+      'Each call asks the user first, unless they let you act on your own there or told Skink not to ask again for that tool.',
       ...(shadowed
         ? [`The site offers its own ${saved.name}, which is used instead while it does.`]
         : []),
@@ -276,7 +286,16 @@ export async function runSiteToolTool(
     typeof args.input === 'object' && args.input !== null && !Array.isArray(args.input)
       ? (args.input as Record<string, unknown>)
       : {};
-  return callYourSiteTool(sessionId, `${callId}#tool`, name, input);
+  const tool = await loadSiteTool(origin, name);
+  if (!tool) return noSuchTool(origin, name);
+  const revision = toolRevision(tool);
+  const toolCallId = `${callId}#tool`;
+  agentRevisions.set(toolCallId, revision);
+  try {
+    return await callYourSiteTool(sessionId, toolCallId, name, input, undefined, revision);
+  } finally {
+    agentRevisions.delete(toolCallId);
+  }
 }
 
 /** webpane_tool_read: one of the agent's own tools for a site it names, or the site in the pane, with its input schema and code. */
@@ -361,6 +380,7 @@ export async function runSiteToolAsUser(
 
 export function resetSiteToolsPaneForTests(): void {
   pinnedRevisions.clear();
+  agentRevisions.clear();
   resetSiteToolResultsForTests();
   offered.clear();
   stopped.clear();

@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "是"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "是，此工具不再询问"
+  },
   "acting.yourTool": {
     "defaultMessage": "你的智能体为此网站制作的工具。用它的话说："
   },
@@ -4147,6 +4150,15 @@
   },
   "settings.agentMaps.deleteKeptTitle": {
     "defaultMessage": "删除你的智能体保存的关于 {site} 的内容？"
+  },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "重新询问"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "运行 {name} 前重新询问"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "无需询问即可运行"
   },
   "settings.agentSites.allowed": {
     "defaultMessage": "可以使用你的智能体"

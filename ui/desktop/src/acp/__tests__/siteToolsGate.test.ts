@@ -209,7 +209,9 @@ describe("don't ask again for one of the agent's own tools", () => {
     expect(gate.getApprovalPrompt('s1')).toBeNull();
     expect(call).toHaveBeenCalledTimes(2);
     // Every run is still a receipt.
-    expect(receipts.receiptsForOrigin(ORIGIN).filter((r) => r.tool === 'find_orders')).toHaveLength(2);
+    expect(receipts.receiptsForOrigin(ORIGIN).filter((r) => r.tool === 'find_orders')).toHaveLength(
+      2
+    );
   });
 
   it('asks again once the tool has changed', async () => {

@@ -55,7 +55,7 @@ describe('acting controls', () => {
     );
   });
 
-  it("offers \"don't ask again\" only where the card says so, and answers with it", async () => {
+  it('offers "don\'t ask again" only where the card says so, and answers with it', async () => {
     const yours = {
       tool: 'find_orders',
       args: {},

@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "Evet"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "Evet, bu araç için bir daha sorma"
+  },
   "acting.yourTool": {
     "defaultMessage": "Ajanınızın bu site için yaptığı bir araç. Kendi sözleriyle:"
   },
@@ -4147,6 +4150,15 @@
   },
   "settings.agentMaps.deleteKeptTitle": {
     "defaultMessage": "Aracınızın {site} hakkında tuttukları silinsin mi?"
+  },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "Yeniden sor"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "{name} çalıştırılmadan önce yeniden sor"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "Sormadan çalışır"
   },
   "settings.agentSites.allowed": {
     "defaultMessage": "Ajanınızı kullanabilir"

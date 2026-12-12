@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "Ja"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "Ja, für dieses Werkzeug nicht mehr fragen"
+  },
   "acting.yourTool": {
     "defaultMessage": "Ein Werkzeug, das dein Agent für diese Website gebaut hat. In seinen Worten:"
   },
@@ -4147,6 +4150,15 @@
   },
   "settings.agentMaps.deleteKeptTitle": {
     "defaultMessage": "Löschen, was Ihr Agent über {site} speichert?"
+  },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "Erneut fragen"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "Vor dem Ausführen von {name} erneut fragen"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "Läuft ohne Nachfrage"
   },
   "settings.agentSites.allowed": {
     "defaultMessage": "Darf deinen Agenten verwenden"

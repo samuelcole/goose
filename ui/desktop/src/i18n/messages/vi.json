@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "Có"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "Có, không hỏi lại cho công cụ này"
+  },
   "acting.yourTool": {
     "defaultMessage": "Một công cụ tác tử của bạn tạo cho trang này. Theo lời của nó:"
   },
@@ -4147,6 +4150,15 @@
   },
   "settings.agentMaps.deleteKeptTitle": {
     "defaultMessage": "Xóa những gì tác tử của bạn lưu về {site}?"
+  },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "Hỏi lại"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "Hỏi lại trước khi chạy {name}"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "Chạy mà không hỏi"
   },
   "settings.agentSites.allowed": {
     "defaultMessage": "Có thể dùng tác tử của bạn"

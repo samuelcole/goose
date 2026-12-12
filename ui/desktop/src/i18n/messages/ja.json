@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "はい"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "はい、このツールについては今後確認しない"
+  },
   "acting.yourTool": {
     "defaultMessage": "エージェントがこのサイト用に作ったツールです。エージェントの説明:"
   },
@@ -4147,6 +4150,15 @@
   },
   "settings.agentMaps.deleteKeptTitle": {
     "defaultMessage": "{site} についてエージェントが保持している内容を削除しますか？"
+  },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "再度確認する"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "{name} を実行する前に再度確認する"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "確認なしで実行"
   },
   "settings.agentSites.allowed": {
     "defaultMessage": "エージェントを使用できる"

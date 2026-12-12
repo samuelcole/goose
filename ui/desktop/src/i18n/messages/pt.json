@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "Sim"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "Sim, não perguntar de novo para esta ferramenta"
+  },
   "acting.yourTool": {
     "defaultMessage": "Uma ferramenta que o seu agente criou para este site. Nas palavras dele:"
   },
@@ -4147,6 +4150,15 @@
   },
   "settings.agentMaps.deleteKeptTitle": {
     "defaultMessage": "Excluir o que seu agente guarda sobre {site}?"
+  },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "Perguntar de novo"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "Perguntar de novo antes de executar {name}"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "Executa sem perguntar"
   },
   "settings.agentSites.allowed": {
     "defaultMessage": "Pode usar o seu agente"

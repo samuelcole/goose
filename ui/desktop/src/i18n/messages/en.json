@@ -68,6 +68,9 @@
   "acting.yes": {
     "defaultMessage": "Yes"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "Yes, don't ask again for this tool"
+  },
   "acting.yourTool": {
     "defaultMessage": "A tool your agent made for this site. In its words:"
   },
@@ -4463,8 +4466,17 @@
   "settings.agentMaps.titleField": {
     "defaultMessage": "Title"
   },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "Ask again"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "Ask again before running {name}"
+  },
   "settings.agentMaps.toolInputs": {
     "defaultMessage": "Inputs: {inputs}"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "Runs without asking"
   },
   "settings.agentMaps.toolsHeading": {
     "defaultMessage": "The agent's own tools for this site"

@@ -40,6 +40,7 @@ import { generalizeMap, NO_TERMS, wordsOf, type PersonalTerms } from './mapPriva
 import { isBotCheck } from './botCheck';
 import { pageKind } from './pageKinds';
 import { PRESS_KEYS, type PressKey } from '../webPaneAct';
+import { revokeSiteTools, revokeTool } from './toolGrants';
 
 // Where maps were kept before they moved into the memory server.
 const LEGACY_MAPS_KEY = 'goose.agentMaps';
@@ -1061,6 +1062,7 @@ export async function saveSiteTool(
     if (!tools.some((t) => t.name === name))
       return { problems: [`there's no saved tool named ${name}`] };
     await bridge.deleteSiteTool(origin, name);
+    revokeTool(origin, name);
     toolBodies.delete(bodyKey(origin, name));
     const current = stored.get(origin) ?? { version: 1 as const, sections: [], workflows: [] };
     const kept = (current['x-skink']?.tools ?? []).filter((t) => t.name !== name);
@@ -1100,6 +1102,8 @@ export async function saveSiteTool(
       ],
     };
   }
+  // Whatever the user allowed was the tool before this save: they're asked again.
+  revokeTool(origin, tool.name);
   if (!(await bridge.putSiteTool(sessionId ?? 'app', origin, tool.name, body))) {
     return { problems: ["the memory server didn't keep it; nothing was saved"] };
   }
@@ -1516,6 +1520,7 @@ export function importMap(origin: string, json: string): boolean {
 }
 
 export function clearMap(origin: string): void {
+  revokeSiteTools(origin);
   if (stored.delete(origin)) persist(origin, undefined, 'app_learned');
 }
 
