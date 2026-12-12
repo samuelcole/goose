@@ -33,7 +33,12 @@ import { IntlTestWrapper } from '../i18n/test-utils';
 import { ChatState } from '../types/chatState';
 import { createUserMessage, type Message } from '../types/message';
 import { acpSteerSession } from '../acp/prompt';
-import { takePaneFromAgent, paneRefusalText, resetPaneControlForTests } from '../acp/paneControl';
+import {
+  letAgentDrivePane,
+  paneRefusalText,
+  resetPaneControlForTests,
+  takePaneFromAgent,
+} from '../acp/paneControl';
 
 function assistantMessage(text: string): Message {
   return {
@@ -96,6 +101,7 @@ describe('useChatSession steering', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetPaneControlForTests();
+    letAgentDrivePane('sess-1', 'turn');
     takePaneFromAgent('sess-1', { kind: 'scroll', url: 'https://shop.example/', at: Date.now() });
   });
 

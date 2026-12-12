@@ -40,7 +40,7 @@ A navigation the user starts while the agent is acting in the same pane, or with
 One switch per chat decides whether the agent may drive the pane: **the agent may drive the pane**, true or false (`acp/paneControl.ts`). Nothing else decides it.
 
 - **Off by default.** Between turns, and before the first, it's off.
-- **On when the user's turn starts:** a message sent (`submitMessage`), a message steered into a running turn, or a Yes on one of the agent's approval cards (`askApproval` in `acp/actionGate.ts`): approving in the chat is using the chat. A message that only waits in the queue doesn't count until its turn starts.
+- **On when the user's turn starts:** a message sent (`submitMessage`). Within that turn, a message steered in or a Yes on one of the agent's approval cards (`askApproval` in `acp/actionGate.ts`) turns it back on after the user used the pane: approving in the chat is using the chat. A steer or a Yes outside a turn the user started, such as a Yes on a card a hidden turn asked, leaves it off. A message that only waits in the queue doesn't count until its turn starts.
 - **Off when the user uses the pane,** and **off when the turn ends,** however it ends: done, failed or stopped.
 - **Hidden and scheduled turns never turn it on by themselves.** The turns the app starts after a turn (learning, distilling) run with it off. A turn like that which needs the pane must ask for it through `letAgentDrivePane`, with a reason of its own; none does yet.
 

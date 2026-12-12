@@ -193,10 +193,11 @@ async function submitMessage(
 
   const promptAttemptId = uuidv7();
   acpChatSessionActions.startPromptAttempt(sessionId, promptAttemptId);
-  letAgentDrivePane(sessionId, 'turn');
-  startMapTurn(sessionId, userMessage);
 
   try {
+    // Inside the try, so the finally turns the switch off however the turn ends.
+    letAgentDrivePane(sessionId, 'turn');
+    startMapTurn(sessionId, userMessage);
     await acpPromptSession(sessionId, userMessage);
     if (acpChatSessionActions.clearPromptCancellation(sessionId, promptAttemptId)) {
       return;

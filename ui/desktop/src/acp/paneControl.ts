@@ -2,12 +2,12 @@ import type { PaneInputKind } from '../webPaneMain';
 
 // The one switch for whether the agent may drive the web pane: open, change,
 // point at or close it. Off by default. The user's own turn turns it on: a
-// message sent or steered in, or a Yes on one of the agent's approval cards.
-// The user using the pane turns it off, and so does the turn ending. Reading
-// the pane never needs it. Hidden and scheduled turns never turn it on by
-// themselves: one that needs the pane must ask through letAgentDrivePane with
-// a reason of its own. It gates the tools that change the pane, and the pane
-// shows a frame while it's on (WebPanePanel).
+// message sent or steered in, or a Yes on one of the agent's approval cards
+// during that turn. The user using the pane turns it off, and so does the
+// turn ending. Reading the pane never needs it. Hidden and scheduled turns
+// never turn it on by themselves: one that needs the pane must ask through
+// letAgentDrivePane with a reason of its own. It gates the tools that change
+// the pane, and the pane shows a frame while it's on (WebPanePanel).
 
 export type PaneUserActionKind = PaneInputKind | 'tool';
 
@@ -25,6 +25,10 @@ type PaneControl =
   { agentDrives: true; why: DriveReason } | { agentDrives: false; takenBy?: PaneUserAction };
 
 const controls = new Map<string, PaneControl>();
+// Chats with a turn the user started running. A steer or a Yes turns the
+// switch back on only inside one: a Yes in a hidden turn is still the
+// hidden turn's.
+const userTurns = new Set<string>();
 const listeners = new Set<() => void>();
 
 function setControl(sessionId: string, control: PaneControl): void {
@@ -40,6 +44,8 @@ export function subscribeToPaneControl(listener: () => void): () => void {
 }
 
 export function letAgentDrivePane(sessionId: string, why: DriveReason): void {
+  if (why === 'turn') userTurns.add(sessionId);
+  else if (!userTurns.has(sessionId)) return;
   setControl(sessionId, { agentDrives: true, why });
 }
 
@@ -48,6 +54,7 @@ export function takePaneFromAgent(sessionId: string, action: PaneUserAction): vo
 }
 
 export function endAgentTurnOnPane(sessionId: string): void {
+  userTurns.delete(sessionId);
   setControl(sessionId, { agentDrives: false });
 }
 
@@ -111,4 +118,5 @@ export function paneRefusalText(sessionId: string, toolName: string): string | n
 
 export function resetPaneControlForTests(): void {
   controls.clear();
+  userTurns.clear();
 }
