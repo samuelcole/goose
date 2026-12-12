@@ -187,9 +187,10 @@ describe('Hub', () => {
     await vi.waitFor(() => expect(retainUserTurn).toHaveBeenCalledWith('session-1', DRAFT));
   });
 
-  it('starts a chat from a Try these prompt, as a suggestion rather than something the user typed', async () => {
+  it('starts a chat from a Try these prompt as a typed turn, so it can recall and retain', async () => {
     vi.mocked(createSession).mockResolvedValue({ id: 'session-1' } as Session);
     const recallForTurn = vi.fn().mockResolvedValue([]);
+    const retainUserTurn = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(window, 'electron', {
       writable: true,
       value: {
@@ -197,7 +198,7 @@ describe('Hub', () => {
         memory: {
           getSettings: vi.fn().mockResolvedValue({ backend: 'milamem', mode: 'turn' }),
           recallForTurn,
-          retainUserTurn: vi.fn(),
+          retainUserTurn,
         },
       },
     });
@@ -223,7 +224,10 @@ describe('Hub', () => {
       metadata: { userVisible: true, agentVisible: true },
     };
     await takeTurnRecallBlocks('session-1', message);
-    expect(recallForTurn).not.toHaveBeenCalled();
+    expect(recallForTurn).toHaveBeenCalledWith('session-1', prompt);
+
+    retainAfterSuccessfulTurn('session-1', message);
+    await vi.waitFor(() => expect(retainUserTurn).toHaveBeenCalledWith('session-1', prompt));
   });
 
   it.each([undefined, '/projects/payments'])(
