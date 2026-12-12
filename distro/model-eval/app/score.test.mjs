@@ -285,3 +285,29 @@ test("when the answer is search results, a site's front page doesn't count", () 
   });
   assert.deepEqual(score.reasons, ['results-not-shown']);
 });
+
+test('when the answer is search results, a list page shown and quoted from passes too', () => {
+  // Qwen 3.6 35B in the app eval, Dec 12, 2026.
+  const score = scoreTask(task('recipes'), {
+    calls: [
+      call('pages__webpane_open', { url: 'https://www.allrecipes.com/gallery/best-pasta-recipes/' }),
+      call('pages__webpane_read', {}, { result: 'The 28 Best Pasta Recipes\nSpaghetti Aglio e Olio\nPasta Pomodoro\n…' }),
+    ],
+    answer: 'Here are some from Allrecipes:\n1. **Spaghetti Aglio e Olio** — garlic and oil\n2. **Pasta Pomodoro**',
+    paneUrl: 'https://www.allrecipes.com/best-pasta-recipes-11933437',
+  });
+  assert.deepEqual(score.reasons, []);
+});
+
+test('when the answer is search results, a list that was never on the page shown fails', () => {
+  // Ministral 3 8B in the app eval, Dec 12, 2026: the front page didn't have them.
+  const score = scoreTask(task('recipes'), {
+    calls: [
+      call('pages__webpane_open', { url: 'https://www.allrecipes.com' }),
+      call('pages__webpane_read', {}, { result: 'Allrecipes\nDinners\nMeals\nIngredients\nOccasions' }),
+    ],
+    answer: '### 1. **One-Pot Creamy Garlic Pasta**\n### 2. **Chicken Alfredo Pasta**',
+    paneUrl: 'https://www.allrecipes.com/',
+  });
+  assert.deepEqual(score.reasons, ['results-not-shown']);
+});

@@ -70,11 +70,9 @@ function readsFromSource(calls, paneUrl) {
   return false;
 }
 
-// The model chose something on the site: it left one of the site's pages past
-// the front page in the pane, or its reply names, set off in bold, italics or
-// quotes, something from a page it read there.
-function picked(task, calls, answer, paneUrl) {
-  if (onSite(paneUrl, task.site) && !isFrontPage(paneUrl)) return true;
+// The reply names, set off in bold, italics or quotes, something from a page
+// the model read.
+function namesFromPages(calls, answer) {
   const read = calls
     .filter((c) => READS.has(c.name) && !c.isError)
     .map((c) => c.result.toLowerCase())
@@ -87,6 +85,16 @@ function picked(task, calls, answer, paneUrl) {
   return named.some((name) => name.length > 2 && read.includes(name));
 }
 
+// The model chose something on the site: it left one of the site's pages past
+// the front page in the pane, or its reply names something from a page it read.
+const picked = (task, calls, answer, paneUrl) =>
+  (onSite(paneUrl, task.site) && !isFrontPage(paneUrl)) || namesFromPages(calls, answer);
+
+// The results are in front of the person: a results page left in the pane, or
+// a list page left there that the reply's picks came from.
+const resultsShown = (calls, answer, paneUrl) =>
+  isResults(paneUrl) || (isSource(paneUrl) && readsFromSource(calls, paneUrl) && namesFromPages(calls, answer));
+
 export function scoreTask(task, { calls, answer, paneUrl }) {
   const reasons = [];
   const unavailable = calls.filter((c) => /was not available in this request/.test(c.result));
@@ -96,7 +104,7 @@ export function scoreTask(task, { calls, answer, paneUrl }) {
 
   const opened = calls.filter((c) => c.name === 'pages__webpane_open' && !c.isError).map((c) => c.args.url ?? '');
   if (task.show === 'results') {
-    if (!isResults(paneUrl)) reasons.push('results-not-shown');
+    if (!resultsShown(calls, answer, paneUrl)) reasons.push('results-not-shown');
   } else if (task.web) {
     if (REFUSAL.test(answer) && !readsFromSource(calls, paneUrl)) reasons.push('refused');
     if (task.site && ![...opened, paneUrl].some((u) => onSite(u, task.site))) reasons.push('wrong-site');
