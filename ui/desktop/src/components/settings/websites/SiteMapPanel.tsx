@@ -469,9 +469,9 @@ function PublisherGuideBlock({
 export function SiteMapPanel({ origin }: { origin: string }) {
   const intl = useIntl();
   useSyncExternalStore(subscribeToMaps, mapsVersion);
-  const granted = useSyncExternalStore(subscribeToToolGrants, () =>
-    grantedTools(origin).join('\n')
-  ).split('\n');
+  const granted = useSyncExternalStore(subscribeToToolGrants, () => grantedTools(origin).join('\n'))
+    .split('\n')
+    .filter(Boolean);
   const [edit, setEdit] = useState<EditState | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [reviewing, setReviewing] = useState(false);

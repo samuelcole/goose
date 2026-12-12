@@ -261,6 +261,15 @@ describe("don't ask again for one of the agent's own tools", () => {
     expect(call).not.toHaveBeenCalled();
   });
 
+  it('still holds off while the user has the pane', async () => {
+    (await toolGrants()).grantTool(ORIGIN, 'find_orders', 'rev-1');
+    const call = offerMine({});
+    paneControl.takePaneFromAgent('s1', { kind: 'click', url: `${ORIGIN}/cart`, at: Date.now() });
+    const result = await callAt('rev-1');
+    expect(result.isError).toBe(true);
+    expect(call).not.toHaveBeenCalled();
+  });
+
   it('is not offered without a known revision, such as for a page tool or a call that names none', async () => {
     offerMine({});
     const pending = callAt(undefined);
@@ -268,6 +277,18 @@ describe("don't ask again for one of the agent's own tools", () => {
     expect(prompt.kind === 'actions' && prompt.offersAlways).toBeFalsy();
     prompt.answer('yes');
     await pending;
+  });
+
+  it('grants nothing when the call is stopped before the user answers', async () => {
+    const call = offerMine({});
+    const pending = callAt('rev-1');
+    const prompt = await nextPrompt();
+    registry.handleCancel('s1', 'c1');
+    expect((await pending).isError).toBe(true);
+    // A late press on the card that was taken down changes nothing.
+    prompt.answer('always');
+    expect((await toolGrants()).grantedTools(ORIGIN)).toEqual([]);
+    expect(call).not.toHaveBeenCalled();
   });
 
   it('is kept per site and name, survives a restart, and can be revoked', async () => {
