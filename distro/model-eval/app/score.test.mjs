@@ -174,3 +174,16 @@ test('a pick that was never on a page the model read fails', () => {
   });
   assert.deepEqual(score.reasons, ['no-pick']);
 });
+
+test('a pick in bold and in quotes still counts as named', () => {
+  // gpt-oss 20B in the app eval, Dec 12, 2026.
+  const score = scoreTask(task('tale'), {
+    calls: [
+      call('pages__webpane_open', { url: 'https://tale.fyi' }),
+      call('pages__webpane_snapshot', {}, { result: TALE_FRONT_PAGE + '\nThe Great Gatsby · F. Scott Fitzgerald · 6 h' }),
+    ],
+    answer: 'Here’s a quick read you can finish tonight: **“The Great Gatsby”** by F. Scott Fitzgerald.',
+    paneUrl: 'https://tale.fyi/',
+  });
+  assert.deepEqual(score.reasons, []);
+});

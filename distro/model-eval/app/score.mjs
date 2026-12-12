@@ -58,7 +58,9 @@ function picked(task, calls, answer, paneUrl) {
     .map((c) => c.result.toLowerCase())
     .join('\n');
   const named = [...answer.matchAll(/\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|["“]([^"”\n]+)["”]/g)].map((m) =>
-    (m[1] ?? m[2] ?? m[3]).trim().toLowerCase()
+    (m[1] ?? m[2] ?? m[3])
+      .replace(/^[\s"“”‘’'*_]+|[\s"“”‘’'*_.,:;!?]+$/g, '')
+      .toLowerCase()
   );
   return named.some((name) => name.length > 2 && read.includes(name));
 }
