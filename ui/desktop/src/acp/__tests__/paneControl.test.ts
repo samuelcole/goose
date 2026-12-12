@@ -1,0 +1,62 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  agentMayDrivePane,
+  endAgentTurnOnPane,
+  letAgentDrivePane,
+  paneRefusalText,
+  resetPaneControlForTests,
+  subscribeToPaneControl,
+  takePaneFromAgent,
+} from '../paneControl';
+
+const scroll = { kind: 'scroll' as const, url: 'https://shop.example/', at: Date.now() };
+
+describe('the switch for whether the agent may drive the web pane', () => {
+  beforeEach(() => resetPaneControlForTests());
+
+  it('is off until something turns it on', () => {
+    expect(agentMayDrivePane('s1')).toBe(false);
+    const text = paneRefusalText('s1', 'webpane_open');
+    expect(text).toContain('webpane_open');
+    expect(text).toMatch(/turn the user started/i);
+    expect(text).toMatch(/webpane_read|webpane_snapshot/);
+    expect(text).not.toMatch(/the user (scrolled|clicked|typed)/i);
+  });
+
+  it.each(['turn', 'steer', 'approval'] as const)('turns on for a %s', (why) => {
+    letAgentDrivePane('s1', why);
+    expect(agentMayDrivePane('s1')).toBe(true);
+    expect(paneRefusalText('s1', 'webpane_open')).toBeNull();
+  });
+
+  it('turns off when the user takes the pane, and the refusal says what they did', () => {
+    letAgentDrivePane('s1', 'turn');
+    takePaneFromAgent('s1', scroll);
+    expect(agentMayDrivePane('s1')).toBe(false);
+    expect(paneRefusalText('s1', 'webpane_open')).toMatch(/the user scrolled/i);
+  });
+
+  it("turns off when the turn ends, and forgets what the user did in it", () => {
+    letAgentDrivePane('s1', 'turn');
+    takePaneFromAgent('s1', scroll);
+    letAgentDrivePane('s1', 'turn');
+    endAgentTurnOnPane('s1');
+    expect(agentMayDrivePane('s1')).toBe(false);
+    expect(paneRefusalText('s1', 'webpane_open')).toMatch(/turn the user started/i);
+  });
+
+  it('keeps each chat to itself', () => {
+    letAgentDrivePane('s1', 'turn');
+    expect(agentMayDrivePane('s2')).toBe(false);
+  });
+
+  it('tells subscribers each time it changes', () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeToPaneControl(listener);
+    letAgentDrivePane('s1', 'turn');
+    takePaneFromAgent('s1', scroll);
+    endAgentTurnOnPane('s1');
+    expect(listener).toHaveBeenCalledTimes(3);
+    unsubscribe();
+  });
+});

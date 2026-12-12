@@ -2517,8 +2517,29 @@ describe('the user holds the web pane', () => {
     gate.resetActionGateForTests();
     webPane.resetWebPaneForTests();
     paneControl.resetPaneControlForTests();
+    paneControl.letAgentDrivePane('s1', 'turn');
     hostAttaches = true;
     vi.clearAllMocks();
+  });
+
+  it.each([
+    ['webpane_open', { url: 'https://other.example/' }],
+    ['webpane_point', { ref: 'e1' }],
+    ['webpane_act', { actions: [{ do: 'click', ref: 'e1' }] }],
+    ['webpane_close', {}],
+    ['webpane_tool_run', { name: 'find_books', input: {} }],
+  ])('refuses %s while no turn the user started is running', async (name, args) => {
+    await openAsAgent();
+    paneControl.endAgentTurnOnPane('s1');
+    electronWebPane.open.mockClear();
+
+    const result = await callHeld(name, args);
+
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain(name);
+    expect(result.text).toMatch(/turn the user started/i);
+    expect(electronWebPane.open).not.toHaveBeenCalled();
+    expect(electronWebPane.act).not.toHaveBeenCalled();
   });
 
   it.each([

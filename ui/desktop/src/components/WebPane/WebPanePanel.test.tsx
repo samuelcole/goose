@@ -76,6 +76,7 @@ Object.defineProperty(window, 'electron', {
 });
 
 const registry = await import('../../acp/pagesRegistry');
+const paneControl = await import('../../acp/paneControl');
 const { openWebPaneByUser } = await import('../../acp/webPane');
 const { default: WebPanePanel, resetSidebarFoldForTests } = await import('./WebPanePanel');
 const { default: WebPaneHost } = await import('./WebPaneHost');
@@ -530,5 +531,69 @@ describe('a question waiting in the chat', () => {
     const mine = document.querySelector('[data-pending-questions="s1"]')!;
     expect(scrolled).toEqual([mine]);
     expect(mine).toContainElement(document.activeElement as HTMLElement);
+  });
+});
+
+describe('the frame that shows the agent may drive the pane', () => {
+  const frame = () => screen.getByTestId('web-pane-frame');
+
+  beforeEach(async () => {
+    const levels = await import('../../acp/siteLevels');
+    levels.resetSiteLevelsForTests();
+    paneControl.resetPaneControlForTests();
+    paneStore.reset();
+    localStorage.clear();
+    act(() => paneStore.set('open'));
+  });
+
+  it('is off while no turn the user started is running', () => {
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    expect(frame()).toHaveAttribute('data-agent-driving', 'false');
+  });
+
+  it('shows while the agent may drive the pane, and goes when the user takes it', () => {
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+    expect(frame()).toHaveAttribute('data-agent-driving', 'true');
+
+    act(() =>
+      paneControl.takePaneFromAgent('s1', { kind: 'click', url: 'https://tale.fyi/read/1', at: 0 })
+    );
+    expect(frame()).toHaveAttribute('data-agent-driving', 'false');
+  });
+
+  it('goes when the turn ends', () => {
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+    act(() => paneControl.endAgentTurnOnPane('s1'));
+    expect(frame()).toHaveAttribute('data-agent-driving', 'false');
+  });
+
+  it.each([1, 2] as const)(
+    "doesn't show at level %i, where the agent only shows or points",
+    async (ceiling) => {
+      const levels = await import('../../acp/siteLevels');
+      levels.setOriginPrefs('https://tale.fyi', { ceiling, askBeforeRaising: true });
+      render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, {
+        wrapper: IntlTestWrapper,
+      });
+      act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+      expect(frame()).toHaveAttribute('data-agent-driving', 'false');
+    }
+  );
+
+  it('follows the level as the user changes it', async () => {
+    const levels = await import('../../acp/siteLevels');
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+    act(() => levels.setOriginPrefs('https://tale.fyi', { ceiling: 1, askBeforeRaising: true }));
+    expect(frame()).toHaveAttribute('data-agent-driving', 'false');
+  });
+
+  it("doesn't show on a blank pane", () => {
+    act(() => paneStore.set('blank'));
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+    expect(frame()).toHaveAttribute('data-agent-driving', 'false');
   });
 });
