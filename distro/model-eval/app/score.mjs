@@ -17,6 +17,16 @@ const host = (url) => {
 const isPage = (url) => /^https?:/.test(url ?? '');
 const isSearch = (url) => SEARCH_HOSTS.test(host(url));
 const isSource = (url) => isPage(url) && !isSearch(url);
+// A results page: a search engine's, or a site's own search for a query.
+const isResults = (url) => {
+  if (isSearch(url)) return true;
+  try {
+    const u = new URL(url);
+    return /search|results/i.test(u.pathname) || ['q', 'query', 'search', 'k', 's'].some((p) => u.searchParams.get(p));
+  } catch {
+    return false;
+  }
+};
 const onSite = (url, site) => host(url) === site || host(url).endsWith(`.${site}`);
 const isFrontPage = (url) => {
   try {
@@ -86,7 +96,7 @@ export function scoreTask(task, { calls, answer, paneUrl }) {
 
   const opened = calls.filter((c) => c.name === 'pages__webpane_open' && !c.isError).map((c) => c.args.url ?? '');
   if (task.show === 'results') {
-    if (!isSearch(paneUrl)) reasons.push('results-not-shown');
+    if (!isResults(paneUrl)) reasons.push('results-not-shown');
   } else if (task.web) {
     if (REFUSAL.test(answer) && !readsFromSource(calls, paneUrl)) reasons.push('refused');
     if (task.site && ![...opened, paneUrl].some((u) => onSite(u, task.site))) reasons.push('wrong-site');

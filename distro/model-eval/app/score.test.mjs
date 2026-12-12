@@ -266,3 +266,22 @@ test("an error from the model's engine is reported as that, not as the model's c
   });
   assert.deepEqual(score.reasons, ['engine-error']);
 });
+
+test("when the answer is search results, a site's own search counts as showing them", () => {
+  const score = scoreTask(task('recipes'), {
+    calls: [call('pages__webpane_open', { url: 'https://www.allrecipes.com/search?q=weeknight+pasta' })],
+    answer: 'Allrecipes has plenty; the search is open beside you.',
+    paneUrl: 'https://www.allrecipes.com/search?q=weeknight+pasta',
+  });
+  assert.deepEqual(score.reasons, []);
+});
+
+test("when the answer is search results, a site's front page doesn't count", () => {
+  // Ministral 3 8B in the app eval, Dec 12, 2026.
+  const score = scoreTask(task('recipes'), {
+    calls: [call('pages__webpane_open', { url: 'https://www.allrecipes.com' }), call('pages__webpane_read')],
+    answer: 'Here are some weeknight-friendly pasta recipes from Allrecipes: 1. **One-Pot Creamy Garlic Pasta** …',
+    paneUrl: 'https://www.allrecipes.com/',
+  });
+  assert.deepEqual(score.reasons, ['results-not-shown']);
+});

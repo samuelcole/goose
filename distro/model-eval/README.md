@@ -102,7 +102,7 @@ how the model got there. A hidden search in the shell (`ddgs`, `curl`) to find
 the right page is fine. A web task passes only when the page the answer came
 from is left in the pane, and the model read it there or fetched that same
 site. A search results page isn't a source, except in `recipes`, where the
-results are the answer and so must be the page left in the pane. Each failure
+results are the answer and so must be the page left in the pane (a search engine's, or the site's own search). Each failure
 records why
 (`app/score.mjs`; `node --test distro/model-eval/app/*.test.mjs`):
 
