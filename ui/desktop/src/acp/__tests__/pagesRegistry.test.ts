@@ -507,7 +507,11 @@ describe("a site's own page tools while the user holds the pane", () => {
       [tool('save', { annotations: {} })],
       app.handler
     );
-    paneControl.takePaneFromAgent('s1', { kind: 'click', url: 'https://shop.example/', at: Date.now() });
+    paneControl.takePaneFromAgent('s1', {
+      kind: 'click',
+      url: 'https://shop.example/',
+      at: Date.now(),
+    });
 
     const result = await settledSoon(
       registry.handleCall('s1', 'mcp-1', 'notes_app__save', {}, 'frag-1')

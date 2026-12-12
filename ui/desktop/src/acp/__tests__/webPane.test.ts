@@ -2489,7 +2489,6 @@ describe('web pane', () => {
   });
 });
 
-
 async function callHeld(name: string, args: Record<string, unknown> = {}) {
   return (await callPaneTool(name, args)) as { text: string; isError?: boolean };
 }
