@@ -24,6 +24,7 @@ import {
   useAcpChatSessionSnapshot,
 } from '../acp/chatSessionStore';
 import { acpSteerSession } from '../acp/prompt';
+import { handPaneBack } from '../acp/paneHold';
 import { isAcpRecovering } from '../acp/acpConnection';
 
 const initialTokenState: TokenState = {
@@ -258,6 +259,7 @@ export function useChatSession({
         if (latestSnapshot?.activeRunId !== activeRunId) {
           return false;
         }
+        handPaneBack(sessionId);
 
         const currentMessages = latestSnapshot.messages;
 

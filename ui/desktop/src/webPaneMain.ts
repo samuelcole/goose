@@ -58,6 +58,7 @@ export type WebPaneEvent =
   | { type: 'loading'; sessionId: string; loading: boolean }
   | { type: 'closed'; sessionId: string }
   | { type: 'observed'; sessionId: string; action: ObservedAction }
+  | { type: 'userActed'; sessionId: string; kind: PaneInputKind; url: string; at: number }
   | {
       type: 'agentRequest';
       sessionId: string;
@@ -67,6 +68,11 @@ export type WebPaneEvent =
       request: AgentRequest;
     }
   | { type: 'agentRequestEnded'; sessionId: string; documentId: string };
+
+// What the user did in the pane with their own hands: on the page itself, or
+// with the toolbar's address field, back, forward and reload.
+export type PaneInputKind =
+  'click' | 'type' | 'scroll' | 'touch' | 'address' | 'back' | 'forward' | 'reload';
 
 // What a page in the pane asked window.agent, after main checked it.
 export type AgentRequest =
@@ -264,6 +270,11 @@ interface Pane {
   // How many agent-driven calls are in flight right now, plus a grace window
   // after the last one ends: navigations it caused can settle late.
   agentActingCount: number;
+  // Only while the agent's act is sending input through the page's debugger:
+  // input seen then is the agent's. Narrower than agentActingCount, which also
+  // covers loads, so the user's own input during an agent's open still counts.
+  agentInputCount: number;
+  lastUserActed: { kind: PaneInputKind; at: number } | null;
   agentActingGraceTimer: ReturnType<typeof setTimeout> | null;
   // So the same URL reported twice in a row (e.g. did-navigate-in-page right
   // after did-navigate) doesn't produce two observed 'navigate' actions; a
@@ -470,6 +481,35 @@ function allowObserved(pane: Pane, now: number): boolean {
   return true;
 }
 
+const USER_INPUT_KINDS: Record<string, PaneInputKind> = {
+  mouseDown: 'click',
+  rawKeyDown: 'type',
+  keyDown: 'type',
+  char: 'type',
+  mouseWheel: 'scroll',
+  gestureScrollBegin: 'scroll',
+  touchStart: 'touch',
+};
+
+// A scroll or a run of keys is many events; the renderer needs to hear once
+// that the user is at the pane, and again when it's a new kind of thing or
+// after a pause, so what the agent is told stays current.
+const USER_ACTED_REPEAT_MS = 1000;
+
+function emitUserActed(pane: Pane, kind: PaneInputKind, url = pane.page.getURL()): void {
+  const now = Date.now();
+  const last = pane.lastUserActed;
+  if (last && last.kind === kind && now - last.at < USER_ACTED_REPEAT_MS) return;
+  pane.lastUserActed = { kind, at: now };
+  emit(pane, {
+    type: 'userActed',
+    sessionId: pane.sessionId,
+    kind,
+    url: originAndPathOf(url),
+    at: now,
+  });
+}
+
 function emitObserved(pane: Pane, action: ObservedAction): void {
   if (!allowObserved(pane, action.at)) return;
   emit(pane, { type: 'observed', sessionId: pane.sessionId, action });
@@ -637,6 +677,8 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
     pendingCalls: new Map(),
     inspect: newInspectState(),
     agentActingCount: 0,
+    agentInputCount: 0,
+    lastUserActed: null,
     agentActingGraceTimer: null,
     lastObservedNavigateUrl: null,
     lastObservedNavigateAt: null,
@@ -675,6 +717,10 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
     }
   });
   page.on('page-title-updated', () => emitNavigated(pane));
+  page.on('input-event', (_event, input) => {
+    const kind = USER_INPUT_KINDS[input.type];
+    if (kind && pane.agentInputCount === 0) emitUserActed(pane, kind);
+  });
   page.on('did-start-loading', () =>
     emit(pane, { type: 'loading', sessionId: pane.sessionId, loading: true })
   );
@@ -765,6 +811,7 @@ export function registerWebPaneIpc(): void {
   ipcMain.handle('web-pane:go', async (event, sessionId: string, guestId: number, url: string) => {
     const pane = await paneToLoad(event, sessionId, guestId, url);
     agentOpens.delete(pane.page.id);
+    emitUserActed(pane, 'address', url);
     await pane.page.loadURL(url);
     return loaded(pane);
   });
@@ -864,9 +911,14 @@ export function registerWebPaneIpc(): void {
       const pane = paneFor(event, sessionId);
       const parsed = asActRequest(request);
       if (!pane || !parsed) return null;
-      const result = await withAgentActing(pane, () =>
-        actOn(pane.page, pane.inspect, parsed, String(origin))
-      );
+      const result = await withAgentActing(pane, async () => {
+        pane.agentInputCount++;
+        try {
+          return await actOn(pane.page, pane.inspect, parsed, String(origin));
+        } finally {
+          pane.agentInputCount--;
+        }
+      });
       if (!result.ok && result.reason === 'failed') {
         log.error(`webpane_act: a ${parsed.do} failed inside Skink: ${result.error}`);
         return { ok: false, reason: 'failed' };
@@ -883,8 +935,10 @@ export function registerWebPaneIpc(): void {
   ipcMain.handle(
     'web-pane:navigate',
     (event, sessionId: string, action: 'back' | 'forward' | 'reload') => {
-      const page = paneFor(event, sessionId)?.page;
-      if (!page) return;
+      const pane = paneFor(event, sessionId);
+      if (!pane) return;
+      const page = pane.page;
+      emitUserActed(pane, action === 'back' || action === 'forward' ? action : 'reload');
       if (action === 'back') page.navigationHistory.goBack();
       else if (action === 'forward') page.navigationHistory.goForward();
       else page.reload();
