@@ -11,6 +11,7 @@ import { pageToolsSchema, type PageToolDescriptor } from './pageTool';
 import type { PagesIpcResult, PagesIpcTool } from './pagesIpc';
 import { recordReceipt } from './siteReceipts';
 import { ANSWER_RESULTS, askApproval, classifyTool, decide, decideUserRun } from './actionGate';
+import { grantTool, hasToolGrant } from './toolGrants';
 import type { UserRunOutcome } from './siteToolsPane';
 import { paneRefusalText } from './paneControl';
 
@@ -469,8 +470,12 @@ async function askBeforeCall(
   toolName: string,
   annotations: Record<string, unknown> | undefined,
   args: Record<string, unknown>,
-  yours?: { description: string }
+  yours?: { description: string; revision?: string }
 ): Promise<true | PagesToolResult> {
+  const destructive = classifyTool(annotations) === 'destructive';
+  // "Don't ask again" covers one of the agent's own tools exactly as it was
+  // loaded for this call, and never one that may pay, post, send or delete.
+  const grantable = yours?.revision !== undefined && !destructive ? yours.revision : undefined;
   const asked = askApproval({
     kind: 'actions',
     sessionId,
@@ -479,10 +484,11 @@ async function askBeforeCall(
       {
         tool: toolName,
         args,
-        destructive: classifyTool(annotations) === 'destructive',
+        destructive,
         ...(yours ? { yours: true, description: yours.description } : {}),
       },
     ],
+    ...(grantable !== undefined ? { offersAlways: true } : {}),
   });
   const withdrawn = new Promise<PagesToolResult>((resolve) => {
     setPendingCall(callId, {
@@ -497,7 +503,9 @@ async function askBeforeCall(
   try {
     const answer = await Promise.race([asked.answer, withdrawn]);
     if (typeof answer !== 'string') return answer;
-    return answer === 'yes' ? true : ANSWER_RESULTS[answer];
+    if (answer !== 'yes') return ANSWER_RESULTS[answer];
+    if (grantable !== undefined && asked.always()) grantTool(origin, toolName, grantable);
+    return true;
   } finally {
     deletePendingCall(callId);
   }
@@ -540,7 +548,8 @@ export async function callYourSiteTool(
   callId: string,
   toolName: string,
   args: Record<string, unknown>,
-  byUser?: UserRun
+  byUser?: UserRun,
+  revision?: string
 ): Promise<PagesToolResult> {
   for (const entry of sessions.get(sessionId)?.values() ?? []) {
     if (!entry.yours) continue;
@@ -552,7 +561,7 @@ export async function callYourSiteTool(
       toolName,
       descriptor,
     };
-    return runCall(sessionId, callId, entry.documentId, entry, exposed, args, byUser);
+    return runCall(sessionId, callId, entry.documentId, entry, exposed, args, byUser, revision);
   }
   return { text: `There's no tool of yours named ${toolName} on this site.`, isError: true };
 }
@@ -564,7 +573,9 @@ async function runCall(
   entry: Entry,
   exposed: ExposedTool,
   args: Record<string, unknown>,
-  byUser?: UserRun
+  byUser?: UserRun,
+  // The revision of the agent's own tool this call is pinned to, when known.
+  revision?: string
 ): Promise<PagesToolResult> {
   // The user runs a site's tools from the pane: the agent's own, or the
   // page's. An app fragment's tools aren't a site's.
@@ -601,7 +612,12 @@ async function runCall(
       ? ({ kind: 'run' } as const)
       : decide(sessionId, entry.origin, exposed.toolName, annotations);
     if (decision.kind === 'refuse') return { text: decision.text, isError: true };
-    if (decision.kind === 'ask') {
+    const granted =
+      entry.yours &&
+      revision !== undefined &&
+      classifyTool(annotations) !== 'destructive' &&
+      hasToolGrant(entry.origin, exposed.toolName, revision);
+    if (decision.kind === 'ask' && !granted) {
       const answer = await askBeforeCall(
         sessionId,
         callId,
@@ -611,7 +627,12 @@ async function runCall(
         exposed.toolName,
         annotations,
         args,
-        entry.yours ? { description: exposed.descriptor.description } : undefined
+        entry.yours
+          ? {
+              description: exposed.descriptor.description,
+              ...(revision !== undefined ? { revision } : {}),
+            }
+          : undefined
       );
       if (answer !== true) return answer;
     }
