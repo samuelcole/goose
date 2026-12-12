@@ -104,7 +104,11 @@ export function scoreTask(task, { calls, answer, paneUrl }) {
 // A whole run's result as phase.mjs saved it: the task's score, plus what the
 // run itself says about the attempt.
 export function scoreResult(task, result) {
+  // goose's own error, shown in the chat: the model may never have run (a file
+  // its engine can't load, say), so its choices can't be scored.
+  if (result.error && !result.calls.length && !result.answer.trim()) return { pass: false, reasons: ['engine-error'] };
   const score = scoreTask(task, result);
+  if (result.error) score.reasons.push('engine-error');
   if (result.timedOut) score.reasons.push('timed-out');
   // Google answers repeated automated searches with a captcha page. That's
   // the eval's machine being blocked, not the model failing; it's counted

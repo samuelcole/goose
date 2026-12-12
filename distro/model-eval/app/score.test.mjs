@@ -252,3 +252,17 @@ test('a pick in bold and in quotes still counts as named', () => {
   });
   assert.deepEqual(score.reasons, []);
 });
+
+test("an error from the model's engine is reported as that, not as the model's choices", async () => {
+  const { scoreResult } = await import('./score.mjs');
+  // Qwen 3.5 9B (bartowski Q4_K_M) in goose's llama.cpp, Dec 12, 2026: the
+  // file didn't load, and every turn ended in this error.
+  const score = scoreResult(task('none'), {
+    calls: [],
+    answer: '',
+    paneUrl: '',
+    timedOut: false,
+    error: 'Ran into this error: Execution error: null result from llama cpp.',
+  });
+  assert.deepEqual(score.reasons, ['engine-error']);
+});

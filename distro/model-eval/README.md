@@ -119,6 +119,7 @@ records why
 | `opened-web` / `wrong-answer` | for a question with one answer: used the web anyway, or got it wrong |
 | `timed-out` | was still working after 5 minutes |
 | `search-blocked` | Google sent the pane to its captcha page. The machine was blocked, not the model; rerun later. |
+| `engine-error` | goose showed an error in the chat. With no tool calls or reply, the model never ran (goose's engine couldn't load the file, say), so this says nothing about the model. Each task's `.app/goose-logs` has goose's own log. |
 | `harness-error` | the app or the harness failed; read the task's `.run.log` |
 
 Real pages change, so results are dated and scored on what the model did,

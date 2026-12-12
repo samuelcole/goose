@@ -13,7 +13,12 @@ for (const dir of process.argv.slice(2)) {
   for (const r of readdirSync(dir).filter((d) => /^r\d+$/.test(d))) {
     for (const task of TASKS) {
       const file = join(dir, r, `${task.id}.json`);
-      if (existsSync(file)) rows.push({ id: task.id, ...scoreResult(task, JSON.parse(readFileSync(file, 'utf8'))) });
+      if (!existsSync(file)) continue;
+      const result = JSON.parse(readFileSync(file, 'utf8'));
+      const screen = join(dir, r, `${task.id}.app`, 'screen.txt');
+      if (result.error === undefined && existsSync(screen))
+        result.error = readFileSync(screen, 'utf8').match(/Ran into this error:[^\n]*/)?.[0] ?? '';
+      rows.push({ id: task.id, ...scoreResult(task, result) });
     }
   }
   const cells = TASKS.map((t) => {
