@@ -12,8 +12,10 @@ describe('refs stay between the model and the page tools', () => {
     expect(PAGES_INSTRUCTIONS).toMatch(/where something is.*pages__webpane_point/is);
   });
 
-  it("webpane_snapshot's description says refs are for tools only", () => {
-    expect(description('webpane_snapshot')).toMatch(/refs are for your tool calls/i);
+  // Said in the snapshot's description too, it made Gemma 4 12B answer "click"
+  // instead of acting; the snapshot result's ref line says it instead.
+  it("webpane_snapshot's description leaves the rule to the instructions and the result", () => {
+    expect(description('webpane_snapshot')).not.toMatch(/never tell the user/i);
   });
 
   it("webpane_point's description says to use it for where-is questions and to describe, not cite", () => {

@@ -91,8 +91,8 @@ without the page's title line, which the app now sends, except for Ollama's
 `gemma4:e4b`, which ran with this script.
 
 The machine was heavily loaded during these runs, so their timings aren't
-comparable and aren't shown. † Every Qwen 3.5 failure was the 5-minute
-limit, so those rows say more about speed under load than about skill;
+comparable and aren't shown. † Every Qwen 3.5 failure but one was the 5-minute
+limit (the other told the user a ref), so those rows say more about speed under load than about skill;
 rerun them on a quiet machine.
 
 The point column is rescored from the same transcripts with today's check,
