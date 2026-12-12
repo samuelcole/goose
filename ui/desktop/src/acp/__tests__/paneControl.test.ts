@@ -95,6 +95,13 @@ describe('the switch for whether the agent may drive the web pane', () => {
     expect(canHandPaneBack('s1')).toBe(false);
   });
 
+  it('only offers ways back that the user has, outside a turn they started', () => {
+    takePaneFromAgent('s1', scroll);
+    const text = paneRefusalText('s1', 'webpane_open');
+    expect(text).not.toMatch(/hand it back|say yes/i);
+    expect(text).toMatch(/until they send their next message/);
+  });
+
   it('tells the agent the user can hand the pane back', () => {
     letAgentDrivePane('s1', 'turn');
     takePaneFromAgent('s1', scroll);
