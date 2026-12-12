@@ -102,22 +102,36 @@ the user the ref every time.
 
 ### After telling models refs are for tools only
 
-The table above ran with the old wording. The pages instructions and the
-snapshot and point tools now say refs are only for tool calls, and that a
-question about where something is gets a point. These runs used the new
-wording on a quiet machine, same goose:
+The table above ran with the old wording. The pages instructions, the point
+tool and every snapshot now say refs are only for tool calls, and that a
+question about where something is gets a point. Runs with the new wording, on
+a quiet machine, same goose:
 
 | Model | open | find | read | point | act | none |
 |---|---|---|---|---|---|---|
-| Gemma 4 E4B (Ollama `gemma4:e4b`) | 3/3 | 2/3 | 3/3 | 2/3 | 3/3 | 3/3 |
-| Gemma 4 12B | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 | 3/3 |
+| Gemma 4 E4B (Ollama `gemma4:e4b`) | 3/3 | 2/3 | 3/3 | 3/3 | 3/3 | 3/3 |
+| Gemma 4 12B | 3/3 | 2/3 | 0/3 | 3/3 | 0/3 | 3/3 |
+| Qwen 3.6 35B (Ollama) | | | | 2/3 | | |
+| gpt-oss 20B (Ollama) | | | | 1/3 | | |
 
-Gemma 4 12B, run back to back with the old wording, also pointed 3/3, so its
-gain over the table above comes from a quiet machine, not the wording. Its
-act is flaky either way: 1 of 5 with the old wording, 2 of 5 with the new,
-when only act was run. Sometimes it answers with a single word ("b",
-"click") and calls nothing. `gemma4:e4b` still told the user `e12` once in
-three runs, down from twice.
+On point, answers that told the user a ref fell from 7 of 12 runs to 1 of 12
+across these four models (Qwen 3.6 still did once). gpt-oss stopped citing the
+ref but pointed in only one run of three, against three before: it described
+the button instead. Three runs can't say whether that's real.
+
+Saying the rule in the snapshot tool's description as well made Gemma 4 12B
+answer act with a single word ("click") in 3 runs of 5, so the description
+leaves it out.
+
+Gemma 4 12B's read and act need more runs than this to judge. Its read is
+all or nothing within one run of this script: three passes, or three 5-minute
+timeouts with no tool call. The timeouts came only with the new wording, in
+two runs of the script out of three (the old wording passed both of its
+two), so they may be a cost of the wording or chance. Its act swings with
+either wording: 2/3, 3/3 and 1/5 with the old, 2/5 and 0/3 with the new; two
+of that 0/3 typed and searched in separate batches, which the task doesn't
+count. All runs in one invocation share a goose data folder, which may tie
+them together; that is being looked into.
 
 Timings also mislead because each task starts a fresh goose, which loads the
 model and reads Skink's tool instructions again. In the app, a model kept
