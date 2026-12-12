@@ -12,7 +12,7 @@ import {
   currentLevel,
   type ActingLevel,
 } from './siteLevels';
-import { handPaneBack } from './paneHold';
+import { letAgentDrivePane } from './paneControl';
 
 export type ActionClass = 'read' | 'act' | 'destructive';
 export type ApprovalAnswer = 'yes' | 'no' | 'talk' | 'stopped';
@@ -178,8 +178,8 @@ export function askApproval(request: PromptRequest): {
       if (answered) return;
       answered = true;
       prompts = prompts.filter((prompt) => prompt.id !== id);
-      // Saying yes in the chat is using the chat: the pane is the agent's again.
-      if (choice === 'yes') handPaneBack(request.sessionId);
+      // Saying yes in the chat is using the chat: the agent may drive the pane again.
+      if (choice === 'yes') letAgentDrivePane(request.sessionId, 'approval');
       notify();
       resolve(choice);
     };

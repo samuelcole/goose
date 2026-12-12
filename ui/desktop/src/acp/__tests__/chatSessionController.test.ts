@@ -11,7 +11,12 @@ import {
 import { acpCancelPrompt, acpPromptHiddenTurn, acpPromptSession } from '../prompt';
 import { learnMapsAfterTurn } from '../mapInduction';
 import { distillAfterTurn } from '../distill';
-import { holdPaneForUser, paneHeldText, resetPaneHoldForTests } from '../paneHold';
+import {
+  agentMayDrivePane,
+  paneRefusalText,
+  resetPaneControlForTests,
+  takePaneFromAgent,
+} from '../paneControl';
 import {
   acpLoadSession,
   acpTruncateSessionConversation,
@@ -666,22 +671,13 @@ describe('distilling after a finished turn', () => {
 describe('handing the web pane back to the agent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    resetPaneHoldForTests();
+    resetPaneControlForTests();
     vi.mocked(acpChatSessionStore.getSnapshot).mockReturnValue(snapshotWithActivePrompt(null));
     vi.mocked(acpPromptSession).mockResolvedValue({ stopReason: 'end_turn' } as never);
     vi.mocked(acpPromptHiddenTurn).mockResolvedValue({ stopReason: 'end_turn' } as never);
     vi.mocked(acpChatSessionActions.clearPromptCancellation).mockReturnValue(undefined);
     vi.mocked(acpChatSessionActions.finishPromptAttemptIfCurrent).mockReturnValue(true);
-    holdPaneForUser(SESSION_ID, { kind: 'click', url: 'https://shop.example/', at: Date.now() });
-  });
-
-  it("hands the pane back when the user's message goes to the agent", async () => {
-    await acpChatSessionController.submitMessage(SESSION_ID, userMessage(), {
-      getCurrentSnapshot: () => snapshotWithActivePrompt(null),
-      onFinish: vi.fn(),
-    });
-
-    expect(paneHeldText(SESSION_ID, 'webpane_open')).toBeNull();
+    takePaneFromAgent(SESSION_ID, { kind: 'click', url: 'https://shop.example/', at: Date.now() });
   });
 
   it('keeps it while the message only waits in the queue behind a running turn', async () => {
@@ -694,7 +690,48 @@ describe('handing the web pane back to the agent', () => {
       onFinish: vi.fn(),
     });
 
-    expect(paneHeldText(SESSION_ID, 'webpane_open')).not.toBeNull();
+    expect(paneRefusalText(SESSION_ID, 'webpane_open')).not.toBeNull();
+  });
+
+  it("lets the agent drive the pane while the user's turn runs, and not after", async () => {
+    const during: boolean[] = [];
+    vi.mocked(acpPromptSession).mockImplementation(async () => {
+      during.push(agentMayDrivePane(SESSION_ID));
+      return { stopReason: 'end_turn' } as never;
+    });
+
+    await acpChatSessionController.submitMessage(SESSION_ID, userMessage(), {
+      getCurrentSnapshot: () => snapshotWithActivePrompt(null),
+      onFinish: vi.fn(),
+    });
+
+    expect(during).toEqual([true]);
+    expect(agentMayDrivePane(SESSION_ID)).toBe(false);
+  });
+
+  it('stops letting it drive when the turn fails', async () => {
+    vi.mocked(acpPromptSession).mockRejectedValue(new Error('boom'));
+
+    await acpChatSessionController.submitMessage(SESSION_ID, userMessage(), {
+      getCurrentSnapshot: () => snapshotWithActivePrompt(null),
+      onFinish: vi.fn(),
+    });
+
+    expect(agentMayDrivePane(SESSION_ID)).toBe(false);
+  });
+
+  it('never lets a hidden turn drive the pane, even when the user had not taken it', async () => {
+    resetPaneControlForTests();
+    const during: boolean[] = [];
+    vi.mocked(acpPromptHiddenTurn).mockImplementation(async () => {
+      during.push(agentMayDrivePane(SESSION_ID));
+      return { stopReason: 'end_turn' } as never;
+    });
+
+    await acpChatSessionController.submitHiddenTurn(SESSION_ID, [{ type: 'text', text: 'learn' }]);
+
+    expect(during).toEqual([false]);
+    expect(agentMayDrivePane(SESSION_ID)).toBe(false);
   });
 
   it("keeps it through a hidden turn the app starts: that isn't the user speaking", async () => {
@@ -702,6 +739,6 @@ describe('handing the web pane back to the agent', () => {
       { type: 'text', text: 'distill' },
     ]);
 
-    expect(paneHeldText(SESSION_ID, 'webpane_open')).not.toBeNull();
+    expect(paneRefusalText(SESSION_ID, 'webpane_open')).not.toBeNull();
   });
 });

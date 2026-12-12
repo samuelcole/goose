@@ -104,6 +104,7 @@ webPane.subscribeToWebPanes(() => {
 const grants = await import('../pageGrants');
 const levels = await import('../siteLevels');
 const gate = await import('../actionGate');
+const paneControl = await import('../paneControl');
 const receipts = await import('../siteReceipts');
 
 function noteText(blocks: unknown[]): string {
@@ -126,6 +127,8 @@ describe('web pane', () => {
     levels.resetSiteLevelsForTests();
     gate.resetActionGateForTests();
     webPane.resetWebPaneForTests();
+    // These calls stand for the agent's, in a turn the user started.
+    for (const id of ['s1', 's2', 's3', 'session']) paneControl.letAgentDrivePane(id, 'turn');
     hostAttaches = true;
     vi.clearAllMocks();
   });
@@ -2486,8 +2489,6 @@ describe('web pane', () => {
   });
 });
 
-const paneHold = await import('../paneHold');
-
 async function callHeld(name: string, args: Record<string, unknown> = {}) {
   return (await callPaneTool(name, args)) as { text: string; isError?: boolean };
 }
@@ -2516,9 +2517,30 @@ describe('the user holds the web pane', () => {
     levels.resetSiteLevelsForTests();
     gate.resetActionGateForTests();
     webPane.resetWebPaneForTests();
-    paneHold.resetPaneHoldForTests();
+    paneControl.resetPaneControlForTests();
+    paneControl.letAgentDrivePane('s1', 'turn');
     hostAttaches = true;
     vi.clearAllMocks();
+  });
+
+  it.each([
+    ['webpane_open', { url: 'https://other.example/' }],
+    ['webpane_point', { ref: 'e1' }],
+    ['webpane_act', { actions: [{ do: 'click', ref: 'e1' }] }],
+    ['webpane_close', {}],
+    ['webpane_tool_run', { name: 'find_books', input: {} }],
+  ])('refuses %s while no turn the user started is running', async (name, args) => {
+    await openAsAgent();
+    paneControl.endAgentTurnOnPane('s1');
+    electronWebPane.open.mockClear();
+
+    const result = await callHeld(name, args);
+
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain(name);
+    expect(result.text).toMatch(/turn the user started/i);
+    expect(electronWebPane.open).not.toHaveBeenCalled();
+    expect(electronWebPane.act).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -2618,7 +2640,7 @@ describe('the user holds the web pane', () => {
   it("hands the pane back when the user's next message goes out", async () => {
     await openAsAgent();
     userScrolls();
-    paneHold.handPaneBack('s1');
+    paneControl.letAgentDrivePane('s1', 'turn');
 
     const result = await callHeld('webpane_open', { url: 'https://other.example/' });
 

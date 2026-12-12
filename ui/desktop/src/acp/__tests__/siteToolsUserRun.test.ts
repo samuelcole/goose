@@ -16,6 +16,7 @@ const registry = await import('../pagesRegistry');
 const receipts = await import('../siteReceipts');
 const levels = await import('../siteLevels');
 const gate = await import('../actionGate');
+const paneControl = await import('../paneControl');
 const { toolDescriptor, parseSiteTool } = await import('../siteTools');
 
 const ORIGIN = 'https://shop.example';
@@ -52,6 +53,8 @@ describe('the user running one of their agent-made site tools', () => {
     receipts.resetSiteReceiptsForTests();
     levels.resetSiteLevelsForTests();
     gate.resetActionGateForTests();
+    // These calls stand for the agent's, in a turn the user started.
+    paneControl.letAgentDrivePane('s1', 'turn');
   });
 
   it('runs at once at "Act with my OK": pressing Run is the yes for this call', async () => {

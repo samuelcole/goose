@@ -16,7 +16,7 @@ const registry = await import('../pagesRegistry');
 const receipts = await import('../siteReceipts');
 const levels = await import('../siteLevels');
 const gate = await import('../actionGate');
-const paneHold = await import('../paneHold');
+const paneControl = await import('../paneControl');
 
 const ORIGIN = 'https://shop.example';
 const READ = { readOnlyHint: true };
@@ -61,6 +61,8 @@ describe('the level gate on page tools', () => {
     receipts.resetSiteReceiptsForTests();
     levels.resetSiteLevelsForTests();
     gate.resetActionGateForTests();
+    // These calls stand for the agent's, in a turn the user started.
+    paneControl.letAgentDrivePane('s1', 'turn');
   });
 
   it('runs a read-only tool at level 1 without asking', async () => {
@@ -233,37 +235,45 @@ describe('answering an approval card while the user holds the web pane', () => {
       actions: [{ tool: 'do_it', args: {}, destructive: false }],
     });
 
-  beforeEach(() => paneHold.resetPaneHoldForTests());
+  beforeEach(() => paneControl.resetPaneControlForTests());
 
   it('hands the pane back on Yes: approving in the chat is the user using the chat', async () => {
-    paneHold.holdPaneForUser('s1', { kind: 'scroll', url: ORIGIN + '/', at: Date.now() });
+    paneControl.letAgentDrivePane('s1', 'turn');
+    paneControl.takePaneFromAgent('s1', { kind: 'scroll', url: ORIGIN + '/', at: Date.now() });
     const { answer } = ask();
     (await nextPrompt()).answer('yes');
     expect(await answer).toBe('yes');
-    expect(paneHold.paneHeldText('s1', 'webpane_open')).toBeNull();
+    expect(paneControl.paneRefusalText('s1', 'webpane_open')).toBeNull();
   });
 
   it.each(['no', 'talk'] as const)('keeps the hold on %s', async (choice) => {
-    paneHold.holdPaneForUser('s1', { kind: 'scroll', url: ORIGIN + '/', at: Date.now() });
+    paneControl.takePaneFromAgent('s1', { kind: 'scroll', url: ORIGIN + '/', at: Date.now() });
     const { answer } = ask();
     (await nextPrompt()).answer(choice);
     await answer;
-    expect(paneHold.paneHeldText('s1', 'webpane_open')).not.toBeNull();
+    expect(paneControl.paneRefusalText('s1', 'webpane_open')).not.toBeNull();
   });
 
   it('keeps the hold when the card is withdrawn', async () => {
-    paneHold.holdPaneForUser('s1', { kind: 'scroll', url: ORIGIN + '/', at: Date.now() });
+    paneControl.takePaneFromAgent('s1', { kind: 'scroll', url: ORIGIN + '/', at: Date.now() });
     const { answer, withdraw } = ask();
     withdraw();
     await answer;
-    expect(paneHold.paneHeldText('s1', 'webpane_open')).not.toBeNull();
+    expect(paneControl.paneRefusalText('s1', 'webpane_open')).not.toBeNull();
   });
 
   it("leaves another chat's hold alone", async () => {
-    paneHold.holdPaneForUser('s2', { kind: 'click', url: ORIGIN + '/', at: Date.now() });
+    paneControl.takePaneFromAgent('s2', { kind: 'click', url: ORIGIN + '/', at: Date.now() });
     const { answer } = ask();
     (await nextPrompt()).answer('yes');
     await answer;
-    expect(paneHold.paneHeldText('s2', 'webpane_open')).not.toBeNull();
+    expect(paneControl.paneRefusalText('s2', 'webpane_open')).not.toBeNull();
+  });
+
+  it("doesn't turn the switch on for a Yes outside a turn the user started, as in a hidden turn", async () => {
+    const { answer } = ask();
+    (await nextPrompt()).answer('yes');
+    await answer;
+    expect(paneControl.agentMayDrivePane('s1')).toBe(false);
   });
 });

@@ -16,6 +16,7 @@ const registry = await import('../pagesRegistry');
 const receipts = await import('../siteReceipts');
 const levels = await import('../siteLevels');
 const gate = await import('../actionGate');
+const paneControl = await import('../paneControl');
 const { toolDescriptor, parseSiteTool } = await import('../siteTools');
 
 const ORIGIN = 'https://shop.example';
@@ -57,6 +58,8 @@ describe("the gate on the agent's own site tools", () => {
     receipts.resetSiteReceiptsForTests();
     levels.resetSiteLevelsForTests();
     gate.resetActionGateForTests();
+    // These calls stand for the agent's, in a turn the user started.
+    paneControl.letAgentDrivePane('s1', 'turn');
   });
 
   it('never lets a tool read only, whatever it claims: refused below act_with_ok', async () => {

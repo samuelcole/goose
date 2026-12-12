@@ -8,6 +8,8 @@ import {
 } from '../../acp/webPane';
 import { getPageActivity, stopPageCalls, subscribeToPageActivity } from '../../acp/pagesRegistry';
 import { revokeGrant, hasGrant, subscribeToGrants } from '../../acp/pageGrants';
+import { agentMayDrivePane, subscribeToPaneControl } from '../../acp/paneControl';
+import { currentLevel, subscribeToLevels } from '../../acp/siteLevels';
 import { defineMessages, useIntl } from '../../i18n';
 import { useNavigationContextSafe } from '../Layout/NavigationContext';
 import { setWebPaneSlot } from './WebPaneHost';
@@ -47,6 +49,16 @@ export function useWebPane(sessionId: string) {
 
 function usePageActivity(sessionId: string) {
   return useSyncExternalStore(subscribeToPageActivity, () => getPageActivity(sessionId));
+}
+
+// The frame shows only where the agent acts: at "Shows me how" and "Points at
+// things" it never takes control of the pane.
+function useAgentDrivesPane(sessionId: string, origin: string | undefined) {
+  const mayDrive = useSyncExternalStore(subscribeToPaneControl, () => agentMayDrivePane(sessionId));
+  const level = useSyncExternalStore(subscribeToLevels, () =>
+    origin ? currentLevel(sessionId, origin) : 0
+  );
+  return mayDrive && level >= 3;
 }
 
 function useHasGrant(sessionId: string, origin: string | undefined) {
@@ -283,6 +295,7 @@ export default function WebPanePanel({
   useFoldSidebarWhileOpen(sessionId, isOpen && isActive);
   const origin = originOf(pane?.url);
   const originGranted = useHasGrant(sessionId, origin);
+  const agentDrives = useAgentDrivesPane(sessionId, origin);
 
   useEffect(() => {
     const body = bodyRef.current;
@@ -366,7 +379,16 @@ export default function WebPanePanel({
       )}
       {origin && levelsOpen && <LevelStrip sessionId={sessionId} origin={origin} />}
       {toolsOpen && <SiteToolsStrip sessionId={sessionId} currentOrigin={origin} />}
-      <div ref={bodyRef} className="min-h-0 flex-1" data-testid="web-pane-body" />
+      {/* The page is drawn over the body, so the frame is a margin around it. */}
+      <div
+        className={`flex min-h-0 flex-1 p-0.5 transition-colors duration-500 ${
+          agentDrives ? 'bg-blue-500' : 'bg-transparent'
+        }`}
+        data-testid="web-pane-frame"
+        data-agent-driving={agentDrives}
+      >
+        <div ref={bodyRef} className="min-h-0 flex-1" data-testid="web-pane-body" />
+      </div>
     </div>
   );
 }
