@@ -35,7 +35,7 @@ import { acpGetLiveVoiceAvailability } from '../acp/liveVoice';
 import type { LiveVoiceAvailabilityResponse_unstable } from '@aaif/goose-acp-client';
 import { subscribeToAcpRecovery } from '../acp/acpConnection';
 import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
-import { markNonTypedSubmission, markTypedSubmission } from '../skink/memory/turnMemory';
+import { markTypedSubmission } from '../skink/memory/turnMemory';
 import TryThese from '../skink/firstRun/TryThese';
 
 const i18n = defineMessages({
@@ -176,7 +176,7 @@ export default function Hub({
     }
   };
 
-  const startChat = async (input: UserInput, typed: boolean) => {
+  const handleSubmit = async (input: UserInput) => {
     const { msg: userMessage, images } = input;
     if (!(images.length > 0 || userMessage.trim())) return;
 
@@ -187,13 +187,9 @@ export default function Hub({
     // The hub's input is typed by the user; BaseChat's own ChatInput marks
     // its submits the same way, right before sending. This is the first
     // message of every new chat, so without this mark it can never recall
-    // or retain (see turnMemory.ts). A Try these prompt is Skink's wording,
-    // not the user's, so it is marked as not typed.
-    if (typed) {
-      markTypedSubmission(session.id, userMessage);
-    } else {
-      markNonTypedSubmission(session.id, userMessage);
-    }
+    // or retain (see turnMemory.ts). A Try these prompt the user picks counts
+    // as theirs too (maintainer's decision), so it can recall and retain.
+    markTypedSubmission(session.id, userMessage);
 
     window.dispatchEvent(new CustomEvent(AppEvents.SESSION_CREATED));
     window.dispatchEvent(
@@ -213,9 +209,6 @@ export default function Hub({
       initialMessage: { msg: userMessage, images },
     });
   };
-
-  const handleSubmit = (input: UserInput) => startChat(input, true);
-  const handleTryThese = (prompt: string) => startChat({ msg: prompt, images: [] }, false);
 
   const handleStartLiveVoice = async () => {
     if (liveVoice.activeSessionId) {
@@ -306,7 +299,7 @@ export default function Hub({
             }}
           />
         </ChatInputCard>
-        <TryThese onPick={(prompt) => void handleTryThese(prompt)} />
+        <TryThese onPick={(prompt) => void handleSubmit({ msg: prompt, images: [] })} />
       </div>
 
       {isCreatingSession && (
