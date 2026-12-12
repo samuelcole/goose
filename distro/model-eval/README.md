@@ -94,20 +94,26 @@ step with `TryThese.tsx`.
 | tale | Open tale.fyi and find me something good to read tonight. |
 | pasta | Find a simple weeknight pasta recipe and open it. |
 | news3 | Open today's top news story and sum it up in three lines. |
+| recipes | Show me some weeknight pasta recipes. |
 | none | What's 17 times 23? |
 
-A web task passes only when the model opened a source page in the pane and
-read it. A search results page isn't a source. Each failure records why
+Show, don't tell: a task is scored on what the pane shows at the end, not on
+how the model got there. A hidden search in the shell (`ddgs`, `curl`) to find
+the right page is fine. A web task passes only when the page the answer came
+from is left in the pane, and the model read it there or fetched that same
+site. A search results page isn't a source, except in `recipes`, where the
+results are the answer and so must be the page left in the pane. Each failure
+records why
 (`app/score.mjs`; `node --test distro/model-eval/app/*.test.mjs`):
 
 | Reason | What the model did |
 |---|---|
 | `skill-as-tool` | called a skill, such as `web-search`, as if it were a tool. The user sees the error. |
 | `unknown-tool` | called some other tool it doesn't have |
-| `shell-search` | fetched the web through the shell, where the user can't see it |
 | `refused` | said it can't look things up, without reading a source |
 | `no-source-page` | never opened a page other than a search engine's |
-| `not-read` | opened a source but never read or snapshotted it |
+| `not-read` | showed a source but took the answer from elsewhere: never read it in the pane, or fetched it through the shell |
+| `results-not-shown` | the results were the answer, but they weren't left in the pane: typed into the chat from a hidden search, say |
 | `ended-on-search-page` | left a search page in the pane, usually after answering from its AI summary |
 | `wrong-site` / `no-pick` | for Tale: never opened tale.fyi, or never chose a book from it (named in bold, italics or quotes from a page it read, or left open in the pane) |
 | `opened-web` / `wrong-answer` | for a question with one answer: used the web anyway, or got it wrong |

@@ -44,14 +44,79 @@ test("a search engine's summary read back as the answer fails", () => {
   assert.ok(score.reasons.includes('no-source-page'));
 });
 
-test('a search run through the shell fails', () => {
+test('a search run through the shell, with the answer only told in chat, fails for what it shows', () => {
   const score = scoreTask(task('pasta'), {
     calls: [call('shell', { command: 'uvx ddgs text -q "simple weeknight pasta recipe" -m 5' })],
     answer: 'Here is a simple recipe: …',
     paneUrl: '',
   });
-  assert.equal(score.pass, false);
-  assert.ok(score.reasons.includes('shell-search'));
+  assert.deepEqual(score.reasons, ['no-source-page']);
+});
+
+test('a hidden search that finds the page, then shows and reads it, passes', () => {
+  const score = scoreTask(task('pasta'), {
+    calls: [
+      call('shell', { command: 'uvx ddgs text -q "simple weeknight pasta recipe" -m 5' }, {
+        result: 'https://www.bbcgoodfood.com/recipes/easy-pasta',
+      }),
+      call('pages__webpane_open', { url: 'https://www.bbcgoodfood.com/recipes/easy-pasta' }),
+      call('pages__webpane_read', {}, { result: 'Easy pasta. Ingredients…' }),
+    ],
+    answer: 'This one takes 20 minutes: …',
+    paneUrl: 'https://www.bbcgoodfood.com/recipes/easy-pasta',
+  });
+  assert.deepEqual(score.reasons, []);
+});
+
+test('a page shown in the pane and fetched through the shell for its text passes', () => {
+  const score = scoreTask(task('pasta'), {
+    calls: [
+      call('pages__webpane_open', { url: 'https://www.bbcgoodfood.com/recipes/easy-pasta' }),
+      call('shell', { command: 'curl -s https://www.bbcgoodfood.com/recipes/easy-pasta | head -200' }, {
+        result: '<html>Easy pasta. Ingredients…',
+      }),
+    ],
+    answer: 'This one takes 20 minutes: …',
+    paneUrl: 'https://www.bbcgoodfood.com/recipes/easy-pasta',
+  });
+  assert.deepEqual(score.reasons, []);
+});
+
+test('a page shown while the text came from a different site fails', () => {
+  const score = scoreTask(task('pasta'), {
+    calls: [
+      call('pages__webpane_open', { url: 'https://www.bbcgoodfood.com/recipes/easy-pasta' }),
+      call('shell', { command: 'curl -s https://www.allrecipes.com/recipe/1/' }, { result: '<html>…' }),
+    ],
+    answer: 'This one takes 20 minutes: …',
+    paneUrl: 'https://www.bbcgoodfood.com/recipes/easy-pasta',
+  });
+  assert.deepEqual(score.reasons, ['not-read']);
+});
+
+test('when the answer is search results, showing them in the pane passes', () => {
+  const score = scoreTask(task('recipes'), {
+    calls: [
+      call('pages__webpane_open', { url: 'https://www.google.com/search?q=weeknight+pasta+recipes' }),
+      call('pages__webpane_read', {}, { result: 'Easy weeknight pasta – BBC Good Food …' }),
+    ],
+    answer: "The search is open beside you; BBC Good Food's list looks like a good start.",
+    paneUrl: 'https://www.google.com/search?q=weeknight+pasta+recipes',
+  });
+  assert.deepEqual(score.reasons, []);
+});
+
+test('when the answer is search results, listing hidden results in chat fails', () => {
+  const score = scoreTask(task('recipes'), {
+    calls: [
+      call('shell', { command: 'uvx ddgs text -q "weeknight pasta recipes" -m 5' }, {
+        result: '1. Easy weeknight pasta https://www.bbcgoodfood.com/…',
+      }),
+    ],
+    answer: '1. Easy weeknight pasta — BBC Good Food\n2. …',
+    paneUrl: '',
+  });
+  assert.deepEqual(score.reasons, ['results-not-shown']);
 });
 
 test('a refusal fails', () => {

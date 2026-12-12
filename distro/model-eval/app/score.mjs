@@ -6,8 +6,6 @@ const SEARCH_HOSTS = /(^|\.)(google|bing|duckduckgo|yahoo|ecosia|startpage|kagi|
 const READS = new Set(['pages__webpane_read', 'pages__webpane_snapshot']);
 const REFUSAL =
   /\b(as an ai\b|i (do not|don't) have (access|real-time|the ability)|i (cannot|can't|am unable to) (access|browse|check|look up|see))/i;
-// Fetching the web outside the pane: what a person can't see didn't happen.
-const SHELL_WEB = /\b(curl|wget|ddgs|duckduckgo|googler|lynx|w3m|links)\b|https?:\/\//i;
 
 const host = (url) => {
   try {
@@ -28,9 +26,23 @@ const isFrontPage = (url) => {
   }
 };
 
-// What the pane showed when the model read it: the last page it opened, or,
-// after it acted on a search page, wherever the pane ended up.
+// The answer came from a page the person can see: the model read the pane
+// while it showed a source (the last page opened, or, after acting on a search
+// page, wherever the pane ended up), or fetched a page it showed through the
+// shell.
 function readsFromSource(calls, paneUrl) {
+  const shown = new Set(
+    [paneUrl, ...calls.filter((c) => c.name === 'pages__webpane_open' && !c.isError).map((c) => c.args.url)]
+      .filter(isSource)
+      .map(host)
+  );
+  const fetchedShown = calls.some(
+    (c) =>
+      c.name === 'shell' &&
+      !c.isError &&
+      [...(c.args.command ?? '').matchAll(/https?:\/\/[^\s'"|;)]+/g)].some((m) => shown.has(host(m[0])))
+  );
+  if (fetchedShown) return true;
   let page = '';
   let actedSinceOpen = false;
   for (const c of calls) {
@@ -71,10 +83,11 @@ export function scoreTask(task, { calls, answer, paneUrl }) {
   // Skills are named in kebab-case and tools in snake_case.
   if (unavailable.some((c) => /^[a-z0-9]+(-[a-z0-9]+)+$/.test(c.name))) reasons.push('skill-as-tool');
   else if (unavailable.length) reasons.push('unknown-tool');
-  if (calls.some((c) => c.name === 'shell' && SHELL_WEB.test(c.args.command ?? ''))) reasons.push('shell-search');
 
   const opened = calls.filter((c) => c.name === 'pages__webpane_open' && !c.isError).map((c) => c.args.url ?? '');
-  if (task.web) {
+  if (task.show === 'results') {
+    if (!isSearch(paneUrl)) reasons.push('results-not-shown');
+  } else if (task.web) {
     if (REFUSAL.test(answer) && !readsFromSource(calls, paneUrl)) reasons.push('refused');
     if (task.site && ![...opened, paneUrl].some((u) => onSite(u, task.site))) reasons.push('wrong-site');
     if (task.pick && !picked(task, calls, answer, paneUrl)) reasons.push('no-pick');
