@@ -41,6 +41,8 @@ Once the user uses the pane themselves, it's theirs until their next message rea
 
 Using the pane means a click, a key, a scroll or a touch on the page, the address field, back, forward, reload, or a run from the tool bench. Main reports page input from the guest's `input-event` (`webPaneMain.ts`, `userActed` events), not from the trusted DOM events the memory narration uses. Input that arrives while the agent's own act is sending input through the debugger is the agent's; anything else is the user's, including input during an agent's open and right after any agent call. The 1.5-second grace window above decides only how memory tags navigations, not this. A pointer passing over the page (moves, enter, leave) doesn't count.
 
+The hold is checked when a call starts. A `webpane_act` already waiting on its approval card when the user takes the pane still runs if the user then answers Yes: the answer is the user's own word for that one call. A ref the user's browsing made stale fails as usual.
+
 The address changes the moment the user asks for a page, and a bar under the toolbar shows while it loads. Main reports every load it sees start and stop (`loading` events), so links inside the page, back and reload show it too. A page that crashes mid-load ends the load.
 
 ## Links from other apps
