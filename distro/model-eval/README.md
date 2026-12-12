@@ -102,10 +102,10 @@ the user the ref every time.
 
 ### After telling models refs are for tools only
 
-The table above ran with the old wording. The pages instructions, the point
-tool and every snapshot now say refs are only for tool calls, and that a
-question about where something is gets a point. Runs with the new wording, on
-a quiet machine, same goose:
+The table above ran with the old wording. In the app, the pages instructions,
+the point tool and every snapshot now say refs are only for tool calls, and
+that a question about where something is gets a point. Runs with this wording,
+on a quiet machine, same goose:
 
 | Model | open | find | read | point | act | none |
 |---|---|---|---|---|---|---|
@@ -114,24 +114,29 @@ a quiet machine, same goose:
 | Qwen 3.6 35B (Ollama) | | | | 2/3 | | |
 | gpt-oss 20B (Ollama) | | | | 1/3 | | |
 
-On point, answers that told the user a ref fell from 7 of 12 runs to 1 of 12
+On point, answers that told the user a ref fell from 10 of 12 runs to 1 of 12
 across these four models (Qwen 3.6 still did once). gpt-oss stopped citing the
 ref but pointed in only one run of three, against three before: it described
 the button instead. Three runs can't say whether that's real.
 
-Saying the rule in the snapshot tool's description as well made Gemma 4 12B
-answer act with a single word ("click") in 3 runs of 5, so the description
-leaves it out.
+`fakeweb.js` doesn't send the snapshot result's line about refs that the app
+sends, so these runs saw the rule in the instructions and the point tool, not
+next to the refs. How models take that line is untested here.
 
-Gemma 4 12B's read and act need more runs than this to judge. Its read is
-all or nothing within one run of this script: three passes, or three 5-minute
-timeouts with no tool call. The timeouts came only with the new wording, in
-two runs of the script out of three (the old wording passed both of its
-two), so they may be a cost of the wording or chance. Its act swings with
-either wording: 2/3, 3/3 and 1/5 with the old, 2/5 and 0/3 with the new; two
-of that 0/3 typed and searched in separate batches, which the task doesn't
-count. All runs in one invocation share a goose data folder, which may tie
-them together; that is being looked into.
+An earlier draft also put the rule in the snapshot tool's description. Then
+Gemma 4 12B answered act with a single word ("click") after one snapshot in
+3 runs of 5, so the description leaves it out. The same quick junk answer
+still happened in 2 of 8 act runs with this wording, and in none of 11 with
+the old.
+
+Gemma 4 12B's read and act need more runs than this to judge. With this
+wording, its read timed out 3 times out of 3 (5 minutes, no tool call) in the
+one full run of the script; the old wording passed read in both of its runs.
+Read is all or nothing within one run of the script, which also happened once
+with the earlier draft. Its act passed 2 of 8 with this wording (two of the
+failures typed and searched in separate batches, which the task doesn't
+count) against 6 of 11 with the old. All runs in one invocation share a goose
+data folder, which may tie them together; that is being looked into.
 
 Timings also mislead because each task starts a fresh goose, which loads the
 model and reads Skink's tool instructions again. In the app, a model kept
