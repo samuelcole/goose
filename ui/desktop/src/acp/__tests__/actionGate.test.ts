@@ -16,6 +16,7 @@ const registry = await import('../pagesRegistry');
 const receipts = await import('../siteReceipts');
 const levels = await import('../siteLevels');
 const gate = await import('../actionGate');
+const paneHold = await import('../paneHold');
 
 const ORIGIN = 'https://shop.example';
 const READ = { readOnlyHint: true };
@@ -220,5 +221,49 @@ describe('site tools are judged by their annotations, not their names', () => {
       expect(gate.classifyTool(ACT)).toBe('act');
       expect(gate.decide('s1', ORIGIN, name, READ)).toEqual({ kind: 'run' });
     }
+  });
+});
+
+describe('answering an approval card while the user holds the web pane', () => {
+  const ask = () =>
+    gate.askApproval({
+      kind: 'actions',
+      sessionId: 's1',
+      origin: ORIGIN,
+      actions: [{ tool: 'do_it', args: {}, destructive: false }],
+    });
+
+  beforeEach(() => paneHold.resetPaneHoldForTests());
+
+  it('hands the pane back on Yes: approving in the chat is the user using the chat', async () => {
+    paneHold.holdPaneForUser('s1', { kind: 'scroll', url: ORIGIN + '/', at: Date.now() });
+    const { answer } = ask();
+    (await nextPrompt()).answer('yes');
+    expect(await answer).toBe('yes');
+    expect(paneHold.paneHeldText('s1', 'webpane_open')).toBeNull();
+  });
+
+  it.each(['no', 'talk'] as const)('keeps the hold on %s', async (choice) => {
+    paneHold.holdPaneForUser('s1', { kind: 'scroll', url: ORIGIN + '/', at: Date.now() });
+    const { answer } = ask();
+    (await nextPrompt()).answer(choice);
+    await answer;
+    expect(paneHold.paneHeldText('s1', 'webpane_open')).not.toBeNull();
+  });
+
+  it('keeps the hold when the card is withdrawn', async () => {
+    paneHold.holdPaneForUser('s1', { kind: 'scroll', url: ORIGIN + '/', at: Date.now() });
+    const { answer, withdraw } = ask();
+    withdraw();
+    await answer;
+    expect(paneHold.paneHeldText('s1', 'webpane_open')).not.toBeNull();
+  });
+
+  it("leaves another chat's hold alone", async () => {
+    paneHold.holdPaneForUser('s2', { kind: 'click', url: ORIGIN + '/', at: Date.now() });
+    const { answer } = ask();
+    (await nextPrompt()).answer('yes');
+    await answer;
+    expect(paneHold.paneHeldText('s2', 'webpane_open')).not.toBeNull();
   });
 });
