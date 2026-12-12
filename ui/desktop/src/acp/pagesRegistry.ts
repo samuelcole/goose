@@ -12,7 +12,7 @@ import type { PagesIpcResult, PagesIpcTool } from './pagesIpc';
 import { recordReceipt } from './siteReceipts';
 import { ANSWER_RESULTS, askApproval, classifyTool, decide, decideUserRun } from './actionGate';
 import type { UserRunOutcome } from './siteToolsPane';
-import { paneHeldText } from './paneHold';
+import { paneRefusalText } from './paneControl';
 
 export const MAX_TOOLS_PER_DOCUMENT = 64;
 const MAX_TOOL_NAME_LEN = 128;
@@ -584,8 +584,8 @@ async function runCall(
           }
         : exposed.descriptor.annotations;
     if (!userRun && annotations?.readOnlyHint !== true) {
-      const held = paneHeldText(sessionId, exposed.toolName);
-      if (held) return { text: held, isError: true };
+      const refused = paneRefusalText(sessionId, exposed.toolName);
+      if (refused) return { text: refused, isError: true };
     }
     if (userRun) {
       const decision = decideUserRun(entry.origin, annotations, userRun.confirmed);

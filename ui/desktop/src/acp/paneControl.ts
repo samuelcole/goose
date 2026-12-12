@@ -16,14 +16,36 @@ export interface PaneUserAction {
   at: number;
 }
 
-const held = new Map<string, PaneUserAction>();
+export type DriveReason = 'turn' | 'steer' | 'approval';
 
-export function holdPaneForUser(sessionId: string, action: PaneUserAction): void {
-  held.set(sessionId, action);
+const held = new Map<string, PaneUserAction>();
+const listeners = new Set<() => void>();
+
+function notify(): void {
+  for (const listener of listeners) listener();
 }
 
-export function handPaneBack(sessionId: string): void {
+export function subscribeToPaneControl(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function letAgentDrivePane(sessionId: string, _why: DriveReason): void {
   held.delete(sessionId);
+  notify();
+}
+
+export function takePaneFromAgent(sessionId: string, action: PaneUserAction): void {
+  held.set(sessionId, action);
+  notify();
+}
+
+export function endAgentTurnOnPane(_sessionId: string): void {}
+
+export function agentMayDrivePane(sessionId: string): boolean {
+  return !held.has(sessionId);
 }
 
 function whatTheUserDid(action: PaneUserAction): string {
@@ -62,7 +84,7 @@ function howLongAgo(at: number): string {
  * What the agent is told when `toolName` would move or change a pane the
  * user holds, or null when the pane is the agent's to use.
  */
-export function paneHeldText(sessionId: string, toolName: string): string | null {
+export function paneRefusalText(sessionId: string, toolName: string): string | null {
   const action = held.get(sessionId);
   if (!action) return null;
   return [
@@ -73,6 +95,6 @@ export function paneHeldText(sessionId: string, toolName: string): string | null
   ].join(' ');
 }
 
-export function resetPaneHoldForTests(): void {
+export function resetPaneControlForTests(): void {
   held.clear();
 }

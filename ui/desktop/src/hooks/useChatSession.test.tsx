@@ -33,7 +33,7 @@ import { IntlTestWrapper } from '../i18n/test-utils';
 import { ChatState } from '../types/chatState';
 import { createUserMessage, type Message } from '../types/message';
 import { acpSteerSession } from '../acp/prompt';
-import { holdPaneForUser, paneHeldText, resetPaneHoldForTests } from '../acp/paneHold';
+import { takePaneFromAgent, paneRefusalText, resetPaneControlForTests } from '../acp/paneControl';
 
 function assistantMessage(text: string): Message {
   return {
@@ -95,8 +95,8 @@ describe('useChatSession stop', () => {
 describe('useChatSession steering', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    resetPaneHoldForTests();
-    holdPaneForUser('sess-1', { kind: 'scroll', url: 'https://shop.example/', at: Date.now() });
+    resetPaneControlForTests();
+    takePaneFromAgent('sess-1', { kind: 'scroll', url: 'https://shop.example/', at: Date.now() });
   });
 
   function renderRunningChat() {
@@ -114,7 +114,7 @@ describe('useChatSession steering', () => {
     });
 
     expect(steered).toBe(true);
-    expect(paneHeldText('sess-1', 'webpane_open')).toBeNull();
+    expect(paneRefusalText('sess-1', 'webpane_open')).toBeNull();
   });
 
   it('keeps it when the steer fails to reach the agent', async () => {
@@ -125,6 +125,6 @@ describe('useChatSession steering', () => {
       await result.current.onSteerQueuedMessage!({ msg: 'go ahead', images: [] });
     });
 
-    expect(paneHeldText('sess-1', 'webpane_open')).not.toBeNull();
+    expect(paneRefusalText('sess-1', 'webpane_open')).not.toBeNull();
   });
 });

@@ -28,7 +28,7 @@ import { acpCancelPrompt, acpPromptHiddenTurn, acpPromptSession } from './prompt
 import { discardPendingTurn, retainAfterSuccessfulTurn } from '../skink/memory/turnMemory';
 import { discardMapTurn, learnMapsAfterTurn, startMapTurn } from './mapInduction';
 import { distillAfterTurn } from './distill';
-import { handPaneBack } from './paneHold';
+import { letAgentDrivePane } from './paneControl';
 import {
   acpForkSession,
   acpLoadSession,
@@ -193,7 +193,7 @@ async function submitMessage(
 
   const promptAttemptId = uuidv7();
   acpChatSessionActions.startPromptAttempt(sessionId, promptAttemptId);
-  handPaneBack(sessionId);
+  letAgentDrivePane(sessionId, 'turn');
   startMapTurn(sessionId, userMessage);
 
   try {

@@ -23,7 +23,7 @@ import {
   type ToolHandler,
 } from './pagesRegistry';
 import { recordReceipt } from './siteReceipts';
-import { holdPaneForUser, paneHeldText, resetPaneHoldForTests } from './paneHold';
+import { takePaneFromAgent, paneRefusalText, resetPaneControlForTests } from './paneControl';
 import { answerPromptRequest, endPromptSessions } from './pagePrompts';
 import { traceAction, traceOpen, traceRead } from './mapInduction';
 import { BOT_CHECK_NOTE, isBotCheck } from './botCheck';
@@ -552,7 +552,7 @@ function handleEvent(event: WebPaneEvent): void {
       recordObservedAction(sessionId, event.action);
       return;
     case 'userActed':
-      holdPaneForUser(sessionId, { kind: event.kind, url: event.url, at: event.at });
+      takePaneFromAgent(sessionId, { kind: event.kind, url: event.url, at: event.at });
       return;
     case 'navigated': {
       const pane = panes.get(sessionId);
@@ -1842,7 +1842,7 @@ export async function runSiteToolByUser(
   }
 ): Promise<UserRunOutcome> {
   wire();
-  holdForUserToolRun(sessionId, request.name);
+  takePaneForToolRun(sessionId, request.name);
   if (!siteToolsFor(request.origin).some((tool) => tool.name === request.name)) {
     return { kind: 'refused', reason: 'gone' };
   }
@@ -1855,9 +1855,9 @@ export async function runSiteToolByUser(
 
 let pageToolRuns = 0;
 
-function holdForUserToolRun(sessionId: string, tool: string): void {
+function takePaneForToolRun(sessionId: string, tool: string): void {
   const shown = parseWebUrl(panes.get(sessionId)?.url ?? '');
-  holdPaneForUser(sessionId, {
+  takePaneFromAgent(sessionId, {
     kind: 'tool',
     tool,
     url: shown ? `${shown.origin}${shown.pathname}` : undefined,
@@ -1881,7 +1881,7 @@ export function runPageToolByUser(
   }
 ): Promise<UserRunOutcome> {
   wire();
-  holdForUserToolRun(sessionId, request.name);
+  takePaneForToolRun(sessionId, request.name);
   pageToolRuns += 1;
   return runPageToolAsUser(sessionId, `user-page:${pageToolRuns}`, request);
 }
@@ -2092,8 +2092,8 @@ async function runPaneTool(
   calls: PaneCalls
 ): Promise<PagesToolResult> {
   if (PANE_MOVING_TOOLS.has(name)) {
-    const held = paneHeldText(sessionId, name);
-    if (held) return { text: held, isError: true };
+    const refused = paneRefusalText(sessionId, name);
+    if (refused) return { text: refused, isError: true };
   }
   if (name === 'webpane_open') return await openWebPaneTool(sessionId, args, callId, calls);
   if (name === 'webpane_read') return await readWebPaneTool(sessionId, args);
@@ -2189,7 +2189,7 @@ export async function closeWebPane(request: { sessionId: string }): Promise<Reco
 
 export function resetWebPaneForTests(): void {
   panes.clear();
-  resetPaneHoldForTests();
+  resetPaneControlForTests();
   toldAsked.clear();
   openSessionIds = [];
   guests.clear();

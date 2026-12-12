@@ -11,7 +11,7 @@ import {
 import { acpCancelPrompt, acpPromptHiddenTurn, acpPromptSession } from '../prompt';
 import { learnMapsAfterTurn } from '../mapInduction';
 import { distillAfterTurn } from '../distill';
-import { holdPaneForUser, paneHeldText, resetPaneHoldForTests } from '../paneHold';
+import { takePaneFromAgent, paneRefusalText, resetPaneControlForTests } from '../paneControl';
 import {
   acpLoadSession,
   acpTruncateSessionConversation,
@@ -666,13 +666,13 @@ describe('distilling after a finished turn', () => {
 describe('handing the web pane back to the agent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    resetPaneHoldForTests();
+    resetPaneControlForTests();
     vi.mocked(acpChatSessionStore.getSnapshot).mockReturnValue(snapshotWithActivePrompt(null));
     vi.mocked(acpPromptSession).mockResolvedValue({ stopReason: 'end_turn' } as never);
     vi.mocked(acpPromptHiddenTurn).mockResolvedValue({ stopReason: 'end_turn' } as never);
     vi.mocked(acpChatSessionActions.clearPromptCancellation).mockReturnValue(undefined);
     vi.mocked(acpChatSessionActions.finishPromptAttemptIfCurrent).mockReturnValue(true);
-    holdPaneForUser(SESSION_ID, { kind: 'click', url: 'https://shop.example/', at: Date.now() });
+    takePaneFromAgent(SESSION_ID, { kind: 'click', url: 'https://shop.example/', at: Date.now() });
   });
 
   it("hands the pane back when the user's message goes to the agent", async () => {
@@ -681,7 +681,7 @@ describe('handing the web pane back to the agent', () => {
       onFinish: vi.fn(),
     });
 
-    expect(paneHeldText(SESSION_ID, 'webpane_open')).toBeNull();
+    expect(paneRefusalText(SESSION_ID, 'webpane_open')).toBeNull();
   });
 
   it('keeps it while the message only waits in the queue behind a running turn', async () => {
@@ -694,7 +694,7 @@ describe('handing the web pane back to the agent', () => {
       onFinish: vi.fn(),
     });
 
-    expect(paneHeldText(SESSION_ID, 'webpane_open')).not.toBeNull();
+    expect(paneRefusalText(SESSION_ID, 'webpane_open')).not.toBeNull();
   });
 
   it("keeps it through a hidden turn the app starts: that isn't the user speaking", async () => {
@@ -702,6 +702,6 @@ describe('handing the web pane back to the agent', () => {
       { type: 'text', text: 'distill' },
     ]);
 
-    expect(paneHeldText(SESSION_ID, 'webpane_open')).not.toBeNull();
+    expect(paneRefusalText(SESSION_ID, 'webpane_open')).not.toBeNull();
   });
 });

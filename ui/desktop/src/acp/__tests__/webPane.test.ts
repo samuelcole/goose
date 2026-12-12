@@ -2486,7 +2486,7 @@ describe('web pane', () => {
   });
 });
 
-const paneHold = await import('../paneHold');
+const paneControl = await import('../paneControl');
 
 async function callHeld(name: string, args: Record<string, unknown> = {}) {
   return (await callPaneTool(name, args)) as { text: string; isError?: boolean };
@@ -2516,7 +2516,7 @@ describe('the user holds the web pane', () => {
     levels.resetSiteLevelsForTests();
     gate.resetActionGateForTests();
     webPane.resetWebPaneForTests();
-    paneHold.resetPaneHoldForTests();
+    paneControl.resetPaneControlForTests();
     hostAttaches = true;
     vi.clearAllMocks();
   });
@@ -2618,7 +2618,7 @@ describe('the user holds the web pane', () => {
   it("hands the pane back when the user's next message goes out", async () => {
     await openAsAgent();
     userScrolls();
-    paneHold.handPaneBack('s1');
+    paneControl.letAgentDrivePane('s1', 'turn');
 
     const result = await callHeld('webpane_open', { url: 'https://other.example/' });
 

@@ -424,7 +424,7 @@ describe('pagesRegistry', () => {
   });
 });
 
-const paneHold = await import('../paneHold');
+const paneControl = await import('../paneControl');
 
 async function settledSoon<T>(promise: Promise<T>): Promise<T | 'still waiting'> {
   return Promise.race([
@@ -437,7 +437,7 @@ describe("a site's own page tools while the user holds the pane", () => {
   beforeEach(() => {
     registry.resetPagesRegistryForTests();
     receipts.resetSiteReceiptsForTests();
-    paneHold.resetPaneHoldForTests();
+    paneControl.resetPaneControlForTests();
     setTools.mockClear();
   });
 
@@ -452,7 +452,7 @@ describe("a site's own page tools while the user holds the pane", () => {
       page.handler,
       'https://shop.example'
     );
-    paneHold.holdPaneForUser('s1', {
+    paneControl.takePaneFromAgent('s1', {
       kind: 'click',
       url: 'https://shop.example/cart',
       at: Date.now(),
@@ -481,7 +481,7 @@ describe("a site's own page tools while the user holds the pane", () => {
       page.handler,
       'https://shop.example'
     );
-    paneHold.holdPaneForUser('s1', {
+    paneControl.takePaneFromAgent('s1', {
       kind: 'scroll',
       url: 'https://shop.example/',
       at: Date.now(),
@@ -507,7 +507,7 @@ describe("a site's own page tools while the user holds the pane", () => {
       [tool('save', { annotations: {} })],
       app.handler
     );
-    paneHold.holdPaneForUser('s1', { kind: 'click', url: 'https://shop.example/', at: Date.now() });
+    paneControl.takePaneFromAgent('s1', { kind: 'click', url: 'https://shop.example/', at: Date.now() });
 
     const result = await settledSoon(
       registry.handleCall('s1', 'mcp-1', 'notes_app__save', {}, 'frag-1')
