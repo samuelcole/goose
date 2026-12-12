@@ -67,6 +67,8 @@ vi.mock('electron', () => ({
     fromPartition: (partition: string) => {
       partitionsOpened.push(partition);
       return {
+        getUserAgent: () => '',
+        setUserAgent: () => {},
         setPermissionRequestHandler: (handler: PermissionRequestHandler) =>
           (permissionRequestHandler = handler),
         setPermissionCheckHandler: (handler: PermissionCheckHandler) =>

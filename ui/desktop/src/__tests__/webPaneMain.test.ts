@@ -133,6 +133,8 @@ vi.mock('electron', () => ({
   },
   session: {
     fromPartition: () => ({
+      getUserAgent: () => '',
+      setUserAgent: vi.fn(),
       setPermissionRequestHandler: vi.fn(),
       setPermissionCheckHandler: vi.fn(),
       protocol: { handle: vi.fn() },
