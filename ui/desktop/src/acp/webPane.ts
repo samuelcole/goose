@@ -23,6 +23,7 @@ import {
   type ToolHandler,
 } from './pagesRegistry';
 import { recordReceipt } from './siteReceipts';
+import { holdPaneForUser, paneHeldText, resetPaneHoldForTests } from './paneHold';
 import { answerPromptRequest, endPromptSessions } from './pagePrompts';
 import { traceAction, traceOpen, traceRead } from './mapInduction';
 import { BOT_CHECK_NOTE, isBotCheck } from './botCheck';
@@ -549,6 +550,9 @@ function handleEvent(event: WebPaneEvent): void {
   switch (event.type) {
     case 'observed':
       recordObservedAction(sessionId, event.action);
+      return;
+    case 'userActed':
+      holdPaneForUser(sessionId, { kind: event.kind, url: event.url, at: event.at });
       return;
     case 'navigated': {
       const pane = panes.get(sessionId);
@@ -1838,6 +1842,7 @@ export async function runSiteToolByUser(
   }
 ): Promise<UserRunOutcome> {
   wire();
+  holdForUserToolRun(sessionId, request.name);
   if (!siteToolsFor(request.origin).some((tool) => tool.name === request.name)) {
     return { kind: 'refused', reason: 'gone' };
   }
@@ -1849,6 +1854,16 @@ export async function runSiteToolByUser(
 }
 
 let pageToolRuns = 0;
+
+function holdForUserToolRun(sessionId: string, tool: string): void {
+  const shown = parseWebUrl(panes.get(sessionId)?.url ?? '');
+  holdPaneForUser(sessionId, {
+    kind: 'tool',
+    tool,
+    url: shown ? `${shown.origin}${shown.pathname}` : undefined,
+    at: Date.now(),
+  });
+}
 
 /**
  * The user runs one of the site's own tools, offered by the page the pane
@@ -1866,6 +1881,7 @@ export function runPageToolByUser(
   }
 ): Promise<UserRunOutcome> {
   wire();
+  holdForUserToolRun(sessionId, request.name);
   pageToolRuns += 1;
   return runPageToolAsUser(sessionId, `user-page:${pageToolRuns}`, request);
 }
@@ -2059,6 +2075,15 @@ function paneToolHandler(sessionId: string): ToolHandler {
   };
 }
 
+// The pane tools that open, change, point at or close what the pane shows.
+const PANE_MOVING_TOOLS = new Set([
+  'webpane_open',
+  'webpane_point',
+  'webpane_act',
+  'webpane_close',
+  'webpane_tool_run',
+]);
+
 async function runPaneTool(
   sessionId: string,
   name: string,
@@ -2066,6 +2091,10 @@ async function runPaneTool(
   callId: string,
   calls: PaneCalls
 ): Promise<PagesToolResult> {
+  if (PANE_MOVING_TOOLS.has(name)) {
+    const held = paneHeldText(sessionId, name);
+    if (held) return { text: held, isError: true };
+  }
   if (name === 'webpane_open') return await openWebPaneTool(sessionId, args, callId, calls);
   if (name === 'webpane_read') return await readWebPaneTool(sessionId, args);
   if (name === 'webpane_snapshot') return await snapshotWebPaneTool(sessionId, args);
@@ -2160,6 +2189,7 @@ export async function closeWebPane(request: { sessionId: string }): Promise<Reco
 
 export function resetWebPaneForTests(): void {
   panes.clear();
+  resetPaneHoldForTests();
   toldAsked.clear();
   openSessionIds = [];
   guests.clear();

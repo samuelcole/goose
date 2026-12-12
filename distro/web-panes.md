@@ -35,6 +35,14 @@ These go through their own channel, `web-pane:go`, which the renderer calls only
 
 A navigation the user starts while the agent is acting in the same pane, or within its 1.5-second grace window, is tagged as the agent's: main can't tell the two apart in that window.
 
+## When the user takes the pane
+
+Once the user uses the pane themselves, it's theirs until their next message reaches the agent (sent, or steered into a running turn), or until they answer Yes on one of the agent's approval cards: approving in the chat is using the chat, and hands the pane back too (`askApproval` in `acp/actionGate.ts`). A message that only waits in the queue doesn't count, and nor do the hidden turns the app starts after a turn (learning, distilling). Until then, the tools that open, change, point at or close the pane fail: `webpane_open`, `webpane_act`, `webpane_point`, `webpane_close`, `webpane_tool_run`, and any of a site's own page tools not marked `readOnlyHint`. The turn isn't cancelled, and reads (`webpane_read`, `webpane_snapshot`, guides, maps) still work. The failure tells the model which tool was stopped, what the user did and on which page (origin and path, never the query), and how long ago, and asks it to finish in the chat: say what it would do next, or ask (`acp/paneHold.ts`).
+
+Using the pane means a click, a key, a scroll or a touch on the page, the address field, back, forward, reload, or a run from the tool bench. Main reports page input from the guest's `input-event` (`webPaneMain.ts`, `userActed` events), not from the trusted DOM events the memory narration uses. Input that arrives while the agent's own act is sending input through the debugger is the agent's; anything else is the user's, including input during an agent's open and right after any agent call. The 1.5-second grace window above decides only how memory tags navigations, not this. A pointer passing over the page (moves, enter, leave) doesn't count.
+
+The hold is checked when a call starts, so while it holds, no new approval card appears for the pane. A card already open when the user takes the pane stays: answering Yes runs that call and hands the pane back, and No or Talk it over keep the hold. A ref the user's browsing made stale fails as usual.
+
 The address changes the moment the user asks for a page, and a bar under the toolbar shows while it loads. Main reports every load it sees start and stop (`loading` events), so links inside the page, back and reload show it too. A page that crashes mid-load ends the load.
 
 ## Links from other apps

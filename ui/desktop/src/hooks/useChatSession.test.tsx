@@ -17,17 +17,23 @@ vi.mock('../acp/chatSessionController', () => ({
 vi.mock('../acp/chatSessionStore', () => ({
   useAcpChatSessionSnapshot: () => mocks.snapshot,
   acpChatSessionStore: { getSnapshot: () => mocks.snapshot },
-  acpChatSessionActions: { setMessages: vi.fn() },
+  acpChatSessionActions: { setMessages: vi.fn(), addPendingLocalSteerMessage: vi.fn() },
 }));
 
 vi.mock('../acp/acpConnection', () => ({
   isAcpRecovering: () => false,
 }));
 
+vi.mock('../acp/prompt', () => ({
+  acpSteerSession: vi.fn(async () => ({ messageId: 'steer-1' })),
+}));
+
 import { useChatSession } from './useChatSession';
 import { IntlTestWrapper } from '../i18n/test-utils';
 import { ChatState } from '../types/chatState';
 import { createUserMessage, type Message } from '../types/message';
+import { acpSteerSession } from '../acp/prompt';
+import { holdPaneForUser, paneHeldText, resetPaneHoldForTests } from '../acp/paneHold';
 
 function assistantMessage(text: string): Message {
   return {
@@ -83,5 +89,42 @@ describe('useChatSession stop', () => {
   it('pauses queued messages when the user stops the agent', () => {
     const { result } = renderChatSession([]);
     expect(result.current.pauseQueueOnStop).toBe(true);
+  });
+});
+
+describe('useChatSession steering', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetPaneHoldForTests();
+    holdPaneForUser('sess-1', { kind: 'scroll', url: 'https://shop.example/', at: Date.now() });
+  });
+
+  function renderRunningChat() {
+    const rendered = renderChatSession([]);
+    mocks.snapshot = { ...(mocks.snapshot as object), activeRunId: 'run-1', messages: [] };
+    return rendered;
+  }
+
+  it('hands the web pane back when a steer reaches the agent', async () => {
+    const { result } = renderRunningChat();
+
+    let steered = false;
+    await act(async () => {
+      steered = await result.current.onSteerQueuedMessage!({ msg: 'go ahead', images: [] });
+    });
+
+    expect(steered).toBe(true);
+    expect(paneHeldText('sess-1', 'webpane_open')).toBeNull();
+  });
+
+  it('keeps it when the steer fails to reach the agent', async () => {
+    vi.mocked(acpSteerSession).mockRejectedValueOnce(new Error('gone'));
+    const { result } = renderRunningChat();
+
+    await act(async () => {
+      await result.current.onSteerQueuedMessage!({ msg: 'go ahead', images: [] });
+    });
+
+    expect(paneHeldText('sess-1', 'webpane_open')).not.toBeNull();
   });
 });

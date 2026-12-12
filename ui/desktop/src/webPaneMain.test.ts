@@ -83,6 +83,18 @@ class FakeContents extends EventEmitter {
   }
 }
 
+// The agent's act dispatches real input through the page's debugger; here it
+// only does what a test tells it to, in the middle of the act.
+let duringAct: (page: FakeContents) => void = () => {};
+vi.mock('./webPaneAct', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./webPaneAct')>()),
+  asActRequest: (request: unknown) => request,
+  actOn: vi.fn(async (page: FakeContents) => {
+    duringAct(page);
+    return { ok: true };
+  }),
+}));
+
 vi.mock('electron', () => ({
   app: {
     on: (name: string, listener: (...args: unknown[]) => void) => appListeners.set(name, listener),
@@ -475,5 +487,143 @@ describe('web pane main', () => {
       expect(respond).toHaveBeenCalledWith({});
       expect(guest.stop).not.toHaveBeenCalled();
     });
+  });
+});
+
+function userActed(owner: FakeContents) {
+  return owner.sent
+    .map(({ payload }) => payload as WebPaneEvent)
+    .filter((event) => (event.type as string) === 'userActed') as unknown as Array<{
+    sessionId: string;
+    kind: string;
+    url?: string;
+    at: number;
+  }>;
+}
+
+async function openAsAgent() {
+  const { owner, guest } = await setUp();
+  await handlers.get('web-pane:open')!(
+    { sender: owner },
+    's1',
+    guest.id,
+    'https://shop.example/books?q=secret'
+  );
+  owner.sent = [];
+  return { owner, guest };
+}
+
+describe("the user's own input in the web pane", () => {
+  beforeEach(() => {
+    contentsById.clear();
+    statusFor.clear();
+    heldHeaders.clear();
+    onHeadersReceived = null;
+    duringAct = () => {};
+  });
+
+  it.each([
+    ['mouseDown', 'click'],
+    ['rawKeyDown', 'type'],
+    ['keyDown', 'type'],
+    ['char', 'type'],
+    ['mouseWheel', 'scroll'],
+    ['gestureScrollBegin', 'scroll'],
+    ['touchStart', 'touch'],
+  ])('reports %s on the page as the user acting (%s)', async (type, kind) => {
+    const { owner, guest } = await openAsAgent();
+
+    // Right after the agent's open: inside the old grace window, still the user's.
+    guest.emit('input-event', {}, { type });
+
+    expect(userActed(owner)).toEqual([
+      {
+        type: 'userActed',
+        sessionId: 's1',
+        kind,
+        url: 'https://shop.example/books',
+        at: expect.any(Number),
+      },
+    ]);
+  });
+
+  it('ignores input that is only the pointer passing over', async () => {
+    const { owner, guest } = await openAsAgent();
+
+    for (const type of ['mouseMove', 'mouseEnter', 'mouseLeave', 'mouseUp', 'keyUp']) {
+      guest.emit('input-event', {}, { type });
+    }
+
+    expect(userActed(owner)).toEqual([]);
+  });
+
+  it("doesn't count the input the agent's own act sends", async () => {
+    const { owner, guest } = await openAsAgent();
+    duringAct = (page) => {
+      page.emit('input-event', {}, { type: 'mouseDown' });
+      page.emit('input-event', {}, { type: 'char' });
+    };
+
+    await handlers.get('web-pane:act')!({ sender: owner }, 's1', 'https://shop.example', {
+      do: 'click',
+      ref: 'e1',
+    });
+    expect(userActed(owner)).toEqual([]);
+
+    guest.emit('input-event', {}, { type: 'mouseDown' });
+    expect(userActed(owner)).toHaveLength(1);
+  });
+
+  it('counts the address field, back, forward and reload as the user acting', async () => {
+    const { owner, guest } = await openAsAgent();
+
+    await handlers.get('web-pane:go')!({ sender: owner }, 's1', guest.id, 'https://amtrak.com/');
+    await handlers.get('web-pane:navigate')!({ sender: owner }, 's1', 'back');
+    await handlers.get('web-pane:navigate')!({ sender: owner }, 's1', 'forward');
+    await handlers.get('web-pane:navigate')!({ sender: owner }, 's1', 'reload');
+
+    // The address is where the user is going; back, forward and reload name the page they left.
+    expect(userActed(owner).map(({ kind, url }) => [kind, url])).toEqual([
+      ['address', 'https://amtrak.com/'],
+      ['back', 'https://amtrak.com/'],
+      ['forward', 'https://amtrak.com/'],
+      ['reload', 'https://amtrak.com/'],
+    ]);
+  });
+
+  it('keeps a query out of the address the user went to', async () => {
+    const { owner, guest } = await openAsAgent();
+
+    await handlers.get('web-pane:go')!(
+      { sender: owner },
+      's1',
+      guest.id,
+      'https://amtrak.com/search?from=NYP&to=WAS#top'
+    );
+
+    expect(userActed(owner).map((event) => event.url)).toEqual(['https://amtrak.com/search']);
+  });
+
+  it('reports a burst of input once, then again after a pause', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const { owner, guest } = await openAsAgent();
+      for (let i = 0; i < 30; i++) guest.emit('input-event', {}, { type: 'mouseWheel' });
+      expect(userActed(owner)).toHaveLength(1);
+
+      vi.setSystemTime(Date.now() + 1500);
+      guest.emit('input-event', {}, { type: 'mouseDown' });
+      expect(userActed(owner).map((event) => event.kind)).toEqual(['scroll', 'click']);
+
+      guest.url = 'https://shop.example/cart';
+      guest.emit('input-event', {}, { type: 'mouseDown' });
+      expect(userActed(owner).map((event) => [event.kind, event.url])).toEqual([
+        ['scroll', 'https://shop.example/books'],
+        ['click', 'https://shop.example/books'],
+        ['click', 'https://shop.example/cart'],
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
