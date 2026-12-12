@@ -67,7 +67,7 @@ export function paneHeldText(sessionId: string, toolName: string): string | null
   if (!action) return null;
   return [
     `Not done: ${toolName} was stopped because the user is using the web pane themselves.`,
-    `The user ${whatTheUserDid(action)} ${howLongAgo(action.at)}, so the pane is theirs until they send their next message; changing it now would pull them away from what they're looking at.`,
+    `The user ${whatTheUserDid(action)} ${howLongAgo(action.at)}, so the pane is theirs until they send their next message or say yes to one of your actions; changing it now would pull them away from what they're looking at.`,
     `Don't retry ${toolName} or any other tool that opens, changes, points at or closes the pane in this turn. webpane_read and webpane_snapshot still work, if the page they're on helps.`,
     'Finish in the chat instead: tell the user what you would open or do next, or ask whether they want you to.',
   ].join(' ');
