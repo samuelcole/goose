@@ -638,6 +638,27 @@ describe("the agent's own site tools in the web pane", () => {
       );
     });
 
+    it("holds the pane for the user once they run a tool, so the agent can't move it", async () => {
+      await openShop();
+      await callPaneTool('webpane_tool_save', TOOL);
+      const revision = await savedRevision();
+      run.mockResolvedValue({ ok: true, runner: 'page', value: '{"orders":[]}', requests: [] });
+      await webPane.runSiteToolByUser('s1', {
+        origin: SHOP,
+        name: 'find_orders',
+        input: { year: 2026 },
+        revision,
+        confirmed: false,
+      });
+
+      const result = (await callPaneTool('webpane_open', { url: `${SHOP}/help` })) as {
+        text: string;
+        isError?: boolean;
+      };
+      expect(result.isError).toBe(true);
+      expect(result.text).toMatch(/the user ran find_orders from the pane's toolbar/i);
+    });
+
     it('runs nothing when the tool changed after the user opened it', async () => {
       await openShop();
       await callPaneTool('webpane_tool_save', TOOL);

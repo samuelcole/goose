@@ -582,12 +582,26 @@ describe("the user's own input in the web pane", () => {
     await handlers.get('web-pane:navigate')!({ sender: owner }, 's1', 'forward');
     await handlers.get('web-pane:navigate')!({ sender: owner }, 's1', 'reload');
 
-    expect(userActed(owner).map((event) => event.kind)).toEqual([
-      'address',
-      'back',
-      'forward',
-      'reload',
+    // The address is where the user is going; back, forward and reload name the page they left.
+    expect(userActed(owner).map(({ kind, url }) => [kind, url])).toEqual([
+      ['address', 'https://amtrak.com/'],
+      ['back', 'https://amtrak.com/'],
+      ['forward', 'https://amtrak.com/'],
+      ['reload', 'https://amtrak.com/'],
     ]);
+  });
+
+  it('keeps a query out of the address the user went to', async () => {
+    const { owner, guest } = await openAsAgent();
+
+    await handlers.get('web-pane:go')!(
+      { sender: owner },
+      's1',
+      guest.id,
+      'https://amtrak.com/search?from=NYP&to=WAS#top'
+    );
+
+    expect(userActed(owner).map((event) => event.url)).toEqual(['https://amtrak.com/search']);
   });
 
   it('reports a burst of input once, then again after a pause', async () => {

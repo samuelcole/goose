@@ -23,7 +23,7 @@ import {
   type ToolHandler,
 } from './pagesRegistry';
 import { recordReceipt } from './siteReceipts';
-import { holdPaneForUser, paneHeldText } from './paneHold';
+import { holdPaneForUser, paneHeldText, resetPaneHoldForTests } from './paneHold';
 import { answerPromptRequest, endPromptSessions } from './pagePrompts';
 import { traceAction, traceOpen, traceRead } from './mapInduction';
 import { BOT_CHECK_NOTE, isBotCheck } from './botCheck';
@@ -2189,6 +2189,7 @@ export async function closeWebPane(request: { sessionId: string }): Promise<Reco
 
 export function resetWebPaneForTests(): void {
   panes.clear();
+  resetPaneHoldForTests();
   toldAsked.clear();
   openSessionIds = [];
   guests.clear();

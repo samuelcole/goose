@@ -2568,6 +2568,17 @@ describe('the user holds the web pane', () => {
     expect((await callHeld('webpane_snapshot')).isError).toBeFalsy();
   });
 
+  it.each([
+    [500, /just now/],
+    [45_000, /45 seconds ago/],
+    [5 * 60_000, /5 minutes ago/],
+  ])('says how long ago the user acted (%i ms)', async (ago, said) => {
+    await openAsAgent();
+    userScrolls(Date.now() - ago);
+
+    expect((await callHeld('webpane_open', { url: 'https://x.example/' })).text).toMatch(said);
+  });
+
   it("names each kind of thing the user did, in the agent's words", async () => {
     await openAsAgent();
     const said: Record<string, RegExp> = {
