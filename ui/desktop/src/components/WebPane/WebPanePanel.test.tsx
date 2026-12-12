@@ -663,7 +663,7 @@ describe('handing the pane back after the user took it', () => {
       act(() => paneControl.takePaneFromAgent('s1', scroll));
       act(() => paneControl.endAgentTurnOnPane('s1'));
 
-      expect(pill()).toHaveClass('opacity-0');
+      expect(pill()).toHaveClass('animate-out', 'fade-out', 'fill-mode-forwards');
       expect(pill()).toHaveAttribute('aria-hidden', 'true');
       expect(pill()?.querySelector('button')).toBeDisabled();
 
@@ -680,10 +680,10 @@ describe('handing the pane back after the user took it', () => {
       renderPanel();
       act(() => paneControl.letAgentDrivePane('s1', 'turn'));
       act(() => paneControl.takePaneFromAgent('s1', scroll));
-      expect(pill()).toHaveClass('transition-opacity', 'duration-500', 'opacity-100');
+      expect(pill()).toHaveClass('animate-in', 'fade-in', 'duration-500');
 
       act(() => paneControl.letAgentDrivePane('s1', 'handBack'));
-      expect(pill()).toHaveClass('opacity-0');
+      expect(pill()).toHaveClass('animate-out', 'fade-out', 'fill-mode-forwards');
       act(() => vi.advanceTimersByTime(500));
       expect(pill()).not.toBeInTheDocument();
     } finally {

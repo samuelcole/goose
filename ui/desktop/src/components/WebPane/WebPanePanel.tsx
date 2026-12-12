@@ -74,22 +74,38 @@ function useAgentDrivesPane(sessionId: string, origin: string | undefined) {
 
 // Offered once the user takes the pane mid-turn, where the agent acts: quiet,
 // in the toolbar, so the page under the user doesn't move.
+// Matches the frame's duration-500, so the pill and the frame change together.
+// Both ways are animations: an opacity transition loses to a running fade-in.
+const HAND_BACK_FADE_MS = 500;
+
 function HandBack({ sessionId, origin }: { sessionId: string; origin: string | undefined }) {
   const intl = useIntl();
   const canHandBack = useSyncExternalStore(subscribeToPaneControl, () =>
     canHandPaneBack(sessionId)
   );
-  const agentActs = useAgentActsOn(sessionId, origin);
-  if (!agentActs || !canHandBack) return null;
+  const offered = useAgentActsOn(sessionId, origin) && canHandBack;
+  // Stays mounted while it fades out, but can't be pressed then.
+  const [shown, setShown] = useState(offered);
+  useEffect(() => {
+    if (offered) {
+      setShown(true);
+      return;
+    }
+    const timer = setTimeout(() => setShown(false), HAND_BACK_FADE_MS);
+    return () => clearTimeout(timer);
+  }, [offered]);
+  if (!offered && !shown) return null;
   return (
     <div
-      className="flex shrink-0 items-center gap-1 rounded-full bg-background-secondary py-0.5 pl-2.5 pr-0.5 text-xs text-text-secondary"
+      className={`flex shrink-0 items-center gap-1 rounded-full bg-background-secondary py-0.5 pl-2.5 pr-0.5 text-xs text-text-secondary duration-500 ${offered ? 'animate-in fade-in' : 'pointer-events-none animate-out fade-out fill-mode-forwards'}`}
+      aria-hidden={!offered}
       data-testid="web-pane-hand-back"
     >
       <span>{intl.formatMessage(i18n.tookOver)}</span>
       <button
         className="no-drag rounded-full px-2 py-1 text-text-primary hover:bg-black/10 dark:hover:bg-white/10"
         onClick={() => void handPaneBackToAgent(sessionId)}
+        disabled={!offered}
         title={intl.formatMessage(i18n.handBackTitle)}
       >
         {intl.formatMessage(i18n.handBack)}
