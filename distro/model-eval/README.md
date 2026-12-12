@@ -146,8 +146,18 @@ onboarding's download runs; `ollama:` is a model already in Ollama.
 | `ollama:qwen3.6:35b` | `-d` | 1/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | | 1/1 | 2/7 | not-read ×2, timed-out ×2, ended-on-search-page, no-source-page, no-pick |
 | `ollama:gemma4:e4b` | `-d` | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 1/1 | | 1/1 | 2/7 | no-source-page ×4, skill-as-tool ×3, ended-on-search-page ×2, refused, no-pick |
 
-One run per task is a first look, not a ranking: a tie at 4/8 needs repeats
-(`-r 3`) before it means anything.
+One run per task is a first look, not a ranking. The two 4/8 models were then
+run three more times each (`-r 3`, fresh downloads):
+
+| Model | oscars | news | gta | tale | pasta | news3 | recipes | none | Passed | Failures |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `local:unsloth/gemma-4-E4B-it-GGUF:Q4_K_M` | 0/3 | 1/3 | 0/3 | 2/3 | 0/3 | 2/3 | 3/3 | 3/3 | 11/24 | no-source-page ×10, ended-on-search-page ×3, refused ×3, not-read ×2, no-pick, search-blocked |
+| `local:unsloth/Ministral-3-8B-Instruct-2512-GGUF:Q4_K_M` | 1/3 | 3/3 | 0/3 | 1/3 | 0/3 | 3/3 | 0/3 | 3/3 | 11/24 | timed-out ×6, no-source-page ×3, results-not-shown ×3, no-pick ×2, not-read ×2, refused |
+
+Still a tie, with different weaknesses. Gemma shows results when asked for
+them but often answers from a search page or refuses. Ministral reads news
+pages reliably, but types search results into chat instead of showing them,
+and timed out in six of 24 tasks (five minutes each). Neither passes half.
 
 What this shows:
 
