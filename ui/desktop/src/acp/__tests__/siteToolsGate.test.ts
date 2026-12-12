@@ -181,3 +181,109 @@ describe("the gate on the agent's own site tools", () => {
     expect(activity[0]).toMatchObject({ tool: 'find_orders', yours: true });
   });
 });
+
+describe("don't ask again for one of the agent's own tools", () => {
+  const toolGrants = () => import('../toolGrants');
+  const callAt = (revision: string | undefined, callId = 'c1') =>
+    registry.callYourSiteTool('s1', callId, 'find_orders', { year: 2026 }, undefined, revision);
+
+  beforeEach(async () => {
+    registry.resetPagesRegistryForTests();
+    receipts.resetSiteReceiptsForTests();
+    levels.resetSiteLevelsForTests();
+    gate.resetActionGateForTests();
+    (await toolGrants()).resetToolGrantsForTests();
+    localStorage.clear();
+    paneControl.letAgentDrivePane('s1', 'turn');
+  });
+
+  it('offers it on the card, and once chosen runs that exact tool without asking again', async () => {
+    const call = offerMine({});
+    const first = callAt('rev-1');
+    const prompt = await nextPrompt();
+    expect(prompt.kind === 'actions' && prompt.offersAlways).toBe(true);
+    prompt.answer('always');
+    expect(await first).toEqual({ text: 'ran find_orders' });
+
+    expect(await callAt('rev-1', 'c2')).toEqual({ text: 'ran find_orders' });
+    expect(gate.getApprovalPrompt('s1')).toBeNull();
+    expect(call).toHaveBeenCalledTimes(2);
+    // Every run is still a receipt.
+    expect(receipts.receiptsForOrigin(ORIGIN).filter((r) => r.tool === 'find_orders')).toHaveLength(2);
+  });
+
+  it('asks again once the tool has changed', async () => {
+    offerMine({});
+    const first = callAt('rev-1');
+    (await nextPrompt()).answer('always');
+    await first;
+
+    const changed = callAt('rev-2', 'c2');
+    const prompt = await nextPrompt();
+    expect(prompt.kind === 'actions' && prompt.actions[0].tool).toBe('find_orders');
+    prompt.answer('no');
+    expect((await changed).isError).toBe(true);
+  });
+
+  it('a plain yes covers only that call', async () => {
+    offerMine({});
+    const first = callAt('rev-1');
+    (await nextPrompt()).answer('yes');
+    await first;
+    const second = callAt('rev-1', 'c2');
+    (await nextPrompt()).answer('no');
+    expect((await second).isError).toBe(true);
+  });
+
+  it('never offers it, nor honours a stored grant, for a tool that may pay, post, send or delete', async () => {
+    (await toolGrants()).grantTool(ORIGIN, 'find_orders', 'rev-1');
+    const call = offerMine({ destructiveHint: true }, true);
+    const pending = callAt('rev-1');
+    const prompt = await nextPrompt();
+    expect(prompt.kind === 'actions' && prompt.offersAlways).toBeFalsy();
+    // A card that didn't offer it grants nothing beyond this call.
+    prompt.answer('always');
+    await pending;
+    expect(call).toHaveBeenCalledOnce();
+    const again = callAt('rev-1', 'c2');
+    (await nextPrompt()).answer('no');
+    expect((await again).isError).toBe(true);
+  });
+
+  it("still refuses where the user's limit is under act_with_ok", async () => {
+    (await toolGrants()).grantTool(ORIGIN, 'find_orders', 'rev-1');
+    levels.setOverallPrefs({ ceiling: 2 });
+    const call = offerMine({});
+    const result = await callAt('rev-1');
+    expect(result.isError).toBe(true);
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it('is not offered without a known revision, such as for a page tool or a call that names none', async () => {
+    offerMine({});
+    const pending = callAt(undefined);
+    const prompt = await nextPrompt();
+    expect(prompt.kind === 'actions' && prompt.offersAlways).toBeFalsy();
+    prompt.answer('yes');
+    await pending;
+  });
+
+  it('is kept per site and name, survives a restart, and can be revoked', async () => {
+    const grants = await toolGrants();
+    grants.grantTool(ORIGIN, 'find_orders', 'rev-1');
+    expect(grants.hasToolGrant(ORIGIN, 'find_orders', 'rev-1')).toBe(true);
+    expect(grants.hasToolGrant('https://other.example', 'find_orders', 'rev-1')).toBe(false);
+    expect(grants.hasToolGrant(ORIGIN, 'find_orders', 'rev-2')).toBe(false);
+
+    grants.resetToolGrantsForTests({ keepStorage: true });
+    expect(grants.hasToolGrant(ORIGIN, 'find_orders', 'rev-1')).toBe(true);
+    expect(grants.grantedTools(ORIGIN)).toEqual(['find_orders']);
+
+    grants.revokeTool(ORIGIN, 'find_orders');
+    expect(grants.hasToolGrant(ORIGIN, 'find_orders', 'rev-1')).toBe(false);
+    grants.grantTool(ORIGIN, 'a', 'r');
+    grants.grantTool(ORIGIN, 'b', 'r');
+    grants.revokeSiteTools(ORIGIN);
+    expect(grants.grantedTools(ORIGIN)).toEqual([]);
+  });
+});
