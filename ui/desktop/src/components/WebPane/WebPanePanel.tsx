@@ -8,7 +8,8 @@ import {
 } from '../../acp/webPane';
 import { getPageActivity, stopPageCalls, subscribeToPageActivity } from '../../acp/pagesRegistry';
 import { revokeGrant, hasGrant, subscribeToGrants } from '../../acp/pageGrants';
-import { agentMayDrivePane, subscribeToPaneControl } from '../../acp/paneControl';
+import { agentMayDrivePane, canHandPaneBack, subscribeToPaneControl } from '../../acp/paneControl';
+import { handPaneBackToAgent } from '../../acp/handPaneBack';
 import { currentLevel, subscribeToLevels } from '../../acp/siteLevels';
 import { defineMessages, useIntl } from '../../i18n';
 import { useNavigationContextSafe } from '../Layout/NavigationContext';
@@ -33,6 +34,12 @@ const i18n = defineMessages({
     id: 'webPane.requestSend',
     defaultMessage: 'while it runs: sending to {host}{path}',
   },
+  tookOver: { id: 'webPane.tookOver', defaultMessage: 'You took over' },
+  handBack: { id: 'webPane.handBack', defaultMessage: 'Hand back' },
+  handBackTitle: {
+    id: 'webPane.handBackTitle',
+    defaultMessage: 'Let the agent use the page again',
+  },
   stop: { id: 'webPane.stop', defaultMessage: 'Stop the agent' },
   address: { id: 'webPane.address', defaultMessage: 'Address' },
   loading: { id: 'webPane.loading', defaultMessage: 'Loading the page' },
@@ -53,12 +60,42 @@ function usePageActivity(sessionId: string) {
 
 // The frame shows only where the agent acts: at "Shows me how" and "Points at
 // things" it never takes control of the pane.
+function useAgentActsOn(sessionId: string, origin: string | undefined) {
+  return useSyncExternalStore(
+    subscribeToLevels,
+    () => !!origin && currentLevel(sessionId, origin) >= 3
+  );
+}
+
 function useAgentDrivesPane(sessionId: string, origin: string | undefined) {
   const mayDrive = useSyncExternalStore(subscribeToPaneControl, () => agentMayDrivePane(sessionId));
-  const level = useSyncExternalStore(subscribeToLevels, () =>
-    origin ? currentLevel(sessionId, origin) : 0
+  return useAgentActsOn(sessionId, origin) && mayDrive;
+}
+
+// Offered once the user takes the pane mid-turn, where the agent acts: quiet,
+// in the toolbar, so the page under the user doesn't move.
+function HandBack({ sessionId, origin }: { sessionId: string; origin: string | undefined }) {
+  const intl = useIntl();
+  const canHandBack = useSyncExternalStore(subscribeToPaneControl, () =>
+    canHandPaneBack(sessionId)
   );
-  return mayDrive && level >= 3;
+  const agentActs = useAgentActsOn(sessionId, origin);
+  if (!agentActs || !canHandBack) return null;
+  return (
+    <div
+      className="flex shrink-0 items-center gap-1 rounded-full bg-background-secondary py-0.5 pl-2.5 pr-0.5 text-xs text-text-secondary"
+      data-testid="web-pane-hand-back"
+    >
+      <span>{intl.formatMessage(i18n.tookOver)}</span>
+      <button
+        className="no-drag rounded-full px-2 py-1 text-text-primary hover:bg-black/10 dark:hover:bg-white/10"
+        onClick={() => void handPaneBackToAgent(sessionId)}
+        title={intl.formatMessage(i18n.handBackTitle)}
+      >
+        {intl.formatMessage(i18n.handBack)}
+      </button>
+    </div>
+  );
 }
 
 function useHasGrant(sessionId: string, origin: string | undefined) {
@@ -334,6 +371,7 @@ export default function WebPanePanel({
         </button>
         <AddressField sessionId={sessionId} url={pane.url} title={pane.title} />
         <AgentActivity sessionId={sessionId} onStop={onStop} />
+        <HandBack sessionId={sessionId} origin={origin} />
         <QuestionPointer sessionId={sessionId} />
         <SiteToolsButton
           sessionId={sessionId}

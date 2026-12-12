@@ -5603,7 +5603,16 @@
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"
   },
+  "webPane.handBack": {
+    "defaultMessage": "交还"
+  },
+  "webPane.handBackTitle": {
+    "defaultMessage": "让智能体重新使用此页面"
+  },
   "webPane.stop": {
     "defaultMessage": "Stop the agent"
+  },
+  "webPane.tookOver": {
+    "defaultMessage": "你已接管"
   }
 }

@@ -5603,7 +5603,16 @@
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"
   },
+  "webPane.handBack": {
+    "defaultMessage": "Geri ver"
+  },
+  "webPane.handBackTitle": {
+    "defaultMessage": "Ajanın sayfayı yeniden kullanmasına izin ver"
+  },
   "webPane.stop": {
     "defaultMessage": "Stop the agent"
+  },
+  "webPane.tookOver": {
+    "defaultMessage": "Kontrolü siz aldınız"
   }
 }

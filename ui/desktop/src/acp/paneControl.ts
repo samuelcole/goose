@@ -2,8 +2,8 @@ import type { PaneInputKind } from '../webPaneMain';
 
 // The one switch for whether the agent may drive the web pane: open, change,
 // point at or close it. Off by default. The user's own turn turns it on: a
-// message sent or steered in, or a Yes on one of the agent's approval cards
-// during that turn. The user using the pane turns it off, and so does the
+// message sent or steered in, a Yes on one of the agent's approval cards
+// during that turn, or the user handing the pane back (handPaneBack.ts). The user using the pane turns it off, and so does the
 // turn ending. Reading the pane never needs it. Hidden and scheduled turns
 // never turn it on by themselves: one that needs the pane must ask through
 // letAgentDrivePane with a reason of its own. It gates the tools that change
@@ -58,8 +58,10 @@ export function endAgentTurnOnPane(sessionId: string): void {
   setControl(sessionId, { agentDrives: false });
 }
 
-export function canHandPaneBack(_sessionId: string): boolean {
-  return false;
+/** The user took the pane during a turn they started, so they can hand it back. */
+export function canHandPaneBack(sessionId: string): boolean {
+  const control = controls.get(sessionId);
+  return userTurns.has(sessionId) && control?.agentDrives === false && !!control.takenBy;
 }
 
 export function agentMayDrivePane(sessionId: string): boolean {
@@ -114,7 +116,7 @@ export function paneRefusalText(sessionId: string, toolName: string): string | n
   }
   return [
     `Not done: ${toolName} was stopped because the user is using the web pane themselves.`,
-    `The user ${whatTheUserDid(takenBy)} ${howLongAgo(takenBy.at)}, so the pane is theirs until they send their next message or say yes to one of your actions; changing it now would pull them away from what they're looking at.`,
+    `The user ${whatTheUserDid(takenBy)} ${howLongAgo(takenBy.at)}, so the pane is theirs until they hand it back, send their next message or say yes to one of your actions; changing it now would pull them away from what they're looking at.`,
     `Don't retry ${toolName} or any other tool that opens, changes, points at or closes the pane in this turn. webpane_read and webpane_snapshot still work, if the page they're on helps.`,
     'Finish in the chat instead: tell the user what you would open or do next, or ask whether they want you to.',
   ].join(' ');

@@ -5603,7 +5603,16 @@
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"
   },
+  "webPane.handBack": {
+    "defaultMessage": "Devolver"
+  },
+  "webPane.handBackTitle": {
+    "defaultMessage": "Dejar que el agente vuelva a usar la página"
+  },
   "webPane.stop": {
     "defaultMessage": "Stop the agent"
+  },
+  "webPane.tookOver": {
+    "defaultMessage": "Tomaste el control"
   }
 }

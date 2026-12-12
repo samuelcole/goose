@@ -5570,6 +5570,12 @@
   "webPane.close": {
     "defaultMessage": "Webpaneel sluiten"
   },
+  "webPane.handBack": {
+    "defaultMessage": "Teruggeven"
+  },
+  "webPane.handBackTitle": {
+    "defaultMessage": "De agent de pagina weer laten gebruiken"
+  },
   "webPane.loading": {
     "defaultMessage": "Pagina wordt geladen"
   },
@@ -5605,5 +5611,8 @@
   },
   "webPane.stop": {
     "defaultMessage": "Stop the agent"
+  },
+  "webPane.tookOver": {
+    "defaultMessage": "Je hebt het overgenomen"
   }
 }

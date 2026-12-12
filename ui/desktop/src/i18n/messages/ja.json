@@ -5603,7 +5603,16 @@
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"
   },
+  "webPane.handBack": {
+    "defaultMessage": "戻す"
+  },
+  "webPane.handBackTitle": {
+    "defaultMessage": "エージェントが再びページを使えるようにする"
+  },
   "webPane.stop": {
     "defaultMessage": "Stop the agent"
+  },
+  "webPane.tookOver": {
+    "defaultMessage": "あなたが操作中です"
   }
 }
