@@ -274,7 +274,7 @@ interface Pane {
   // input seen then is the agent's. Narrower than agentActingCount, which also
   // covers loads, so the user's own input during an agent's open still counts.
   agentInputCount: number;
-  lastUserActed: { kind: PaneInputKind; at: number } | null;
+  lastUserActed: { kind: PaneInputKind; url: string; at: number } | null;
   agentActingGraceTimer: ReturnType<typeof setTimeout> | null;
   // So the same URL reported twice in a row (e.g. did-navigate-in-page right
   // after did-navigate) doesn't produce two observed 'navigate' actions; a
@@ -492,22 +492,19 @@ const USER_INPUT_KINDS: Record<string, PaneInputKind> = {
 };
 
 // A scroll or a run of keys is many events; the renderer needs to hear once
-// that the user is at the pane, and again when it's a new kind of thing or
-// after a pause, so what the agent is told stays current.
+// that the user is at the pane, and again when it's a new kind of thing, a new
+// page, or after a pause, so what the agent is told stays current.
 const USER_ACTED_REPEAT_MS = 1000;
 
-function emitUserActed(pane: Pane, kind: PaneInputKind, url = pane.page.getURL()): void {
+function emitUserActed(pane: Pane, kind: PaneInputKind, rawUrl = pane.page.getURL()): void {
   const now = Date.now();
+  const url = originAndPathOf(rawUrl);
   const last = pane.lastUserActed;
-  if (last && last.kind === kind && now - last.at < USER_ACTED_REPEAT_MS) return;
-  pane.lastUserActed = { kind, at: now };
-  emit(pane, {
-    type: 'userActed',
-    sessionId: pane.sessionId,
-    kind,
-    url: originAndPathOf(url),
-    at: now,
-  });
+  if (last && last.kind === kind && last.url === url && now - last.at < USER_ACTED_REPEAT_MS) {
+    return;
+  }
+  pane.lastUserActed = { kind, url, at: now };
+  emit(pane, { type: 'userActed', sessionId: pane.sessionId, kind, url, at: now });
 }
 
 function emitObserved(pane: Pane, action: ObservedAction): void {

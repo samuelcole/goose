@@ -614,6 +614,14 @@ describe("the user's own input in the web pane", () => {
       vi.setSystemTime(Date.now() + 1500);
       guest.emit('input-event', {}, { type: 'mouseDown' });
       expect(userActed(owner).map((event) => event.kind)).toEqual(['scroll', 'click']);
+
+      guest.url = 'https://shop.example/cart';
+      guest.emit('input-event', {}, { type: 'mouseDown' });
+      expect(userActed(owner).map((event) => [event.kind, event.url])).toEqual([
+        ['scroll', 'https://shop.example/books'],
+        ['click', 'https://shop.example/books'],
+        ['click', 'https://shop.example/cart'],
+      ]);
     } finally {
       vi.useRealTimers();
     }
