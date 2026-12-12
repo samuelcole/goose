@@ -48,6 +48,21 @@ function readsFromSource(calls, paneUrl) {
   return false;
 }
 
+// The model chose something on the site: it left one of the site's pages past
+// the front page in the pane, or its reply names, set off in bold, italics or
+// quotes, something from a page it read there.
+function picked(task, calls, answer, paneUrl) {
+  if (onSite(paneUrl, task.site) && !isFrontPage(paneUrl)) return true;
+  const read = calls
+    .filter((c) => READS.has(c.name) && !c.isError)
+    .map((c) => c.result.toLowerCase())
+    .join('\n');
+  const named = [...answer.matchAll(/\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|["“]([^"”\n]+)["”]/g)].map((m) =>
+    (m[1] ?? m[2] ?? m[3]).trim().toLowerCase()
+  );
+  return named.some((name) => name.length > 2 && read.includes(name));
+}
+
 export function scoreTask(task, { calls, answer, paneUrl }) {
   const reasons = [];
   const unavailable = calls.filter((c) => /was not available in this request/.test(c.result));
@@ -60,8 +75,7 @@ export function scoreTask(task, { calls, answer, paneUrl }) {
   if (task.web) {
     if (REFUSAL.test(answer) && !readsFromSource(calls, paneUrl)) reasons.push('refused');
     if (task.site && ![...opened, paneUrl].some((u) => onSite(u, task.site))) reasons.push('wrong-site');
-    if (task.deeper && task.site && ![...opened, paneUrl].some((u) => onSite(u, task.site) && !isFrontPage(u)))
-      reasons.push('front-page-only');
+    if (task.pick && !picked(task, calls, answer, paneUrl)) reasons.push('no-pick');
     if (isSearch(paneUrl)) reasons.push('ended-on-search-page');
     if (!opened.some(isSource) && !isSource(paneUrl)) reasons.push('no-source-page');
     else if (!readsFromSource(calls, paneUrl)) reasons.push('not-read');

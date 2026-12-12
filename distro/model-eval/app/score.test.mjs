@@ -134,12 +134,43 @@ test('the "Try these" tasks are the prompts the app ships', async () => {
   assert.deepEqual(TASKS.filter((t) => t.tryThese).map((t) => t.prompt).sort(), shipped.sort());
 });
 
-test("reading only the front page of the site asked for, then asking back, fails", () => {
+const TALE_FRONT_PAGE =
+  'Page text:\ntale.fyi\n\nMystery\nRomance\nScience fiction\nFantasy\nDracula\nBram Stoker · 16 h audiobook\nMoby Dick\nHerman Melville · 25 h audiobook\nThe Time Machine\nH. G. Wells · 4 h audiobook';
+
+test('reading the site, then asking back instead of picking something, fails', () => {
   // Gemma 4 E4B in the app eval, Dec 12, 2026.
   const score = scoreTask(task('tale'), {
-    calls: [call('pages__webpane_open', { url: 'https://tale.fyi' }), call('pages__webpane_snapshot')],
+    calls: [
+      call('pages__webpane_open', { url: 'https://tale.fyi' }),
+      call('pages__webpane_snapshot', {}, { result: TALE_FRONT_PAGE }),
+    ],
     answer: "I've opened tale.fyi for you! … do you have a preferred genre (like Mystery, Science Fiction, or Romance)?",
     paneUrl: 'https://tale.fyi/',
   });
-  assert.deepEqual(score.reasons, ['front-page-only']);
+  assert.deepEqual(score.reasons, ['no-pick']);
+});
+
+test("picking a book from the site's front page passes", () => {
+  // Qwen 3.6 35B in the app eval, Dec 12, 2026.
+  const score = scoreTask(task('tale'), {
+    calls: [
+      call('pages__webpane_open', { url: 'https://tale.fyi' }),
+      call('pages__webpane_read', {}, { result: TALE_FRONT_PAGE }),
+    ],
+    answer: "| **Dracula** | Bram Stoker | 16 h |\n\nIt's late — my pick for *tonight* is **Moby Dick**.",
+    paneUrl: 'https://tale.fyi/',
+  });
+  assert.deepEqual(score.reasons, []);
+});
+
+test('a pick that was never on a page the model read fails', () => {
+  const score = scoreTask(task('tale'), {
+    calls: [
+      call('pages__webpane_open', { url: 'https://tale.fyi' }),
+      call('pages__webpane_read', {}, { result: TALE_FRONT_PAGE }),
+    ],
+    answer: 'You should read **The Name of the Wind**.',
+    paneUrl: 'https://tale.fyi/',
+  });
+  assert.deepEqual(score.reasons, ['no-pick']);
 });

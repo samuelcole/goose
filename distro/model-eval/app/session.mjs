@@ -27,7 +27,7 @@ export function callsFromMessages(rows) {
           result?.status !== 'success' ||
           Boolean(result?.value?.isError) ||
           /^(Error|Tool '[^']*' was not available)/.test(text),
-        result: text.slice(0, 2000),
+        result: text,
       });
     }
   }

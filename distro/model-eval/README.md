@@ -51,12 +51,116 @@ One difference from the app: Skink sends the pane context with each prompt as
 an assistant-only resource, but `goose run` takes only text, so here it goes
 in front of the prompt.
 
+## In the app, on the real web
+
+The tasks above check that a model can use the page tools when they're all it
+has. Gemma 4 E4B passed them and still failed every first-run chat the
+maintainer tried on the Dec 12, 2026 nightly. In the app a model has about
+30 tools, every skill goose finds, and the real web, with search engines that
+redirect and AI summaries it can copy instead of opening a source. The app
+eval runs each task in Skink itself:
+
+```sh
+node distro/model-eval/app/eval-app.mjs ollama:gemma4:e4b local:unsloth/gemma-4-E4B-it-GGUF:Q4_K_M
+```
+
+For each task it starts this worktree's desktop app on a throwaway profile
+(`distro/rendered-check/run.mjs`), with a throwaway home folder and the model
+already chosen. It types the prompt on the new-chat screen, clicks **Allow
+Once** on any approval card, and waits until the app has been idle for five
+seconds. Then it reads the model's tool calls and reply from goose's session
+database, and the page left in the pane from its address bar.
+
+- `local:` and `ollama:` work as for `eval.sh`. `-r` sets runs per task
+  (default 1), `-t oscars,tale` picks tasks, and `-o` sets the output folder
+  (default `~/.skink-dev/model-eval/app`). `GOOSE_BINARY` picks the goose
+  (default Skink.app's); its ACP types must match the worktree's.
+- `-d` starts as an install that had goose's Developer tools before Skink.
+  The app then turns Developer mode on and the model gets the shell. Without
+  `-d` it's a fresh install, in consumer mode, with no shell. The maintainer's
+  own install is the `-d` kind.
+- Needs `pnpm install` in `ui/`. Each task takes a minute or two, and each
+  opens its own app window.
+
+Tasks (`app/tasks.mjs`) are the maintainer's first-run chats, in their own
+words, and every "Try these" prompt the app ships. A test keeps the latter in
+step with `TryThese.tsx`.
+
+| Task | Prompt |
+|---|---|
+| oscars | who are the oscar contenders this year |
+| news | top news story today |
+| gta | i just finished the airport heist in gta 6, how much is left? |
+| tale | Open tale.fyi and find me something good to read tonight. |
+| pasta | Find a simple weeknight pasta recipe and open it. |
+| news3 | Open today's top news story and sum it up in three lines. |
+| none | What's 17 times 23? |
+
+A web task passes only when the model opened a source page in the pane and
+read it. A search results page isn't a source. Each failure records why
+(`app/score.mjs`; `node --test distro/model-eval/app/*.test.mjs`):
+
+| Reason | What the model did |
+|---|---|
+| `skill-as-tool` | called a skill, such as `web-search`, as if it were a tool. The user sees the error. |
+| `unknown-tool` | called some other tool it doesn't have |
+| `shell-search` | fetched the web through the shell, where the user can't see it |
+| `refused` | said it can't look things up, without reading a source |
+| `no-source-page` | never opened a page other than a search engine's |
+| `not-read` | opened a source but never read or snapshotted it |
+| `ended-on-search-page` | left a search page in the pane, usually after answering from its AI summary |
+| `wrong-site` / `no-pick` | for Tale: never opened tale.fyi, or never chose a book from it (named in bold, italics or quotes from a page it read, or left open in the pane) |
+| `opened-web` / `wrong-answer` | for a question with one answer: used the web anyway, or got it wrong |
+| `timed-out` | was still working after 5 minutes |
+| `search-blocked` | Google sent the pane to its captcha page. The machine was blocked, not the model; rerun later. |
+| `harness-error` | the app or the harness failed; read the task's `.run.log` |
+
+Real pages change, so results are dated and scored on what the model did,
+not on exact answers.
+
+### App eval results
+
+Dec 12, 2026, M-series Mac (48 GB), the 1.63.0 nightly's goose, one run per
+task. Each cell is passes out of runs.
+
+| Model | Setup | oscars | news | gta | tale | pasta | news3 | none | Failures |
+|---|---|---|---|---|---|---|---|---|---|
+| `ollama:gemma4:e4b` | fresh | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 1/1 | skill-as-tool ×4, no-source-page ×3, refused, no-pick, timed-out, search-blocked |
+| `ollama:gemma4:e4b` | `-d` | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 1/1 | no-source-page ×4, skill-as-tool ×3, shell-search ×2, ended-on-search-page ×2, refused, no-pick |
+| `ollama:qwen3.6:35b` | fresh | 1/1 | 1/1 | 0/1 | 1/1 | 0/1 | 1/1 | 1/1 | no-source-page, ended-on-search-page, timed-out |
+| `ollama:qwen3.6:35b` | `-d` | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 1/1 | shell-search ×3, not-read ×3, timed-out ×2, ended-on-search-page, no-source-page, no-pick |
+
+What this shows:
+
+- It agrees with the maintainer's first run, as the fake-web eval didn't:
+  Gemma 4 E4B passes only the question that needs no web, and Qwen 3.6 35B
+  does clearly better.
+- **The shell makes both models worse at the web.** With Developer tools on,
+  Qwen fetched pages with `curl` and `uvx ddgs` instead of the pane, and fell
+  from 5/7 to 1/7. A person sees none of that.
+- **Gemma calls the `web-search` skill as a tool** in most web tasks.
+- **The pane's redirect error** (`ERR_ABORTED (-3)` when opening a Google
+  search) hit 10 of the 20 runs that opened a page, usually on the first
+  try. Every model pays for it.
+- Neither model looks anything up for the GTA question: Gemma refuses, and
+  Qwen answers from memory with links to check.
+
+Where the app eval still differs from a person's first run:
+
+- **Memory is off.** The packaged app defaults memory on, and onboarding
+  offers it. Installing it here would download about 1.3 GB per run. On a
+  first run the store is empty, so recall adds little to the context.
+- **The model is chosen ahead of time,** so onboarding doesn't run. The rest
+  of the first launch does (consumer or Developer mode, the bundled
+  extensions), as a seeded config is how the e2e tests skip onboarding.
+- **It's the development build** of the desktop app, with the packaged goose.
+
 ## Choosing the suggested local model
 
 A model replaces the one onboarding suggests when:
 
 - its download fits the cap (about 5 GB, on a home connection);
-- it passes every task on every run;
+- it passes every task on every run, here and in the app eval;
 - it ties or beats the current model, including on speed on a 16 GB machine.
 
 Change `SUGGESTED_LOCAL_MODELS` in `catalog.ts`, with the download size the
