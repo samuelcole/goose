@@ -3068,14 +3068,26 @@
   "providerSelector.onThisComputer": {
     "defaultMessage": "이 컴퓨터에서"
   },
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "비공개. 이미 이 컴퓨터에 있습니다."
+  },
   "providerSelector.onThisComputerDescription": {
     "defaultMessage": "비공개. 한 번만 다운로드."
+  },
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "비공개. {size} 다운로드."
+  },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "비공개. 더 큰 컴퓨터가 필요합니다."
   },
   "providerSelector.online": {
     "defaultMessage": "온라인"
   },
-  "providerSelector.onlineDescription": {
-    "defaultMessage": "몇 초 만에 준비됩니다."
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "{operator}에서 운영합니다. 몇 초 만에 준비됩니다."
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "이 컴퓨터에서 실행할 수 있어서 선택했습니다."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "제공업체 선택"

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, type ReactNode } from 'react';
+import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import {
   acpCreateCustomProviderFromRequest,
   acpGetProviderDetails,
@@ -17,17 +17,40 @@ import { LINK_CLASS, MoreOptions } from '../../skink/onboarding/MoreOptions';
 import { CHATGPT_PROVIDER, SignInWithChatGpt } from '../../skink/onboarding/SignInWithChatGpt';
 import { defineMessages, useIntl } from '../../i18n';
 import { useFeatures } from '../../contexts/FeaturesContext';
+import { formatGB } from '../../skink/localModels/catalog';
+import {
+  checkLocalModels,
+  localCardSize,
+  runsLocally,
+  type LocalModelCheck,
+} from '../../skink/localModels/localModelCheck';
 
 const i18n = defineMessages({
   online: { id: 'providerSelector.online', defaultMessage: 'Online' },
   onlineDescription: {
-    id: 'providerSelector.onlineDescription',
-    defaultMessage: 'Ready in seconds.',
+    id: 'providerSelector.onlineRunBy',
+    defaultMessage: 'Run by {operator}. Ready in seconds.',
   },
   onThisComputer: { id: 'providerSelector.onThisComputer', defaultMessage: 'On this computer' },
   onThisComputerDescription: {
     id: 'providerSelector.onThisComputerDescription',
     defaultMessage: 'Private. One download.',
+  },
+  onThisComputerDownloadSize: {
+    id: 'providerSelector.onThisComputerDownloadSize',
+    defaultMessage: 'Private. {size} download.',
+  },
+  onThisComputerTooSmall: {
+    id: 'providerSelector.onThisComputerTooSmall',
+    defaultMessage: 'Private. Needs a bigger computer.',
+  },
+  onThisComputerAlreadyHere: {
+    id: 'providerSelector.onThisComputerAlreadyHere',
+    defaultMessage: 'Private. Already on this computer.',
+  },
+  pickedLocal: {
+    id: 'providerSelector.pickedLocal',
+    defaultMessage: 'Picked because this computer can run it.',
   },
   yourAccount: { id: 'providerSelector.yourAccount', defaultMessage: 'Your account' },
   yourAccountDescription: {
@@ -47,6 +70,9 @@ const i18n = defineMessages({
     defaultMessage: 'Add Custom Provider',
   },
 });
+
+// Who runs the hosted Otari that Online uses by default (distro/otari.md).
+const ONLINE_OPERATOR = 'Mozilla.ai';
 
 const OTARI = 'otari' as const;
 const LOCAL_MODEL = 'local-model' as const;
@@ -70,20 +96,25 @@ function ChoiceCard({
   icon,
   title,
   description,
+  disabled = false,
 }: {
   selected: boolean;
   onSelect: () => void;
   icon: ReactNode;
   title: string;
   description: string;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       aria-pressed={selected}
+      disabled={disabled}
       onClick={onSelect}
-      className={`cursor-pointer p-4 border rounded-xl text-left transition-all duration-200 bg-background-muted ${
-        selected ? 'border-blue-400' : 'border-border-default hover:border-blue-400'
+      className={`flex flex-col items-start cursor-pointer p-4 border rounded-xl text-left transition-all duration-200 bg-background-muted ${
+        selected
+          ? 'border-blue-400'
+          : 'border-border-default enabled:hover:border-blue-400 disabled:cursor-not-allowed disabled:opacity-60'
       }`}
     >
       {icon}
@@ -95,11 +126,15 @@ function ChoiceCard({
 
 export default function ProviderSelector({ onConfigured }: ProviderSelectorProps) {
   const intl = useIntl();
-  const { localInference } = useFeatures();
+  const { localInference, isLoading: featuresLoading } = useFeatures();
   const [providerList, setProviderList] = useState<ProviderDetails[] | null>(null);
   const [selectedOption, setSelectedOption] = useState<ProviderOption | null>(null);
-  // Skink's default path is Otari (distro/otari.md).
-  const [selectedPath, setSelectedPath] = useState<SelectedPath>(OTARI);
+  // Only "On this computer" is ever picked for the user, once the check says
+  // it suits; Online starts signing in, so only the user picks it.
+  const [selectedPath, setSelectedPath] = useState<SelectedPath | null>(null);
+  const [pickedLocal, setPickedLocal] = useState(false);
+  const [localCheck, setLocalCheck] = useState<LocalModelCheck | null>(null);
+  const userChoseRef = useRef(false);
   const [showMoreProviders, setShowMoreProviders] = useState(false);
   const [showCustomModal, setShowCustomModal] = useState(false);
 
@@ -119,6 +154,44 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
     };
     load();
   }, []);
+
+  useEffect(() => {
+    if (featuresLoading || !localInference) return;
+    let cancelled = false;
+    checkLocalModels().then(
+      (check) => {
+        if (cancelled) return;
+        setLocalCheck(check);
+        if (localCardSize(check).kind === 'too-small') {
+          // The user may have picked this card before the check finished; it's off now.
+          setSelectedPath((path) => (path === LOCAL_MODEL ? null : path));
+        } else if (runsLocally(check) && !userChoseRef.current) {
+          setSelectedPath(LOCAL_MODEL);
+          setPickedLocal(true);
+        }
+      },
+      (error) => {
+        if (cancelled) return;
+        console.error('Failed to check this computer for a local model:', error);
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [featuresLoading, localInference]);
+
+  const localSize = localCheck ? localCardSize(localCheck) : null;
+  const localTooSmall = localSize?.kind === 'too-small';
+  const localDescription = () => {
+    if (localSize?.kind === 'download') {
+      return intl.formatMessage(i18n.onThisComputerDownloadSize, {
+        size: formatGB(localSize.bytes),
+      });
+    }
+    if (localSize?.kind === 'here') return intl.formatMessage(i18n.onThisComputerAlreadyHere);
+    if (localTooSmall) return intl.formatMessage(i18n.onThisComputerTooSmall);
+    return intl.formatMessage(i18n.onThisComputerDescription);
+  };
 
   const canSignInWithChatGpt =
     providerList?.some((provider) => provider.name === CHATGPT_PROVIDER) ?? false;
@@ -146,6 +219,7 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
   };
 
   const choosePath = (path: SelectedPath) => {
+    userChoseRef.current = true;
     setSelectedPath(path);
     setSelectedOption(null);
   };
@@ -199,41 +273,50 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
 
   return (
     <div>
-      <div className={`grid ${localInference ? 'grid-cols-3' : 'grid-cols-2'} gap-3 mb-6`}>
-        <ChoiceCard
-          selected={selectedPath === OTARI}
-          onSelect={() => choosePath(OTARI)}
-          icon={<Cloud size={20} className="text-text-muted mb-2" />}
-          title={intl.formatMessage(i18n.online)}
-          description={intl.formatMessage(i18n.onlineDescription)}
-        />
-        {localInference && (
+      <div className="mb-6">
+        <div className={`grid ${localInference ? 'grid-cols-3' : 'grid-cols-2'} gap-3`}>
           <ChoiceCard
-            selected={selectedPath === LOCAL_MODEL}
-            onSelect={() => choosePath(LOCAL_MODEL)}
-            icon={<HardDrive size={20} className="text-text-muted mb-2" />}
-            title={intl.formatMessage(i18n.onThisComputer)}
-            description={intl.formatMessage(i18n.onThisComputerDescription)}
+            selected={selectedPath === OTARI}
+            onSelect={() => choosePath(OTARI)}
+            icon={<Cloud size={20} className="text-text-muted mb-2" />}
+            title={intl.formatMessage(i18n.online)}
+            description={intl.formatMessage(i18n.onlineDescription, {
+              operator: ONLINE_OPERATOR,
+            })}
           />
+          {localInference && (
+            <ChoiceCard
+              selected={selectedPath === LOCAL_MODEL}
+              onSelect={() => choosePath(LOCAL_MODEL)}
+              icon={<HardDrive size={20} className="text-text-muted mb-2" />}
+              title={intl.formatMessage(i18n.onThisComputer)}
+              description={localDescription()}
+              disabled={localTooSmall}
+            />
+          )}
+          <ChoiceCard
+            selected={selectedPath === OWN_PROVIDER}
+            onSelect={() => choosePath(OWN_PROVIDER)}
+            icon={<UserRound size={20} className="text-text-muted mb-2" />}
+            title={intl.formatMessage(i18n.yourAccount)}
+            description={intl.formatMessage(i18n.yourAccountDescription)}
+          />
+        </div>
+        {pickedLocal && selectedPath === LOCAL_MODEL && (
+          <p className="text-text-muted text-sm mt-3">{intl.formatMessage(i18n.pickedLocal)}</p>
         )}
-        <ChoiceCard
-          selected={selectedPath === OWN_PROVIDER}
-          onSelect={() => choosePath(OWN_PROVIDER)}
-          icon={<UserRound size={20} className="text-text-muted mb-2" />}
-          title={intl.formatMessage(i18n.yourAccount)}
-          description={intl.formatMessage(i18n.yourAccountDescription)}
-        />
       </div>
 
       {selectedPath === OTARI && (
         <div className="animate-in fade-in slide-in-from-top-2 duration-300">
-          <OtariConnect onConfigured={onConfigured} />
+          <OtariConnect onConfigured={onConfigured} autoConnect />
         </div>
       )}
 
       {localInference && selectedPath === LOCAL_MODEL && (
         <div className="animate-in fade-in slide-in-from-top-2 duration-300">
           <SuggestedLocalModel
+            initialCheck={localCheck ?? undefined}
             onConfigured={onConfigured}
             onChooseOtari={() => choosePath(OTARI)}
           />

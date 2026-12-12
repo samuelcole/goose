@@ -31,9 +31,12 @@ To bring in upstream goose, use the [sync-upstream](../.agents/skills/sync-upstr
 - **Feedback**: Settings → Help & feedback and the Report a Problem dialog open an email to Skink's maintainer with the app version (and, from the dialog, the OS, provider, model and extensions) filled in, instead of an issue on goose's GitHub (`ui/desktop/src/skink/feedback.ts`). Nothing is sent until the user sends the email.
 - **Otari**: Mozilla.ai's model gateway, the first choice in onboarding. See [otari.md](otari.md).
 - **Local models**: onboarding's "On this computer" suggests one tested model by plain name, with its download size, instead of a Hugging Face search (`ui/desktop/src/skink/localModels/`). Once set up, the chat's model label keeps that name ("Gemma 4 on this computer", the ID in its tooltip), and so does the chat's "Model changed" note; models Skink doesn't suggest show their IDs.
-  - It checks this computer's memory and free disk first.
+  - It checks this computer's memory and free disk first, once, on the welcome screen. Until that check is done no card is selected, so nothing connects or downloads.
   - It offers a suitable model already downloaded, or already in Ollama, before suggesting a download.
-  - It points computers under about 16 GB to Otari.
+  - The welcome screen starts on **On this computer** when a suggested model fits or is already here, with a one-line reason. Otherwise nothing is picked: Online starts signing in, so only the user picks it. A card the user picks first stays picked, with no reason shown.
+  - On computers under about 16 GB the card is turned off: "Private. Needs a bigger computer." Without room for the download it stays on, and says how much space is needed when opened.
+  - The card shows the download size, or "Already on this computer."
+  - End-to-end tests stand in a small or large computer with `SKINK_E2E_MACHINE`, which a packaged app ignores.
   - The model and the cutoff come from [model-eval](model-eval/README.md), which also says how to check a new model.
 - **Its own goose data**: Skink's goose keeps its config, sessions, memory and caches in `goose/` inside Skink's user data directory (`~/Library/Application Support/Skink/goose` on macOS), and its secrets in the keychain item "Skink". An installed goose keeps `~/.config/goose` and its "goose" keychain item to itself; nothing moves between them. The desktop app sets `GOOSE_PATH_ROOT` and `GOOSE_KEYRING_SERVICE` for goose, and keeps an explicit `GOOSE_PATH_ROOT`, so checks can still use a throwaway one.
 - **Memory**: a memory system outside goose, behind a small MCP contract with the four HEAMS operations (retain, recall, delete, consolidate) and provenance. MilaMem is the first; goose's built-in memory can be switched in to compare. See [memory.md](memory.md). Retention and recall policies come later.

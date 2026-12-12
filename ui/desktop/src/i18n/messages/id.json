@@ -3068,14 +3068,26 @@
   "providerSelector.onThisComputer": {
     "defaultMessage": "Di komputer ini"
   },
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "Pribadi. Sudah ada di komputer ini."
+  },
   "providerSelector.onThisComputerDescription": {
     "defaultMessage": "Pribadi. Sekali unduh."
+  },
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "Pribadi. Unduhan {size}."
+  },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "Pribadi. Perlu komputer yang lebih besar."
   },
   "providerSelector.online": {
     "defaultMessage": "Online"
   },
-  "providerSelector.onlineDescription": {
-    "defaultMessage": "Siap dalam hitungan detik."
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "Dijalankan oleh {operator}. Siap dalam hitungan detik."
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "Dipilih karena komputer ini bisa menjalankannya."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Pilih penyedia"

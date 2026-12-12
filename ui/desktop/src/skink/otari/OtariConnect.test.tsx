@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -337,5 +338,71 @@ describe('OtariConnect', () => {
     await user.click(await screen.findByRole('button', { name: 'Connect' }));
     expect(await screen.findByText(/Couldn't save Otari/)).toBeInTheDocument();
     expect(otari.saved).not.toHaveBeenCalled();
+  });
+
+  describe('starting sign-in as soon as Online is chosen', () => {
+    function renderAutoConnect() {
+      const onConfigured = vi.fn();
+      render(
+        <StrictMode>
+          <OtariConnect onConfigured={onConfigured} autoConnect />
+        </StrictMode>,
+        { wrapper: IntlTestWrapper }
+      );
+      return { onConfigured, user: userEvent.setup() };
+    }
+
+    it('opens sign-in once, without a click, and shows only the wait and Cancel', async () => {
+      otari.connect.mockReturnValue(new Promise(() => {}));
+      renderAutoConnect();
+
+      expect(await screen.findByText('Finish signing in to Otari in your browser.')).toBeVisible();
+      expect(otari.connect).toHaveBeenCalledTimes(1);
+      expect(otari.connect).toHaveBeenCalledWith('http://localhost:8000/api/v1', 'skink');
+      expect(screen.getByRole('button', { name: 'Cancel' })).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'More options' })).not.toBeInTheDocument();
+    });
+
+    it('cancels the sign-in when the user picks another card while it waits', async () => {
+      otari.connect.mockReturnValue(new Promise(() => {}));
+      const { unmount } = render(<OtariConnect onConfigured={vi.fn()} autoConnect />, {
+        wrapper: IntlTestWrapper,
+      });
+      await screen.findByText('Finish signing in to Otari in your browser.');
+      expect(otari.cancelConnect).not.toHaveBeenCalled();
+      unmount();
+      expect(otari.cancelConnect).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers Connect and More options after the user cancels, without starting again', async () => {
+      otari.connect.mockResolvedValue({ ok: false, reason: 'cancelled' });
+      renderAutoConnect();
+
+      expect(await screen.findByRole('button', { name: 'Connect' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'More options' })).toBeVisible();
+      expect(otari.connect).toHaveBeenCalledTimes(1);
+    });
+
+    it('carries on to save Otari when sign-in succeeds', async () => {
+      const { onConfigured } = renderAutoConnect();
+      await waitFor(() =>
+        expect(onConfigured).toHaveBeenCalledWith('custom_otari', 'ollama:qwen3')
+      );
+    });
+
+    it('waits for a key instead when the server has no app sign-in', async () => {
+      otari.check.mockResolvedValue({ ...LOCAL, signIn: false });
+      renderAutoConnect();
+
+      expect(await screen.findByLabelText('API key')).toBeVisible();
+      expect(otari.connect).not.toHaveBeenCalled();
+    });
+
+    it('does not start sign-in on its own unless asked to', async () => {
+      renderConnect();
+      expect(await screen.findByRole('button', { name: 'Connect' })).toBeVisible();
+      expect(otari.connect).not.toHaveBeenCalled();
+    });
   });
 });

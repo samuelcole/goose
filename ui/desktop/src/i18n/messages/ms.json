@@ -3068,14 +3068,26 @@
   "providerSelector.onThisComputer": {
     "defaultMessage": "Pada komputer ini"
   },
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "Peribadi. Sudah ada pada komputer ini."
+  },
   "providerSelector.onThisComputerDescription": {
     "defaultMessage": "Peribadi. Satu muat turun."
+  },
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "Peribadi. Muat turun {size}."
+  },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "Peribadi. Perlu komputer yang lebih besar."
   },
   "providerSelector.online": {
     "defaultMessage": "Dalam talian"
   },
-  "providerSelector.onlineDescription": {
-    "defaultMessage": "Sedia dalam beberapa saat."
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "Dikendalikan oleh {operator}. Sedia dalam beberapa saat."
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "Dipilih kerana komputer ini boleh menjalankannya."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Pilih penyedia"

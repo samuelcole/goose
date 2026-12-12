@@ -3068,14 +3068,26 @@
   "providerSelector.onThisComputer": {
     "defaultMessage": "इस कंप्यूटर पर"
   },
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "निजी। पहले से इस कंप्यूटर पर है।"
+  },
   "providerSelector.onThisComputerDescription": {
     "defaultMessage": "निजी। एक डाउनलोड।"
+  },
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "निजी। {size} डाउनलोड।"
+  },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "निजी। बड़े कंप्यूटर की ज़रूरत है।"
   },
   "providerSelector.online": {
     "defaultMessage": "ऑनलाइन"
   },
-  "providerSelector.onlineDescription": {
-    "defaultMessage": "कुछ ही सेकंड में तैयार।"
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "{operator} द्वारा चलाया जाता है। कुछ ही सेकंड में तैयार।"
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "चुना गया क्योंकि यह कंप्यूटर इसे चला सकता है।"
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "एक प्रदाता चुनें"

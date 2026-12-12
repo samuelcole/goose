@@ -3068,14 +3068,26 @@
   "providerSelector.onThisComputer": {
     "defaultMessage": "Auf diesem Computer"
   },
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "Privat. Schon auf diesem Computer."
+  },
   "providerSelector.onThisComputerDescription": {
     "defaultMessage": "Privat. Ein Download."
+  },
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "Privat. {size} Download."
+  },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "Privat. Braucht einen größeren Computer."
   },
   "providerSelector.online": {
     "defaultMessage": "Online"
   },
-  "providerSelector.onlineDescription": {
-    "defaultMessage": "In Sekunden bereit."
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "Betrieben von {operator}. In Sekunden bereit."
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "Gewählt, weil dieser Computer es ausführen kann."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Einen Anbieter auswählen"

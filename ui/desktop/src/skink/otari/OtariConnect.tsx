@@ -121,6 +121,9 @@ type FoundServer = Extract<OtariServerCheck, { status: 'found' }>;
 
 interface OtariConnectProps {
   onConfigured: (providerName: string, modelId?: string) => void | Promise<void>;
+  // Onboarding's Online card: choosing it is the go-ahead to sign in, so the
+  // browser opens as soon as a server with app sign-in is found.
+  autoConnect?: boolean;
 }
 
 /**
@@ -140,7 +143,7 @@ async function findSavedOtari(displayName: string, apiUrl: string) {
   return undefined;
 }
 
-export default function OtariConnect({ onConfigured }: OtariConnectProps) {
+export default function OtariConnect({ onConfigured, autoConnect = false }: OtariConnectProps) {
   const intl = useIntl();
   const [address, setAddress] = useState(LOCAL_OTARI_ADDRESS);
   const [clientId, setClientId] = useState(DEFAULT_OTARI_CLIENT_ID);
@@ -155,6 +158,7 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
   const [askModel, setAskModel] = useState(false);
   const checkSeq = useRef(0);
   const signingIn = useRef(false);
+  const autoConnected = useRef(false);
 
   const found = server?.status === 'found' ? server : null;
   const serverAddress = found ? `${found.origin}${found.prefix}` : null;
@@ -234,6 +238,14 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
       setShowMore(true);
     }
   };
+
+  useEffect(() => {
+    if (!autoConnect || autoConnected.current || !found?.signIn) return;
+    autoConnected.current = true;
+    void connect();
+    // Starts once, for the first server found; later checks are the user's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoConnect, found]);
 
   const save = async (server: FoundServer, savedKey: string, offered: string[], chosen: string) => {
     const displayName = otariProviderName(server.operator);
@@ -413,35 +425,37 @@ export default function OtariConnect({ onConfigured }: OtariConnectProps) {
         </p>
       )}
 
-      <MoreOptions open={showMore} onOpenChange={setShowMore}>
-        {found && !key && found.signIn && keyField}
-        <label className="block text-sm text-text-default">
-          {intl.formatMessage(i18n.serverAddress)}
-          <Input
-            className="mt-1"
-            value={address}
-            onChange={(event) => setAddress(event.target.value)}
-            spellCheck={false}
-          />
-        </label>
-        <label className="block text-sm text-text-default">
-          {intl.formatMessage(i18n.clientId)}
-          <Input
-            className="mt-1"
-            value={clientId}
-            onChange={(event) => setClientId(event.target.value)}
-            spellCheck={false}
-          />
-        </label>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={busy}
-          onClick={() => void check(address, clientId.trim() || DEFAULT_OTARI_CLIENT_ID)}
-        >
-          {intl.formatMessage(i18n.check)}
-        </Button>
-      </MoreOptions>
+      {phase !== 'signing-in' && (
+        <MoreOptions open={showMore} onOpenChange={setShowMore}>
+          {found && !key && found.signIn && keyField}
+          <label className="block text-sm text-text-default">
+            {intl.formatMessage(i18n.serverAddress)}
+            <Input
+              className="mt-1"
+              value={address}
+              onChange={(event) => setAddress(event.target.value)}
+              spellCheck={false}
+            />
+          </label>
+          <label className="block text-sm text-text-default">
+            {intl.formatMessage(i18n.clientId)}
+            <Input
+              className="mt-1"
+              value={clientId}
+              onChange={(event) => setClientId(event.target.value)}
+              spellCheck={false}
+            />
+          </label>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => void check(address, clientId.trim() || DEFAULT_OTARI_CLIENT_ID)}
+          >
+            {intl.formatMessage(i18n.check)}
+          </Button>
+        </MoreOptions>
+      )}
     </div>
   );
 }

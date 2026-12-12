@@ -34,6 +34,8 @@ export const OLLAMA_ALLOWLIST: Record<string, string> = { 'gemma4:e4b': 'Gemma 4
 // model's own working files.
 const DOWNLOAD_HEADROOM_BYTES = 10 * GiB;
 
+export const formatGB = (bytes: number): string => `${(bytes / GiB).toFixed(1)} GB`;
+
 export function plainModelName(
   modelId: string,
   catalog: SuggestedModel[] = SUGGESTED_LOCAL_MODELS

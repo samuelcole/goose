@@ -3173,14 +3173,26 @@
   "providerSelector.onThisComputer": {
     "defaultMessage": "Op deze computer"
   },
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "Privé. Al op deze computer."
+  },
   "providerSelector.onThisComputerDescription": {
     "defaultMessage": "Privé. Eén download."
+  },
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "Privé. {size} download."
+  },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "Privé. Vraagt een grotere computer."
   },
   "providerSelector.online": {
     "defaultMessage": "Online"
   },
-  "providerSelector.onlineDescription": {
-    "defaultMessage": "Binnen seconden klaar."
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "Beheerd door {operator}. Binnen seconden klaar."
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "Gekozen omdat deze computer het kan draaien."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Kies een provider"

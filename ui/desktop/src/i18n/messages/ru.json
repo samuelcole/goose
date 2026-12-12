@@ -3068,14 +3068,26 @@
   "providerSelector.onThisComputer": {
     "defaultMessage": "На этом компьютере"
   },
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "Приватно. Уже на этом компьютере."
+  },
   "providerSelector.onThisComputerDescription": {
     "defaultMessage": "Приватно. Одна загрузка."
+  },
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "Приватно. Скачивание {size}."
+  },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "Приватно. Нужен компьютер помощнее."
   },
   "providerSelector.online": {
     "defaultMessage": "Онлайн"
   },
-  "providerSelector.onlineDescription": {
-    "defaultMessage": "Готово за секунды."
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "Работает на серверах {operator}. Готово за секунды."
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "Выбрано, потому что этот компьютер справится."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Выберите провайдера"

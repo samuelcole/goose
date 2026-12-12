@@ -44,14 +44,17 @@ async function waitForPortFree(port: number, timeoutMs: number) {
 type GooseTestFixtures = {
   /** goose's config.yaml for the throwaway profile; unset starts at onboarding. */
   gooseConfig: string | undefined;
+  /** A stand-in computer for onboarding's local model check (localModelsMain.ts's machineStandIn). */
+  machine: { totalMemoryBytes: number; freeDiskBytes: number; ollamaModels?: string[] } | undefined;
   goosePage: Page;
 };
 
 /**
  * Test-scoped fixture that launches a fresh Electron app for EACH test, on a
  * throwaway profile: its own Electron user data dir, GOOSE_PATH_ROOT and
- * XDG_CONFIG_HOME, with the keyring off. Nothing reads or writes the real
- * app's data, and every test starts as a first launch.
+ * XDG_CONFIG_HOME and Hugging Face cache, with the keyring off. Nothing reads
+ * or writes the real app's data or downloaded models, and every test starts
+ * as a first launch.
  *
  * Usage:
  *   import { test, expect } from './fixtures';
@@ -63,8 +66,9 @@ type GooseTestFixtures = {
  */
 export const test = base.extend<GooseTestFixtures>({
   gooseConfig: [undefined, { option: true }],
+  machine: [undefined, { option: true }],
   // Its own timeout, so a cold start (building the renderer) isn't charged to the test.
-  goosePage: [async ({ gooseConfig }, providePage, testInfo) => {
+  goosePage: [async ({ gooseConfig, machine }, providePage, testInfo) => {
     console.log(`Launching fresh Electron app for test: ${testInfo.title}`);
 
     let appProcess: ChildProcess | null = null;
@@ -90,6 +94,8 @@ export const test = base.extend<GooseTestFixtures>({
           ...process.env,
           GOOSE_PATH_ROOT: join(dataRoot, 'goose'),
           XDG_CONFIG_HOME: join(dataRoot, 'config'),
+          HF_HOME: join(dataRoot, 'huggingface'),
+          ...(machine ? { SKINK_E2E_MACHINE: JSON.stringify(machine) } : {}),
           GOOSE_DISABLE_KEYRING: '1',
           ELECTRON_IS_DEV: '1',
           NODE_ENV: 'development',

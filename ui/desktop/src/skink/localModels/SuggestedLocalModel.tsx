@@ -4,7 +4,6 @@
 // Settings > Local models.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  listLocalModels,
   downloadHfModel,
   getLocalModelDownloadProgress,
   cancelLocalModelDownload,
@@ -15,13 +14,13 @@ import { acpEnableProvider, acpSaveProviderConfig } from '../../acp/providers';
 import { defineMessages, useIntl } from '../../i18n';
 import { errorMessage as formatErrorMessage } from '../../utils/conversionUtils';
 import {
-  chooseSuggestion,
+  formatGB,
   OLLAMA_ALLOWLIST,
   OLLAMA_URL,
   plainModelName,
-  SUGGESTED_LOCAL_MODELS,
   type SuggestionResult,
 } from './catalog';
+import { checkLocalModels, type LocalModelCheck } from './localModelCheck';
 
 const i18n = defineMessages({
   checkingMachine: {
@@ -117,10 +116,11 @@ const i18n = defineMessages({
 interface SuggestedLocalModelProps {
   onConfigured: (providerName: string, modelId: string) => void | Promise<void>;
   onChooseOtari: () => void;
+  // The welcome screen's own check, so this panel doesn't check again.
+  initialCheck?: LocalModelCheck;
 }
 
 const GiB = 1024 ** 3;
-const formatGB = (bytes: number): string => `${(bytes / GiB).toFixed(1)} GB`;
 
 const formatBytes = (bytes: number): string => {
   if (bytes < 1024) return `${bytes}B`;
@@ -134,13 +134,23 @@ type Phase = 'loading' | 'ready' | 'downloading' | 'error';
 export default function SuggestedLocalModel({
   onConfigured,
   onChooseOtari,
+  initialCheck,
 }: SuggestedLocalModelProps) {
   const intl = useIntl();
-  const [phase, setPhase] = useState<Phase>('loading');
-  const [downloaded, setDownloaded] = useState<LocalModelResponse | null>(null);
-  const [ollamaModel, setOllamaModel] = useState<string | null>(null);
-  const [suggestion, setSuggestion] = useState<SuggestionResult | null>(null);
-  const [downloadModelId, setDownloadModelId] = useState<string | null>(null);
+  const [phase, setPhase] = useState<Phase>(() => {
+    if (!initialCheck) return 'loading';
+    return initialCheck.activeDownloadId ? 'downloading' : 'ready';
+  });
+  const [downloaded, setDownloaded] = useState<LocalModelResponse | null>(
+    initialCheck?.downloaded ?? null
+  );
+  const [ollamaModel, setOllamaModel] = useState<string | null>(initialCheck?.ollamaModel ?? null);
+  const [suggestion, setSuggestion] = useState<SuggestionResult | null>(
+    initialCheck?.suggestion ?? null
+  );
+  const [downloadModelId, setDownloadModelId] = useState<string | null>(
+    initialCheck?.activeDownloadId ?? null
+  );
   const [downloadProgress, setDownloadProgress] = useState<DownloadProgress | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -207,45 +217,40 @@ export default function SuggestedLocalModel({
     [cleanup, finishSetup, intl]
   );
 
+  const apply = useCallback(
+    (check: LocalModelCheck) => {
+      if (check.activeDownloadId) {
+        setDownloadModelId(check.activeDownloadId);
+        setPhase('downloading');
+        pollDownload(check.activeDownloadId);
+        return;
+      }
+      setDownloaded(check.downloaded);
+      setOllamaModel(check.ollamaModel);
+      setSuggestion(check.suggestion);
+      setPhase('ready');
+    },
+    [pollDownload]
+  );
+
   const load = useCallback(async () => {
     setPhase('loading');
     setErrorMessage(null);
     try {
-      const [models, ollamaModels, machine] = await Promise.all([
-        listLocalModels(),
-        window.electron.localModels.ollamaModels(),
-        window.electron.localModels.machineInfo(),
-      ]);
-
-      // Only a model Skink suggests has a plain name; others stay in Settings.
-      const suggested = models.filter((model) =>
-        SUGGESTED_LOCAL_MODELS.some((entry) => entry.spec === model.id)
-      );
-      const activeDownload = suggested.find((model) => model.status.state === 'Downloading');
-      if (activeDownload) {
-        setDownloadModelId(activeDownload.id);
-        setPhase('downloading');
-        pollDownload(activeDownload.id);
-        return;
-      }
-
-      const alreadyDownloaded = suggested.find((model) => model.status.state === 'Downloaded');
-      setDownloaded(alreadyDownloaded ?? null);
-
-      const allowlisted = ollamaModels.find((name) => Object.hasOwn(OLLAMA_ALLOWLIST, name));
-      setOllamaModel(allowlisted ?? null);
-
-      setSuggestion(chooseSuggestion(machine));
-      setPhase('ready');
+      apply(await checkLocalModels());
     } catch (error) {
       console.error('Failed to load local model suggestions:', error);
       setErrorMessage(intl.formatMessage(i18n.failedToLoad));
       setPhase('error');
     }
-  }, [intl, pollDownload]);
+  }, [apply, intl]);
 
   useEffect(() => {
-    void load();
+    if (initialCheck) {
+      apply(initialCheck);
+    } else {
+      void load();
+    }
     // Runs once on mount; retrying is done through the Try Again button.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
