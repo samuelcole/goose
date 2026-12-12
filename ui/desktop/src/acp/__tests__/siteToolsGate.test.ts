@@ -310,3 +310,47 @@ describe("don't ask again for one of the agent's own tools", () => {
     expect(grants.grantedTools(ORIGIN)).toEqual([]);
   });
 });
+
+describe("one of the agent's own tools saved as reading only", () => {
+  const callReading = (revision: string | undefined, callId = 'c1') =>
+    registry.callYourSiteTool(
+      's1',
+      callId,
+      'find_orders',
+      { year: 2026 },
+      undefined,
+      revision,
+      true
+    );
+
+  beforeEach(() => {
+    registry.resetPagesRegistryForTests();
+    receipts.resetSiteReceiptsForTests();
+    levels.resetSiteLevelsForTests();
+    gate.resetActionGateForTests();
+    paneControl.letAgentDrivePane('s1', 'turn');
+  });
+
+  it('runs without asking, at every level, and is still a receipt', async () => {
+    levels.setOverallPrefs({ ceiling: 1 });
+    const call = offerMine({});
+    expect(await callReading('rev-1')).toEqual({ text: 'ran find_orders' });
+    expect(gate.getApprovalPrompt('s1')).toBeNull();
+    expect(call).toHaveBeenCalledOnce();
+    expect(receipts.receiptsForOrigin(ORIGIN).map((r) => r.tool)).toEqual(['find_orders']);
+  });
+
+  it('runs while the user has the pane, since it changes nothing there', async () => {
+    const call = offerMine({});
+    paneControl.takePaneFromAgent('s1', { kind: 'click', url: `${ORIGIN}/cart`, at: Date.now() });
+    expect(await callReading('rev-1')).toEqual({ text: 'ran find_orders' });
+    expect(call).toHaveBeenCalledOnce();
+  });
+
+  it('is held like any action without the revision it was checked at', async () => {
+    levels.setOverallPrefs({ ceiling: 2 });
+    const call = offerMine({});
+    expect((await callReading(undefined)).isError).toBe(true);
+    expect(call).not.toHaveBeenCalled();
+  });
+});
