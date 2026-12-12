@@ -24,6 +24,10 @@ describe('the switch for whether the agent may drive the web pane', () => {
   });
 
   it.each(['turn', 'steer', 'approval'] as const)('turns on for a %s', (why) => {
+    letAgentDrivePane('s1', 'turn');
+    endAgentTurnOnPane('s1');
+    letAgentDrivePane('s1', 'turn');
+    takePaneFromAgent('s1', scroll);
     letAgentDrivePane('s1', why);
     expect(agentMayDrivePane('s1')).toBe(true);
     expect(paneRefusalText('s1', 'webpane_open')).toBeNull();
@@ -59,4 +63,16 @@ describe('the switch for whether the agent may drive the web pane', () => {
     expect(listener).toHaveBeenCalledTimes(3);
     unsubscribe();
   });
+
+  it.each(['steer', 'approval'] as const)(
+    "doesn't turn on for a %s outside a turn the user started",
+    (why) => {
+      letAgentDrivePane('s1', why);
+      expect(agentMayDrivePane('s1')).toBe(false);
+      letAgentDrivePane('s1', 'turn');
+      endAgentTurnOnPane('s1');
+      letAgentDrivePane('s1', why);
+      expect(agentMayDrivePane('s1')).toBe(false);
+    }
+  );
 });

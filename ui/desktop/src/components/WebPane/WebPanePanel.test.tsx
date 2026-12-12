@@ -19,8 +19,10 @@ const paneStore = vi.hoisted(() => {
       if (ids.join() !== [...panes.keys()].join()) ids = [...panes.keys()];
       return ids;
     },
-    set(next: 'open' | 'blank' | 'loading' | 'closed', sessionId = 's1') {
+    set(next: 'open' | 'blank' | 'loading' | 'closed' | 'elsewhere', sessionId = 's1') {
       if (next === 'open') panes.set(sessionId, open);
+      else if (next === 'elsewhere')
+        panes.set(sessionId, { ...open, url: 'https://elsewhere.example/', title: 'Elsewhere' });
       else if (next === 'loading') panes.set(sessionId, { ...open, loading: true });
       else if (next === 'blank') panes.set(sessionId, { url: '', title: '', canGoBack: false });
       else panes.delete(sessionId);
@@ -597,6 +599,17 @@ describe('the frame that shows the agent may drive the pane', () => {
     act(() => paneStore.set('blank'));
     render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
     act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+    expect(frame()).toHaveAttribute('data-agent-driving', 'false');
+  });
+
+  it('follows the pane to a site where the agent only shows the way', async () => {
+    const levels = await import('../../acp/siteLevels');
+    levels.setOriginPrefs('https://elsewhere.example', { ceiling: 1, askBeforeRaising: true });
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+    expect(frame()).toHaveAttribute('data-agent-driving', 'true');
+
+    act(() => paneStore.set('elsewhere'));
     expect(frame()).toHaveAttribute('data-agent-driving', 'false');
   });
 });

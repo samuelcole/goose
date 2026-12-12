@@ -238,6 +238,7 @@ describe('answering an approval card while the user holds the web pane', () => {
   beforeEach(() => paneControl.resetPaneControlForTests());
 
   it('hands the pane back on Yes: approving in the chat is the user using the chat', async () => {
+    paneControl.letAgentDrivePane('s1', 'turn');
     paneControl.takePaneFromAgent('s1', { kind: 'scroll', url: ORIGIN + '/', at: Date.now() });
     const { answer } = ask();
     (await nextPrompt()).answer('yes');
@@ -267,5 +268,12 @@ describe('answering an approval card while the user holds the web pane', () => {
     (await nextPrompt()).answer('yes');
     await answer;
     expect(paneControl.paneRefusalText('s2', 'webpane_open')).not.toBeNull();
+  });
+
+  it("doesn't turn the switch on for a Yes outside a turn the user started, as in a hidden turn", async () => {
+    const { answer } = ask();
+    (await nextPrompt()).answer('yes');
+    await answer;
+    expect(paneControl.agentMayDrivePane('s1')).toBe(false);
   });
 });
