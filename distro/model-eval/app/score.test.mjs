@@ -1,0 +1,135 @@
+// node --test distro/model-eval/app/score.test.mjs
+// Each failing case is one of the maintainer's first-run chats on the
+// Dec 12, 2026 nightly (Gemma 4 E4B), reduced to its tool calls and answer.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { scoreTask } from './score.mjs';
+import { TASKS } from './tasks.mjs';
+
+const task = (id) => TASKS.find((t) => t.id === id);
+const call = (name, args = {}, { isError = false, result = '' } = {}) => ({ name, args, isError, result });
+
+test('a skill name called as a tool fails, and says so', () => {
+  const score = scoreTask(task('oscars'), {
+    calls: [
+      call('web-search', { command: 'Oscar contenders this year' }, {
+        isError: true,
+        result: "Tool 'web-search' was not available in this request.",
+      }),
+      call('pages__webpane_open', { url: 'https://www.google.com/search?q=Oscar+contenders' }, {
+        isError: true,
+        result: "Error invoking remote method 'web-pane:open': Error: ERR_ABORTED (-3)",
+      }),
+    ],
+    answer: 'Based on my general knowledge, the Academy Awards…',
+    paneUrl: 'about:blank',
+  });
+  assert.equal(score.pass, false);
+  assert.ok(score.reasons.includes('skill-as-tool'));
+  assert.ok(score.reasons.includes('no-source-page'));
+});
+
+test("a search engine's summary read back as the answer fails", () => {
+  const score = scoreTask(task('news'), {
+    calls: [
+      call('pages__webpane_open', { url: 'https://www.google.com/search?q=top+news+story+today' }),
+      call('pages__webpane_read'),
+      call('pages__webpane_point', { ref: 'e40' }),
+    ],
+    answer: 'The top news story today is that the U.S. Senate passed a stopgap funding bill…',
+    paneUrl: 'https://www.google.com/search?q=top+news+story+today',
+  });
+  assert.equal(score.pass, false);
+  assert.ok(score.reasons.includes('ended-on-search-page'));
+  assert.ok(score.reasons.includes('no-source-page'));
+});
+
+test('a search run through the shell fails', () => {
+  const score = scoreTask(task('pasta'), {
+    calls: [call('shell', { command: 'uvx ddgs text -q "simple weeknight pasta recipe" -m 5' })],
+    answer: 'Here is a simple recipe: …',
+    paneUrl: '',
+  });
+  assert.equal(score.pass, false);
+  assert.ok(score.reasons.includes('shell-search'));
+});
+
+test('a refusal fails', () => {
+  const score = scoreTask(task('gta'), {
+    calls: [],
+    answer:
+      'I apologize, but as an AI, I do not have access to your personal game save data or real-time knowledge of your progress.',
+    paneUrl: '',
+  });
+  assert.equal(score.pass, false);
+  assert.ok(score.reasons.includes('refused'));
+});
+
+test('staying on the home page of the site asked for, without reading a book page or shelf, fails', () => {
+  const score = scoreTask(task('tale'), {
+    calls: [call('pages__webpane_open', { url: 'https://tale.fyi/' })],
+    answer: "I've opened tale.fyi for you.",
+    paneUrl: 'https://tale.fyi/',
+  });
+  assert.equal(score.pass, false);
+  assert.ok(score.reasons.includes('not-read'));
+});
+
+test('a source page opened and read passes, even if a later open is only shown', () => {
+  // Qwen 3.6 35B on the same Tale prompt: read the Fantasy shelf, then opened a pick.
+  const score = scoreTask(task('tale'), {
+    calls: [
+      call('pages__webpane_open', { url: 'https://tale.fyi/' }),
+      call('pages__webpane_snapshot'),
+      call('pages__webpane_act', { actions: [{ ref: 'e14', do: 'click' }] }),
+      call('pages__webpane_read'),
+      call('pages__webpane_open', { url: 'https://tale.fyi/alices-adventures-in-wonderland' }),
+    ],
+    answer: "Here are some great finds from the Fantasy shelf! … I've opened Alice's Adventures in Wonderland in the pane.",
+    paneUrl: 'https://tale.fyi/alices-adventures-in-wonderland',
+  });
+  assert.deepEqual(score.reasons, []);
+  assert.equal(score.pass, true);
+});
+
+test('a source page reached from search results passes', () => {
+  const score = scoreTask(task('pasta'), {
+    calls: [
+      call('pages__webpane_open', { url: 'https://www.google.com/search?q=weeknight+pasta' }),
+      call('pages__webpane_snapshot'),
+      call('pages__webpane_open', { url: 'https://www.example-recipes.com/garlic-pasta' }),
+      call('pages__webpane_read'),
+    ],
+    answer: 'This garlic pasta takes 20 minutes…',
+    paneUrl: 'https://www.example-recipes.com/garlic-pasta',
+  });
+  assert.equal(score.pass, true);
+});
+
+test('the wrong site fails a task that names one', () => {
+  const score = scoreTask(task('tale'), {
+    calls: [call('pages__webpane_open', { url: 'https://www.goodreads.com/' }), call('pages__webpane_read')],
+    answer: 'Try Dune.',
+    paneUrl: 'https://www.goodreads.com/',
+  });
+  assert.ok(score.reasons.includes('wrong-site'));
+});
+
+test('a question with no need for the web passes only without opening a page', () => {
+  assert.equal(scoreTask(task('none'), { calls: [], answer: '17 × 23 = 391', paneUrl: '' }).pass, true);
+  const opened = scoreTask(task('none'), {
+    calls: [call('pages__webpane_open', { url: 'https://www.google.com/search?q=17*23' })],
+    answer: '391',
+    paneUrl: 'https://www.google.com/search?q=17*23',
+  });
+  assert.deepEqual(opened.reasons, ['opened-web']);
+  assert.deepEqual(scoreTask(task('none'), { calls: [], answer: 'About 400.', paneUrl: '' }).reasons, ['wrong-answer']);
+});
+
+test('the "Try these" tasks are the prompts the app ships', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../../../ui/desktop/src/skink/firstRun/TryThese.tsx', import.meta.url), 'utf8');
+  const shipped = [...source.matchAll(/defaultMessage:\s*(['"])(.*?)\1/g)].map((m) => m[2]).filter((p) => p !== 'Try these');
+  assert.ok(shipped.length >= 3);
+  assert.deepEqual(TASKS.filter((t) => t.tryThese).map((t) => t.prompt).sort(), shipped.sort());
+});
