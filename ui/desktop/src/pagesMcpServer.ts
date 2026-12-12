@@ -295,7 +295,8 @@ export const PAGES_INSTRUCTIONS = `The web pane beside the chat is how you show 
 - Find that page however you like; the user doesn't see how. Go straight to an address only when it's a site's home page or one you're sure exists. Don't build a deeper address from what you remember of a site: those are usually wrong. Find the page instead. If you can run shell commands, uvx ddgs text -q "<query>" -m 5 lists likely pages cheaply. Otherwise open a search engine's results page in the pane, such as https://www.google.com/search?q=<query>, and follow the best result.
 - Leave a search results page up as the answer only when the results are what the user wants to see.
 - Open pages with pages__webpane_open, rather than fetching them with a shell command or another tool. Read them with pages__webpane_read or pages__webpane_snapshot, then guide, point or act as far as the site allows, and answer in a sentence or two.
-- If a page is already open and the task is about it, start from it.`;
+- If a page is already open and the task is about it, start from it.
+- When the user asks where something is on the page, point at it with pages__webpane_point and name it in plain words. Refs like e7 are for the page tools only: never tell the user a ref.`;
 
 function buildMcpServer(binding: Binding): McpServer {
   const server = new McpServer(

@@ -714,7 +714,7 @@ export const PANE_TOOLS: PageToolDescriptor[] = [
   {
     name: 'webpane_point',
     description:
-      "Show the user an element on the page: scroll it into view and highlight it for a few seconds. Use a ref from your latest webpane_snapshot. It doesn't click or change anything. Say in the chat what you're pointing at.",
+      "Show the user an element on the page: scroll it into view and highlight it for a few seconds. Use it whenever the user asks where something is on the page. Use a ref from your latest webpane_snapshot. It doesn't click or change anything. Say in the chat what you're pointing at in plain words, by its label or where it sits, never its ref.",
     inputSchema: {
       type: 'object',
       properties: { ref: { type: 'string', description: 'A ref from webpane_snapshot, like e7.' } },
@@ -1071,7 +1071,7 @@ function longReadPart(
       `Title: ${read.title}`,
       ...(tool === 'webpane_snapshot'
         ? [
-            'Refs like [ref=e7] name elements on this page until it changes; use them with webpane_point or webpane_act.',
+            'Refs like [ref=e7] name elements on this page until it changes; use them with webpane_point or webpane_act, never in what you tell the user.',
           ]
         : []),
       `Part ${n} of ${read.parts.length}, from the ${part.of} of your last ${tool}; the page may have changed since:\n${part.text}`,
@@ -1213,7 +1213,7 @@ async function snapshotWebPaneTool(
       ...(settled ? [] : [STILL_LOADING_NOTE]),
       levelLine(sessionId, origin),
       ...(isBotCheck(snapshot.url, snapshot.title) ? [BOT_CHECK_NOTE] : []),
-      'Refs like [ref=e7] name elements on this page until it changes; use them with webpane_point or webpane_act.',
+      'Refs like [ref=e7] name elements on this page until it changes; use them with webpane_point or webpane_act, never in what you tell the user.',
       outline,
       ...(snapshot.truncated
         ? [
@@ -1257,7 +1257,7 @@ async function pointWebPaneTool(
   if (!result) return { text: 'No page is open in the web pane.', isError: true };
   if (!result.ok && result.reason === 'failed') {
     return {
-      text: `An error in Skink stopped the pointing, not anything on the page. Tell the user ${args.ref} wasn't shown.`,
+      text: "An error in Skink stopped the pointing, not anything on the page. Tell the user it wasn't shown.",
       isError: true,
     };
   }
@@ -1267,7 +1267,9 @@ async function pointWebPaneTool(
       isError: true,
     };
   }
-  return { text: `Highlighted ${args.ref} on the page for a few seconds.` };
+  return {
+    text: 'Highlighted it on the page for a few seconds. Tell the user what you pointed at in plain words, by its label or where it sits, never its ref.',
+  };
 }
 
 const MAX_ACTIONS = 50;
