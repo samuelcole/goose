@@ -73,6 +73,12 @@ export async function acpSteerSession(
   });
 }
 
+export async function acpSteerAppContext(
+  _sessionId: string,
+  _blocks: ContentBlock[],
+  _expectedRunId: string
+): Promise<void> {}
+
 export function messageToAcpPromptContent(message: Message): ContentBlock[] {
   const prompt: ContentBlock[] = [];
 

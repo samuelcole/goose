@@ -19,7 +19,7 @@ export interface PaneUserAction {
   at: number;
 }
 
-export type DriveReason = 'turn' | 'steer' | 'approval';
+export type DriveReason = 'turn' | 'steer' | 'approval' | 'handBack';
 
 type PaneControl =
   { agentDrives: true; why: DriveReason } | { agentDrives: false; takenBy?: PaneUserAction };
@@ -56,6 +56,10 @@ export function takePaneFromAgent(sessionId: string, action: PaneUserAction): vo
 export function endAgentTurnOnPane(sessionId: string): void {
   userTurns.delete(sessionId);
   setControl(sessionId, { agentDrives: false });
+}
+
+export function canHandPaneBack(_sessionId: string): boolean {
+  return false;
 }
 
 export function agentMayDrivePane(sessionId: string): boolean {
