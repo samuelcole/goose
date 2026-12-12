@@ -655,12 +655,40 @@ describe('handing the pane back after the user took it', () => {
     expect(handPaneBackToAgent).toHaveBeenCalledWith('s1');
   });
 
-  it('goes when the turn ends', () => {
-    renderPanel();
-    act(() => paneControl.letAgentDrivePane('s1', 'turn'));
-    act(() => paneControl.takePaneFromAgent('s1', scroll));
-    act(() => paneControl.endAgentTurnOnPane('s1'));
-    expect(pill()).not.toBeInTheDocument();
+  it('fades out when the turn ends, and can no longer be pressed while it does', () => {
+    vi.useFakeTimers();
+    try {
+      renderPanel();
+      act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+      act(() => paneControl.takePaneFromAgent('s1', scroll));
+      act(() => paneControl.endAgentTurnOnPane('s1'));
+
+      expect(pill()).toHaveClass('opacity-0');
+      expect(pill()).toHaveAttribute('aria-hidden', 'true');
+      expect(pill()?.querySelector('button')).toBeDisabled();
+
+      act(() => vi.advanceTimersByTime(500));
+      expect(pill()).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('fades out after the user hands the pane back', () => {
+    vi.useFakeTimers();
+    try {
+      renderPanel();
+      act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+      act(() => paneControl.takePaneFromAgent('s1', scroll));
+      expect(pill()).toHaveClass('transition-opacity', 'duration-500', 'opacity-100');
+
+      act(() => paneControl.letAgentDrivePane('s1', 'handBack'));
+      expect(pill()).toHaveClass('opacity-0');
+      act(() => vi.advanceTimersByTime(500));
+      expect(pill()).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("isn't offered when the user browses between turns", () => {
