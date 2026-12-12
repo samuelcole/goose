@@ -36,7 +36,7 @@ describe('the switch for whether the agent may drive the web pane', () => {
     expect(paneRefusalText('s1', 'webpane_open')).toMatch(/the user scrolled/i);
   });
 
-  it("turns off when the turn ends, and forgets what the user did in it", () => {
+  it('turns off when the turn ends, and forgets what the user did in it', () => {
     letAgentDrivePane('s1', 'turn');
     takePaneFromAgent('s1', scroll);
     letAgentDrivePane('s1', 'turn');

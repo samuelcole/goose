@@ -125,6 +125,9 @@ describe('WebPanePanel', () => {
     localStorage.clear();
     vi.mocked(openWebPaneByUser).mockClear();
     act(() => paneStore.set('open'));
+    paneControl.resetPaneControlForTests();
+    // These calls stand for the agent's, in a turn the user started.
+    paneControl.letAgentDrivePane('s1', 'turn');
   });
 
   it('shows no agent activity or stop control while the agent is not working in the page', () => {

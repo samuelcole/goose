@@ -1,10 +1,13 @@
 import type { PaneInputKind } from '../webPaneMain';
 
-// Once the user uses the web pane themselves, it's theirs until their next
-// message reaches the agent: the agent may still read it, but nothing it does
-// may move or change it and pull the user away from what they're doing. Hidden
-// turns the app starts (learning, distilling) don't hand it back; only the user
-// speaking does.
+// The one switch for whether the agent may drive the web pane: open, change,
+// point at or close it. Off by default. The user's own turn turns it on: a
+// message sent or steered in, or a Yes on one of the agent's approval cards.
+// The user using the pane turns it off, and so does the turn ending. Reading
+// the pane never needs it. Hidden and scheduled turns never turn it on by
+// themselves: one that needs the pane must ask through letAgentDrivePane with
+// a reason of its own. It gates the tools that change the pane, and the pane
+// shows a frame while it's on (WebPanePanel).
 
 export type PaneUserActionKind = PaneInputKind | 'tool';
 
@@ -18,10 +21,14 @@ export interface PaneUserAction {
 
 export type DriveReason = 'turn' | 'steer' | 'approval';
 
-const held = new Map<string, PaneUserAction>();
+type PaneControl =
+  { agentDrives: true; why: DriveReason } | { agentDrives: false; takenBy?: PaneUserAction };
+
+const controls = new Map<string, PaneControl>();
 const listeners = new Set<() => void>();
 
-function notify(): void {
+function setControl(sessionId: string, control: PaneControl): void {
+  controls.set(sessionId, control);
   for (const listener of listeners) listener();
 }
 
@@ -32,20 +39,20 @@ export function subscribeToPaneControl(listener: () => void): () => void {
   };
 }
 
-export function letAgentDrivePane(sessionId: string, _why: DriveReason): void {
-  held.delete(sessionId);
-  notify();
+export function letAgentDrivePane(sessionId: string, why: DriveReason): void {
+  setControl(sessionId, { agentDrives: true, why });
 }
 
 export function takePaneFromAgent(sessionId: string, action: PaneUserAction): void {
-  held.set(sessionId, action);
-  notify();
+  setControl(sessionId, { agentDrives: false, takenBy: action });
 }
 
-export function endAgentTurnOnPane(_sessionId: string): void {}
+export function endAgentTurnOnPane(sessionId: string): void {
+  setControl(sessionId, { agentDrives: false });
+}
 
 export function agentMayDrivePane(sessionId: string): boolean {
-  return !held.has(sessionId);
+  return controls.get(sessionId)?.agentDrives === true;
 }
 
 function whatTheUserDid(action: PaneUserAction): string {
@@ -81,20 +88,27 @@ function howLongAgo(at: number): string {
 }
 
 /**
- * What the agent is told when `toolName` would move or change a pane the
- * user holds, or null when the pane is the agent's to use.
+ * What the agent is told when `toolName` would open, change, point at or
+ * close the pane while the switch is off, or null when the agent may drive.
  */
 export function paneRefusalText(sessionId: string, toolName: string): string | null {
-  const action = held.get(sessionId);
-  if (!action) return null;
+  const control = controls.get(sessionId);
+  if (control?.agentDrives) return null;
+  const takenBy = control?.takenBy;
+  if (!takenBy) {
+    return [
+      `Not done: ${toolName} was stopped because the agent may only open, change, point at or close the web pane during a turn the user started, and this isn't one.`,
+      'Leave the pane as it is. webpane_read and webpane_snapshot still work, if the page in it helps.',
+    ].join(' ');
+  }
   return [
     `Not done: ${toolName} was stopped because the user is using the web pane themselves.`,
-    `The user ${whatTheUserDid(action)} ${howLongAgo(action.at)}, so the pane is theirs until they send their next message or say yes to one of your actions; changing it now would pull them away from what they're looking at.`,
+    `The user ${whatTheUserDid(takenBy)} ${howLongAgo(takenBy.at)}, so the pane is theirs until they send their next message or say yes to one of your actions; changing it now would pull them away from what they're looking at.`,
     `Don't retry ${toolName} or any other tool that opens, changes, points at or closes the pane in this turn. webpane_read and webpane_snapshot still work, if the page they're on helps.`,
     'Finish in the chat instead: tell the user what you would open or do next, or ask whether they want you to.',
   ].join(' ');
 }
 
 export function resetPaneControlForTests(): void {
-  held.clear();
+  controls.clear();
 }

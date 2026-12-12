@@ -104,6 +104,7 @@ webPane.subscribeToWebPanes(() => {
 const grants = await import('../pageGrants');
 const levels = await import('../siteLevels');
 const gate = await import('../actionGate');
+const paneControl = await import('../paneControl');
 const receipts = await import('../siteReceipts');
 
 function noteText(blocks: unknown[]): string {
@@ -126,6 +127,8 @@ describe('web pane', () => {
     levels.resetSiteLevelsForTests();
     gate.resetActionGateForTests();
     webPane.resetWebPaneForTests();
+    // These calls stand for the agent's, in a turn the user started.
+    for (const id of ['s1', 's2', 's3', 'session']) paneControl.letAgentDrivePane(id, 'turn');
     hostAttaches = true;
     vi.clearAllMocks();
   });
@@ -2486,7 +2489,6 @@ describe('web pane', () => {
   });
 });
 
-const paneControl = await import('../paneControl');
 
 async function callHeld(name: string, args: Record<string, unknown> = {}) {
   return (await callPaneTool(name, args)) as { text: string; isError?: boolean };

@@ -61,6 +61,8 @@ describe('the level gate on page tools', () => {
     receipts.resetSiteReceiptsForTests();
     levels.resetSiteLevelsForTests();
     gate.resetActionGateForTests();
+    // These calls stand for the agent's, in a turn the user started.
+    paneControl.letAgentDrivePane('s1', 'turn');
   });
 
   it('runs a read-only tool at level 1 without asking', async () => {

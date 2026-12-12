@@ -85,6 +85,7 @@ webPane.subscribeToWebPanes(() => {
 const grants = await import('../pageGrants');
 const levels = await import('../siteLevels');
 const gate = await import('../actionGate');
+const paneControl = await import('../paneControl');
 const receipts = await import('../siteReceipts');
 const maps = await import('../agentMaps');
 const induction = await import('../mapInduction');
@@ -120,6 +121,8 @@ describe('agent maps in the web pane', () => {
     await maps.loadMaps();
     induction.resetMapInductionForTests();
     webPane.resetWebPaneForTests();
+    // These calls stand for the agent's, in a turn the user started.
+    for (const id of ['s1', 's2']) paneControl.letAgentDrivePane(id, 'turn');
     hostAttaches = true;
     vi.clearAllMocks();
     fetchGuide.mockResolvedValue(null);
