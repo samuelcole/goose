@@ -185,6 +185,20 @@ describe('SitesCard: what the agent keeps about a site', () => {
     await waitFor(() => expect(maps.siteToolsFor(SHOP)).toEqual([]));
   });
 
+  it("shows a tool that runs without asking, and asks again once the user says so", async () => {
+    const { AgentMapsCard } = await load();
+    const toolGrants = await import('../../../acp/toolGrants');
+    toolGrants.resetToolGrantsForTests();
+    toolGrants.grantTool(SHOP, 'find_orders', 'r');
+    renderCard(AgentMapsCard);
+    await expandSite(/^shop\.example/);
+
+    expect(screen.getByText('Runs without asking')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ask again before running find_orders' }));
+    expect(toolGrants.grantedTools(SHOP)).toEqual([]);
+    expect(screen.queryByText('Runs without asking')).toBeNull();
+  });
+
   it('edits a title, and shows the problem when the edit is refused', async () => {
     const { maps, AgentMapsCard } = await load();
     renderCard(AgentMapsCard);

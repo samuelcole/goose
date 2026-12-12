@@ -55,6 +55,40 @@ describe('acting controls', () => {
     );
   });
 
+  it("offers \"don't ask again\" only where the card says so, and answers with it", async () => {
+    const yours = {
+      tool: 'find_orders',
+      args: {},
+      destructive: false,
+      yours: true,
+      description: 'Looks up your recent orders.',
+    };
+    const plain = gate.askApproval({
+      kind: 'actions',
+      sessionId: 's1',
+      origin: ORIGIN,
+      actions: [yours],
+    });
+    const { unmount } = render(<ApprovalQuestion sessionId="s1" />, { wrapper: IntlTestWrapper });
+    expect(screen.queryByRole('button', { name: /don't ask again/i })).toBeNull();
+    plain.withdraw();
+    unmount();
+
+    const offered = gate.askApproval({
+      kind: 'actions',
+      sessionId: 's1',
+      origin: ORIGIN,
+      actions: [yours],
+      offersAlways: true,
+    });
+    render(<ApprovalQuestion sessionId="s1" />, { wrapper: IntlTestWrapper });
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: "Yes, don't ask again for this tool" }));
+    expect(await offered.answer).toBe('yes');
+    expect(offered.always()).toBe(true);
+  });
+
   it("shows a level request's reason", async () => {
     levels.setOverallPrefs({ ceiling: 4 });
     const pending = gate.requestLevel('s1', ORIGIN, 4, 'forty holds to place');
