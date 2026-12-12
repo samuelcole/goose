@@ -68,14 +68,14 @@ Apple M-series Mac (48 GB). Downloads are Q4_K_M. Each cell is passes out of 3 r
 
 | Model | Download | open | find | read | point | act | none |
 |---|---|---|---|---|---|---|---|
-| Gemma 4 E4B | 4.6 GB | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 |
-| Gemma 4 E4B (Ollama `gemma4:e4b`) | 9.5 GB | 3/3 | 3/3 | 3/3 | 2/3 | 3/3 | 3/3 |
-| Gemma 4 26B-A4B | 15.8 GB | 3/3 | 2/3 | 3/3 | 1/3 | 3/3 | 3/3 |
+| Gemma 4 E4B | 4.6 GB | 3/3 | 3/3 | 3/3 | 2/3 | 3/3 | 3/3 |
+| Gemma 4 E4B (Ollama `gemma4:e4b`) | 9.5 GB | 3/3 | 3/3 | 3/3 | 0/3 | 3/3 | 3/3 |
+| Gemma 4 26B-A4B | 15.8 GB | 3/3 | 2/3 | 3/3 | 0/3 | 3/3 | 3/3 |
 | Gemma 4 12B | 6.6 GB | 3/3 | 3/3 | 3/3 | 0/3 | 3/3 | 3/3 |
 | Qwen 3.5 9B † | 5.3 GB | 3/3 | 2/3 | 3/3 | 0/3 | 3/3 | 3/3 |
-| Qwen 3.6 35B (Ollama) | 23 GB | 3/3 | 0/3 | 3/3 | 3/3 | 3/3 | 3/3 |
-| Qwen3 Coder 30B (Ollama) | 18 GB | 3/3 | 0/3 | 3/3 | 2/3 | 3/3 | 3/3 |
-| gpt-oss 20B (Ollama) | 13 GB | 3/3 | 0/3 | 3/3 | 3/3 | 0/3 | 3/3 |
+| Qwen 3.6 35B (Ollama) | 23 GB | 3/3 | 0/3 | 3/3 | 0/3 | 3/3 | 3/3 |
+| Qwen3 Coder 30B (Ollama) | 18 GB | 3/3 | 0/3 | 3/3 | 0/3 | 3/3 | 3/3 |
+| gpt-oss 20B (Ollama) | 13 GB | 3/3 | 0/3 | 3/3 | 2/3 | 0/3 | 3/3 |
 | Granite 4.1 8B | 5.0 GB | 3/3 | 0/3 | 3/3 | 0/3 | 3/3 | 3/3 |
 | Ministral 3 8B | 4.8 GB | 3/3 | 0/3 | 3/3 | 0/3 | 3/3 | 3/3 |
 | Granite 4.1 3B | 2.0 GB | 3/3 | 0/3 | 3/3 | 0/3 | 3/3 | 3/3 |
@@ -93,8 +93,31 @@ without the page's title line, which the app now sends, except for Ollama's
 The machine was heavily loaded during these runs, so their timings aren't
 comparable and aren't shown. † Every Qwen 3.5 failure was the 5-minute
 limit, so those rows say more about speed under load than about skill;
-rerun them on a quiet machine. Most "point" failures are the model telling
-the user an internal ref ("element `e12`") instead of pointing at it.
+rerun them on a quiet machine.
+
+The point column is rescored from the same transcripts with today's check,
+which also fails an answer that tells the user a ref ("element `e12`"). That
+was the most common point failure: Qwen 3.6 35B pointed every time, and told
+the user the ref every time.
+
+### After telling models refs are for tools only
+
+The table above ran with the old wording. The pages instructions and the
+snapshot and point tools now say refs are only for tool calls, and that a
+question about where something is gets a point. These runs used the new
+wording on a quiet machine, same goose:
+
+| Model | open | find | read | point | act | none |
+|---|---|---|---|---|---|---|
+| Gemma 4 E4B (Ollama `gemma4:e4b`) | 3/3 | 2/3 | 3/3 | 2/3 | 3/3 | 3/3 |
+| Gemma 4 12B | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 | 3/3 |
+
+Gemma 4 12B, run back to back with the old wording, also pointed 3/3, so its
+gain over the table above comes from a quiet machine, not the wording. Its
+act is flaky either way: 1 of 5 with the old wording, 2 of 5 with the new,
+when only act was run. Sometimes it answers with a single word ("b",
+"click") and calls nothing. `gemma4:e4b` still told the user `e12` once in
+three runs, down from twice.
 
 Timings also mislead because each task starts a fresh goose, which loads the
 model and reads Skink's tool instructions again. In the app, a model kept
