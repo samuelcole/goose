@@ -138,6 +138,10 @@ export default function Hub({
     return () => cancelAnimationFrame(frameId);
   }, []);
 
+  // New Chat from the Hub doesn't navigate (App ignores it on '/'), so the Hub
+  // only needs to take the keyboard back.
+  useEffect(() => window.electron.on('new-chat', () => inputRef.current?.focus()), []);
+
   const handleNextChatExtensionDraftChange = useCallback((draft: NextChatExtensionDraft) => {
     setNextChatExtensionDraft(draft);
   }, []);

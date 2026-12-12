@@ -4,6 +4,7 @@
 import { act, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Ref } from 'react';
+import type { IpcRendererEvent } from 'electron';
 import { MemoryRouter } from 'react-router';
 import Hub from './Hub';
 import { IntlTestWrapper } from '../i18n/test-utils';
@@ -327,7 +328,7 @@ describe('Hub', () => {
       .mocked(window.electron.on)
       .mock.calls.find(([channel]) => channel === 'new-chat')?.[1];
     expect(newChat).toBeDefined();
-    act(() => newChat?.({} as Electron.IpcRendererEvent));
+    act(() => newChat?.({} as IpcRendererEvent));
 
     expect(document.activeElement).toBe(input);
     expect(draftRef.current).toBe(DRAFT);
