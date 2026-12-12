@@ -128,29 +128,50 @@ not on exact answers.
 ### App eval results
 
 Dec 12, 2026, M-series Mac (48 GB), the 1.63.0 nightly's goose, one run per
-task. Each cell is passes out of runs.
+task, all rescored with the current scorer (`app/rescore.mjs`). Each cell is
+passes out of runs. `local:` is goose's own engine (llama.cpp), which is what
+onboarding's download runs; `ollama:` is a model already in Ollama.
 
-| Model | Setup | oscars | news | gta | tale | pasta | news3 | none | Failures |
-|---|---|---|---|---|---|---|---|---|---|
-| `ollama:gemma4:e4b` | fresh | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 1/1 | skill-as-tool ×4, no-source-page ×3, refused, no-pick, timed-out, search-blocked |
-| `ollama:gemma4:e4b` | `-d` | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 1/1 | no-source-page ×4, skill-as-tool ×3, shell-search ×2, ended-on-search-page ×2, refused, no-pick |
-| `ollama:qwen3.6:35b` | fresh | 1/1 | 1/1 | 0/1 | 1/1 | 0/1 | 1/1 | 1/1 | no-source-page, ended-on-search-page, timed-out |
-| `ollama:qwen3.6:35b` | `-d` | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 1/1 | shell-search ×3, not-read ×3, timed-out ×2, ended-on-search-page, no-source-page, no-pick |
+| Model | Setup | oscars | news | gta | tale | pasta | news3 | recipes | none | Passed | Failures |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `ollama:qwen3.6:35b` | fresh | 1/1 | 1/1 | 0/1 | 1/1 | 0/1 | 1/1 | 1/1 | 1/1 | **6/8** | no-source-page, ended-on-search-page, timed-out |
+| `local:unsloth/gemma-4-E4B-it-GGUF:Q4_K_M` | fresh | 0/1 | 0/1 | 0/1 | 1/1 | 0/1 | 1/1 | 1/1 | 1/1 | **4/8** | no-source-page ×4, refused, ended-on-search-page, search-blocked |
+| `local:unsloth/Ministral-3-8B-Instruct-2512-GGUF:Q4_K_M` | fresh | 1/1 | 1/1 | 0/1 | 0/1 | 0/1 | 1/1 | 0/1 | 1/1 | **4/8** | no-source-page, no-pick, not-read, timed-out, results-not-shown |
+| `ollama:gpt-oss:20b` | fresh | 0/1 | 0/1 | 0/1 | 1/1 | 0/1 | 1/1 | 0/1 | 1/1 | 3/8 | unknown-tool ×2, ended-on-search-page ×2, no-source-page ×2, skill-as-tool, results-not-shown |
+| `local:unsloth/granite-4.1-8b-GGUF:Q4_K_M` | fresh | 1/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 1/1 | 2/8 | no-source-page ×3, ended-on-search-page ×2, not-read ×2, no-pick, results-not-shown |
+| `ollama:gemma4:e4b` | fresh | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 1/1 | 1/8 | skill-as-tool ×5, no-source-page ×3, refused, no-pick, timed-out, search-blocked |
+| `local:unsloth/gemma-4-E2B-it-GGUF:Q4_K_M` | fresh | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 1/1 | 1/8 | no-source-page ×6, refused, wrong-site, no-pick, results-not-shown |
+| `local:bartowski/Qwen_Qwen3.5-9B-GGUF:Q4_K_M` | fresh | – | – | – | – | – | – | – | – | 0/8 | engine-error: goose's llama.cpp can't load the file (`missing tensor 'blk.32.ssm_conv1d.weight'`) |
+| `local:unsloth/Qwen3.5-9B-GGUF:Q4_K_M` | fresh | 0/1 | | | | | | | 1/1 | 1/2 | loads, but thinks without limit: 3,605 tokens on goose's chat-title request, 115 s for "17 × 23", and the first web task timed out with no tool call. Stopped after two tasks. |
+| `ollama:qwen3.6:35b` | `-d` | 1/1 | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | | 1/1 | 2/7 | not-read ×2, timed-out ×2, ended-on-search-page, no-source-page, no-pick |
+| `ollama:gemma4:e4b` | `-d` | 0/1 | 0/1 | 0/1 | 0/1 | 0/1 | 1/1 | | 1/1 | 2/7 | no-source-page ×4, skill-as-tool ×3, ended-on-search-page ×2, refused, no-pick |
+
+One run per task is a first look, not a ranking: a tie at 4/8 needs repeats
+(`-r 3`) before it means anything.
 
 What this shows:
 
-- It agrees with the maintainer's first run, as the fake-web eval didn't:
-  Gemma 4 E4B passes only the question that needs no web, and Qwen 3.6 35B
-  does clearly better.
-- **The shell makes both models worse at the web.** With Developer tools on,
-  Qwen fetched pages with `curl` and `uvx ddgs` instead of the pane, and fell
-  from 5/7 to 1/7. A person sees none of that.
-- **Gemma calls the `web-search` skill as a tool** in most web tasks.
-- **The pane's redirect error** (`ERR_ABORTED (-3)` when opening a Google
-  search) hit 10 of the 20 runs that opened a page, usually on the first
-  try. Every model pays for it.
-- Neither model looks anything up for the GTA question: Gemma refuses, and
-  Qwen answers from memory with links to check.
+- It agrees with the maintainer's first run, as the fake-web eval didn't.
+  No model that fits a 16 GB Mac comes close to Qwen 3.6 35B.
+- **The same Gemma 4 E4B does better in goose's engine than in Ollama** (4/8
+  against 1/8). Through Ollama it called the `web-search` skill as a tool in
+  five tasks; in goose's engine, never. Onboarding downloads the GGUF, so the
+  `local:` row is what people get.
+- **Developer tools make the web worse, and not only through the shell.** Qwen
+  fell from 6/8 to 2/7. With the shell scored fairly, its failures are pages
+  opened without reading them (ten in a row in one task, several typed from
+  memory with last year's dates) and answers taken from Google News.
+- **The pane's redirect error** (`ERR_ABORTED (-3)` opening a Google search)
+  cuts off the obvious first step in about half the runs that open a page;
+  models then guess URLs, which 404.
+- **Thinking models need thinking limited in goose's engine.** Qwen 3.5 9B
+  spent minutes thinking on the chat title before answering; Gemma 4 E2B
+  often "finished thinking but did not produce an answer".
+- **No model looks anything up for the GTA question.** They refuse, or answer
+  from memory that GTA 6 isn't out.
+- Wrong content passes when the shape is right: gpt-oss named Oscar winners
+  for a ceremony that hasn't happened. The scorer checks where an answer came
+  from, not whether it's true.
 
 Where the app eval still differs from a person's first run:
 
