@@ -271,6 +271,48 @@ describe('memoryHost', realServer, () => {
     expect(memories).toEqual([{ content: 'you looked at boots', provenance: observedProvenance }]);
   });
 
+  it('recalls conversation memories with where they were said, and drops malformed ones', async () => {
+    const storageDir = makeTmpDir();
+    const resultPath = path.join(storageDir, 'recall-result.json');
+    const conversationProvenance = {
+      source: 'conversation',
+      chat_id: 'ambient',
+      at: new Date().toISOString(),
+      site: null,
+      fragment: null,
+      conversation: { id: 'conv-fred', title: 'Call with Fred', lines: [3, 5] },
+    };
+    fs.writeFileSync(
+      resultPath,
+      JSON.stringify({
+        memories: [
+          { content: 'Fred: the grant reopens in January.', provenance: conversationProvenance },
+          {
+            content: 'no reference',
+            provenance: { ...conversationProvenance, conversation: undefined },
+          },
+          {
+            content: 'with a site',
+            provenance: { ...conversationProvenance, site: 'https://example.com' },
+          },
+        ],
+      })
+    );
+    const { host } = makeHost({
+      storageDir,
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand(['--recall-result-file', resultPath]),
+      },
+    });
+    await host.start();
+
+    const memories = await host.recallForTurn('session-1', 'query text');
+    expect(memories).toEqual([
+      { content: 'Fred: the grant reopens in January.', provenance: conversationProvenance },
+    ]);
+  });
+
   it('enforces the total character cap across recalled memories', async () => {
     const storageDir = makeTmpDir();
     const resultPath = path.join(storageDir, 'recall-result.json');

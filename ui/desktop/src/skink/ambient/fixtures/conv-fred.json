@@ -1,0 +1,50 @@
+{
+  "id": "conv-fred-2026-12-03",
+  "title": "Call with Fred",
+  "startedAt": "2026-12-03T15:00:00Z",
+  "lines": [
+    {
+      "at": "2026-12-03T15:00:05Z",
+      "speaker": "Fred",
+      "text": "Hey! Thanks for making time. How was the conference?"
+    },
+    {
+      "at": "2026-12-03T15:00:12Z",
+      "speaker": "You",
+      "user": true,
+      "text": "Tiring but good. Lots of agent demos, not many real users."
+    },
+    {
+      "at": "2026-12-03T15:00:30Z",
+      "speaker": "Fred",
+      "text": "Ha, that's the whole industry right now. Anyway, I wanted to tell you about the community grant."
+    },
+    {
+      "at": "2026-12-03T15:00:41Z",
+      "speaker": "Fred",
+      "text": "It reopens on January 15th, and this round they'll only fund projects that can show real people using them."
+    },
+    {
+      "at": "2026-12-03T15:00:55Z",
+      "speaker": "Fred",
+      "text": "Demos and prototypes are out. They want a story about who it helped and how."
+    },
+    {
+      "at": "2026-12-03T15:01:09Z",
+      "speaker": "You",
+      "user": true,
+      "text": "That's a good rule, honestly."
+    },
+    {
+      "at": "2026-12-03T15:01:20Z",
+      "speaker": "Fred",
+      "text": "I'm reviewing applications again. If you know anyone, send them my way."
+    },
+    {
+      "at": "2026-12-03T15:01:35Z",
+      "speaker": "You",
+      "user": true,
+      "text": "Will do. Say hi to the team."
+    }
+  ]
+}

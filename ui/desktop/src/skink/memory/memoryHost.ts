@@ -269,7 +269,16 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-const RECALLABLE_SOURCES = new Set(['user_turn', 'import', 'observed', 'inferred']);
+const RECALLABLE_SOURCES = new Set(['user_turn', 'import', 'observed', 'inferred', 'conversation']);
+
+function isConversationSource(value: unknown): boolean {
+  if (!isPlainObject(value)) return false;
+  const { id, title, lines } = value;
+  if (typeof id !== 'string' || id === '' || typeof title !== 'string') return false;
+  if (!Array.isArray(lines) || lines.length !== 2) return false;
+  const [first, last] = lines;
+  return Number.isInteger(first) && Number.isInteger(last) && 0 <= first && first <= last;
+}
 
 function isValidProvenance(value: unknown): value is MemoryProvenance {
   if (!isPlainObject(value)) return false;
@@ -280,6 +289,7 @@ function isValidProvenance(value: unknown): value is MemoryProvenance {
   const siteIsOrigin = source === 'observed' || source === 'inferred';
   if (siteIsOrigin ? typeof site !== 'string' : site !== null) return false;
   if (fragment !== null) return false;
+  if (source === 'conversation' && !isConversationSource(value.conversation)) return false;
   return true;
 }
 

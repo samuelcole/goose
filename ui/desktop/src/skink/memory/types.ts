@@ -16,12 +16,15 @@ export const DEFAULT_MEMORY_MODE: MemoryMode = 'turn';
 // 'observed' and 'inferred' (SKK-57) are what the app learned from the
 // user's own actions in the web pane, and the agent's own best guess about
 // what that says about the user; both are app-set only, like 'user_turn'.
+// 'conversation' (SKK-165) is what Skink heard in a conversation the user let
+// it observe, naming the conversation and the transcript lines it came from.
 export interface MemoryProvenance {
-  source: 'user_turn' | 'import' | 'observed' | 'inferred';
+  source: 'user_turn' | 'import' | 'observed' | 'inferred' | 'conversation';
   chat_id: string;
   at: string;
   site: string | null;
   fragment: null;
+  conversation?: { id: string; title: string; lines: [number, number] };
 }
 
 export interface RecalledMemory {
