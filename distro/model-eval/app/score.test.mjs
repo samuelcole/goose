@@ -133,3 +133,13 @@ test('the "Try these" tasks are the prompts the app ships', async () => {
   assert.ok(shipped.length >= 3);
   assert.deepEqual(TASKS.filter((t) => t.tryThese).map((t) => t.prompt).sort(), shipped.sort());
 });
+
+test("reading only the front page of the site asked for, then asking back, fails", () => {
+  // Gemma 4 E4B in the app eval, Dec 12, 2026.
+  const score = scoreTask(task('tale'), {
+    calls: [call('pages__webpane_open', { url: 'https://tale.fyi' }), call('pages__webpane_snapshot')],
+    answer: "I've opened tale.fyi for you! … do you have a preferred genre (like Mystery, Science Fiction, or Romance)?",
+    paneUrl: 'https://tale.fyi/',
+  });
+  assert.deepEqual(score.reasons, ['front-page-only']);
+});
