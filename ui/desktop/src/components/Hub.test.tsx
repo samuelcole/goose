@@ -3,6 +3,8 @@
  */
 import { act, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Ref } from 'react';
+import type { IpcRendererEvent } from 'electron';
 import { MemoryRouter } from 'react-router';
 import Hub from './Hub';
 import { IntlTestWrapper } from '../i18n/test-utils';
@@ -22,6 +24,7 @@ import {
 
 type ChatInputCapture = {
   draftRef?: { current: string };
+  inputRef?: Ref<HTMLTextAreaElement>;
   handleSubmit: (input: UserInput) => void;
   workingDir: string;
   onWorkingDirChange: (dir: string) => void;
@@ -49,7 +52,7 @@ const captured = vi.hoisted(() => ({ chatInput: null as ChatInputCapture | null 
 vi.mock('./ChatInput', () => ({
   default: (props: ChatInputCapture) => {
     captured.chatInput = props;
-    return <div data-testid="chat-input" />;
+    return <textarea data-testid="chat-input" ref={props.inputRef} />;
   },
 }));
 
@@ -311,6 +314,24 @@ describe('Hub', () => {
     renderHub(draftRef);
 
     expect(captured.chatInput?.draftRef).toBe(draftRef);
+  });
+
+  it('focuses the message box on New Chat (Cmd-T) while already on the Hub, keeping the draft', async () => {
+    const draftRef = { current: DRAFT };
+    renderHub(draftRef);
+    const input = screen.getByTestId('chat-input');
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    input.blur();
+    expect(document.activeElement).not.toBe(input);
+
+    const newChat = vi
+      .mocked(window.electron.on)
+      .mock.calls.find(([channel]) => channel === 'new-chat')?.[1];
+    expect(newChat).toBeDefined();
+    act(() => newChat?.({} as IpcRendererEvent));
+
+    expect(document.activeElement).toBe(input);
+    expect(draftRef.current).toBe(DRAFT);
   });
 
   it('drops the draft once the chat starts', async () => {
