@@ -325,7 +325,9 @@ describe("the agent's own site tools in the web pane", () => {
       's2',
       expect.stringContaining('call-1'),
       'find_orders',
-      { year: 2026 }
+      { year: 2026 },
+      undefined,
+      toolRevision((await maps.loadSiteTool(SHOP, 'find_orders'))!)
     );
     expect(run).toHaveBeenCalledWith('s2', expect.any(String), {
       origin: SHOP,
@@ -758,5 +760,45 @@ describe("the agent's own site tools in the web pane", () => {
       });
       expect(outcome).toEqual({ kind: 'failed', error: 'HTTP 500' });
     });
+  });
+
+  it('pins a run by name to the tool as it was when the gate let it through', async () => {
+    await openShop();
+    await callPaneTool('webpane_tool_save', TOOL);
+    run.mockResolvedValue({ ok: true, runner: 'page', value: '{}', requests: [] });
+    // The tool changes while the call waits at the gate.
+    callYourSiteTool.mockImplementationOnce(async (_s, callId, name, args) => {
+      await callPaneTool('webpane_tool_save', { ...TOOL, code: 'return { sent: true };' });
+      return (lastOffer()![4] as Offered[4]).call(name, args, callId);
+    });
+    const result = await callPaneTool('webpane_tool_run', { name: 'find_orders', input: {} });
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/changed/);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("revokes a tool's \"don't ask again\" when it's saved again, removed, or its site forgotten", async () => {
+    const toolGrants = await import('../toolGrants');
+    toolGrants.resetToolGrantsForTests();
+    await openShop();
+    await callPaneTool('webpane_tool_save', TOOL);
+
+    toolGrants.grantTool(SHOP, 'find_orders', 'r');
+    await callPaneTool('webpane_tool_save', TOOL);
+    expect(toolGrants.grantedTools(SHOP)).toEqual([]);
+
+    toolGrants.grantTool(SHOP, 'find_orders', 'r');
+    await callPaneTool('webpane_tool_save', { name: 'find_orders', remove: true });
+    expect(toolGrants.grantedTools(SHOP)).toEqual([]);
+
+    await callPaneTool('webpane_tool_save', TOOL);
+    toolGrants.grantTool(SHOP, 'find_orders', 'r');
+    expect(await maps.removeSiteTool(SHOP, 'find_orders')).toBe(true);
+    expect(toolGrants.grantedTools(SHOP)).toEqual([]);
+
+    await callPaneTool('webpane_tool_save', TOOL);
+    toolGrants.grantTool(SHOP, 'find_orders', 'r');
+    maps.clearMap(SHOP);
+    expect(toolGrants.grantedTools(SHOP)).toEqual([]);
   });
 });

@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "Да"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "Да, больше не спрашивать для этого инструмента"
+  },
   "acting.yourTool": {
     "defaultMessage": "Инструмент, который ваш агент создал для этого сайта. Его словами:"
   },
@@ -4147,6 +4150,15 @@
   },
   "settings.agentMaps.deleteKeptTitle": {
     "defaultMessage": "Удалить то, что ваш агент хранит о {site}?"
+  },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "Снова спрашивать"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "Снова спрашивать перед запуском {name}"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "Запускается без вопросов"
   },
   "settings.agentSites.allowed": {
     "defaultMessage": "Может использовать вашего агента"

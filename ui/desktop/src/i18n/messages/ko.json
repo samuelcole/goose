@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "예"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "예, 이 도구는 다시 묻지 않기"
+  },
   "acting.yourTool": {
     "defaultMessage": "에이전트가 이 사이트용으로 만든 도구입니다. 에이전트의 설명:"
   },
@@ -4147,6 +4150,15 @@
   },
   "settings.agentMaps.deleteKeptTitle": {
     "defaultMessage": "{site}에 대해 에이전트가 보관한 내용을 삭제할까요?"
+  },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "다시 묻기"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "{name} 실행 전에 다시 묻기"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "묻지 않고 실행"
   },
   "settings.agentSites.allowed": {
     "defaultMessage": "에이전트 사용 가능"

@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "हाँ"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "हाँ, इस टूल के लिए फिर से न पूछें"
+  },
   "acting.yourTool": {
     "defaultMessage": "आपके एजेंट द्वारा इस साइट के लिए बनाया गया टूल। उसके शब्दों में:"
   },
@@ -4147,6 +4150,15 @@
   },
   "settings.agentMaps.deleteKeptTitle": {
     "defaultMessage": "{site} के बारे में आपका एजेंट जो रखता है उसे हटाएँ?"
+  },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "फिर से पूछें"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "{name} चलाने से पहले फिर से पूछें"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "बिना पूछे चलता है"
   },
   "settings.agentSites.allowed": {
     "defaultMessage": "आपका एजेंट इस्तेमाल कर सकती है"

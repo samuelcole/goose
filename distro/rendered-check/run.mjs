@@ -14,6 +14,9 @@
 //   OUT          where app.log goes (default: the run's temp directory)
 //   SEED_CONFIG  a directory copied to goose's config dir, e.g. a config.yaml
 //                and a provider sign-in. Without it the app starts at first launch.
+//   SEED_USERDATA a directory copied to the app's --user-data-dir, e.g. a
+//                settings.json turning memory on ({"skinkMemory":{"backend":"milamem"}}, which keeps site maps and tools).
+//                Never pre-write developerMode there (see the workflow's pitfalls).
 //   GOOSE_BINARY a goose to run, for worktrees with no goose build
 //
 // The app gets a stripped environment: no API keys or provider hosts from
@@ -65,6 +68,9 @@ const root = mkdtempSync(join(tmpdir(), "skink-rendered-"));
 const userData = join(root, "userdata");
 const gooseRoot = join(root, "goose");
 mkdirSync(join(gooseRoot, "config"), { recursive: true });
+if (process.env.SEED_USERDATA)
+  cpSync(process.env.SEED_USERDATA, userData, { recursive: true });
+const seeded = new Set(existsSync(userData) ? readdirSync(userData) : []);
 if (process.env.SEED_CONFIG)
   cpSync(process.env.SEED_CONFIG, join(gooseRoot, "config"), {
     recursive: true,
@@ -116,7 +122,11 @@ try {
   }
   if (!browser)
     throw new Error("the app never opened its CDP port; see app.log");
-  if (!existsSync(userData) || readdirSync(userData).length === 0)
+  // Seeded files don't count: the app must have written its own there.
+  if (
+    !existsSync(userData) ||
+    !readdirSync(userData).some((f) => !seeded.has(f))
+  )
     throw new Error("the app did not use the throwaway --user-data-dir");
   let win;
   for (let i = 0; i < 300 && !win; i++) {

@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "是"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "是，此工具不再詢問"
+  },
   "acting.yourTool": {
     "defaultMessage": "你的代理為此網站製作的工具。用它的話說："
   },
@@ -4147,6 +4150,15 @@
   },
   "settings.agentMaps.deleteKeptTitle": {
     "defaultMessage": "刪除你的代理程式保存的關於 {site} 的內容？"
+  },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "重新詢問"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "執行 {name} 前重新詢問"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "無需詢問即可執行"
   },
   "settings.agentSites.allowed": {
     "defaultMessage": "可以使用你的代理程式"

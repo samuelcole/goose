@@ -25,6 +25,7 @@ const PAGES: Record<string, string> = {
 // Modules of the running app, as its Vite dev server serves them.
 const WEB_PANE_MODULE = '/src/acp/webPane.ts';
 const PAGES_REGISTRY_MODULE = '/src/acp/pagesRegistry.ts';
+const PANE_CONTROL_MODULE = '/src/acp/paneControl.ts';
 
 let server: Server;
 let origin: string;
@@ -54,11 +55,14 @@ async function openPane(page: Page): Promise<string> {
   return sessionId;
 }
 
-// The agent's own open, timed from the window.
+// The agent's own open, timed from the window. It stands for an open in a
+// turn the user started, which is what lets the agent drive the pane.
 async function agentOpens(page: Page, sessionId: string, url: string) {
   return page.evaluate(
-    async ({ sessionId, url, path }) => {
+    async ({ sessionId, url, path, controlPath }) => {
       const registry = await import(/* @vite-ignore */ path);
+      const paneControl = await import(/* @vite-ignore */ controlPath);
+      paneControl.letAgentDrivePane(sessionId, 'turn');
       const started = performance.now();
       const result = await registry.handleCall(
         sessionId,
@@ -72,7 +76,7 @@ async function agentOpens(page: Page, sessionId: string, url: string) {
         result: result as { text: string; isError?: boolean },
       };
     },
-    { sessionId, url, path: PAGES_REGISTRY_MODULE }
+    { sessionId, url, path: PAGES_REGISTRY_MODULE, controlPath: PANE_CONTROL_MODULE }
   );
 }
 

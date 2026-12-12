@@ -32,6 +32,7 @@ import {
   type Provenance,
 } from '../../../acp/agentMaps';
 import type { SiteToolEntry } from '../../../acp/siteTools';
+import { grantedTools, revokeTool, subscribeToToolGrants } from '../../../acp/toolGrants';
 import { defineMessages, useIntl } from '../../../i18n';
 import { Button } from '../../ui/button';
 import { ConfirmationModal } from '../../ui/ConfirmationModal';
@@ -123,6 +124,15 @@ const i18n = defineMessages({
     defaultMessage: "That file isn't a map Skink can import.",
   },
   toolInputs: { id: 'settings.agentMaps.toolInputs', defaultMessage: 'Inputs: {inputs}' },
+  toolRunsWithoutAsking: {
+    id: 'settings.agentMaps.toolRunsWithoutAsking',
+    defaultMessage: 'Runs without asking',
+  },
+  toolAskAgain: { id: 'settings.agentMaps.toolAskAgain', defaultMessage: 'Ask again' },
+  toolAskAgainLabel: {
+    id: 'settings.agentMaps.toolAskAgainLabel',
+    defaultMessage: 'Ask again before running {name}',
+  },
 });
 
 function provenanceLine(
@@ -459,6 +469,9 @@ function PublisherGuideBlock({
 export function SiteMapPanel({ origin }: { origin: string }) {
   const intl = useIntl();
   useSyncExternalStore(subscribeToMaps, mapsVersion);
+  const granted = useSyncExternalStore(subscribeToToolGrants, () => grantedTools(origin).join('\n'))
+    .split('\n')
+    .filter(Boolean);
   const [edit, setEdit] = useState<EditState | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [reviewing, setReviewing] = useState(false);
@@ -749,6 +762,19 @@ export function SiteMapPanel({ origin }: { origin: string }) {
                   {tool.inputs && tool.inputs.length > 0 && (
                     <div className="text-xs text-text-muted">
                       {intl.formatMessage(i18n.toolInputs, { inputs: tool.inputs.join(', ') })}
+                    </div>
+                  )}
+                  {granted.includes(tool.name) && (
+                    <div className="mt-1 flex items-center gap-2 text-xs text-text-muted">
+                      {intl.formatMessage(i18n.toolRunsWithoutAsking)}
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        aria-label={intl.formatMessage(i18n.toolAskAgainLabel, { name: tool.name })}
+                        onClick={() => revokeTool(origin, tool.name)}
+                      >
+                        {intl.formatMessage(i18n.toolAskAgain)}
+                      </Button>
                     </div>
                   )}
                 </div>

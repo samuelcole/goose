@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "Ya"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "Ya, jangan tanya lagi untuk alat ini"
+  },
   "acting.yourTool": {
     "defaultMessage": "Alat yang dibuat oleh ejen anda untuk laman ini. Dalam kata-katanya:"
   },
@@ -4147,6 +4150,15 @@
   },
   "settings.agentMaps.deleteKeptTitle": {
     "defaultMessage": "Padam apa yang disimpan ejen anda tentang {site}?"
+  },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "Tanya semula"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "Tanya semula sebelum menjalankan {name}"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "Berjalan tanpa bertanya"
   },
   "settings.agentSites.allowed": {
     "defaultMessage": "Boleh menggunakan ejen anda"
