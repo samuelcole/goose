@@ -60,6 +60,26 @@ describe('handing the web pane back to the agent', () => {
     expect(steer).not.toHaveBeenCalled();
   });
 
+  it('hands the pane back without a note when no run is active to steer into', async () => {
+    snapshot.activeRunId = null;
+    paneControl.letAgentDrivePane('s1', 'turn');
+    paneControl.takePaneFromAgent('s1', scroll);
+
+    await handPaneBackToAgent('s1');
+
+    expect(paneControl.agentMayDrivePane('s1')).toBe(true);
+    expect(steer).not.toHaveBeenCalled();
+  });
+
+  it('tells the agent once when the user presses Hand back twice', async () => {
+    paneControl.letAgentDrivePane('s1', 'turn');
+    paneControl.takePaneFromAgent('s1', scroll);
+
+    await Promise.all([handPaneBackToAgent('s1'), handPaneBackToAgent('s1')]);
+
+    expect(steer).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps the pane handed back when the note fails to reach the agent', async () => {
     steer.mockRejectedValue(new Error('no run'));
     paneControl.letAgentDrivePane('s1', 'turn');
