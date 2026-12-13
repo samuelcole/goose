@@ -1097,6 +1097,33 @@ describe('a page that sends the pane on while it loads', () => {
     await expect(opening).rejects.toMatchObject({ code: 'ERR_ABORTED' });
   });
 
+  it('fails an open whose replacing navigation fails', async () => {
+    const owner = new FakeWebContents();
+    const { page } = redirectingPage(owner);
+    const nowhere = 'http://nonexistent.invalid/x';
+    // Reproduced against Electron 45: the replacement fails, then Chromium
+    // commits its error page with no did-navigate.
+    page.loadURL = vi.fn(async (target: string) => {
+      page.isLoading = () => true;
+      page.emit('did-start-navigation', { url: target, isMainFrame: true, isSameDocument: false });
+      page.setUrl(target, 'Redirecting');
+      page.emit('did-navigate', {}, target, 200);
+      page.emit('did-start-navigation', { url: nowhere, isMainFrame: true, isSameDocument: false });
+      setTimeout(() => {
+        page.emit('did-fail-load', {}, -105, 'ERR_NAME_NOT_RESOLVED', nowhere, true);
+        page.emit('did-fail-load', {}, -3, '', target, true);
+        page.setUrl(nowhere, 'nonexistent.invalid/x');
+        page.isLoading = () => false;
+        page.emit('did-stop-loading');
+      }, 50);
+      throw abortedError(nowhere);
+    });
+    const opening = invoke('web-pane:open', { sender: owner }, sessionId, page.id, asked);
+    (opening as Promise<unknown>).catch(() => {});
+    await vi.advanceTimersByTimeAsync(100);
+    await expect(opening).rejects.toMatchObject({ code: 'ERR_NAME_NOT_RESOLVED', url: nowhere });
+  });
+
   it('reports the page even if the replacing load never says it stopped', async () => {
     const owner = new FakeWebContents();
     const { page } = redirectingPage(owner);
