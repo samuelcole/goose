@@ -71,10 +71,17 @@ export function sendRefusal(run: ReaderRun): string {
   ].join(' ');
 }
 
-function prepare(): void {
+// webRequest never sees WebRTC: its STUN and TURN traffic goes around it. So
+// the reader's WebRTC may only go through a proxy (the window's policy), and
+// its proxy leads nowhere, which also keeps its host names from being looked
+// up. Nothing else needs the proxy: every other request is cancelled above it.
+const NO_PROXY = 'http://127.0.0.1:9';
+
+async function prepare(): Promise<void> {
   if (prepared) return;
   prepared = true;
   const reader = session.fromPartition(READER_PARTITION);
+  await reader.setProxy({ proxyRules: NO_PROXY, proxyBypassRules: '<-loopback>' });
   // The reader has no network of its own: whatever it asks for is refused.
   reader.webRequest.onBeforeRequest((details, callback) => {
     if (details.url === 'about:blank') return callback({});
@@ -88,7 +95,7 @@ function prepare(): void {
 }
 
 export async function runInReader(run: ReaderRun, script: string): Promise<ReaderResult> {
-  prepare();
+  await prepare();
   const win = new BrowserWindow({
     show: false,
     webPreferences: {
@@ -103,6 +110,7 @@ export async function runInReader(run: ReaderRun, script: string): Promise<Reade
     },
   });
   const contents = win.webContents;
+  contents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
   contents.setWindowOpenHandler(() => ({ action: 'deny' }));
   contents.on('will-navigate', (event) => event.preventDefault());
   readers.set(contents.id, run);

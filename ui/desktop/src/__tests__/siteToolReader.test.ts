@@ -20,6 +20,7 @@ const h = vi.hoisted(() => {
       destroyed: boolean;
       contents: Record<string, unknown> & { id: number };
       navigation?: (event: { preventDefault: () => void }) => void;
+      webrtc?: string;
     }>,
     handlers: new Map<string, (...args: unknown[]) => unknown>(),
     beforeRequest: new Map<
@@ -55,6 +56,7 @@ vi.mock('electron', () => {
       const record = this.record;
       Object.assign(contents, {
         setWindowOpenHandler: vi.fn(),
+        setWebRTCIPHandlingPolicy: (policy: string) => (record.webrtc = policy),
         on: (event: string, fn: never) => {
           if (event === 'will-navigate') record.navigation = fn;
         },
@@ -94,6 +96,7 @@ vi.mock('electron', () => {
         },
         setPermissionRequestHandler: (fn: unknown) => h.permissions.set(`${partition} request`, fn),
         setPermissionCheckHandler: (fn: unknown) => h.permissions.set(`${partition} check`, fn),
+        setProxy: async (config: unknown) => h.permissions.set(`${partition} proxy`, config),
       });
     }
     return sessions.get(partition);
@@ -234,7 +237,7 @@ describe('a reading-only site tool', () => {
     ]);
   });
 
-  it('denies the reader any navigation, new window or permission', async () => {
+  it('denies the reader any navigation, new window, permission or WebRTC of its own', async () => {
     h.tool = async () => {
       const [reader] = h.windows;
       const prevented = vi.fn();
@@ -249,6 +252,12 @@ describe('a reading-only site tool', () => {
       const ask = vi.fn();
       (h.permissions.get(`${partition} request`) as (...a: unknown[]) => void)(null, 'media', ask);
       expect(ask).toHaveBeenCalledWith(false);
+      // WebRTC goes around webRequest: it may only use a proxy, which leads nowhere.
+      expect(reader.webrtc).toBe('disable_non_proxied_udp');
+      expect(h.permissions.get(`${partition} proxy`)).toEqual({
+        proxyRules: 'http://127.0.0.1:9',
+        proxyBypassRules: '<-loopback>',
+      });
       return null;
     };
     expect((await run()).ok).toBe(true);

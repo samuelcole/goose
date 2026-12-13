@@ -56,6 +56,16 @@ describe('readerScript', () => {
     });
   });
 
+  it("hands the tool main's refusal in main's words, not Electron's", async () => {
+    call.mockRejectedValueOnce(
+      new Error(
+        "Error invoking remote method 'site-tools:reader': Error: /leave redirected to another site."
+      )
+    );
+    const result = await run(readerScript("await site.fetch('/leave');", {}));
+    expect(result).toEqual({ ok: false, error: '/leave redirected to another site.' });
+  });
+
   it('says what to use instead of the names a tool in the page would reach for', async () => {
     for (const code of [
       "return document.querySelector('main');",

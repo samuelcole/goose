@@ -866,6 +866,53 @@ describe("the agent's own site tools in the web pane", () => {
       expect(JSON.parse(result.text)).toMatchObject({ result: ['#1'], ranIn: 'reader' });
     });
 
+    it('runs in the reader when the user runs it from the toolbar, still as their own run', async () => {
+      await openShop();
+      await callPaneTool('webpane_tool_save', READER);
+      const revision = toolRevision((await maps.loadSiteTool(SHOP, 'list_orders'))!);
+      run.mockResolvedValue({ ok: true, runner: 'reader', value: '["#1"]', requests: [] });
+      const outcome = await webPane.runSiteToolByUser('s1', {
+        origin: SHOP,
+        name: 'list_orders',
+        input: {},
+        revision,
+        confirmed: false,
+      });
+      expect(outcome).toEqual({ kind: 'done', value: ['#1'] });
+      expect(callYourSiteTool).toHaveBeenLastCalledWith(
+        's1',
+        expect.stringMatching(/^user:/),
+        'list_orders',
+        {},
+        { confirmed: false }
+      );
+      expect(run).toHaveBeenCalledWith('s1', expect.stringMatching(/^user:/), {
+        origin: SHOP,
+        code: READER.code,
+        input: {},
+        readsOnly: true,
+      });
+    });
+
+    it('runs nothing when the tool is saved again, reading only or not, while the call waits', async () => {
+      for (const [before, after] of [
+        [READER, { ...READER, readsOnly: false }],
+        [{ ...READER, readsOnly: false }, READER],
+      ]) {
+        await openShop();
+        await callPaneTool('webpane_tool_save', before);
+        run.mockClear();
+        callYourSiteTool.mockImplementationOnce(async (_s, callId, name, args) => {
+          await callPaneTool('webpane_tool_save', after);
+          return (lastOffer()![4] as Offered[4]).call(name, args, callId);
+        });
+        const result = await callPaneTool('webpane_tool_run', { name: 'list_orders', input: {} });
+        expect(result.isError).toBe(true);
+        expect(result.text).toMatch(/changed/);
+        expect(run).not.toHaveBeenCalled();
+      }
+    });
+
     it("leaves a pane the user holds where it is, rather than following the tool's show", async () => {
       await openShop();
       await callPaneTool('webpane_tool_save', READER);

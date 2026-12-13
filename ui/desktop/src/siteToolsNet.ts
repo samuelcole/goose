@@ -41,7 +41,11 @@ export function readerScript(code: string, input: unknown): string {
   return `(async () => {
   const input = ${JSON.stringify(input ?? {})};
   const reader = window.skinkReader;
-  const call = (op, arg) => reader.call(op, arg);
+  // Main's refusal, without Electron's word for how it crossed.
+  const call = (op, arg) =>
+    reader.call(op, arg).catch((error) => {
+      throw new Error(String((error && error.message) || error).replace(/^Error invoking remote method '[^']*': (Error: )?/, ''));
+    });
   const page = Object.freeze({
     info: () => call('page'),
     snapshot: async (selector) => {
