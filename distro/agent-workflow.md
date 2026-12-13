@@ -42,7 +42,8 @@ The states mean exactly this:
 
 | State | Meaning |
 | --- | --- |
-| **Todo / Backlog** | Nobody holds it. Backlog also records blocked or deferred work, with what's still in the way. |
+| **Todo** | Nobody holds it, and it's next in its project: ready to start, and offered first. Merge puts a project's next issue here. |
+| **Backlog** | Nobody holds it, and it isn't next. Backlog also records blocked or deferred work, with what's still in the way. |
 | **In Progress** | A live session is working on it right now. |
 | **In Review** | A PR is up and waiting for the maintainer. The coordinator still owns it. |
 | **Done** | The required outcome is merged to `skink`, with evidence. |
@@ -61,7 +62,28 @@ An In Review issue with a live coordinator can't be resumed by another session. 
 
 Reconcile only this session's claims, unless the maintainer asks for a cleanup of the whole board.
 
-## The Skink bar
+## Work streams and filing issues
+
+Each Linear **project** is one stream of work: a goal, the issues that reach it, and an end. Its state says where the stream stands, so a stream is followed or ended on purpose, never dropped by accident:
+
+| Project state | Meaning |
+| --- | --- |
+| **Planned** | Filed, nothing started. |
+| **In Progress** | Work is open. A project in progress with nothing in Todo or In Progress is stalled, and `/start` shows it. |
+| **Completed** | Its goal is delivered. Merge sets this when the project's last issue lands. |
+| **Canceled** | Dropped. Only the maintainer cancels a project, with a reason in its description. |
+
+Two standing projects never complete: **Upkeep** (flakes, small bugs, docs pitfalls, workflow fixes), which stays In Progress, and **Offer upstream** (Upstream issues), which stays Planned until the maintainer starts offering them to goose. Neither counts as stalled.
+
+**Filing an issue.** Any session may file known work; starting it is what needs authorization. Before filing, search for an existing issue. Then:
+
+- **Put it in a project.** Pick the stream it moves forward. If none fits, create a project in **Planned** with a one-line goal and a "done when", and name it in your report so the maintainer can rename, merge or cancel it. A one-off goes in Upkeep.
+- **Set its state.** Backlog, unless it's the obvious next step of its project and ready to start (nothing blocking, no question for the maintainer): then Todo.
+- **Write it for a person first.** Lead with what's wrong or wanted, in plain words, then **Done when** and **Not included**. Agent detail (files, line numbers, evidence paths) goes in a collapsed **Agent notes** section at the end.
+- **Labels:** Bug, Feature or Improvement; **Needs human** only for a named human act; **Upstream** for a change goose itself should take.
+- **Relations:** mark what blocks it, and relate it to the issue it came from.
+
+
 
 This workflow sits under the root `AGENTS.md` (code quality, the `Never` list, structure) and the area docs. Read by area:
 
@@ -272,4 +294,5 @@ upstream files touched, and why:
 PR / state (In Review, Backlog) / approval source:
 shared resources used: ports, PIDs, data dirs:
 remaining work / next action / owner:
+project: the next issue moved to Todo, or the project completed, or canceled by the maintainer (date, why):
 ```
