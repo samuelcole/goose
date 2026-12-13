@@ -252,3 +252,72 @@ async def test_recall_answers_while_a_retain_waits_on_the_model(tmp_path):
     assert "error" not in answer and not answer["result"].get("isError")
     assert FIRST in json.dumps(answer["result"])
     assert elapsed < 2.5
+
+
+async def test_a_retain_the_client_gives_up_on_is_still_stored(tmp_path):
+    """A retain queued behind one waiting on the model can outlast the client's
+    patience; the client then cancels it, and it must be stored anyway."""
+    import os
+
+    from conftest import HF_CACHE_DIR, SERVER_COMMAND
+
+    third = "I'm vegetarian and I love cooking for friends."
+    command = [SERVER_COMMAND, "--backend", "milamem", "--storage", str(tmp_path), "--llm", "client"]
+    env = {**os.environ, "HF_HOME": str(HF_CACHE_DIR), "SENTENCE_TRANSFORMERS_HOME": str(HF_CACHE_DIR)}
+    async with await anyio.open_process(command, env=env) as process:
+        client = RawClient(process)
+        with anyio.fail_after(120):
+            init = await client.request(
+                "initialize",
+                {
+                    "protocolVersion": types.LATEST_PROTOCOL_VERSION,
+                    "capabilities": {"sampling": {}},
+                    "clientInfo": {"name": "test", "version": "0"},
+                },
+            )
+            await client.until(lambda m: m.get("id") == init)
+            await client.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+
+            meta = {"skink/provenance": _provenance()}
+            first = await client.request("tools/call", {"name": "retain", "arguments": {"content": FIRST}, "_meta": meta})
+            await client.until(lambda m: m.get("id") == first)
+            second = await client.request("tools/call", {"name": "retain", "arguments": {"content": SECOND}, "_meta": meta})
+            sampling = await client.until(lambda m: m.get("method") == "sampling/createMessage")
+            queued = await client.request("tools/call", {"name": "retain", "arguments": {"content": third}, "_meta": meta})
+            await anyio.sleep(0.5)
+            await client.send(
+                {"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {"requestId": queued, "reason": "timed out"}}
+            )
+            await anyio.sleep(0.5)
+            await client.send(
+                {
+                    "jsonrpc": "2.0",
+                    "id": sampling["id"],
+                    "result": {
+                        "role": "assistant",
+                        "content": {"type": "text", "text": json.dumps({"relationship": "unrelated"})},
+                        "model": "client-model",
+                    },
+                }
+            )
+            await client.until(lambda m: m.get("id") == second)
+            while third not in _records(tmp_path):
+                await anyio.sleep(0.2)
+        process.terminate()
+
+    assert _records(tmp_path)[third]["status"] == "active"
+
+
+def test_the_omp_surface_refuses_a_client_model(tmp_path):
+    import subprocess
+
+    from conftest import SERVER_COMMAND
+
+    result = subprocess.run(
+        [SERVER_COMMAND, "--backend", "milamem", "--surface", "omp", "--storage", str(tmp_path), "--llm", "client"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 2
+    assert "--llm client" in result.stderr

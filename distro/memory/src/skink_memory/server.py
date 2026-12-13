@@ -161,8 +161,11 @@ def build_server(
     writes = anyio.Lock()
 
     async def write(operation):
-        async with writes:
-            return await anyio.to_thread.run_sync(operation)
+        # Shielded: a client that gives up on a write still gets it done, so a
+        # retain queued behind one waiting on the model isn't lost.
+        with anyio.CancelScope(shield=True):
+            async with writes:
+                return await anyio.to_thread.run_sync(operation)
 
     @server.list_tools()
     async def list_tools() -> list[types.Tool]:

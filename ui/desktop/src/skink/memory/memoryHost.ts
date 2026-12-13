@@ -58,6 +58,13 @@ const EMBEDDING_MODEL = 'st:all-MiniLM-L6-v2';
 // run, so connect() gets a much longer budget instead.
 export const DEFAULT_CONNECT_TIMEOUT_MS = 15 * 60 * 1000;
 
+/**
+ * A retain can wait on the model (the server gives it 90 seconds) and queue
+ * behind another write that is waiting too. The MCP default of 60 seconds
+ * would cancel it first.
+ */
+export const RETAIN_TIMEOUT_MS = 5 * 60 * 1000;
+
 // uv's own startup progress, and warnings from torch/transformers, can
 // easily be tens of KB; keep draining all of it (never block the child) but
 // stop actually logging after this many lines so a noisy first run can't
@@ -634,7 +641,9 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
         arguments: { content: text },
         _meta: { 'skink/provenance': provenance },
       } as unknown as CallToolRequest['params'];
-      const result = await activeClient.callTool(params);
+      const result = await activeClient.callTool(params, undefined, {
+        timeout: RETAIN_TIMEOUT_MS,
+      });
       if (result.isError) {
         logger.error('Skink memory: retain was refused', result);
       }

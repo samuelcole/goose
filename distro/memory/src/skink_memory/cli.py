@@ -44,6 +44,8 @@ def run_serve(argv: list[str]) -> None:
     args = parser.parse_args(argv)
     if args.surface == "omp" and args.backend != "milamem":
         parser.error("--surface omp requires --backend milamem")
+    if args.surface == "omp" and args.llm != NONE_LLM:
+        parser.error("--surface omp takes --llm none: --llm client needs the heams surface's MCP session")
     memory = build_memory_system(
         args.backend, storage_dir=args.storage, llm=args.llm, embedding=args.embedding
     )

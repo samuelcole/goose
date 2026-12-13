@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { recalledTexts, resetRecalledLedgerForTests } from './recalledLedger';
 import {
@@ -961,6 +962,20 @@ describe("the memory server thinks with the app's model", realServer, () => {
       sampling: true,
       reply: '{"relationship": "unrelated"}',
     });
+  });
+
+  it('waits for a retain longer than the server waits for the model', async () => {
+    const callTool = vi.spyOn(Client.prototype, 'callTool');
+    const { host } = makeHost({
+      env: { ...process.env, SKINK_MEMORY_COMMAND: fakeServerCommand([]) },
+    });
+    await host.start();
+    await host.retainUserTurn('s', 'I like green');
+    const retainCall = callTool.mock.calls.find(([params]) => params.name === 'retain');
+    // distro/memory's sampling.py waits up to 90 seconds for the model, and a
+    // retain can queue behind another that's waiting.
+    expect(retainCall?.[2]?.timeout).toBeGreaterThan(2 * 90_000);
+    callTool.mockRestore();
   });
 
   it("tells the server no model answered when the app's model fails", async () => {
