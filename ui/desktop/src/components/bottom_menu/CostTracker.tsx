@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/Tooltip';
 import { fetchCanonicalModelInfo, type CanonicalModelInfo } from '../../utils/canonical';
 import { defineMessages, useIntl } from '../../i18n';
+import { runsLocally, subscriptionPlan } from '../../utils/billing';
 
 const i18n = defineMessages({
   pricingUnavailable: {
@@ -10,15 +11,22 @@ const i18n = defineMessages({
   },
   costUnavailable: {
     id: 'costTracker.costUnavailable',
-    defaultMessage: 'Cost data not available for {model} ({inputTokens} input, {outputTokens} output tokens)',
+    defaultMessage:
+      'Cost data not available for {model} ({inputTokens} input, {outputTokens} output tokens)',
   },
   totalSessionCost: {
     id: 'costTracker.totalSessionCost',
     defaultMessage: 'Total session cost: {cost}',
   },
+  includedInPlan: {
+    id: 'costTracker.includedInPlan',
+    defaultMessage:
+      'Included in your {plan} plan, which has usage limits. At API prices this chat would cost about {cost}.',
+  },
   inputOutputTooltip: {
     id: 'costTracker.inputOutputTooltip',
-    defaultMessage: 'Input: {inputTokens} tokens ({inputCost}) | Output: {outputTokens} tokens ({outputCost})',
+    defaultMessage:
+      'Input: {inputTokens} tokens ({inputCost}) | Output: {outputTokens} tokens ({outputCost})',
   },
 });
 
@@ -114,19 +122,41 @@ export function CostTracker({
   }
 
   const currency = costInfo?.currency || '$';
+  const plan = subscriptionPlan(currentProvider);
+  const tokenCounts = (
+    <span className="text-xs font-mono">
+      {inputTokens.toLocaleString()}↑ {outputTokens.toLocaleString()}↓
+    </span>
+  );
+
+  if (plan) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <div className="flex items-center justify-center h-full text-text-primary/70 transition-colors cursor-default translate-y-[1px]">
+            {tokenCounts}
+          </div>
+        </TooltipTrigger>
+        {accumulatedCost != null && (
+          <TooltipContent>
+            {intl.formatMessage(i18n.includedInPlan, {
+              plan,
+              cost: `${currency}${formatCost(accumulatedCost)}`,
+            })}
+          </TooltipContent>
+        )}
+      </Tooltip>
+    );
+  }
 
   if (
     accumulatedCost == null &&
-    (!costInfo ||
-      (costInfo.inputTokenCost === undefined && costInfo.outputTokenCost === undefined))
+    (!costInfo || (costInfo.inputTokenCost === undefined && costInfo.outputTokenCost === undefined))
   ) {
-    const freeProviders = ['ollama', 'local', 'localhost'];
-    if (freeProviders.includes(currentProvider.toLowerCase())) {
+    if (runsLocally(currentProvider)) {
       return (
         <div className="flex items-center justify-center h-full text-text-primary/70 transition-colors cursor-default translate-y-[1px]">
-          <span className="text-xs font-mono">
-            {inputTokens.toLocaleString()}↑ {outputTokens.toLocaleString()}↓
-          </span>
+          {tokenCounts}
         </div>
       );
     }
@@ -163,17 +193,22 @@ export function CostTracker({
   // Build tooltip content
   const getTooltipContent = (): string => {
     if (pricingFailed) {
-      return intl.formatMessage(i18n.pricingUnavailable, { model: `${currentProvider}/${currentModel}` });
+      return intl.formatMessage(i18n.pricingUnavailable, {
+        model: `${currentProvider}/${currentModel}`,
+      });
     }
 
     if (accumulatedCost != null) {
-      return intl.formatMessage(i18n.totalSessionCost, { cost: `${currency}${totalCost.toFixed(4)}` })
-        + `\n` + intl.formatMessage(i18n.inputOutputTooltip, {
+      return (
+        intl.formatMessage(i18n.totalSessionCost, { cost: `${currency}${totalCost.toFixed(4)}` }) +
+        `\n` +
+        intl.formatMessage(i18n.inputOutputTooltip, {
           inputTokens: inputTokens.toLocaleString(),
           inputCost: `${currency}${((inputTokens * (costInfo?.inputTokenCost || 0)) / 1_000_000).toFixed(6)}`,
           outputTokens: outputTokens.toLocaleString(),
           outputCost: `${currency}${((outputTokens * (costInfo?.outputTokenCost || 0)) / 1_000_000).toFixed(6)}`,
-        });
+        })
+      );
     }
 
     const inputCostStr = `${currency}${((inputTokens * (costInfo?.inputTokenCost || 0)) / 1_000_000).toFixed(6)}`;

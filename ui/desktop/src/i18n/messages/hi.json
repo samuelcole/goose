@@ -410,6 +410,9 @@
   "costTracker.costUnavailable": {
     "defaultMessage": "{model} ({inputTokens} इनपुट, {outputTokens} आउटपुट टोकन) के लिए लागत डेटा उपलब्ध नहीं है"
   },
+  "costTracker.includedInPlan": {
+    "defaultMessage": "आपके {plan} प्लान में शामिल है, जिसकी उपयोग सीमाएँ हैं। API कीमतों पर इस चैट की लागत लगभग {cost} होती।"
+  },
   "costTracker.inputOutputTooltip": {
     "defaultMessage": "इनपुट: {inputTokens} टोकन ({inputCost}) | आउटपुट: {outputTokens} टोकन ({outputCost})"
   },
@@ -2141,6 +2144,9 @@
   "messageQueue.waiting": {
     "defaultMessage": "इंतज़ार कर रहा हूँ"
   },
+  "messageUsageStats.apiPrices": {
+    "defaultMessage": "API कीमतों पर"
+  },
   "messageUsageStats.cacheHitRate": {
     "defaultMessage": "(इनपुट का {percent}%)"
   },
@@ -2161,6 +2167,9 @@
   },
   "messageUsageStats.firstToken": {
     "defaultMessage": "पहला टोकन"
+  },
+  "messageUsageStats.includedInPlan": {
+    "defaultMessage": "आपके {plan} प्लान में शामिल"
   },
   "messageUsageStats.input": {
     "defaultMessage": "इनपुट"

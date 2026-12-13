@@ -410,6 +410,9 @@
   "costTracker.costUnavailable": {
     "defaultMessage": "Dati sui costi non disponibili per {model} ({inputTokens} token di input, {outputTokens} token di output)"
   },
+  "costTracker.includedInPlan": {
+    "defaultMessage": "Incluso nel tuo piano {plan}, che ha limiti di utilizzo. A prezzi API questa chat costerebbe circa {cost}."
+  },
   "costTracker.inputOutputTooltip": {
     "defaultMessage": "Input: {inputTokens} token ({inputCost}) | Output: {outputTokens} token ({outputCost})"
   },
@@ -2141,6 +2144,9 @@
   "messageQueue.waiting": {
     "defaultMessage": "in attesa"
   },
+  "messageUsageStats.apiPrices": {
+    "defaultMessage": "A prezzi API"
+  },
   "messageUsageStats.cacheHitRate": {
     "defaultMessage": "({percent}% dell'input)"
   },
@@ -2161,6 +2167,9 @@
   },
   "messageUsageStats.firstToken": {
     "defaultMessage": "Primo token"
+  },
+  "messageUsageStats.includedInPlan": {
+    "defaultMessage": "Incluso nel tuo piano {plan}"
   },
   "messageUsageStats.input": {
     "defaultMessage": "Input"

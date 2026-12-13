@@ -410,6 +410,9 @@
   "costTracker.costUnavailable": {
     "defaultMessage": "{model} için maliyet verileri mevcut değil ({inputTokens} girişi, {outputTokens} çıkış jetonları)"
   },
+  "costTracker.includedInPlan": {
+    "defaultMessage": "Kullanım sınırları olan {plan} planınıza dahildir. API fiyatlarıyla bu sohbet yaklaşık {cost} tutardı."
+  },
   "costTracker.inputOutputTooltip": {
     "defaultMessage": "Girdi: {inputTokens} belirteçleri ({inputCost}) | Çıktı: {outputTokens} belirteçleri ({outputCost})"
   },
@@ -2141,6 +2144,9 @@
   "messageQueue.waiting": {
     "defaultMessage": "beklemek"
   },
+  "messageUsageStats.apiPrices": {
+    "defaultMessage": "API fiyatlarıyla"
+  },
   "messageUsageStats.cacheHitRate": {
     "defaultMessage": "(girdinin %{percent}'i)"
   },
@@ -2161,6 +2167,9 @@
   },
   "messageUsageStats.firstToken": {
     "defaultMessage": "İlk jeton"
+  },
+  "messageUsageStats.includedInPlan": {
+    "defaultMessage": "{plan} planınıza dahil"
   },
   "messageUsageStats.input": {
     "defaultMessage": "Girdi"
