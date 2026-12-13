@@ -39,15 +39,22 @@ describe('installWebSearchSkill', () => {
     await rm(configDir, { recursive: true, force: true });
   });
 
-  it("replaces goose's built-in web-search with a pane-first skill of the same name", async () => {
+  it('searches in the pane, with no shell command, and answers from the opened page', async () => {
     await expect(installWebSearchSkill(configDir)).resolves.toBe('installed');
 
     const written = await readFile(skillFile, 'utf8');
     expect(written).toBe(WEB_SEARCH_SKILL);
     expect(written).toMatch(/^---\nname: web-search\n/);
-    expect(written).toMatch(/^description: Search the web from the command line, when there's no web pane\..*pages__webpane_open/m);
+    expect(written).toMatch(
+      /^description: Search the web by opening Google in the web pane with pages__webpane_open/m
+    );
     expect(written).toContain('pages__webpane_open');
-    expect(written).toContain('ddgs');
+    expect(written).toContain('google.com/search');
+    expect(written).toMatch(
+      /never answer from the results page|answer from (that|the opened) page/i
+    );
+    expect(written).toMatch(/captcha/i);
+    expect(written).not.toMatch(/```bash|uvx|curl|ddgs/);
     expect(written).toContain('managed-by: skink');
   });
 

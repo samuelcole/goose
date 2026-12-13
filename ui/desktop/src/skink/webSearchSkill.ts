@@ -3,36 +3,30 @@ import path from 'node:path';
 
 // goose offers its built-in skills only when no discovered skill has the same
 // name, so this replaces goose's own web-search, which answers from search
-// results out of sight. Where the pane is, Skink shows the page instead, and
-// this skill only steps aside: its name alone draws models to call it.
+// results out of sight. This one searches in the web pane instead, so the
+// user sees it, and answers only from the page it opens there. Only the
+// desktop app installs it (main.ts), into goose's shared config directory;
+// a goose run from the command line against that same directory now gets
+// this pane-only version too, with no shell fallback for when there's no
+// pane (distro/web-panes.md).
 export const WEB_SEARCH_SKILL = `---
 name: web-search
-description: Search the web from the command line, when there's no web pane. If pages__webpane_open is available, don't use this; open the page that has the answer there instead.
+description: Search the web by opening Google in the web pane with pages__webpane_open, then opening the best result and answering from that page.
 metadata:
   managed-by: skink
 ---
 
-# Web search without the web pane
+# Web search
 
-If \`pages__webpane_open\` is available, stop: open the page that has the answer in the web pane, so the user sees it.
+Open the search in the web pane, so the user sees it, instead of fetching it out of sight.
 
-Otherwise, as with goose on the command line:
+1. Call \`pages__webpane_open\` with \`https://www.google.com/search?q=<query>\`, percent-encoded (spaces as \`+\`).
+2. Open the result that answers the question. Never answer from the results page itself, or its AI-generated summary: open the source.
+3. Read that page and answer from it, pointing at the passage.
 
-\`\`\`bash
-uvx ddgs text -q "your query here" -m 5
-\`\`\`
+If the page asks you to sign in, accept cookies, or solve a CAPTCHA, tell the user and stop. Don't try to get past it.
 
-Answer from the results and name the source, or read a page:
-
-\`\`\`bash
-curl -sL --max-time 15 -A "Mozilla/5.0" "https://example.com" | uvx html2text --ignore-links | head -c 15000
-\`\`\`
-
-## Rules
-
-- Quote search queries.
-- Never send cookies or session tokens to a site.
-- If a page shows a login wall or CAPTCHA, tell the user and stop.
+If \`pages__webpane_open\` isn't available, say you have no way to search the web right now.
 `;
 
 // Ours only when the frontmatter says so: a user's skill may quote the mark.
