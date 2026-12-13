@@ -4,6 +4,7 @@ import {
   deliverGateAnswer,
   getRelayToolInfo,
   openRelay,
+  registerSiteRelay,
   stopSiteRelayForTests,
   type RelayOwner,
 } from '../siteRelay';
@@ -254,6 +255,28 @@ describe('getRelayToolInfo', () => {
     expect(
       getRelayToolInfo('s1', `site_${host}__search`, { ...owner(), id: window.id + 1 })
     ).toBeUndefined();
+  });
+
+  it("answers main's tool-info request only for the window that asks", async () => {
+    const handlers = new Map<
+      string,
+      (event: { sender: RelayOwner }, ...args: unknown[]) => unknown
+    >();
+    registerSiteRelay({
+      handle: (channel, listener) => handlers.set(channel, listener),
+      on: () => {},
+    });
+    const window = owner();
+    const relay = await openRelay('s1', siteUrl, window);
+    await (await post(relay, { id: 1, method: 'tools/list' })).text();
+    const ask = handlers.get('site-relay:tool-info')!;
+
+    expect(ask({ sender: window }, 's1', 'search')).toEqual({
+      description: 'Searches the site.',
+      inputSchema: { type: 'object' },
+      annotations: { readOnlyHint: true },
+    });
+    expect(ask({ sender: { ...owner(), id: window.id + 1 } }, 's1', 'search')).toBeUndefined();
   });
 
   it('is undefined for a session with no relay open', () => {

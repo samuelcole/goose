@@ -196,6 +196,20 @@ describe('pageOwnToolAnnotations', () => {
     expect(registry.pageOwnToolAnnotations(SESSION, exposedName)).toBeUndefined();
   });
 
+  it("isn't reported for the agent's own saved tools", () => {
+    registry.setYourSiteTools(
+      SESSION,
+      'mine-1',
+      'shop yours',
+      [actingTool('find_orders')],
+      echoHandler(),
+      ORIGIN
+    );
+    const exposedName = registry.exposedToolName('shop yours', 'find_orders');
+    expect(registry.isPageOwnTool(SESSION, exposedName)).toBe(false);
+    expect(registry.pageOwnToolAnnotations(SESSION, exposedName)).toBeUndefined();
+  });
+
   it('is undefined for a name nothing has exposed', () => {
     expect(registry.pageOwnToolAnnotations(SESSION, 'pages__nothing__here')).toBeUndefined();
   });

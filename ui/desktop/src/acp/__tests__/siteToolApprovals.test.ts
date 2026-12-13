@@ -115,6 +115,11 @@ describe('site tool approval pins', () => {
     );
   });
 
+  it('keeps no annotations apart from empty annotations', () => {
+    pinSiteTool(TOOL, DESCRIPTOR);
+    expect(siteToolPinMatches(TOOL, { ...DESCRIPTOR, annotations: {} })).toBe(false);
+  });
+
   it('matches regardless of how the annotations keys were ordered', () => {
     pinSiteTool(TOOL, { ...DESCRIPTOR, annotations: { a: 1, b: 2 } });
     expect(siteToolPinMatches(TOOL, { ...DESCRIPTOR, annotations: { b: 2, a: 1 } })).toBe(true);
