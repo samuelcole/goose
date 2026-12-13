@@ -18,12 +18,12 @@ Rules: [the workflow](../../../distro/agent-workflow.md). Approval is the mainta
 6. **Reconcile.**
    - Comment on the SKK issue with the approved head, the landed commit, the checks run, and remaining work.
    - Move the issue to Done only when its required outcome is delivered. Partial work stays partial, with next actions recorded.
-   - **Follow the work stream.** A finished issue usually belongs to a stream of work: what it relates to, its project or parent, and what it unblocks. Read those, and settle what comes next, so a stream is followed or ended on purpose, never dropped by accident. The next session starts fresh from `/start`, so record it in Linear, not in the chat:
-     - **Next:** move the next issue to **Todo**, and comment on it which issue it continues and why. If it needs a decision only the maintainer can make, ask now, while they're here, and record the answer on it. If the obvious next step has no issue, file it in Todo.
-     - **Complete:** say in the reconcile comment that nothing is left in the stream.
-     - **Dropped:** only as the maintainer's choice, recorded in the reconcile comment as "dropped by <maintainer>, <date>", with why.
+   - **Follow the project.** The issue's Linear project is its work stream (see the workflow's [Work streams and filing issues](../../../distro/agent-workflow.md#work-streams-and-filing-issues)). The next session starts fresh from `/start`, so settle what comes next in Linear, not in the chat:
+     - **Next:** move the project's next issue to **Todo**, with a comment saying which issue it continues and why. If it needs a decision only the maintainer can make, ask now, while they're here, and record the answer on it. If the obvious next step has no issue, file it in the project, in Todo.
+     - **Complete:** if the project's goal is delivered and nothing open is left in it, set the project to **Completed**.
+     - **Dropped:** only the maintainer cancels a project; record their reason in its description.
 
-     Name the outcome in your report.
+     An issue with no project gets one now, as when filing. Name the outcome in your report.
    - If goose should take the change too, file a separate **Upstream** issue for offering it, as the workflow's [Human-only work](../../../distro/agent-workflow.md#human-only-work) section describes. Don't keep the delivered issue open for that.
    - Account for workers, servers, data directories and worktrees. Remove only clean, integrated work. Before removing a worktree, let the process check stop you: `pgrep -fl <path> && { echo "running in <path>"; exit 1; }`, then `git worktree remove <path>`. If anything is running there, find out whose it is first, and never `--force` past it.
    - Report merged and verified separately.
