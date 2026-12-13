@@ -71,11 +71,25 @@ def judge_keep(content: str, config: KeepJudgeConfig) -> KeepVerdict:
                 response_format=KeepVerdict,
             )
             verdict = KeepVerdict.model_validate_json(response.choices[0].message.content)
-            facts = [fact.strip() for fact in verdict.facts if fact.strip()]
-            return verdict.model_copy(update={"facts": facts if verdict.keep else []})
+            return verdict.model_copy(
+                update={"facts": _distinct(verdict.facts) if verdict.keep else []}
+            )
         except Exception:
             pass
     return KeepVerdict(keep=worth_keeping_by_rules(content), reason="rules")
+
+
+def _distinct(facts: list[str]) -> list[str]:
+    """The facts in order, each once: a message's facts are compared only
+    with memories already stored, never with each other."""
+    seen: set[str] = set()
+    distinct = []
+    for fact in (fact.strip() for fact in facts):
+        key = " ".join(fact.casefold().split())
+        if fact and key not in seen:
+            seen.add(key)
+            distinct.append(fact)
+    return distinct
 
 
 _SMALL_TALK = frozenset(

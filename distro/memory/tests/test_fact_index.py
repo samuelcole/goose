@@ -174,3 +174,15 @@ async def test_an_export_keeps_the_users_words_with_each_fact(tmp_path):
     exported = [m for m in export_bundle(tmp_path)["memories"] if m.get("body") in (VEGETARIAN, LEITH)]
     assert len(exported) == 2
     assert all(MESSAGE in json.dumps(memory) for memory in exported)
+
+
+async def test_a_fact_the_model_repeats_is_stored_once(tmp_path):
+    model = Model(
+        _writer({MESSAGE: [VEGETARIAN, " the user is vegetarian. ", LEITH]}), judges_keep=True
+    )
+    async with mcp_client(
+        backend="milamem", storage=tmp_path, llm="client", sampling_callback=model
+    ) as session:
+        await _retain(session, MESSAGE)
+
+    assert sorted(record["content"] for record in _canonical(tmp_path)) == sorted([LEITH, VEGETARIAN])
