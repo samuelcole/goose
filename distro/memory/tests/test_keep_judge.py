@@ -15,10 +15,17 @@ import pytest
 
 from conftest import mcp_client
 from skink_memory.importer import import_to_milamem, read_facts
-from test_sampling import Model, _provenance, _records, _reply
+from test_sampling import Model, _provenance, _reply
 
 FACT = "I'm vegetarian and I live in Leith."
 QUESTION = "What do I like to eat?"
+
+
+def _records(storage: Path) -> dict[str, dict]:
+    path = storage / "canonical.json"
+    if not path.exists():
+        return {}
+    return {record["content"]: record for record in json.loads(path.read_text())["records"]}
 
 
 def _raw(storage: Path) -> list[str]:
@@ -59,7 +66,7 @@ async def _recall(session, query: str) -> list[str]:
 
 
 async def test_the_model_decides_what_a_typed_message_is_worth_keeping(tmp_path):
-    model = Model(_judge({FACT}))
+    model = Model(_judge({FACT}), judges_keep=True)
     async with mcp_client(
         backend="milamem", storage=tmp_path, llm="client", sampling_callback=model
     ) as session:
@@ -82,7 +89,7 @@ async def test_a_question_on_the_same_topic_never_displaces_the_fact(tmp_path):
         "Do I eat meat?",
         "where do I live?",
     ]
-    model = Model(_judge({FACT}))
+    model = Model(_judge({FACT}), judges_keep=True)
     async with mcp_client(
         backend="milamem", storage=tmp_path, llm="client", sampling_callback=model
     ) as session:
@@ -125,7 +132,7 @@ async def test_rules_decide_when_the_model_fails(tmp_path):
         return _reply(json.dumps({"relationship": "unrelated"}))
 
     async with mcp_client(
-        backend="milamem", storage=tmp_path, llm="client", sampling_callback=Model(broken)
+        backend="milamem", storage=tmp_path, llm="client", sampling_callback=Model(broken, judges_keep=True)
     ) as session:
         await _retain(session, "thanks!")
         await _retain(session, FACT)
@@ -135,7 +142,7 @@ async def test_rules_decide_when_the_model_fails(tmp_path):
 
 @pytest.mark.parametrize("source", ["observed", "inferred"])
 async def test_only_what_the_user_typed_is_judged(tmp_path, source):
-    model = Model(_judge(set()))
+    model = Model(_judge(set()), judges_keep=True)
     async with mcp_client(
         backend="milamem", storage=tmp_path, llm="client", sampling_callback=model
     ) as session:
