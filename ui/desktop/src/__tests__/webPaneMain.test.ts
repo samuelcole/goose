@@ -1074,6 +1074,7 @@ describe('a page that sends the pane on while it loads', () => {
     const { page } = redirectingPage(owner);
     page.loadURL = vi.fn(async (target: string) => {
       page.emit('did-start-navigation', { url: target, isMainFrame: true, isSameDocument: false });
+      page.emit('did-start-navigation', { url: landed, isMainFrame: true, isSameDocument: false });
       throw abortedError(target, 'ERR_NAME_NOT_RESOLVED', -105);
     });
     const opening = invoke('web-pane:open', { sender: owner }, sessionId, page.id, asked);

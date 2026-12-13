@@ -663,6 +663,46 @@ function afterInitialLoad(page: WebContents): Promise<void> {
   });
 }
 
+// Electron's loadURL rejects with ERR_ABORTED the moment another main-frame
+// navigation starts before the load finishes, as when a page redirects in
+// script while it loads (Google's search does). The pane goes on to that page,
+// so wait for it to land rather than report a failed open. An abort with no
+// navigation after it (a download, say) is still an error.
+const REPLACING_LOAD_WAIT_MS = 30_000;
+
+async function loadPage(page: WebContents, url: string): Promise<void> {
+  let navigationsStarted = 0;
+  const countStart = (details: { isMainFrame: boolean; isSameDocument: boolean }) => {
+    if (details.isMainFrame && !details.isSameDocument) navigationsStarted++;
+  };
+  page.on('did-start-navigation', countStart);
+  try {
+    await page.loadURL(url);
+  } catch (error) {
+    if ((error as { code?: unknown }).code !== 'ERR_ABORTED' || navigationsStarted < 2) {
+      throw error;
+    }
+    await stoppedLoading(page, REPLACING_LOAD_WAIT_MS);
+  } finally {
+    page.off('did-start-navigation', countStart);
+  }
+}
+
+function stoppedLoading(page: WebContents, timeoutMs: number): Promise<void> {
+  if (page.isDestroyed() || !page.isLoading()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      page.off('did-stop-loading', done);
+      page.off('destroyed', done);
+      resolve();
+    };
+    const timer = setTimeout(done, timeoutMs);
+    page.on('did-stop-loading', done);
+    page.on('destroyed', done);
+  });
+}
+
 // The renderer names the guest it placed; main takes it only if it attached
 // with pinned settings, belongs to that renderer and isn't already a pane.
 function adoptGuest(owner: WebContents, guestId: number): WebContents {
@@ -798,7 +838,7 @@ export function registerWebPaneIpc(): void {
       const open: { status?: number; url?: string } = {};
       agentOpens.set(pane.page.id, open);
       try {
-        await withAgentActing(pane, () => pane.page.loadURL(url));
+        await withAgentActing(pane, () => loadPage(pane.page, url));
       } catch (error) {
         if (open.status === undefined) throw error;
       } finally {
@@ -818,7 +858,7 @@ export function registerWebPaneIpc(): void {
     const pane = await paneToLoad(event, sessionId, guestId, url);
     agentOpens.delete(pane.page.id);
     emitUserActed(pane, 'address', url);
-    await pane.page.loadURL(url);
+    await loadPage(pane.page, url);
     return loaded(pane);
   });
 
