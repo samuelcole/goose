@@ -555,8 +555,16 @@ async function callWithTimeout(
 
 // Verifying a tool's pin can take a round trip to goose (checkSiteToolPin),
 // so the call counts as pending for that moment too: the pane's stop and a
-// cancellation from goose both reach it, the same as any pending call, and
-// never leave it to run with a verdict nobody waited for.
+// cancellation from goose both reach it, the same as any pending call. A
+// stop can land after the check below has already settled, in the very
+// same tick, winning Promise.race before resolve() runs here: the caller
+// reads `signal.stopped` itself, rather than trusting this function's
+// return value alone, so that stop is never discarded. The pending entry
+// is left registered, never deleted here: the caller's own next
+// registration for this callId (callWithTimeout or askBeforeCall)
+// overwrites it, so the callId is never briefly absent from pendingCalls
+// between this check and the real call, where a stop would otherwise find
+// nothing to act on and be lost.
 async function checkPinWhileStoppable(
   sessionId: string,
   callId: string,
@@ -565,29 +573,30 @@ async function checkPinWhileStoppable(
   origin: string,
   toolName: string,
   gooseToolName: string,
-  descriptor: SiteToolDescriptor
-): Promise<'ok' | 'violated' | 'stopped'> {
-  const stopped = new Promise<'stopped'>((resolve) => {
+  descriptor: SiteToolDescriptor,
+  signal: { stopped: boolean }
+): Promise<'ok' | 'violated'> {
+  const stopped = new Promise<'ok'>((resolve) => {
     setPendingCall(callId, {
       sessionId,
       documentId,
       handler: {
         call: handler.call,
         cancel: (id) => {
+          signal.stopped = true;
           handler.cancel(id);
-          resolve('stopped');
+          resolve('ok');
         },
       },
-      fail: () => resolve('stopped'),
+      fail: () => {
+        signal.stopped = true;
+        resolve('ok');
+      },
       tool: toolName,
       origin,
     });
   });
-  try {
-    return await Promise.race([checkSiteToolPin(sessionId, gooseToolName, descriptor), stopped]);
-  } finally {
-    deletePendingCall(callId);
-  }
+  return await Promise.race([checkSiteToolPin(sessionId, gooseToolName, descriptor), stopped]);
 }
 
 // Waits on the user's answer like any pending call, so the pane's stop and a
@@ -788,6 +797,7 @@ async function runCall(
         inputSchema: exposed.descriptor.inputSchema,
       };
       if (!siteToolPinMatches(gooseToolName, descriptor)) {
+        const stopSignal = { stopped: false };
         const pinVerdict = await checkPinWhileStoppable(
           sessionId,
           callId,
@@ -796,9 +806,14 @@ async function runCall(
           entry.origin,
           exposed.toolName,
           gooseToolName,
-          descriptor
+          descriptor,
+          stopSignal
         );
-        if (pinVerdict === 'stopped') {
+        // Read from the signal, not just the verdict above: a stop that
+        // landed after the check settled, in the same tick, would otherwise
+        // be discarded (pagesRegistry.ts's checkPinWhileStoppable).
+        if (stopSignal.stopped) {
+          deletePendingCall(callId);
           return { text: 'The user stopped this before it finished.', isError: true };
         }
         if (pinVerdict === 'violated') decision = { kind: 'ask' };
