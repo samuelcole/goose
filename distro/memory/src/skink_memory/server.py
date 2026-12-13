@@ -150,6 +150,19 @@ def _parse_rendered_entry(rendered: str) -> dict[str, Any]:
     return {"content": parsed["content"], "provenance": metadata.get(PROVENANCE_META_KEY)}
 
 
+async def _in_thread(operation):
+    """Run an engine call off the event loop.
+
+    The thread can't be interrupted, so a request the client cancels still
+    returns here; the SDK has already answered it. The checkpoint raises the
+    cancellation instead, so the SDK drops the request rather than answering
+    it twice, which its assertion turns into a crash of the whole server.
+    """
+    result = await anyio.to_thread.run_sync(operation)
+    await anyio.lowlevel.checkpoint()
+    return result
+
+
 def build_server(
     memory: BaseMemorySystem, maps: AgentMapStore, client_model: ClientModel | None = None
 ) -> "mcp.server.lowlevel.Server":
@@ -167,9 +180,7 @@ def build_server(
         with anyio.CancelScope(shield=True):
             async with writes:
                 result = await anyio.to_thread.run_sync(operation)
-        # A cancelled request has had its answer sent already; raising here
-        # lets the SDK drop it instead of answering twice and crashing.
-        await anyio.lowlevel.checkpoint()
+        await anyio.lowlevel.checkpoint()  # see _in_thread
         return result
 
     @server.list_tools()
@@ -188,7 +199,7 @@ def build_server(
             await write(lambda: memory.retain(content=arguments["content"], metadata=metadata))
             return {"stored": True}
         if name == "recall":
-            return await anyio.to_thread.run_sync(_handle_recall, memory, arguments)
+            return await _in_thread(lambda: _handle_recall(memory, arguments))
         if name == "delete":
             return {"result": await write(lambda: memory.delete(arguments["query"]))}
         if name == "consolidate":
