@@ -4,6 +4,7 @@
 import type { GateAnswer, GateRequest } from '../siteRelay';
 import { ANSWER_RESULTS, askApproval, classifyTool, decide, type GateDecision } from './actionGate';
 import { noteWithheldSiteCall } from './siteServerReceipts';
+import { siteServerToolPrefix } from './extensionKey';
 import { checkSiteToolPin } from './siteToolApprovals';
 
 const withdrawals = new Map<string, () => void>();
@@ -15,10 +16,10 @@ export async function answerGate(request: GateRequest): Promise<GateAnswer> {
 }
 
 // The goose tool name a site's own MCP server tool is exposed under: goose
-// prefixes every extension's tools with its name, and a site server's is
-// `site_<host>` (`siteServerId` in acp/webPane.ts).
+// prefixes every extension's tools with its key, and a site server's is
+// `site_<host>` (`siteServerId` in acp/webPane.ts) made into one.
 function siteServerGooseToolName(origin: string, tool: string): string {
-  return `site_${new URL(origin).host}__${tool}`;
+  return `${siteServerToolPrefix(new URL(origin).host)}${tool}`;
 }
 
 async function decideGate(request: GateRequest): Promise<GateAnswer> {

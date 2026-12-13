@@ -20,6 +20,7 @@ import {
 } from 'node:http';
 import { Readable } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
+import { siteServerToolPrefix } from './acp/extensionKey';
 
 /** The minimum of Electron.WebContents this module needs; kept structural so tests don't need Electron. */
 export interface RelayOwner {
@@ -376,7 +377,7 @@ function askGate(
  * the user says "Always allow" (acp/permissionRequests.ts), rather than at
  * call time, when GateRequest already carries it. toolName may be the
  * site's own tool name, or the goose name it's exposed under
- * (`site_<host>__<tool>`), whichever the caller has to hand. Only the window
+ * (`site_<host key>__<tool>`), whichever the caller has to hand. Only the window
  * the relay belongs to is answered, as with its gate.
  */
 export function getRelayToolInfo(
@@ -386,7 +387,7 @@ export function getRelayToolInfo(
 ): RelayToolInfo | undefined {
   const relay = relaysBySession.get(sessionId);
   if (!relay || relay.owner.id !== asker.id) return undefined;
-  const prefix = `site_${new URL(relay.target).host}__`;
+  const prefix = siteServerToolPrefix(new URL(relay.target).host);
   const plainTool = toolName.startsWith(prefix) ? toolName.slice(prefix.length) : toolName;
   return relay.toolInfo.get(plainTool);
 }

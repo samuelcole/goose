@@ -63,7 +63,7 @@ describe("the level gate for a site's MCP server", () => {
         { description: 'Searches the shop.', inputSchema: { type: 'object' } }
       )
     );
-    expect(checkSiteToolPin).toHaveBeenCalledWith('s1', 'site_shop.example__search', {
+    expect(checkSiteToolPin).toHaveBeenCalledWith('s1', 'site_shop_example__search', {
       description: 'Searches the shop.',
       inputSchema: { type: 'object' },
       annotations: { readOnlyHint: true },

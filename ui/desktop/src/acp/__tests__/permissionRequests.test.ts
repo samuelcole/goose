@@ -249,7 +249,7 @@ describe('ACP permission requests', () => {
     }
 
     it("pins a site's own tool exactly as goose lists it, with its current annotations", async () => {
-      const toolName = 'site_shop.example__search';
+      const toolName = 'site_shop_example__search';
       withToolName('tool-1', toolName);
       vi.mocked(listTools).mockResolvedValue([
         { name: toolName, description: 'Searches the shop.', parameters: [], inputSchema: {} },
@@ -272,7 +272,7 @@ describe('ACP permission requests', () => {
     });
 
     it("pins a site's own tool with no annotations when it declared none", async () => {
-      const toolName = 'site_shop.example__search';
+      const toolName = 'site_shop_example__search';
       withToolName('tool-1', toolName);
       vi.mocked(listTools).mockResolvedValue([
         { name: toolName, description: 'Searches the shop.', parameters: [], inputSchema: {} },
@@ -292,7 +292,7 @@ describe('ACP permission requests', () => {
     });
 
     it("still pins a site's own tool when asking main for its annotations fails", async () => {
-      const toolName = 'site_shop.example__search';
+      const toolName = 'site_shop_example__search';
       withToolName('tool-1', toolName);
       vi.mocked(listTools).mockResolvedValue([
         { name: toolName, description: 'Searches the shop.', parameters: [], inputSchema: {} },

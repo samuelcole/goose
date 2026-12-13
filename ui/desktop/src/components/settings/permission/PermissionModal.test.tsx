@@ -13,7 +13,7 @@ const { pinSiteTool, unpinSiteTool } = await import('../../../acp/siteToolApprov
 const { applySiteToolApprovalChanges } = await import('./PermissionModal');
 
 const TOOL: ToolListItem = {
-  name: 'site_shop.example__search',
+  name: 'site_shop_example__search',
   description: 'Searches the shop.',
   parameters: [],
   inputSchema: { type: 'object' },

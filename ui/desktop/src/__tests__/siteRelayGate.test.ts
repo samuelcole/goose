@@ -213,12 +213,12 @@ describe('getRelayToolInfo', () => {
     await (await post(relay, { id: 1, method: 'tools/list' })).text();
     const host = new URL(siteUrl).host;
 
-    expect(getRelayToolInfo('s1', `site_${host}__search`, window)).toEqual({
+    expect(getRelayToolInfo('s1', `site_${host.replace(/[.:]/g, '_')}__search`, window)).toEqual({
       description: 'Searches the site.',
       inputSchema: { type: 'object' },
       annotations: { readOnlyHint: true },
     });
-    expect(getRelayToolInfo('s1', `site_${host}__hold`, window)).toEqual({
+    expect(getRelayToolInfo('s1', `site_${host.replace(/[.:]/g, '_')}__hold`, window)).toEqual({
       description: undefined,
       inputSchema: { type: 'object' },
       annotations: undefined,
@@ -243,7 +243,9 @@ describe('getRelayToolInfo', () => {
     await (await post(relay, { id: 1, method: 'tools/list' })).text();
     const host = new URL(siteUrl).host;
 
-    expect(getRelayToolInfo('s1', `site_${host}__missing`, window)).toBeUndefined();
+    expect(
+      getRelayToolInfo('s1', `site_${host.replace(/[.:]/g, '_')}__missing`, window)
+    ).toBeUndefined();
   });
 
   it('answers only the window the relay belongs to', async () => {
@@ -253,7 +255,10 @@ describe('getRelayToolInfo', () => {
     const host = new URL(siteUrl).host;
 
     expect(
-      getRelayToolInfo('s1', `site_${host}__search`, { ...owner(), id: window.id + 1 })
+      getRelayToolInfo('s1', `site_${host.replace(/[.:]/g, '_')}__search`, {
+        ...owner(),
+        id: window.id + 1,
+      })
     ).toBeUndefined();
   });
 
