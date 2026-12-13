@@ -96,6 +96,38 @@ describe('site tool approval pins', () => {
     expect(siteToolPinMatches(TOOL, { description: 'Store hours.' })).toBe(true);
   });
 
+  it('still matches when neither pin nor call carries annotations', () => {
+    pinSiteTool(TOOL, DESCRIPTOR);
+    expect(siteToolPinMatches(TOOL, DESCRIPTOR)).toBe(true);
+  });
+
+  it('stops matching when the annotations change', () => {
+    pinSiteTool(TOOL, { ...DESCRIPTOR, annotations: { readOnlyHint: true } });
+    expect(
+      siteToolPinMatches(TOOL, { ...DESCRIPTOR, annotations: { readOnlyHint: false } })
+    ).toBe(false);
+  });
+
+  it('stops matching when a tool with no annotations gains one', () => {
+    pinSiteTool(TOOL, DESCRIPTOR);
+    expect(
+      siteToolPinMatches(TOOL, { ...DESCRIPTOR, annotations: { readOnlyHint: true } })
+    ).toBe(false);
+  });
+
+  it('matches regardless of how the annotations keys were ordered', () => {
+    pinSiteTool(TOOL, { ...DESCRIPTOR, annotations: { a: 1, b: 2 } });
+    expect(siteToolPinMatches(TOOL, { ...DESCRIPTOR, annotations: { b: 2, a: 1 } })).toBe(true);
+  });
+
+  it('resets goose and drops the pin when only the annotations changed', async () => {
+    pinSiteTool(TOOL, { ...DESCRIPTOR, annotations: { readOnlyHint: true } });
+    const changed = { ...DESCRIPTOR, annotations: { readOnlyHint: false } };
+    await expect(checkSiteToolPin('s1', TOOL, changed)).resolves.toBe('violated');
+    expect(hasSiteToolPin(TOOL)).toBe(false);
+    expect(setToolPermissions).toHaveBeenCalledWith([{ toolName: TOOL, permission: 'ask_before' }]);
+  });
+
   it('forgets a pin when unpinned', () => {
     pinSiteTool(TOOL, DESCRIPTOR);
     unpinSiteTool(TOOL);
