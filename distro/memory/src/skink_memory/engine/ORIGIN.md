@@ -14,6 +14,8 @@ It was copied from HEAMS commit `c09771f7978646e90580d974e90d92574eeba66e`:
 
 - Import paths: `heams_memory_milamem` became `skink_memory.engine`, and `heams.memory_systems` became `skink_memory.engine.heams_api`. The engine no longer imports `heams`, so the rest of HEAMS, its benchmark harness, isn't installed with Skink.
 - The package docstring in `__init__.py`.
+- `heams_api/__init__.py` is new and empty: HEAMS's own imports modules that weren't copied. The engine imports from `heams_api.api` and the other modules directly.
+- Entry-point group names in `heams_api/plugins.py` stay HEAMS's (`heams.memory_systems`, `heams.memory_wrappers`). They name HEAMS's plugin protocol, not a module, and nothing in skink-memory reads them.
 - `tests/test_factory.py` was left out: it tests HEAMS's plugin loader and benchmark configs, which aren't part of skink-memory.
 
 Changes after the copy are in this repo's history. MilaMem at the commit above stays a development dependency, so `tests/test_engine_fork.py` can check that a store either one writes recalls the same in the other.
