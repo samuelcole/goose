@@ -375,7 +375,11 @@ export function holdDocumentTools(sessionId: string, documentId: string): void {
     call: (name, args, callId) =>
       new Promise((resolve) => held.waiting.set(callId, { name, args, resolve })),
     cancel: (callId) => {
-      held.waiting.delete(callId);
+      const waiting = held.waiting.get(callId);
+      if (waiting) {
+        held.waiting.delete(callId);
+        waiting.resolve({ text: `${waiting.name} was cancelled before it ran.`, isError: true });
+      }
       held.forwarded.get(callId)?.cancel(callId);
     },
   };

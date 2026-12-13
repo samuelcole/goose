@@ -155,6 +155,22 @@ describe("a site's tools across a reload on the same site", () => {
     expect(callTool).not.toHaveBeenCalled();
   });
 
+  it('answers a call cancelled while it waits for the new page at once, and never runs it', async () => {
+    await openTale();
+    document('doc-2');
+    const result = callGoTo('c-cancel');
+    registry.handleCancel('s1', 'c-cancel');
+
+    const answer = await Promise.race([
+      result,
+      new Promise((resolve) => setTimeout(() => resolve('still waiting'), 200)),
+    ]);
+    expect(answer).toMatchObject({ isError: true });
+    tools('doc-2', [GO_TO, FIND]);
+    await Promise.resolve();
+    expect(callTool).not.toHaveBeenCalled();
+  });
+
   it('withdraws the tools when the new page registers none within the hold', async () => {
     vi.useFakeTimers();
     await openTale();
