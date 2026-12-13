@@ -71,7 +71,7 @@ This workflow sits under the root `AGENTS.md` (code quality, the `Never` list, s
 | Agent loop, ACP server | `crates/goose/src/agents/`, `crates/goose/src/acp/` |
 | Web panes, MCP Apps, page tools | `distro/web-panes.md`, `ui/desktop/src/pagesMcpServer.ts`, `ui/desktop/src/acp/{webPane,pagesRegistry,pageGrants}.ts`, `ui/desktop/src/webPaneMain.ts`, `crates/goose/src/goose_apps/` |
 | Providers, Otari | `crates/oi-kit-providers/src/declarative/`, `CUSTOM_DISTROS.md` |
-| Memory | `crates/goose-mcp/src/memory/`, the HEAMS paper and repo (public; see the SKK-5 links) |
+| Memory | `distro/memory.md`, `distro/memory/CONTRACT.md`, `distro/memory/src/skink_memory/engine/ORIGIN.md`, the HEAMS paper and repo (public; see the SKK-5 links), `crates/goose-mcp/src/memory/` for goose's built-in memory |
 | Scheduler, heartbeats | `crates/goose/src/scheduler/` |
 | ACP types shared with the desktop app | `crates/goose-acp-types/`, `ui/goose-acp-client/` |
 | Desktop UI | `ui/desktop/`, and the UI rules in `AGENTS.md` |

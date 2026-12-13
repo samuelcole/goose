@@ -39,6 +39,6 @@ To bring in upstream goose, use the [sync-upstream](../.agents/skills/sync-upstr
   - End-to-end tests stand in a small or large computer with `SKINK_E2E_MACHINE`, which a packaged app ignores.
   - The model and the cutoff come from [model-eval](model-eval/README.md), which also says how to check a new model.
 - **Its own goose data**: Skink's goose keeps its config, sessions, memory and caches in `goose/` inside Skink's user data directory (`~/Library/Application Support/Skink/goose` on macOS), and its secrets in the keychain item "Skink". An installed goose keeps `~/.config/goose` and its "goose" keychain item to itself; nothing moves between them. The desktop app sets `GOOSE_PATH_ROOT` and `GOOSE_KEYRING_SERVICE` for goose, and keeps an explicit `GOOSE_PATH_ROOT`, so checks can still use a throwaway one.
-- **Memory**: a memory system outside goose, behind a small MCP contract with the four HEAMS operations (retain, recall, delete, consolidate) and provenance. MilaMem is the first; goose's built-in memory can be switched in to compare. See [memory.md](memory.md). Retention and recall policies come later.
+- **Memory**: a memory system outside goose, behind a small MCP contract with the four HEAMS operations (retain, recall, delete, consolidate) and provenance. Skink's own, skink-memory, has an engine derived from HEAMS's MilaMem; goose's built-in memory can be switched in to compare. See [memory.md](memory.md). Retention and recall policies come later.
 
 Heartbeats are deferred, and computer use isn't planned.
