@@ -4157,6 +4157,9 @@
   "settings.agentMaps.toolAskAgainLabel": {
     "defaultMessage": "{name} を実行する前に再度確認する"
   },
+  "settings.agentMaps.toolReadsOnly": {
+    "defaultMessage": "読み取りのみのため、確認せずに実行されます"
+  },
   "settings.agentMaps.toolRunsWithoutAsking": {
     "defaultMessage": "確認なしで実行"
   },

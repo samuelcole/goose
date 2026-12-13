@@ -216,6 +216,10 @@ module.exports = {
             entry: 'src/webPanePreload.ts',
             config: 'vite.webPanePreload.config.mts',
           },
+          {
+            entry: 'src/siteToolReaderPreload.ts',
+            config: 'vite.siteToolReaderPreload.config.mts',
+          },
         ],
         renderer: [
           {

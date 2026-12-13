@@ -4157,6 +4157,9 @@
   "settings.agentMaps.toolAskAgainLabel": {
     "defaultMessage": "{name} çalıştırılmadan önce yeniden sor"
   },
+  "settings.agentMaps.toolReadsOnly": {
+    "defaultMessage": "Yalnızca okur, bu yüzden sormadan çalışır"
+  },
   "settings.agentMaps.toolRunsWithoutAsking": {
     "defaultMessage": "Sormadan çalışır"
   },

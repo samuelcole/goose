@@ -4157,6 +4157,9 @@
   "settings.agentMaps.toolAskAgainLabel": {
     "defaultMessage": "Hỏi lại trước khi chạy {name}"
   },
+  "settings.agentMaps.toolReadsOnly": {
+    "defaultMessage": "Chỉ đọc, nên chạy mà không cần hỏi"
+  },
   "settings.agentMaps.toolRunsWithoutAsking": {
     "defaultMessage": "Chạy mà không hỏi"
   },

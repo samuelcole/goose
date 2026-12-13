@@ -4475,6 +4475,9 @@
   "settings.agentMaps.toolInputs": {
     "defaultMessage": "Inputs: {inputs}"
   },
+  "settings.agentMaps.toolReadsOnly": {
+    "defaultMessage": "Reads only, so it runs without asking"
+  },
   "settings.agentMaps.toolRunsWithoutAsking": {
     "defaultMessage": "Runs without asking"
   },

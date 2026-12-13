@@ -4157,6 +4157,9 @@
   "settings.agentMaps.toolAskAgainLabel": {
     "defaultMessage": "Tanya semula sebelum menjalankan {name}"
   },
+  "settings.agentMaps.toolReadsOnly": {
+    "defaultMessage": "Hanya membaca, jadi ia berjalan tanpa bertanya"
+  },
   "settings.agentMaps.toolRunsWithoutAsking": {
     "defaultMessage": "Berjalan tanpa bertanya"
   },

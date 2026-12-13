@@ -327,7 +327,8 @@ describe("the agent's own site tools in the web pane", () => {
       'find_orders',
       { year: 2026 },
       undefined,
-      toolRevision((await maps.loadSiteTool(SHOP, 'find_orders'))!)
+      toolRevision((await maps.loadSiteTool(SHOP, 'find_orders'))!),
+      false
     );
     expect(run).toHaveBeenCalledWith('s2', expect.any(String), {
       origin: SHOP,

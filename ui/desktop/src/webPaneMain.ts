@@ -430,6 +430,12 @@ export function panePageUrl(owner: WebContents, sessionId: string): string | und
   return page && !page.isDestroyed() ? page.getURL() : undefined;
 }
 
+/** The page in a chat's pane, for a reading-only tool to read (siteToolReader.ts). */
+export function panePage(owner: WebContents, sessionId: string): WebContents | undefined {
+  const page = panes.get(paneKey(owner, sessionId))?.page;
+  return page && !page.isDestroyed() ? page : undefined;
+}
+
 /**
  * Runs `run` against the page in a chat's pane, counted as the agent's doing,
  * for the agent's own site tools (siteToolsMain.ts). Undefined when there's no pane.

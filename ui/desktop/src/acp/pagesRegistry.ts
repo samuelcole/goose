@@ -549,7 +549,9 @@ export async function callYourSiteTool(
   toolName: string,
   args: Record<string, unknown>,
   byUser?: UserRun,
-  revision?: string
+  revision?: string,
+  // Saved as reading only, in the revision named: it runs in the reader.
+  readsOnly = false
 ): Promise<PagesToolResult> {
   for (const entry of sessions.get(sessionId)?.values() ?? []) {
     if (!entry.yours) continue;
@@ -561,7 +563,17 @@ export async function callYourSiteTool(
       toolName,
       descriptor,
     };
-    return runCall(sessionId, callId, entry.documentId, entry, exposed, args, byUser, revision);
+    return runCall(
+      sessionId,
+      callId,
+      entry.documentId,
+      entry,
+      exposed,
+      args,
+      byUser,
+      revision,
+      readsOnly
+    );
   }
   return { text: `There's no tool of yours named ${toolName} on this site.`, isError: true };
 }
@@ -575,7 +587,8 @@ async function runCall(
   args: Record<string, unknown>,
   byUser?: UserRun,
   // The revision of the agent's own tool this call is pinned to, when known.
-  revision?: string
+  revision?: string,
+  readsOnly = false
 ): Promise<PagesToolResult> {
   // The user runs a site's tools from the pane: the agent's own, or the
   // page's. An app fragment's tools aren't a site's.
@@ -584,11 +597,15 @@ async function runCall(
     return { text: `${exposed.toolName} isn't one of your tools.`, isError: true };
   }
   if (entry.origin) {
-    // The agent's own tool never reads only: its code is the agent's, and
-    // the gate is what holds it, so its own claim isn't believed. Nor is a
+    // The agent's own tool reads only when it was saved that way, in the
+    // revision the handler runs (siteToolsPane.ts): then it runs in the
+    // reader, which can't change the page or send (siteToolReader.ts). Its
+    // annotations are never believed: its code is the agent's. Nor is a
     // page's, when the user runs it with no agent turn to ask in.
-    const annotations =
-      entry.yours || userRun
+    const reader = entry.yours && !userRun && readsOnly && revision !== undefined;
+    const annotations = reader
+      ? { readOnlyHint: true, destructiveHint: false }
+      : entry.yours || userRun
         ? {
             readOnlyHint: false,
             destructiveHint: exposed.descriptor.annotations?.destructiveHint === true,
