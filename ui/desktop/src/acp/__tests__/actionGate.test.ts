@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+// goose answers that it isn't always allowing these tools, so a page tool's
+// pin check (acp/siteToolApprovals.ts) passes without asking.
+vi.mock(import('../permissions'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  listTools: vi.fn().mockResolvedValue([]),
+}));
+
 Object.defineProperty(window, 'electron', {
   value: {
     pages: {

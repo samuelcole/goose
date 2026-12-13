@@ -9,10 +9,17 @@ interface GateRequest {
   tool: string;
   args: Record<string, unknown>;
   annotations?: Record<string, unknown>;
+  description?: string;
+  inputSchema?: unknown;
 }
 
 const TOOLS = [
-  { name: 'search', inputSchema: { type: 'object' }, annotations: { readOnlyHint: true } },
+  {
+    name: 'search',
+    description: 'Searches the site.',
+    inputSchema: { type: 'object' },
+    annotations: { readOnlyHint: true },
+  },
   { name: 'hold', inputSchema: { type: 'object' } },
 ];
 
@@ -118,6 +125,8 @@ describe('the site relay level gate', () => {
         tool: 'search',
         args: { q: 'x' },
         annotations: { readOnlyHint: true },
+        description: 'Searches the site.',
+        inputSchema: { type: 'object' },
       });
       expect(calls).toEqual([]);
       deliverGateAnswer(gate.requestId, { allow: true }, window);

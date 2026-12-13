@@ -3,9 +3,69 @@ import type {
   RequestPermissionResponse,
 } from '@agentclientprotocol/sdk/unstable';
 import type { Permission } from '../types/permissions';
-import { acpChatSessionActions, acpPermissionUserInputRequestId } from './chatSessionStore';
+import {
+  acpChatSessionActions,
+  acpChatSessionStore,
+  acpPermissionUserInputRequestId,
+} from './chatSessionStore';
 import type { AcpPermissionRequest } from './permissionRequestTypes';
 import { noteToolCallDeclined } from './siteServerReceipts';
+import { isPageOwnTool } from './pagesRegistry';
+import { listTools } from './permissions';
+import { pinSiteTool } from './siteToolApprovals';
+
+const PAGES_PREFIX = 'pages__';
+
+/**
+ * Whether this goose tool name is one a site controls: its own MCP server
+ * (`site_<host>__...`), or its page's own WebMCP tool through the pages
+ * extension. Not the pane's built-in tools or an app fragment's, which a
+ * site can't edit under a name goose would keep "Always allow" for.
+ */
+export function isPinnableSiteToolName(sessionId: string, toolName: string): boolean {
+  if (toolName.startsWith('site_')) return true;
+  return (
+    toolName.startsWith(PAGES_PREFIX) &&
+    isPageOwnTool(sessionId, toolName.slice(PAGES_PREFIX.length))
+  );
+}
+
+// The permission request's own toolCall carries no name (goose doesn't send
+// one for a permission request), so the goose tool name comes from the chat
+// message the earlier tool_call notification for this call already put in
+// the session: see distro/web-panes.md and build_permission_tool_call_update
+// in crates/goose/src/acp/server/tool_calls/conversion.rs.
+function resolvedToolName(sessionId: string, toolCallId: string): string | undefined {
+  const messages = acpChatSessionStore.getSnapshot(sessionId)?.messages ?? [];
+  for (const message of messages) {
+    for (const content of message.content) {
+      if (content.type !== 'toolRequest' || content.id !== toolCallId) continue;
+      const toolCall = content.toolCall;
+      const value = isRecordWithName(toolCall) ? toolCall.value : undefined;
+      if (isRecordWithName(value) && typeof value.name === 'string') return value.name;
+    }
+  }
+  return undefined;
+}
+
+function isRecordWithName(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+// Pins the tool exactly as goose lists it now, so a later call can tell
+// whether the site has changed it under the same name (acp/siteToolApprovals.ts).
+function pinIfSiteTool(sessionId: string, toolCallId: string): void {
+  const toolName = resolvedToolName(sessionId, toolCallId);
+  if (!toolName || !isPinnableSiteToolName(sessionId, toolName)) return;
+  void listTools(sessionId)
+    .then((tools) => {
+      const current = tools.find((tool) => tool.name === toolName);
+      if (current) pinSiteTool(toolName, current);
+    })
+    .catch((error: unknown) => {
+      console.error('[permissionRequests] Failed to pin an always-allowed site tool:', error);
+    });
+}
 
 interface PendingPermissionRequest {
   request: RequestPermissionRequest;
@@ -49,6 +109,9 @@ export function resolveAcpPermissionRequest(
   pendingRequests.delete(key);
   if (action === 'deny_once' || action === 'always_deny' || action === 'cancel') {
     noteToolCallDeclined(toolCallId);
+  }
+  if (action === 'always_allow') {
+    pinIfSiteTool(sessionId, toolCallId);
   }
   acpChatSessionActions.resolveUserInputRequest(
     sessionId,
