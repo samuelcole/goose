@@ -14,7 +14,7 @@ import type {
   ActResult,
   DescribedTarget,
 } from './webPaneMain';
-import type { GateAnswer, GateRequest } from './siteRelay';
+import type { GateAnswer, GateRequest, RelayToolInfo } from './siteRelay';
 import type { SiteToolOutcome, SiteToolRunRequest } from './siteToolsMain';
 import type { SiteRequestRecord } from './siteToolsNet';
 import type { PagesIpcResult, PagesIpcTool } from './acp/pagesIpc';
@@ -244,6 +244,9 @@ type ElectronAPI = {
     // The level gate for a site server's calls (acp/siteServerGate.ts).
     onGate: (handler: (request: GateRequest) => Promise<GateAnswer>) => () => void;
     onGateWithdraw: (handler: (requestId: string) => void) => () => void;
+    // A site server tool's last-remembered info, for pinning one at "Always
+    // allow" outside a call (acp/permissionRequests.ts, acp/siteToolApprovals.ts).
+    getToolInfo: (sessionId: string, toolName: string) => Promise<RelayToolInfo | undefined>;
   };
   // The "pages" MCP server goose attaches to a session (see src/pagesMcpServer.ts):
   // the renderer is the source of truth for a session's tool list and runs its
@@ -493,6 +496,8 @@ const electronAPI: ElectronAPI = {
         ipcRenderer.removeListener('site-relay:gate-withdraw', listener);
       };
     },
+    getToolInfo: (sessionId, toolName) =>
+      ipcRenderer.invoke('site-relay:tool-info', sessionId, toolName),
   },
   pages: {
     attach: (sessionId) => ipcRenderer.invoke('pages:attach', sessionId),

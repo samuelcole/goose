@@ -1,6 +1,13 @@
 import { createServer, type Server } from 'node:http';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { deliverGateAnswer, openRelay, stopSiteRelayForTests, type RelayOwner } from '../siteRelay';
+import {
+  deliverGateAnswer,
+  getRelayToolInfo,
+  openRelay,
+  registerSiteRelay,
+  stopSiteRelayForTests,
+  type RelayOwner,
+} from '../siteRelay';
 
 interface GateRequest {
   requestId: string;
@@ -196,5 +203,88 @@ describe('the site relay level gate', () => {
     deliverGateAnswer(gate.requestId, { allow: true }, window);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(calls).toEqual([]);
+  });
+});
+
+describe('getRelayToolInfo', () => {
+  it('reports a tool the relay remembered from tools/list, by its goose name', async () => {
+    const window = owner();
+    const relay = await openRelay('s1', siteUrl, window);
+    await (await post(relay, { id: 1, method: 'tools/list' })).text();
+    const host = new URL(siteUrl).host;
+
+    expect(getRelayToolInfo('s1', `site_${host.replace(/[.:]/g, '_')}__search`, window)).toEqual({
+      description: 'Searches the site.',
+      inputSchema: { type: 'object' },
+      annotations: { readOnlyHint: true },
+    });
+    expect(getRelayToolInfo('s1', `site_${host.replace(/[.:]/g, '_')}__hold`, window)).toEqual({
+      description: undefined,
+      inputSchema: { type: 'object' },
+      annotations: undefined,
+    });
+  });
+
+  it('also takes the plain tool name, not just the prefixed goose one', async () => {
+    const window = owner();
+    const relay = await openRelay('s1', siteUrl, window);
+    await (await post(relay, { id: 1, method: 'tools/list' })).text();
+
+    expect(getRelayToolInfo('s1', 'search', window)).toEqual({
+      description: 'Searches the site.',
+      inputSchema: { type: 'object' },
+      annotations: { readOnlyHint: true },
+    });
+  });
+
+  it('is undefined for a tool the relay never listed', async () => {
+    const window = owner();
+    const relay = await openRelay('s1', siteUrl, window);
+    await (await post(relay, { id: 1, method: 'tools/list' })).text();
+    const host = new URL(siteUrl).host;
+
+    expect(
+      getRelayToolInfo('s1', `site_${host.replace(/[.:]/g, '_')}__missing`, window)
+    ).toBeUndefined();
+  });
+
+  it('answers only the window the relay belongs to', async () => {
+    const window = owner();
+    const relay = await openRelay('s1', siteUrl, window);
+    await (await post(relay, { id: 1, method: 'tools/list' })).text();
+    const host = new URL(siteUrl).host;
+
+    expect(
+      getRelayToolInfo('s1', `site_${host.replace(/[.:]/g, '_')}__search`, {
+        ...owner(),
+        id: window.id + 1,
+      })
+    ).toBeUndefined();
+  });
+
+  it("answers main's tool-info request only for the window that asks", async () => {
+    const handlers = new Map<
+      string,
+      (event: { sender: RelayOwner }, ...args: unknown[]) => unknown
+    >();
+    registerSiteRelay({
+      handle: (channel, listener) => handlers.set(channel, listener),
+      on: () => {},
+    });
+    const window = owner();
+    const relay = await openRelay('s1', siteUrl, window);
+    await (await post(relay, { id: 1, method: 'tools/list' })).text();
+    const ask = handlers.get('site-relay:tool-info')!;
+
+    expect(ask({ sender: window }, 's1', 'search')).toEqual({
+      description: 'Searches the site.',
+      inputSchema: { type: 'object' },
+      annotations: { readOnlyHint: true },
+    });
+    expect(ask({ sender: { ...owner(), id: window.id + 1 } }, 's1', 'search')).toBeUndefined();
+  });
+
+  it('is undefined for a session with no relay open', () => {
+    expect(getRelayToolInfo('no-such-session', 'site_x__y', owner())).toBeUndefined();
   });
 });

@@ -20,6 +20,7 @@ import {
 } from 'node:http';
 import { Readable } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
+import { siteServerToolPrefix } from './acp/extensionKey';
 
 /** The minimum of Electron.WebContents this module needs; kept structural so tests don't need Electron. */
 export interface RelayOwner {
@@ -74,7 +75,7 @@ interface PendingGate {
 // A tool's shape as the site's own `tools/list` answer last described it,
 // which the gate also needs to tell whether a pinned "Always allow" still
 // matches (acp/siteToolApprovals.ts).
-interface RelayToolInfo {
+export interface RelayToolInfo {
   annotations?: Record<string, unknown>;
   description?: string;
   inputSchema?: unknown;
@@ -371,6 +372,26 @@ function askGate(
   });
 }
 
+/**
+ * A site server tool's last-remembered info, for pinning one at the moment
+ * the user says "Always allow" (acp/permissionRequests.ts), rather than at
+ * call time, when GateRequest already carries it. toolName may be the
+ * site's own tool name, or the goose name it's exposed under
+ * (`site_<host key>__<tool>`), whichever the caller has to hand. Only the window
+ * the relay belongs to is answered, as with its gate.
+ */
+export function getRelayToolInfo(
+  sessionId: string,
+  toolName: string,
+  asker: RelayOwner
+): RelayToolInfo | undefined {
+  const relay = relaysBySession.get(sessionId);
+  if (!relay || relay.owner.id !== asker.id) return undefined;
+  const prefix = siteServerToolPrefix(new URL(relay.target).host);
+  const plainTool = toolName.startsWith(prefix) ? toolName.slice(prefix.length) : toolName;
+  return relay.toolInfo.get(plainTool);
+}
+
 /** Only the window the relay belongs to can answer its questions. */
 export function deliverGateAnswer(requestId: string, answer: unknown, sender: RelayOwner): void {
   const pending = pendingGates.get(requestId);
@@ -479,6 +500,9 @@ export function registerSiteRelay(ipcMain: RelayIpcMain): void {
     closeRelay(sessionId as string, event.sender);
   });
   ipcMain.handle('site-relay:is-open', (_event, url) => isRelayOpen(String(url)));
+  ipcMain.handle('site-relay:tool-info', (event, sessionId, toolName) =>
+    getRelayToolInfo(sessionId as string, toolName as string, event.sender)
+  );
   ipcMain.on('site-relay:gate-answer', (event, requestId, answer) => {
     deliverGateAnswer(requestId as string, answer, event.sender);
   });

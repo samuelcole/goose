@@ -68,6 +68,7 @@ describe("the page's own tools and the pinned-approval check", () => {
     expect(checkSiteToolPin).toHaveBeenCalledWith(SESSION, `pages__${exposedName}`, {
       description: 'acts on the shop',
       inputSchema: undefined,
+      annotations: { destructiveHint: false },
     });
     expect(handler.call).toHaveBeenCalled();
     expect(result).toEqual({ text: `ran cancel_order` });
@@ -142,5 +143,74 @@ describe("the page's own tools and the pinned-approval check", () => {
 
     expect(checkSiteToolPin).not.toHaveBeenCalled();
     expect(handler.call).toHaveBeenCalled();
+  });
+});
+
+describe('pageOwnToolAnnotations', () => {
+  beforeEach(() => {
+    registry.resetPagesRegistryForTests();
+  });
+
+  it("reports a page's own tool's current annotations", () => {
+    const { exposedName } = offerPageTool('cancel_order');
+    expect(registry.pageOwnToolAnnotations(SESSION, exposedName)).toEqual({
+      destructiveHint: false,
+    });
+  });
+
+  it('reflects a changed annotation once the page registers it again', () => {
+    const { exposedName } = offerPageTool('cancel_order');
+    registry.setDocumentTools(
+      SESSION,
+      'doc-1',
+      'shop page',
+      [
+        {
+          name: 'cancel_order',
+          description: 'acts on the shop',
+          annotations: { readOnlyHint: true },
+        },
+      ],
+      echoHandler(),
+      ORIGIN
+    );
+    expect(registry.pageOwnToolAnnotations(SESSION, exposedName)).toEqual({
+      readOnlyHint: true,
+    });
+  });
+
+  it("isn't reported for the pane's own built-in tools", () => {
+    registry.setPaneTools(SESSION, [actingTool('webpane_open')], echoHandler());
+    expect(registry.pageOwnToolAnnotations(SESSION, 'webpane_open')).toBeUndefined();
+  });
+
+  it("isn't reported for an app fragment's tools", () => {
+    registry.setDocumentTools(
+      SESSION,
+      'frag-1',
+      'demo app',
+      [actingTool('do_thing')],
+      echoHandler()
+    );
+    const exposedName = registry.exposedToolName('demo app', 'do_thing');
+    expect(registry.pageOwnToolAnnotations(SESSION, exposedName)).toBeUndefined();
+  });
+
+  it("isn't reported for the agent's own saved tools", () => {
+    registry.setYourSiteTools(
+      SESSION,
+      'mine-1',
+      'shop yours',
+      [actingTool('find_orders')],
+      echoHandler(),
+      ORIGIN
+    );
+    const exposedName = registry.exposedToolName('shop yours', 'find_orders');
+    expect(registry.isPageOwnTool(SESSION, exposedName)).toBe(false);
+    expect(registry.pageOwnToolAnnotations(SESSION, exposedName)).toBeUndefined();
+  });
+
+  it('is undefined for a name nothing has exposed', () => {
+    expect(registry.pageOwnToolAnnotations(SESSION, 'pages__nothing__here')).toBeUndefined();
   });
 });

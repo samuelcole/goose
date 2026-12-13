@@ -3,7 +3,8 @@
 // site's own MCP server (distro/web-panes.md, "What a site may reach").
 // goose stores "Always allow" keyed only by the tool's goose name
 // (`<extension>__<tool>`), and that name never changes when a site edits
-// the tool's description or input schema. A pin is that tool exactly as it
+// the tool's description, input schema or annotations (which decide
+// whether Skink's own gate asks at all). A pin is that tool exactly as it
 // was shown when the user said Always, kept whole rather than hashed, like
 // a grant in toolGrants.ts. A tool that no longer matches its pin resets
 // goose's own permission and the pin, so the next call asks again.
@@ -14,6 +15,7 @@ const STORAGE_KEY = 'skink.siteToolApprovals';
 export interface SiteToolDescriptor {
   description?: string;
   inputSchema?: unknown;
+  annotations?: Record<string, unknown>;
 }
 
 type Pins = Record<string, string>;
@@ -70,6 +72,10 @@ function canonicalDescriptor(descriptor: SiteToolDescriptor): string {
       // A page tool with no schema is listed to goose with this one
       // (pagesMcpServer.ts), so that's what the user was shown.
       inputSchema: descriptor.inputSchema ?? { type: 'object', properties: {} },
+      // Unlike inputSchema, a tool with no annotations is shown to goose
+      // with none at all, so there's no forced default here: absent is its
+      // own value, distinct from a tool that declares annotations as {}.
+      annotations: descriptor.annotations ?? null,
     })
   );
 }

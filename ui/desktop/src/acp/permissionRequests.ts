@@ -10,7 +10,7 @@ import {
 } from './chatSessionStore';
 import type { AcpPermissionRequest } from './permissionRequestTypes';
 import { noteToolCallDeclined } from './siteServerReceipts';
-import { isPageOwnTool } from './pagesRegistry';
+import { isPageOwnTool, pageOwnToolAnnotations } from './pagesRegistry';
 import { listTools } from './permissions';
 import { pinSiteTool } from './siteToolApprovals';
 
@@ -52,15 +52,45 @@ function isRecordWithName(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+/**
+ * The annotations a pin needs for this tool name, which goose's own tool
+ * list (listTools) never carries. A page's own tool's are known locally
+ * (pagesRegistry.ts, synced from what the page registered); a site
+ * server's own tool's are known only in main, where its tools/list answer
+ * landed (siteRelay.ts), so this asks there. Failing to reach main still
+ * pins the tool, just without annotations, rather than leaving "Always
+ * allow" unpinned.
+ */
+export async function annotationsForPinnableTool(
+  sessionId: string,
+  toolName: string
+): Promise<Record<string, unknown> | undefined> {
+  if (toolName.startsWith(PAGES_PREFIX)) {
+    return pageOwnToolAnnotations(sessionId, toolName.slice(PAGES_PREFIX.length));
+  }
+  try {
+    const info = await window.electron.siteRelay.getToolInfo(sessionId, toolName);
+    return info?.annotations;
+  } catch {
+    return undefined;
+  }
+}
+
 // Pins the tool exactly as goose lists it now, so a later call can tell
 // whether the site has changed it under the same name (acp/siteToolApprovals.ts).
 function pinIfSiteTool(sessionId: string, toolCallId: string): void {
   const toolName = resolvedToolName(sessionId, toolCallId);
   if (!toolName || !isPinnableSiteToolName(sessionId, toolName)) return;
-  void listTools(sessionId)
-    .then((tools) => {
+  void Promise.all([listTools(sessionId), annotationsForPinnableTool(sessionId, toolName)])
+    .then(([tools, annotations]) => {
       const current = tools.find((tool) => tool.name === toolName);
-      if (current) pinSiteTool(toolName, current);
+      if (current) {
+        pinSiteTool(toolName, {
+          description: current.description,
+          inputSchema: current.inputSchema,
+          annotations,
+        });
+      }
     })
     .catch((error: unknown) => {
       console.error('[permissionRequests] Failed to pin an always-allowed site tool:', error);

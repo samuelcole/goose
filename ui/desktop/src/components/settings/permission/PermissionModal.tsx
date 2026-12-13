@@ -3,25 +3,36 @@ import { Button } from '../../ui/button';
 import { ChevronDownIcon, SlidersHorizontal, AlertCircle } from 'lucide-react';
 import { listTools, setToolPermissions } from '../../../acp/permissions';
 import type { ToolListItem, ToolPermissionLevel } from '../../../acp/permissions';
-import { isPinnableSiteToolName } from '../../../acp/permissionRequests';
+import {
+  annotationsForPinnableTool,
+  isPinnableSiteToolName,
+} from '../../../acp/permissionRequests';
 import { pinSiteTool, unpinSiteTool } from '../../../acp/siteToolApprovals';
 
 /**
  * Settings has its own save path to "always_allow", apart from goose's own
- * approval card: pins the tool as this dialog showed it, or drops the pin
- * for any other choice. Kept apart from the dialog so it's testable without
- * rendering it.
+ * approval card: pins the tool as this dialog showed it, with its current
+ * annotations (annotationsForPinnableTool, which goose's own tool list
+ * doesn't carry), or drops the pin for any other choice. Kept apart from
+ * the dialog so it's testable without rendering it.
  */
-export function applySiteToolApprovalChanges(
+export async function applySiteToolApprovalChanges(
   sessionId: string,
   tools: ToolListItem[],
   toolPermissions: { toolName: string; permission: ToolPermissionLevel }[]
-): void {
+): Promise<void> {
   for (const { toolName, permission } of toolPermissions) {
     if (!isPinnableSiteToolName(sessionId, toolName)) continue;
     if (permission === 'always_allow') {
       const tool = tools.find((candidate) => candidate.name === toolName);
-      if (tool) pinSiteTool(toolName, tool);
+      if (tool) {
+        const annotations = await annotationsForPinnableTool(sessionId, toolName);
+        pinSiteTool(toolName, {
+          description: tool.description,
+          inputSchema: tool.inputSchema,
+          annotations,
+        });
+      }
     } else {
       unpinSiteTool(toolName);
     }
@@ -173,7 +184,7 @@ export default function PermissionModal({ extensionName, onClose }: PermissionMo
       }
 
       await setToolPermissions(toolPermissions);
-      applySiteToolApprovalChanges(sessionId, tools, toolPermissions);
+      await applySiteToolApprovalChanges(sessionId, tools, toolPermissions);
       onClose();
     } catch (err) {
       console.error('Error saving permissions:', err);
