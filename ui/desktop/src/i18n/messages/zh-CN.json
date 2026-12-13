@@ -410,6 +410,9 @@
   "costTracker.costUnavailable": {
     "defaultMessage": "无法获取 {model} 的费用数据（输入 {inputTokens}、输出 {outputTokens} 词元）"
   },
+  "costTracker.includedInPlan": {
+    "defaultMessage": "包含在你的 {plan} 套餐中,该套餐有使用限额。按 API 价格,此对话约需 {cost}。"
+  },
   "costTracker.inputOutputTooltip": {
     "defaultMessage": "输入：{inputTokens} 词元（{inputCost}）| 输出：{outputTokens} 词元（{outputCost}）"
   },
@@ -2141,6 +2144,9 @@
   "messageQueue.waiting": {
     "defaultMessage": "等待中"
   },
+  "messageUsageStats.apiPrices": {
+    "defaultMessage": "按 API 价格"
+  },
   "messageUsageStats.cacheHitRate": {
     "defaultMessage": "（占输入的 {percent}%）"
   },
@@ -2161,6 +2167,9 @@
   },
   "messageUsageStats.firstToken": {
     "defaultMessage": "首个词元"
+  },
+  "messageUsageStats.includedInPlan": {
+    "defaultMessage": "包含在你的 {plan} 套餐中"
   },
   "messageUsageStats.input": {
     "defaultMessage": "输入"

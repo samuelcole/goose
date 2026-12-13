@@ -488,6 +488,9 @@
   "costTracker.costUnavailable": {
     "defaultMessage": "Geen kostengegevens voor {model} ({inputTokens} in, {outputTokens} uit)"
   },
+  "costTracker.includedInPlan": {
+    "defaultMessage": "Inbegrepen in je {plan}-abonnement, dat gebruikslimieten heeft. Tegen API-prijzen zou deze chat ongeveer {cost} kosten."
+  },
   "costTracker.inputOutputTooltip": {
     "defaultMessage": "In: {inputTokens} tokens ({inputCost}) | Uit: {outputTokens} tokens ({outputCost})"
   },
@@ -2234,6 +2237,9 @@
   "messageQueue.waiting": {
     "defaultMessage": "wacht"
   },
+  "messageUsageStats.apiPrices": {
+    "defaultMessage": "Tegen API-prijzen"
+  },
   "messageUsageStats.cacheHitRate": {
     "defaultMessage": "({percent}% van de input)"
   },
@@ -2254,6 +2260,9 @@
   },
   "messageUsageStats.firstToken": {
     "defaultMessage": "Eerste token"
+  },
+  "messageUsageStats.includedInPlan": {
+    "defaultMessage": "Inbegrepen in je {plan}-abonnement"
   },
   "messageUsageStats.input": {
     "defaultMessage": "In"

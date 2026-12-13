@@ -410,6 +410,9 @@
   "costTracker.costUnavailable": {
     "defaultMessage": "Данные о стоимости недоступны для {model} ({inputTokens} входных, {outputTokens} выходных токенов)"
   },
+  "costTracker.includedInPlan": {
+    "defaultMessage": "Входит в ваш тариф {plan} с лимитами использования. По ценам API этот чат стоил бы около {cost}."
+  },
   "costTracker.inputOutputTooltip": {
     "defaultMessage": "Ввод: {inputTokens} токенов ({inputCost}) | Вывод: {outputTokens} токенов ({outputCost})"
   },
@@ -2141,6 +2144,9 @@
   "messageQueue.waiting": {
     "defaultMessage": "ожидание"
   },
+  "messageUsageStats.apiPrices": {
+    "defaultMessage": "По ценам API"
+  },
   "messageUsageStats.cacheHitRate": {
     "defaultMessage": "({percent}% от ввода)"
   },
@@ -2161,6 +2167,9 @@
   },
   "messageUsageStats.firstToken": {
     "defaultMessage": "Первый токен"
+  },
+  "messageUsageStats.includedInPlan": {
+    "defaultMessage": "Входит в ваш тариф {plan}"
   },
   "messageUsageStats.input": {
     "defaultMessage": "Ввод"

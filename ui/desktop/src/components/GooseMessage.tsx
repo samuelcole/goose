@@ -130,6 +130,7 @@ function GooseMessage({
                     <MessageUsageStats
                       usage={message.metadata.usage}
                       operationLogs={message.metadata.operationLogs}
+                      provider={message.metadata.inference?.provider}
                     />
                   </div>
                 )}
@@ -171,6 +172,7 @@ function GooseMessage({
                     <MessageUsageStats
                       usage={message.metadata.usage}
                       operationLogs={message.metadata.operationLogs}
+                      provider={message.metadata.inference?.provider}
                     />
                   </div>
                 )}
@@ -230,6 +232,7 @@ function GooseMessage({
                     <MessageUsageStats
                       usage={message.metadata.usage}
                       operationLogs={message.metadata.operationLogs}
+                      provider={message.metadata.inference?.provider}
                     />
                   </div>
                 )}
