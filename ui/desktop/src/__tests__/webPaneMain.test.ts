@@ -990,3 +990,176 @@ describe('the first open of a fresh pane', () => {
     }
   });
 });
+
+describe('a page that sends the pane on while it loads', () => {
+  const sessionId = 's1';
+  const asked = 'https://www.google.com/search?q=oscars';
+  const landed = 'https://www.google.com/search?q=oscars&sei=abc';
+
+  // Electron's loadURL rejects with ERR_ABORTED the moment another main-frame
+  // navigation starts before the load finishes, carrying that navigation's
+  // URL; the pane then lands on it as usual (reproduced against Electron 45
+  // with a script redirect while an image was still loading).
+  function abortedError(url: string, code = 'ERR_ABORTED', errno = -3) {
+    return Object.assign(new Error(`${code} (${errno}) loading '${url}'`), { code, errno, url });
+  }
+
+  function redirectingPage(owner: FakeWebContentsInstance) {
+    const page = new FakeWebContents();
+    page.hostWebContents = owner;
+    guests.set(page.id, page);
+    let loading = false;
+    page.isLoading = () => loading;
+    const navigate = (url: string, title: string) => {
+      page.emit('did-start-navigation', { url, isMainFrame: true, isSameDocument: false });
+      page.setUrl(url, title);
+      page.emit('did-navigate', {}, url, 200);
+    };
+    const redirecting = vi.fn(async (target: string) => {
+      loading = true;
+      navigate(target, 'Redirecting');
+      page.emit('did-start-navigation', { url: landed, isMainFrame: true, isSameDocument: false });
+      setTimeout(() => {
+        page.setUrl(landed, 'oscars - Google Search');
+        page.emit('did-navigate', {}, landed, 200);
+        loading = false;
+        page.emit('did-stop-loading');
+      }, 50);
+      throw abortedError(landed);
+    });
+    page.loadURL = redirecting;
+    appHooks.webContentsCreated?.({}, owner);
+    owner.emit(
+      'will-attach-webview',
+      { preventDefault: vi.fn() },
+      {},
+      { src: 'about:blank', partition: 'persist:goose-web' }
+    );
+    owner.emit('did-attach-webview', {}, page);
+    return { page, navigate, redirecting };
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    guests.clear();
+    registerWebPaneIpc();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('reports the page the pane landed on, not ERR_ABORTED', async () => {
+    const owner = new FakeWebContents();
+    const { page } = redirectingPage(owner);
+    const opening = invoke('web-pane:open', { sender: owner }, sessionId, page.id, asked);
+    await vi.advanceTimersByTimeAsync(100);
+    await expect(opening).resolves.toMatchObject({
+      url: landed,
+      title: 'oscars - Google Search',
+      status: 200,
+    });
+  });
+
+  it("does the same for the user's own address-field navigation", async () => {
+    const owner = new FakeWebContents();
+    const { page } = redirectingPage(owner);
+    const going = invoke('web-pane:go', { sender: owner }, sessionId, page.id, asked);
+    await vi.advanceTimersByTimeAsync(100);
+    await expect(going).resolves.toMatchObject({ url: landed, title: 'oscars - Google Search' });
+  });
+
+  it('still fails an open that really failed', async () => {
+    const owner = new FakeWebContents();
+    const { page } = redirectingPage(owner);
+    page.loadURL = vi.fn(async (target: string) => {
+      page.emit('did-start-navigation', { url: target, isMainFrame: true, isSameDocument: false });
+      page.emit('did-start-navigation', { url: landed, isMainFrame: true, isSameDocument: false });
+      throw abortedError(target, 'ERR_NAME_NOT_RESOLVED', -105);
+    });
+    const opening = invoke('web-pane:open', { sender: owner }, sessionId, page.id, asked);
+    (opening as Promise<unknown>).catch(() => {});
+    await vi.advanceTimersByTimeAsync(100);
+    await expect(opening).rejects.toMatchObject({ code: 'ERR_NAME_NOT_RESOLVED' });
+  });
+
+  it('still fails an aborted open that nothing replaced', async () => {
+    const owner = new FakeWebContents();
+    const { page } = redirectingPage(owner);
+    // A response the pane turns into a download aborts the load in place.
+    page.loadURL = vi.fn(async (target: string) => {
+      page.emit('did-start-navigation', { url: target, isMainFrame: true, isSameDocument: false });
+      throw abortedError(target);
+    });
+    const opening = invoke('web-pane:open', { sender: owner }, sessionId, page.id, asked);
+    (opening as Promise<unknown>).catch(() => {});
+    await vi.advanceTimersByTimeAsync(100);
+    await expect(opening).rejects.toMatchObject({ code: 'ERR_ABORTED' });
+  });
+
+  it('still reports the page when only a frame inside it fails to load', async () => {
+    const owner = new FakeWebContents();
+    const { page } = redirectingPage(owner);
+    page.on('did-start-navigation', (details) => {
+      if ((details as { url: string }).url === landed) {
+        setTimeout(
+          () =>
+            page.emit(
+              'did-fail-load',
+              {},
+              -105,
+              'ERR_NAME_NOT_RESOLVED',
+              'https://ads.invalid/',
+              false
+            ),
+          10
+        );
+      }
+    });
+    const opening = invoke('web-pane:open', { sender: owner }, sessionId, page.id, asked);
+    await vi.advanceTimersByTimeAsync(100);
+    await expect(opening).resolves.toMatchObject({ url: landed });
+  });
+
+  it('fails an open whose replacing navigation fails', async () => {
+    const owner = new FakeWebContents();
+    const { page } = redirectingPage(owner);
+    const nowhere = 'http://nonexistent.invalid/x';
+    // Reproduced against Electron 45: the replacement fails, then Chromium
+    // commits its error page with no did-navigate.
+    page.loadURL = vi.fn(async (target: string) => {
+      page.isLoading = () => true;
+      page.emit('did-start-navigation', { url: target, isMainFrame: true, isSameDocument: false });
+      page.setUrl(target, 'Redirecting');
+      page.emit('did-navigate', {}, target, 200);
+      page.emit('did-start-navigation', { url: nowhere, isMainFrame: true, isSameDocument: false });
+      setTimeout(() => {
+        page.emit('did-fail-load', {}, -105, 'ERR_NAME_NOT_RESOLVED', nowhere, true);
+        page.emit('did-fail-load', {}, -3, '', target, true);
+        page.setUrl(nowhere, 'nonexistent.invalid/x');
+        page.isLoading = () => false;
+        page.emit('did-stop-loading');
+      }, 50);
+      throw abortedError(nowhere);
+    });
+    const opening = invoke('web-pane:open', { sender: owner }, sessionId, page.id, asked);
+    (opening as Promise<unknown>).catch(() => {});
+    await vi.advanceTimersByTimeAsync(100);
+    await expect(opening).rejects.toMatchObject({ code: 'ERR_NAME_NOT_RESOLVED', url: nowhere });
+  });
+
+  it('reports the page even if the replacing load never says it stopped', async () => {
+    const owner = new FakeWebContents();
+    const { page } = redirectingPage(owner);
+    page.loadURL = vi.fn(async (target: string) => {
+      page.isLoading = () => true;
+      page.emit('did-start-navigation', { url: target, isMainFrame: true, isSameDocument: false });
+      page.emit('did-start-navigation', { url: landed, isMainFrame: true, isSameDocument: false });
+      page.setUrl(landed, 'oscars - Google Search');
+      throw abortedError(landed);
+    });
+    const opening = invoke('web-pane:open', { sender: owner }, sessionId, page.id, asked);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await expect(opening).resolves.toMatchObject({ url: landed });
+  });
+});
