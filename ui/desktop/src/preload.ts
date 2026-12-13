@@ -21,7 +21,12 @@ import type { PagesIpcResult, PagesIpcTool } from './acp/pagesIpc';
 import type { Settings, SettingKey } from './utils/settings';
 import { defaultSettings } from './utils/settings';
 import type { OpenExternalUrlResult } from './utils/urlSecurity';
-import type { MapChangeSource, MemoryBridge, SiteToolRecord } from './skink/memory/types';
+import type {
+  MapChangeSource,
+  MemoryBridge,
+  MemoryModelRequest,
+  SiteToolRecord,
+} from './skink/memory/types';
 import type { DisclosureIpcBridge } from './skink/memory/disclosureGuard';
 import type { OtariIpcBridge } from './skink/otari/otariMain';
 import type { LocalModelsMachineInfo } from './skink/localModels/localModelsMain';
@@ -555,6 +560,24 @@ const electronAPI: ElectronAPI = {
       ipcRenderer.invoke('skink-memory:put-site-tool', sessionId, origin, name, body),
     deleteSiteTool: (origin: string, name: string) =>
       ipcRenderer.invoke('skink-memory:delete-site-tool', origin, name),
+    onModelRequest: (handler) => {
+      const listener = (
+        _event: Electron.IpcRendererEvent,
+        payload: { id: string; request: MemoryModelRequest }
+      ) => {
+        handler(payload.request).then(
+          (text) => ipcRenderer.send('skink-memory:model-result', payload.id, { text }),
+          (error: unknown) =>
+            ipcRenderer.send('skink-memory:model-result', payload.id, {
+              error: error instanceof Error ? error.message : 'The model could not answer.',
+            })
+        );
+      };
+      ipcRenderer.on('skink-memory:model-request', listener);
+      return () => {
+        ipcRenderer.removeListener('skink-memory:model-request', listener);
+      };
+    },
   },
   memoryAgent: {
     attach: (sessionId: string) => ipcRenderer.invoke('memory-agent:attach', sessionId),

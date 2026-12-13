@@ -25,7 +25,7 @@ beforeEach(() => {
   } as never);
 });
 
-describe('the memory server thinking with goose\'s model', () => {
+describe("the memory server thinking with goose's model", () => {
   it('asks goose for one completion with only what the memory server sent', async () => {
     const text = await answerMemoryModel({
       system: 'Judge these memories.',
@@ -40,25 +40,25 @@ describe('the memory server thinking with goose\'s model', () => {
 
   it('refuses when no model is set up', async () => {
     defaultsRead.mockResolvedValue({ providerId: null, modelId: null });
-    await expect(
-      answerMemoryModel({ messages: [{ role: 'user', text: 'x' }] })
-    ).rejects.toThrow('No model is set up');
+    await expect(answerMemoryModel({ messages: [{ role: 'user', text: 'x' }] })).rejects.toThrow(
+      'No model is set up'
+    );
     expect(complete).not.toHaveBeenCalled();
   });
 
   it('refuses an ACP agent provider, which has tools of its own', async () => {
     defaultsRead.mockResolvedValue({ providerId: 'claude-acp', modelId: 'default' });
     providersList.mockResolvedValue({ entries: [{ providerId: 'claude-acp', acp: true }] });
-    await expect(
-      answerMemoryModel({ messages: [{ role: 'user', text: 'x' }] })
-    ).rejects.toThrow('No model is set up');
+    await expect(answerMemoryModel({ messages: [{ role: 'user', text: 'x' }] })).rejects.toThrow(
+      'No model is set up'
+    );
     expect(complete).not.toHaveBeenCalled();
   });
 
-  it('hides the provider\'s own error, which can name the user\'s account', async () => {
+  it("hides the provider's own error, which can name the user's account", async () => {
     complete.mockRejectedValue(new Error('401 for account sam@example.com'));
-    await expect(
-      answerMemoryModel({ messages: [{ role: 'user', text: 'x' }] })
-    ).rejects.toThrow(/^The model could not answer\.$/);
+    await expect(answerMemoryModel({ messages: [{ role: 'user', text: 'x' }] })).rejects.toThrow(
+      /^The model could not answer\.$/
+    );
   });
 });

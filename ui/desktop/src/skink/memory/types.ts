@@ -90,6 +90,12 @@ export type MemoryInstallStatus =
   | { state: 'installed' }
   | { state: 'failed' };
 
+/** One model call the memory server asks of the app (MCP sampling). */
+export interface MemoryModelRequest {
+  system?: string;
+  messages: Array<{ role: 'user' | 'assistant'; text: string }>;
+}
+
 export interface MemoryState {
   enabled: boolean;
   server: MemoryServerStatus;
@@ -130,6 +136,8 @@ export interface MemoryBridge {
     body: SiteToolRecord
   ): Promise<boolean>;
   deleteSiteTool(origin: string, name: string): Promise<boolean>;
+  // Answers the memory server's model calls in this window (memoryModel.ts).
+  onModelRequest(handler: (request: MemoryModelRequest) => Promise<string>): () => void;
 }
 
 export interface SiteToolRecord {

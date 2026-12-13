@@ -9,7 +9,13 @@ import path from 'node:path';
 import type { Readable } from 'node:stream';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import type { CallToolRequest } from '@modelcontextprotocol/sdk/types.js';
+import {
+  CreateMessageRequestSchema,
+  ErrorCode,
+  McpError,
+  type CallToolRequest,
+  type CreateMessageResult,
+} from '@modelcontextprotocol/sdk/types.js';
 import type { MemoryRuntime } from './memoryRuntime';
 import { noteRecalled } from './recalledLedger';
 import {
@@ -25,6 +31,7 @@ import {
   type SiteToolRecord,
   type MemoryBackend,
   type MemoryMode,
+  type MemoryModelRequest,
   type MemoryProvenance,
   type MemoryServerStatus,
   type MemorySettings,
@@ -97,6 +104,11 @@ export interface MemoryHostOptions {
   runtime?: MemoryRuntime;
   /** Overridable for tests; defaults to DEFAULT_RESTART_BACKOFF. */
   restartBackoff?: RestartBackoff;
+  /**
+   * Answers the memory server's model calls with the model goose is set to
+   * use. Without it the server is offered no model and works without one.
+   */
+  complete?: (request: MemoryModelRequest) => Promise<string>;
 }
 
 export interface MemoryHost {
@@ -149,32 +161,8 @@ export function resolveMemorySettings(raw: unknown): MemorySettings {
   return { backend, mode };
 }
 
-const PROVIDER_API_KEY_ENV: Record<string, string> = {
-  openai: 'OPENAI_API_KEY',
-  anthropic: 'ANTHROPIC_API_KEY',
-  google: 'GOOGLE_API_KEY',
-  groq: 'GROQ_API_KEY',
-  openrouter: 'OPENROUTER_API_KEY',
-};
-
-/**
- * goose's provider/model are normally only visible through its config.yaml,
- * which this process doesn't read (see the unit report: avoids reimplementing
- * goose's config path resolution and keyring access from the desktop main
- * process). This only sees an override through the env vars goose itself
- * honors, so most installs configured through the Settings UI alone get
- * 'none' here; that's the accepted behavior, not a bug.
- */
-export function chooseLlmId(env: Record<string, string | undefined>): string {
-  const provider = env.GOOSE_PROVIDER?.trim().toLowerCase();
-  const model = env.GOOSE_MODEL?.trim();
-  if (!provider || !model) return 'none';
-  if (provider === 'ollama') return `ollama:${model}`;
-  const keyVar = PROVIDER_API_KEY_ENV[provider];
-  if (keyVar && env[keyVar]) return `${provider}:${model}`;
-  return 'none';
-}
-
+// The server gets no provider, model or key: it asks the app for a model over
+// MCP sampling (`--llm client`), and the app answers through goose.
 function buildChildEnv(
   env: Record<string, string | undefined>,
   storageDir: string
@@ -182,19 +170,24 @@ function buildChildEnv(
   const out: Record<string, string> = {};
   if (env.PATH) out.PATH = env.PATH;
   if (env.HOME) out.HOME = env.HOME;
-  const provider = env.GOOSE_PROVIDER?.trim().toLowerCase();
-  if (chooseLlmId(env) === 'none') {
-    // No model call will be made, so no credential goes to the server.
-  } else if (provider === 'ollama' && env.OLLAMA_HOST) {
-    out.OLLAMA_HOST = env.OLLAMA_HOST;
-  } else if (provider) {
-    const keyVar = PROVIDER_API_KEY_ENV[provider];
-    if (keyVar && env[keyVar]) out[keyVar] = env[keyVar] as string;
-  }
   // Keeps the one-time embedding model download inside the app's own
   // storage dir (distro/memory/CONTRACT.md: "--storage holds everything").
   out.HF_HOME = path.join(storageDir, 'hf-cache');
   return out;
+}
+
+function toModelRequest(params: {
+  systemPrompt?: string;
+  messages: Array<{ role: 'user' | 'assistant'; content: unknown }>;
+}): MemoryModelRequest {
+  const messages = params.messages.map((message) => {
+    const content = message.content as { type?: string; text?: unknown };
+    if (content?.type !== 'text' || typeof content.text !== 'string') {
+      throw new McpError(ErrorCode.InvalidParams, 'Only text messages are answered.');
+    }
+    return { role: message.role, text: content.text };
+  });
+  return { ...(params.systemPrompt && { system: params.systemPrompt }), messages };
 }
 
 export interface FindMemoryProjectDirOptions {
@@ -248,7 +241,7 @@ export function buildMemoryCommand(params: {
     '--storage',
     params.storageDir,
     '--llm',
-    chooseLlmId(params.env),
+    'client',
     '--embedding',
     EMBEDDING_MODEL,
   ];
@@ -421,7 +414,25 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
       stderr: 'pipe',
     });
     forwardStderr(transport, logger);
-    const newClient = new Client({ name: 'skink-desktop', version: '0.0.0' });
+    const complete = options.complete;
+    const newClient = new Client(
+      { name: 'skink-desktop', version: '0.0.0' },
+      { capabilities: complete ? { sampling: {} } : {} }
+    );
+    if (complete) {
+      newClient.setRequestHandler(
+        CreateMessageRequestSchema,
+        async (request): Promise<CreateMessageResult> => {
+          const modelRequest = toModelRequest(request.params);
+          try {
+            const text = await complete(modelRequest);
+            return { role: 'assistant', content: { type: 'text', text }, model: 'goose' };
+          } catch {
+            throw new McpError(ErrorCode.InternalError, 'The model could not answer.');
+          }
+        }
+      );
+    }
 
     try {
       await newClient.connect(transport, {

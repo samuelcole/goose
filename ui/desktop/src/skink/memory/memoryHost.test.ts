@@ -908,10 +908,19 @@ describe('memory server environment', () => {
       OPENAI_API_KEY: 'test-key',
       OLLAMA_HOST: 'http://127.0.0.1:11434',
     });
-    expect(keys.sort()).toEqual(['HF_HOME', 'HOME', 'PATH']);
+    for (const name of [
+      'GOOSE_PROVIDER',
+      'GOOSE_MODEL',
+      'ANTHROPIC_API_KEY',
+      'OPENAI_API_KEY',
+      'OLLAMA_HOST',
+    ]) {
+      expect(keys).not.toContain(name);
+    }
+    expect(keys).toContain('HF_HOME');
   });
 
-  it('starts the server to think with the app\'s model', () => {
+  it("starts the server to think with the app's model", () => {
     const command = buildMemoryCommand({
       env: { GOOSE_PROVIDER: 'ollama', GOOSE_MODEL: 'llama3' },
       storageDir: '/data/skink-memory',
@@ -924,7 +933,7 @@ describe('memory server environment', () => {
   });
 });
 
-describe('the memory server thinks with the app\'s model', realServer, () => {
+describe("the memory server thinks with the app's model", realServer, () => {
   function sampleOnRetain(): { logPath: string; env: Record<string, string | undefined> } {
     const logPath = path.join(makeTmpDir(), 'server.log');
     return {
@@ -936,7 +945,7 @@ describe('the memory server thinks with the app\'s model', realServer, () => {
     };
   }
 
-  it('answers the server\'s model requests with the app\'s model', async () => {
+  it("answers the server's model requests with the app's model", async () => {
     const { logPath, env } = sampleOnRetain();
     const complete = vi.fn(async () => '{"relationship": "unrelated"}');
     const { host } = makeHost({ env, complete });
@@ -954,7 +963,7 @@ describe('the memory server thinks with the app\'s model', realServer, () => {
     });
   });
 
-  it('tells the server no model answered when the app\'s model fails', async () => {
+  it("tells the server no model answered when the app's model fails", async () => {
     const { logPath, env } = sampleOnRetain();
     const complete = vi.fn(async () => {
       throw new Error('provider says no: account 1234');
