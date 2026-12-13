@@ -38,6 +38,12 @@ const RECALL_INPUT_SCHEMA = {
       maximum: AGENT_RECALL_LIMITS.maxMemories,
       description: `Maximum number of memories to return (default ${AGENT_RECALL_LIMITS.defaultMemories}).`,
     },
+    with_source: {
+      type: 'boolean',
+      description:
+        'Also return, with each memory written from something the user said, that ' +
+        'message in their own words. Use it when the exact wording matters.',
+    },
   },
   required: ['query'],
   additionalProperties: false,
@@ -47,12 +53,18 @@ const recallArgsSchema = z
   .object({
     query: z.string().min(1).max(RECALL_QUERY_MAX_CHARS),
     top_k: z.number().int().min(1).max(AGENT_RECALL_LIMITS.maxMemories).optional(),
+    with_source: z.boolean().optional(),
   })
   .strict();
 
 /** The only part of memoryHost.ts this server needs; kept structural so tests can fake it. */
 export interface AgentRecallHost {
-  recallForAgent(sessionId: string, query: string, topK?: number): Promise<RecalledMemory[]>;
+  recallForAgent(
+    sessionId: string,
+    query: string,
+    topK?: number,
+    withSource?: boolean
+  ): Promise<RecalledMemory[]>;
 }
 
 /** The minimum of Electron.WebContents this module needs; kept structural so tests don't need Electron. */
@@ -181,7 +193,10 @@ async function handleHttpRequest(
 }
 
 function formatMemoryLine(memory: RecalledMemory, index: number): string {
-  return `${index + 1}. From chat ${memory.provenance.chat_id} on ${memory.provenance.at}: ${memory.content}`;
+  const line = `${index + 1}. From chat ${memory.provenance.chat_id} on ${memory.provenance.at}: ${memory.content}`;
+  return memory.source === undefined
+    ? line
+    : `${line}\n   The user's own words: ${JSON.stringify(memory.source)}`;
 }
 
 function toRecallResult(memories: RecalledMemory[]) {
@@ -197,6 +212,7 @@ function toRecallResult(memories: RecalledMemory[]) {
         content: memory.content,
         provenance: memory.provenance,
         ...(memory.score !== undefined ? { score: memory.score } : {}),
+        ...(memory.source !== undefined ? { source: memory.source } : {}),
       })),
     },
   };
@@ -227,12 +243,15 @@ function buildMcpServer(binding: Binding): McpServer {
     }
     const parsed = recallArgsSchema.safeParse(args);
     if (!parsed.success) {
-      return invalidArgsResult("recall accepts only 'query' (required) and 'top_k' (optional).");
+      return invalidArgsResult(
+        "recall accepts only 'query' (required), 'top_k' and 'with_source' (optional)."
+      );
     }
     const memories = await binding.host.recallForAgent(
       binding.sessionId,
       parsed.data.query,
-      parsed.data.top_k
+      parsed.data.top_k,
+      parsed.data.with_source
     );
     return toRecallResult(memories);
   });

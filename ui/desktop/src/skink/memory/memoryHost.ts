@@ -123,7 +123,12 @@ export interface MemoryHost {
   start: () => Promise<void>;
   recallForTurn: (sessionId: string, text: string) => Promise<RecalledMemory[]>;
   /** For the agent's own `recall` tool in modes 'tools'/'both' (memoryAgentServer.ts). */
-  recallForAgent: (sessionId: string, query: string, topK?: number) => Promise<RecalledMemory[]>;
+  recallForAgent: (
+    sessionId: string,
+    query: string,
+    topK?: number,
+    withSource?: boolean
+  ) => Promise<RecalledMemory[]>;
   retainUserTurn: (sessionId: string, text: string) => Promise<void>;
   retainObserved: (sessionId: string, site: string, text: string) => Promise<void>;
   retainInferred: (sessionId: string, site: string, text: string) => Promise<void>;
@@ -288,13 +293,15 @@ function isValidRecalledMemory(value: unknown): value is RecalledMemory {
   if (typeof value.content !== 'string') return false;
   if (!isValidProvenance(value.provenance)) return false;
   if (value.score !== undefined && typeof value.score !== 'number') return false;
+  if (value.source !== undefined && typeof value.source !== 'string') return false;
   return true;
 }
 
 function sanitizeRecalledMemories(
   raw: unknown,
   limits: RecallLimits,
-  maxMemories = limits.maxMemories
+  maxMemories = limits.maxMemories,
+  withSource = false
 ): RecalledMemory[] {
   if (!isPlainObject(raw) || !Array.isArray(raw.memories)) return [];
   const result: RecalledMemory[] = [];
@@ -302,12 +309,23 @@ function sanitizeRecalledMemories(
   for (const entry of raw.memories) {
     if (result.length >= maxMemories) break;
     if (!isValidRecalledMemory(entry)) continue;
-    if (entry.content.length > limits.maxCharsPerMemory) continue;
-    if (totalChars + entry.content.length > limits.maxTotalChars) break;
-    totalChars += entry.content.length;
-    result.push(entry);
+    const { source, ...memory } = entry;
+    const kept: RecalledMemory =
+      withSource && source !== undefined ? { ...memory, source } : memory;
+    const chars = kept.content.length + (kept.source?.length ?? 0);
+    if (chars > limits.maxCharsPerMemory) continue;
+    if (totalChars + chars > limits.maxTotalChars) break;
+    totalChars += chars;
+    result.push(kept);
   }
   return newestFirst(result);
+}
+
+/** Everything recall put in front of the agent, for the disclosure guard. */
+function recalledText(memories: RecalledMemory[]): string[] {
+  return memories.flatMap((memory) =>
+    memory.source === undefined ? [memory.content] : [memory.content, memory.source]
+  );
 }
 
 /**
@@ -584,7 +602,8 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
   async function recallForAgent(
     sessionId: string,
     query: string,
-    topK?: number
+    topK?: number,
+    withSource = false
   ): Promise<RecalledMemory[]> {
     const settings = resolveMemorySettings(options.readMemorySettings());
     maybeAutoStart(settings.backend);
@@ -605,7 +624,11 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     try {
       const params: CallToolRequest['params'] = {
         name: 'recall',
-        arguments: { query: trimmedQuery, top_k: clampedTopK },
+        arguments: {
+          query: trimmedQuery,
+          top_k: clampedTopK,
+          ...(withSource ? { with_source: true } : {}),
+        },
       };
       const result = await activeClient.callTool(params, undefined, {
         timeout: AGENT_RECALL_LIMITS.timeoutMs,
@@ -614,12 +637,10 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
       const memories = sanitizeRecalledMemories(
         result.structuredContent,
         AGENT_RECALL_LIMITS,
-        clampedTopK
+        clampedTopK,
+        withSource
       );
-      noteRecalled(
-        sessionId,
-        memories.map((memory) => memory.content)
-      );
+      noteRecalled(sessionId, recalledText(memories));
       return memories;
     } catch {
       return [];

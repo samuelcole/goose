@@ -143,10 +143,12 @@ async def test_a_page_never_supersedes_a_fact_the_model_wrote(tmp_path):
 
 
 async def test_a_newer_message_supersedes_one_fact_and_leaves_the_other(tmp_path):
-    later = "actually I eat fish now"
-    pescatarian = "The user is pescatarian."
+    later = "actually I eat meat again"
+    # Retain compares only memories similar enough (0.85 with the default
+    # embedder); "pescatarian" against "vegetarian" isn't.
+    no_longer = "The user is no longer vegetarian."
     model = Model(
-        _writer({MESSAGE: [VEGETARIAN, LEITH], later: [pescatarian]}, relationship="conflict"),
+        _writer({MESSAGE: [VEGETARIAN, LEITH], later: [no_longer]}, relationship="conflict"),
         judges_keep=True,
     )
     async with mcp_client(
@@ -156,7 +158,7 @@ async def test_a_newer_message_supersedes_one_fact_and_leaves_the_other(tmp_path
         await _retain(session, later)
 
     records = _by_content(tmp_path)
-    assert records[pescatarian]["status"] == "active"
+    assert records[no_longer]["status"] == "active"
     assert records[VEGETARIAN]["status"] == "superseded"
     assert records[LEITH]["status"] == "active"
     assert [record["content"] for record in _raw(tmp_path)] == [MESSAGE, later]

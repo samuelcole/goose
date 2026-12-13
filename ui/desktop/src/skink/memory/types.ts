@@ -28,6 +28,9 @@ export interface RecalledMemory {
   content: string;
   provenance: MemoryProvenance;
   score?: number;
+  // For a memory the model wrote from a message: that message, as the user
+  // typed it. Present only when the agent's recall asked for it.
+  source?: string;
 }
 
 export interface RecallLimits {
