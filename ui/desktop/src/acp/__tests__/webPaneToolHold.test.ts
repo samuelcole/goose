@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WebPaneEvent } from '../../webPaneMain';
 
+// goose answers that it isn't always allowing these tools, so a page tool's
+// pin check (acp/siteToolApprovals.ts) passes without asking.
+vi.mock(import('../permissions'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  listTools: vi.fn().mockResolvedValue([]),
+}));
+
 // A provider caches a prompt from its first token, and the tool list comes
 // first, so a site's tools dropping out for one request and coming back makes
 // two requests re-send the whole chat. These run the real registry and pane.
