@@ -82,6 +82,12 @@ describe('site tool approval pins', () => {
     expect(setToolPermissions).not.toHaveBeenCalled();
   });
 
+  it("asks when goose's tool list can't be read, without touching goose's permission", async () => {
+    vi.mocked(listTools).mockRejectedValue(new Error('goose is reconnecting'));
+    expect(await checkSiteToolPin('s1', TOOL, DESCRIPTOR)).toBe('violated');
+    expect(setToolPermissions).not.toHaveBeenCalled();
+  });
+
   it('forgets a pin when unpinned', () => {
     pinSiteTool(TOOL, DESCRIPTOR);
     unpinSiteTool(TOOL);

@@ -172,8 +172,8 @@ export default function PermissionModal({ extensionName, onClose }: PermissionMo
         return;
       }
 
-      applySiteToolApprovalChanges(sessionId, tools, toolPermissions);
       await setToolPermissions(toolPermissions);
+      applySiteToolApprovalChanges(sessionId, tools, toolPermissions);
       onClose();
     } catch (err) {
       console.error('Error saving permissions:', err);

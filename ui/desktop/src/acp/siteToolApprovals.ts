@@ -110,7 +110,14 @@ export async function checkSiteToolPin(
   descriptor: SiteToolDescriptor
 ): Promise<'ok' | 'violated'> {
   if (!hasSiteToolPin(toolName)) {
-    const tools = await listTools(sessionId).catch(() => []);
+    let tools: Awaited<ReturnType<typeof listTools>>;
+    try {
+      tools = await listTools(sessionId);
+    } catch {
+      // goose may be always allowing it, so the user is asked. Its permission
+      // is left alone: resetting it could loosen a "never allow".
+      return 'violated';
+    }
     const current = tools.find((tool) => tool.name === toolName);
     if (current?.permission !== 'always_allow') return 'ok';
     return revokeAndReset(toolName);
