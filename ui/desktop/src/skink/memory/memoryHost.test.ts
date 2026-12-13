@@ -19,6 +19,7 @@ import {
 } from './memoryHost';
 import type { MemoryRuntime, MemoryRuntimeStatus } from './memoryRuntime';
 import {
+  AGENT_RECALL_LIMITS,
   DEFAULT_MEMORY_BACKEND,
   DEFAULT_MEMORY_MODE,
   type MemoryBackend,
@@ -408,6 +409,81 @@ describe('memoryHost', realServer, () => {
     const memories = await host.recallForAgent('session-1', 'agent query', 3);
     expect(memories).toEqual([{ content: 'agent recalled this', provenance }]);
     expect(recalledTexts('session-1')).toEqual(['agent recalled this']);
+  });
+
+  describe('the message behind a memory the model wrote', () => {
+    const fact = 'The user is vegetarian.';
+    const said = "oh can you show me vegetarian recipes, i don't eat meat";
+
+    async function hostWithSource(memories: unknown[]) {
+      const storageDir = makeTmpDir();
+      const resultPath = path.join(storageDir, 'recall-result.json');
+      const logPath = path.join(storageDir, 'calls.log');
+      fs.writeFileSync(resultPath, JSON.stringify({ memories }));
+      const { host } = makeHost({
+        storageDir,
+        env: {
+          ...process.env,
+          SKINK_MEMORY_COMMAND: fakeServerCommand([
+            '--recall-result-file',
+            resultPath,
+            '--log',
+            logPath,
+          ]),
+        },
+      });
+      await host.start();
+      const recallArguments = () =>
+        readLogLines(logPath)
+          .filter((entry) => entry.tool === 'recall')
+          .map((entry) => entry.arguments);
+      return { host, recallArguments };
+    }
+
+    it('reaches the agent only when it asks, and is recorded as recalled text', async () => {
+      const provenance = provenanceAt('2026-12-01T00:00:00Z');
+      const { host, recallArguments } = await hostWithSource([
+        { content: fact, provenance, source: said },
+      ]);
+
+      expect(await host.recallForAgent('session-1', 'diet', 3, true)).toEqual([
+        { content: fact, provenance, source: said },
+      ]);
+      expect(recallArguments()).toEqual([{ query: 'diet', top_k: 3, with_source: true }]);
+      expect(recalledTexts('session-1')).toEqual([fact, said]);
+    });
+
+    it('is never sent with a recall that did not ask for it', async () => {
+      const provenance = provenanceAt('2026-12-01T00:00:00Z');
+      const { host, recallArguments } = await hostWithSource([
+        { content: fact, provenance, source: said },
+      ]);
+
+      expect(await host.recallForAgent('session-1', 'diet', 3)).toEqual([
+        { content: fact, provenance },
+      ]);
+      expect(await host.recallForTurn('session-1', 'what should I cook?')).toEqual([
+        { content: fact, provenance },
+      ]);
+      for (const args of recallArguments()) expect(args).not.toHaveProperty('with_source');
+      expect(recalledTexts('session-1')).not.toContain(said);
+    });
+
+    it('counts against the per-memory cap, like the memory itself', async () => {
+      const provenance = provenanceAt('2026-12-01T00:00:00Z');
+      const { host } = await hostWithSource([
+        { content: fact, provenance, source: 'x'.repeat(AGENT_RECALL_LIMITS.maxCharsPerMemory) },
+      ]);
+
+      expect(await host.recallForAgent('session-1', 'diet', 3, true)).toEqual([]);
+    });
+
+    it('drops a memory whose source is not text', async () => {
+      const provenance = provenanceAt('2026-12-01T00:00:00Z');
+      const { host } = await hostWithSource([{ content: fact, provenance, source: 42 }]);
+
+      expect(await host.recallForAgent('session-1', 'diet', 3, true)).toEqual([]);
+    });
   });
 
   async function hostRecalling(count: number, content: (i: number) => string) {
