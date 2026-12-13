@@ -3,11 +3,13 @@ import type { WebPaneEvent } from '../../webPaneMain';
 
 const setDocumentTools = vi.fn();
 const removeDocumentTools = vi.fn();
+const holdDocumentTools = vi.fn();
 const setPaneTools = vi.fn();
 const wirePagesRegistry = vi.fn();
 vi.mock('../pagesRegistry', () => ({
   setDocumentTools,
   removeDocumentTools,
+  holdDocumentTools,
   setPaneTools,
   wirePagesRegistry,
   runPageToolAsUser: vi.fn(async () => ({ kind: 'ran' })),
@@ -1775,7 +1777,7 @@ describe('web pane', () => {
     });
   });
 
-  it('offers page tools per document only once the origin has a grant, and withdraws them on navigation and close', async () => {
+  it('offers page tools per document only once the origin has a grant, holds them for the next page on the same site, and withdraws them on close', async () => {
     await webPane.attachPagesSession('s1');
     grants.requestGrant('s1', 'https://tale.fyi');
     grants.getGrantPrompt()!.answer('always');
@@ -1812,6 +1814,7 @@ describe('web pane', () => {
     emit({ type: 'tools', sessionId: 's1', documentId: 'stale-doc', tools: [] });
     expect(setDocumentTools).toHaveBeenCalledTimes(1);
 
+    // The next page on the same site keeps them listed until it registers its own.
     emit({
       type: 'document',
       sessionId: 's1',
@@ -1819,10 +1822,11 @@ describe('web pane', () => {
       host: 'tale.fyi',
       origin: 'https://tale.fyi',
     });
-    expect(removeDocumentTools).toHaveBeenCalledWith('s1', 'doc-1');
+    expect(holdDocumentTools).toHaveBeenCalledWith('s1', 'doc-1');
+    expect(removeDocumentTools).not.toHaveBeenCalled();
 
     emit({ type: 'closed', sessionId: 's1' });
-    expect(removeDocumentTools).toHaveBeenCalledWith('s1', 'doc-2');
+    expect(removeDocumentTools).toHaveBeenCalledWith('s1', 'doc-1');
   });
 
   it('offers tools a granted document registers later, and withdraws them when it unregisters all of them', async () => {
