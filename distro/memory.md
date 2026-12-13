@@ -89,7 +89,7 @@ Other OMP clients can use the store through the protocol's runtime calls: `skink
 
 ## Swapping in another memory system
 
-Set `SKINK_MEMORY_COMMAND` to a JSON array with the command that starts your server, for example `["node", "/path/to/server.mjs"]`. The app checks that it offers all four tools and treats it as unavailable otherwise. To wrap another HEAMS memory system instead, add it to `distro/memory/src/skink_memory/backends.py`.
+Set `SKINK_MEMORY_COMMAND` to a JSON array with the command that starts your server, for example `["node", "/path/to/server.mjs"]`. The app checks that it offers all four tools and treats it as unavailable otherwise. skink-memory has one engine, its own; to try another HEAMS memory system, run it behind this contract as its own server.
 
 ## Known limits
 
