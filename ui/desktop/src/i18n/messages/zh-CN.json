@@ -4157,6 +4157,9 @@
   "settings.agentMaps.toolAskAgainLabel": {
     "defaultMessage": "运行 {name} 前重新询问"
   },
+  "settings.agentMaps.toolReadsOnly": {
+    "defaultMessage": "仅读取，因此无需询问即可运行"
+  },
   "settings.agentMaps.toolRunsWithoutAsking": {
     "defaultMessage": "无需询问即可运行"
   },

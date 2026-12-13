@@ -4157,6 +4157,9 @@
   "settings.agentMaps.toolAskAgainLabel": {
     "defaultMessage": "Demander à nouveau avant d'exécuter {name}"
   },
+  "settings.agentMaps.toolReadsOnly": {
+    "defaultMessage": "Lit seulement, donc s'exécute sans demander"
+  },
   "settings.agentMaps.toolRunsWithoutAsking": {
     "defaultMessage": "S'exécute sans demander"
   },

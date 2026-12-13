@@ -11,8 +11,18 @@
 //
 // Either way the tool runs in an isolated world, apart from the page's own
 // scripts, and every request made while it runs is recorded and shown.
+//
+// A tool saved as reading only runs in neither: it runs in a reader of its
+// own, which can read the page and GET from its site but nothing else
+// (siteToolReader.ts).
 import { BrowserWindow, ipcMain, session, type WebContents } from 'electron';
-import { MAX_TOOL_RESULT_CHARS, toolScript, type SiteRequestRecord } from './siteToolsNet';
+import {
+  MAX_TOOL_RESULT_CHARS,
+  readerScript,
+  toolScript,
+  type SiteRequestRecord,
+} from './siteToolsNet';
+import { answerReader, readerRun, runInReader, sendRefusal } from './siteToolReader';
 import { WEB_PANE_PARTITION, panePageUrl, withPanePage } from './webPaneMain';
 
 export type SiteToolRunner = 'sandbox' | 'page';
@@ -21,13 +31,14 @@ export interface SiteToolRunRequest {
   origin: string;
   code: string;
   input: Record<string, unknown>;
+  readsOnly?: boolean;
 }
 
 export interface SiteToolOutcome {
   ok: boolean;
   value?: string;
   error?: string;
-  runner: SiteToolRunner;
+  runner: SiteToolRunner | 'reader';
   requests: SiteRequestRecord[];
 }
 
@@ -183,7 +194,8 @@ function isRunRequest(value: unknown): value is SiteToolRunRequest {
     typeof r.code === 'string' &&
     typeof r.input === 'object' &&
     r.input !== null &&
-    !Array.isArray(r.input)
+    !Array.isArray(r.input) &&
+    (r.readsOnly === undefined || typeof r.readsOnly === 'boolean')
   );
 }
 
@@ -200,8 +212,9 @@ export async function runSiteTool(
   sessionId: string,
   callId: string,
   request: unknown,
-  runner: SiteToolRunner
+  chosen: SiteToolRunner
 ): Promise<SiteToolOutcome> {
+  let runner: SiteToolOutcome['runner'] = chosen;
   if (!isRunRequest(request)) {
     return { ok: false, error: 'Not a site tool call.', runner, requests: [] };
   }
@@ -219,7 +232,19 @@ export async function runSiteTool(
   const run: ActiveRun = { owner, sessionId, callId, requests: [], cancel: () => {} };
   const key = runKey(sessionId, callId);
   runs.set(key, run);
-  const script = toolScript(request.code, request.input);
+  const reader = request.readsOnly
+    ? readerRun(owner, sessionId, request.origin, (entry) => record(run, entry))
+    : undefined;
+  if (reader) {
+    runner = 'reader';
+    run.cancel = () => reader.cancel();
+  }
+  const running = (): Promise<ScriptResult> =>
+    reader
+      ? runInReader(reader, readerScript(request.code, request.input))
+      : chosen === 'page'
+        ? runInPage(run, toolScript(request.code, request.input))
+        : runInSandbox(run, pageUrl, toolScript(request.code, request.input));
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timedOut = new Promise<ScriptResult>((resolve) => {
     timer = setTimeout(() => {
@@ -232,14 +257,16 @@ export async function runSiteTool(
   });
   try {
     const result = await Promise.race([
-      (runner === 'page' ? runInPage(run, script) : runInSandbox(run, pageUrl, script)).catch(
-        (error: unknown): ScriptResult => ({
-          ok: false,
-          error: error instanceof Error ? error.message : String(error),
-        })
-      ),
+      running().catch((error: unknown): ScriptResult => ({
+        ok: false,
+        error: error instanceof Error ? error.message : String(error),
+      })),
       timedOut,
     ]);
+    // Whatever the tool did next, a reading-only tool that tried to send failed.
+    if (reader?.blocked) {
+      return { ok: false, error: sendRefusal(reader), runner, requests: run.requests };
+    }
     const value = typeof result?.value === 'string' ? result.value : undefined;
     if (value !== undefined && value.length > MAX_TOOL_RESULT_CHARS) {
       return {
@@ -263,6 +290,9 @@ export async function runSiteTool(
 }
 
 export function registerSiteToolsIpc(runner: () => SiteToolRunner): void {
+  ipcMain.handle('site-tools:reader', (event, op: unknown, arg: unknown) =>
+    answerReader(event.sender, op, arg)
+  );
   ipcMain.handle('site-tools:run', (event, sessionId: string, callId: string, request: unknown) =>
     runSiteTool(event.sender, String(sessionId), String(callId), request, runner())
   );

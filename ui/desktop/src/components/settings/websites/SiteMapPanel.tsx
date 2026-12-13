@@ -129,6 +129,10 @@ const i18n = defineMessages({
     defaultMessage: 'Runs without asking',
   },
   toolAskAgain: { id: 'settings.agentMaps.toolAskAgain', defaultMessage: 'Ask again' },
+  toolReadsOnly: {
+    id: 'settings.agentMaps.toolReadsOnly',
+    defaultMessage: 'Reads only, so it runs without asking',
+  },
   toolAskAgainLabel: {
     id: 'settings.agentMaps.toolAskAgainLabel',
     defaultMessage: 'Ask again before running {name}',
@@ -764,7 +768,12 @@ export function SiteMapPanel({ origin }: { origin: string }) {
                       {intl.formatMessage(i18n.toolInputs, { inputs: tool.inputs.join(', ') })}
                     </div>
                   )}
-                  {granted.includes(tool.name) && (
+                  {tool.readsOnly && (
+                    <div className="mt-1 text-xs text-text-muted">
+                      {intl.formatMessage(i18n.toolReadsOnly)}
+                    </div>
+                  )}
+                  {!tool.readsOnly && granted.includes(tool.name) && (
                     <div className="mt-1 flex items-center gap-2 text-xs text-text-muted">
                       {intl.formatMessage(i18n.toolRunsWithoutAsking)}
                       <Button
