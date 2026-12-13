@@ -14,6 +14,7 @@ import {
 } from './pageGrants';
 import {
   handleCancel,
+  holdDocumentTools,
   removeDocumentTools,
   runPageToolAsUser,
   setDocumentTools,
@@ -109,9 +110,33 @@ interface DocumentState {
   siteServer?: { url: string; title: string; tools: string[] | null; registered?: boolean };
   // The tool list last handed to the registry, or null when none is offered.
   offered: PageToolDescriptor[] | null;
+  // What its tools are listed under: its own id, or through a reload on the
+  // same site the page before's, so goose's tool list stays the same.
+  registryId: string;
 }
 
 const documents = new Map<string, DocumentState>();
+// How long a site's tools stay listed for the next page on the same site to
+// register them again. Pages register theirs when their script runs.
+const TOOL_HOLD_MS = 5000;
+const toolHolds = new Map<string, ReturnType<typeof setTimeout>>();
+
+function startToolHold(sessionId: string): void {
+  clearTimeout(toolHolds.get(sessionId));
+  toolHolds.set(
+    sessionId,
+    setTimeout(() => {
+      toolHolds.delete(sessionId);
+      const doc = documents.get(sessionId);
+      if (doc && doc.offered === null) withdrawDocument(sessionId, doc.registryId);
+    }, TOOL_HOLD_MS)
+  );
+}
+
+function endToolHold(sessionId: string): void {
+  clearTimeout(toolHolds.get(sessionId));
+  toolHolds.delete(sessionId);
+}
 const siteServers = new Map<
   string,
   { origin: string; key: string; url: string; tools: string[] | null }
@@ -401,22 +426,24 @@ function reconcileDocument(sessionId: string): void {
   if (granted) {
     clearBanner(sessionId);
     if (doc.tools.length === 0) {
-      if (doc.offered) withdrawDocument(sessionId, doc.documentId);
+      if (doc.offered) withdrawDocument(sessionId, doc.registryId);
       doc.offered = null;
     } else if (doc.offered !== doc.tools) {
       try {
         setDocumentTools(
           sessionId,
-          doc.documentId,
+          doc.registryId,
           `${doc.host} page`,
           doc.tools,
           pageToolHandler(sessionId, doc.documentId),
           doc.origin
         );
         doc.offered = doc.tools;
+        endToolHold(sessionId);
       } catch (error) {
         console.error('[webPane] Rejected an invalid batch of page tools:', error);
-        withdrawDocument(sessionId, doc.documentId);
+        endToolHold(sessionId);
+        withdrawDocument(sessionId, doc.registryId);
         doc.offered = null;
       }
     }
@@ -444,9 +471,10 @@ function reconcileDocument(sessionId: string): void {
       });
     }
   } else {
-    if (doc.offered) {
+    if (doc.offered || toolHolds.has(sessionId)) {
       doc.offered = null;
-      withdrawDocument(sessionId, doc.documentId);
+      endToolHold(sessionId);
+      withdrawDocument(sessionId, doc.registryId);
     }
     if (siteServers.get(sessionId)?.origin === doc.origin) detachSiteServerInBackground(sessionId);
     if (doc.tools.length > 0 || doc.siteServer) noteUngrantedOffer(sessionId, doc.origin);
@@ -533,8 +561,9 @@ function changeRegisteredServer(
 
 // Everything a document offered or started ends with it, whether the pane
 // moved on to another document or the page crashed.
-function retireDocument(sessionId: string, doc: DocumentState): void {
-  withdrawDocument(sessionId, doc.documentId);
+function retireDocument(sessionId: string, doc: DocumentState, holdTools = false): void {
+  if (holdTools) holdDocumentTools(sessionId, doc.registryId);
+  else withdrawDocument(sessionId, doc.registryId);
   withdrawAgentPrompts(sessionId, doc.documentId);
   endPromptSessions(sessionId, doc.documentId);
   clearBanner(sessionId);
@@ -573,7 +602,12 @@ function handleEvent(event: WebPaneEvent): void {
     }
     case 'document': {
       const previous = documents.get(sessionId);
-      if (previous) retireDocument(sessionId, previous);
+      const holdTools =
+        previous !== undefined &&
+        previous.origin === event.origin &&
+        (previous.offered !== null || toolHolds.has(sessionId)) &&
+        hasGrant(sessionId, event.origin);
+      if (previous) retireDocument(sessionId, previous, holdTools);
       documents.set(sessionId, {
         documentId: event.documentId,
         host: event.host,
@@ -581,12 +615,16 @@ function handleEvent(event: WebPaneEvent): void {
         tools: [],
         settled: false,
         offered: null,
+        registryId: holdTools ? previous.registryId : event.documentId,
       });
+      if (holdTools) startToolHold(sessionId);
+      else endToolHold(sessionId);
       break;
     }
     case 'documentGone': {
       const doc = documents.get(sessionId);
       if (!doc || doc.documentId !== event.documentId) return;
+      endToolHold(sessionId);
       retireDocument(sessionId, doc);
       documents.delete(sessionId);
       break;
@@ -637,7 +675,8 @@ function handleEvent(event: WebPaneEvent): void {
       mainLoading.delete(sessionId);
       opensInFlight.delete(sessionId);
       const doc = documents.get(sessionId);
-      if (doc) withdrawDocument(sessionId, doc.documentId);
+      endToolHold(sessionId);
+      if (doc) withdrawDocument(sessionId, doc.registryId);
       withdrawSiteTools(sessionId);
       withdrawAgentPrompts(sessionId);
       endPromptSessions(sessionId);
@@ -2201,6 +2240,8 @@ export function resetWebPaneForTests(): void {
   adopted.clear();
   guestWaiters.clear();
   documents.clear();
+  for (const timer of toolHolds.values()) clearTimeout(timer);
+  toolHolds.clear();
   siteServers.clear();
   siteServerQueues.clear();
   attachedSessions.clear();

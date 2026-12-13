@@ -50,6 +50,22 @@ interface Entry {
   origin?: string;
   // The agent's own tools for the site (acp/siteTools.ts), not the site's.
   yours?: boolean;
+  // Set while the pane loads the next page on the same site (holdDocumentTools).
+  held?: Held;
+}
+
+interface Held {
+  tools: PageToolDescriptor[];
+  origin?: string;
+  waiting: Map<
+    string,
+    {
+      name: string;
+      args: Record<string, unknown>;
+      resolve: (result: Promise<PagesToolResult> | PagesToolResult) => void;
+    }
+  >;
+  forwarded: Map<string, ToolHandler>;
 }
 
 interface ExposedTool {
@@ -338,6 +354,66 @@ function failCallsInFlight(sessionId: string, documentId: string): void {
   }
 }
 
+/**
+ * Keeps a page's tools listed while the pane loads the next page on the same
+ * site. The tool list comes first in every request, so a site's tools dropping
+ * out for one request and coming back makes both re-send the whole chat
+ * uncached. A call made meanwhile waits for the next page's tools.
+ */
+export function holdDocumentTools(sessionId: string, documentId: string): void {
+  const entry = sessions.get(sessionId)?.get(documentId);
+  if (!entry || entry.held) return;
+  failCallsInFlight(sessionId, documentId);
+  const held: Held = {
+    tools: entry.tools,
+    origin: entry.origin,
+    waiting: new Map(),
+    forwarded: new Map(),
+  };
+  entry.held = held;
+  entry.handler = {
+    call: (name, args, callId) =>
+      new Promise((resolve) => held.waiting.set(callId, { name, args, resolve })),
+    cancel: (callId) => {
+      const waiting = held.waiting.get(callId);
+      if (waiting) {
+        held.waiting.delete(callId);
+        waiting.resolve({ text: `${waiting.name} was cancelled before it ran.`, isError: true });
+      }
+      held.forwarded.get(callId)?.cancel(callId);
+    },
+  };
+}
+
+// A call made during a hold runs on the next page only if that page offers the
+// tool exactly as the agent was shown it, so it acts as the agent meant.
+function settleHold(
+  held: Held,
+  tools: PageToolDescriptor[],
+  handler: ToolHandler,
+  origin: string | undefined
+): void {
+  for (const [callId, waiting] of held.waiting) {
+    const shown = held.tools.find((t) => t.name === waiting.name);
+    const offered = tools.find((t) => t.name === waiting.name);
+    if (
+      shown &&
+      offered &&
+      origin === held.origin &&
+      pageToolRevision(shown) === pageToolRevision(offered)
+    ) {
+      held.forwarded.set(callId, handler);
+      waiting.resolve(handler.call(waiting.name, waiting.args, callId));
+    } else {
+      waiting.resolve({
+        text: `The page reloaded and no longer offers ${waiting.name} as it was shown. Check the current tools and try again.`,
+        isError: true,
+      });
+    }
+  }
+  held.waiting.clear();
+}
+
 function setEntry(
   sessionId: string,
   documentId: string,
@@ -349,6 +425,8 @@ function setEntry(
 ): void {
   const parsed = pageToolsSchema.parse(tools);
   validate(parsed);
+  const held = sessions.get(sessionId)?.get(documentId)?.held;
+  if (held) settleHold(held, parsed, handler, origin);
   const documents = sessions.get(sessionId) ?? new Map<string, Entry>();
   sessions.set(sessionId, documents);
   if (parsed.length === 0) {
