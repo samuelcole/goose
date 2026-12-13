@@ -43,3 +43,11 @@ Limits of the projection:
 - It assumes the provider keeps a prefix warm for five idle minutes, and that each request reuses all of the one before. A live probe (`crates/goose/tests/chatgpt_codex_cache_live.rs`) measured 93–94% of input cached on follow-ups with the session headers, and 0% without them.
 - Each change to the tool list costs one uncached request, measured live. The stored chat doesn't record when its tool list changed, so those misses aren't counted.
 - Recall slots left empty are not refilled here; turn recall fills them from further down the ranking, so its saving is an upper bound.
+
+## What Skink does about it
+
+- **ChatGPT Codex requests carry the session** (`crates/goose/src/providers/chatgpt_codex.rs`): the session ID goes as `prompt_cache_key` and as the `session_id` and `conversation_id` headers Codex CLI sends. Without the headers, the key alone got no cache hits.
+- **Standing context is sent once** (`ui/desktop/src/acp/standingContext.ts`): the site tools list and the open-page note go with a message only when their text changed since the chat last got them, and again after a failed prompt or a compaction.
+- **Turn recall leaves out what the chat holds** (`ui/desktop/src/skink/memory/memoryHost.ts`): see [memory.md](../memory.md).
+- **Cost on a subscription is labelled as such** (`ui/desktop/src/utils/billing.ts`): for providers used through a plan (ChatGPT, Claude, GitHub Copilot, Amp, SuperGrok), the chat shows tokens, not a dollar charge, and the tooltip gives the figure at API prices and names the plan. goose's estimate is always at API list prices; a metered provider still shows it as a cost, marked `~` when estimated.
+- **Exports carry no extension credentials** (`crates/goose/src/session/session_manager.rs`): header and env values, URL query values and credential-named command-line flags are replaced in a session export and the diagnostics bundle. The stored session is unchanged.
