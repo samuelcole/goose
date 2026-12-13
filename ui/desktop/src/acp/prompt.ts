@@ -73,6 +73,24 @@ export async function acpSteerSession(
   });
 }
 
+/**
+ * Steers blocks the app built into the running turn, as given. Blocks for
+ * the assistant only never show in the chat: goose leaves a message with
+ * nothing user-visible out of what it sends the client, live and on reload.
+ */
+export async function acpSteerAppContext(
+  sessionId: string,
+  blocks: ContentBlock[],
+  expectedRunId: string
+): Promise<void> {
+  const client = await getAcpClient();
+  await client.goose.sessionSteer_unstable({
+    sessionId,
+    expectedRunId,
+    prompt: blocks as unknown as SteerSessionRequest_unstable['prompt'],
+  });
+}
+
 export function messageToAcpPromptContent(message: Message): ContentBlock[] {
   const prompt: ContentBlock[] = [];
 

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   agentMayDrivePane,
+  canHandPaneBack,
   endAgentTurnOnPane,
   letAgentDrivePane,
   paneRefusalText,
@@ -23,7 +24,7 @@ describe('the switch for whether the agent may drive the web pane', () => {
     expect(text).not.toMatch(/the user (scrolled|clicked|typed)/i);
   });
 
-  it.each(['turn', 'steer', 'approval'] as const)('turns on for a %s', (why) => {
+  it.each(['turn', 'steer', 'approval', 'handBack'] as const)('turns on for a %s', (why) => {
     letAgentDrivePane('s1', 'turn');
     endAgentTurnOnPane('s1');
     letAgentDrivePane('s1', 'turn');
@@ -64,7 +65,7 @@ describe('the switch for whether the agent may drive the web pane', () => {
     unsubscribe();
   });
 
-  it.each(['steer', 'approval'] as const)(
+  it.each(['steer', 'approval', 'handBack'] as const)(
     "doesn't turn on for a %s outside a turn the user started",
     (why) => {
       letAgentDrivePane('s1', why);
@@ -75,4 +76,35 @@ describe('the switch for whether the agent may drive the web pane', () => {
       expect(agentMayDrivePane('s1')).toBe(false);
     }
   );
+
+  it('offers the hand-back only after the user took the pane in a turn they started', () => {
+    expect(canHandPaneBack('s1')).toBe(false);
+    letAgentDrivePane('s1', 'turn');
+    expect(canHandPaneBack('s1')).toBe(false);
+    takePaneFromAgent('s1', scroll);
+    expect(canHandPaneBack('s1')).toBe(true);
+    letAgentDrivePane('s1', 'handBack');
+    expect(canHandPaneBack('s1')).toBe(false);
+    takePaneFromAgent('s1', scroll);
+    endAgentTurnOnPane('s1');
+    expect(canHandPaneBack('s1')).toBe(false);
+  });
+
+  it("doesn't offer it when the user used the pane between turns", () => {
+    takePaneFromAgent('s1', scroll);
+    expect(canHandPaneBack('s1')).toBe(false);
+  });
+
+  it('only offers ways back that the user has, outside a turn they started', () => {
+    takePaneFromAgent('s1', scroll);
+    const text = paneRefusalText('s1', 'webpane_open');
+    expect(text).not.toMatch(/hand it back|say yes/i);
+    expect(text).toMatch(/until they send their next message/);
+  });
+
+  it('tells the agent the user can hand the pane back', () => {
+    letAgentDrivePane('s1', 'turn');
+    takePaneFromAgent('s1', scroll);
+    expect(paneRefusalText('s1', 'webpane_open')).toMatch(/hand it back/i);
+  });
 });
