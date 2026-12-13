@@ -1097,6 +1097,30 @@ describe('a page that sends the pane on while it loads', () => {
     await expect(opening).rejects.toMatchObject({ code: 'ERR_ABORTED' });
   });
 
+  it('still reports the page when only a frame inside it fails to load', async () => {
+    const owner = new FakeWebContents();
+    const { page } = redirectingPage(owner);
+    page.on('did-start-navigation', (details: { url: string }) => {
+      if (details.url === landed) {
+        setTimeout(
+          () =>
+            page.emit(
+              'did-fail-load',
+              {},
+              -105,
+              'ERR_NAME_NOT_RESOLVED',
+              'https://ads.invalid/',
+              false
+            ),
+          10
+        );
+      }
+    });
+    const opening = invoke('web-pane:open', { sender: owner }, sessionId, page.id, asked);
+    await vi.advanceTimersByTimeAsync(100);
+    await expect(opening).resolves.toMatchObject({ url: landed });
+  });
+
   it('fails an open whose replacing navigation fails', async () => {
     const owner = new FakeWebContents();
     const { page } = redirectingPage(owner);

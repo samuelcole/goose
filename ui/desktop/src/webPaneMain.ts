@@ -667,15 +667,34 @@ function afterInitialLoad(page: WebContents): Promise<void> {
 // navigation starts before the load finishes, as when a page redirects in
 // script while it loads (Google's search does). The pane goes on to that page,
 // so wait for it to land rather than report a failed open. An abort with no
-// navigation after it (a download, say) is still an error.
+// navigation after it (a download, say) is still an error, and so is a
+// replacement that fails: Chromium then shows its error page with no
+// did-navigate, so the pane's status would still be the page it left.
 const REPLACING_LOAD_WAIT_MS = 30_000;
+const ERR_ABORTED = -3;
 
 async function loadPage(page: WebContents, url: string): Promise<void> {
   let navigationsStarted = 0;
+  let failure: Error | null = null;
   const countStart = (details: { isMainFrame: boolean; isSameDocument: boolean }) => {
     if (details.isMainFrame && !details.isSameDocument) navigationsStarted++;
   };
+  const noteFailure = (
+    _event: unknown,
+    errno: number,
+    code: string,
+    failedUrl: string,
+    isMainFrame: boolean
+  ) => {
+    if (!isMainFrame || errno === ERR_ABORTED) return;
+    failure = Object.assign(new Error(`${code} (${errno}) loading '${failedUrl}'`), {
+      code,
+      errno,
+      url: failedUrl,
+    });
+  };
   page.on('did-start-navigation', countStart);
+  page.on('did-fail-load', noteFailure);
   try {
     await page.loadURL(url);
   } catch (error) {
@@ -683,8 +702,10 @@ async function loadPage(page: WebContents, url: string): Promise<void> {
       throw error;
     }
     await stoppedLoading(page, REPLACING_LOAD_WAIT_MS);
+    if (failure) throw failure;
   } finally {
     page.off('did-start-navigation', countStart);
+    page.off('did-fail-load', noteFailure);
   }
 }
 
