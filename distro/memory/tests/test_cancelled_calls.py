@@ -4,6 +4,7 @@ import threading
 from typing import Any
 
 import anyio
+import pytest
 import mcp.types as types
 from mcp.shared.memory import create_client_server_memory_streams
 from mcp.shared.message import SessionMessage
@@ -13,16 +14,27 @@ from skink_memory.server import build_server
 
 
 class SlowMemory:
-    """Stands in for the engine: recall blocks until the test lets it finish."""
+    """Stands in for the engine: a call blocks until the test lets it finish,
+    then returns or, with `fails`, raises as a model or disk error would."""
 
-    def __init__(self) -> None:
+    def __init__(self, fails: bool) -> None:
+        self.fails = fails
         self.started = threading.Event()
         self.release = threading.Event()
 
-    def recall(self, query: str, top_k: int) -> list[Any]:
+    def _block(self) -> None:
         self.started.set()
         self.release.wait(10)
+        if self.fails:
+            raise ValueError("the model's reply did not parse")
+
+    def recall(self, query: str, top_k: int) -> list[Any]:
+        self._block()
         return []
+
+    def delete(self, query: str) -> str:
+        self._block()
+        return "deleted nothing"
 
 
 async def _send(stream, message: dict) -> None:
@@ -39,8 +51,10 @@ async def _until_id(stream, wanted: int) -> dict:
     raise AssertionError("the server closed its stream")
 
 
-async def test_a_recall_the_client_cancels_leaves_the_server_answering(tmp_path):
-    memory = SlowMemory()
+@pytest.mark.parametrize("fails", [False, True], ids=["returns", "raises"])
+@pytest.mark.parametrize("tool", ["recall", "delete"])
+async def test_a_call_the_client_cancels_leaves_the_server_answering(tmp_path, tool, fails):
+    memory = SlowMemory(fails)
     server = build_server(memory, AgentMapStore(tmp_path))
     async with create_client_server_memory_streams() as (client_streams, server_streams):
         client_read, client_write = client_streams
@@ -64,7 +78,7 @@ async def test_a_recall_the_client_cancels_leaves_the_server_answering(tmp_path)
                 await _send(client_write, {"method": "notifications/initialized"})
 
                 await _send(client_write, {"id": 2, "method": "tools/call", "params": {
-                    "name": "recall", "arguments": {"query": "anything"}}})
+                    "name": tool, "arguments": {"query": "anything"}}})
                 await anyio.to_thread.run_sync(memory.started.wait, 10)
                 await _send(client_write, {"method": "notifications/cancelled", "params": {"requestId": 2}})
                 await _until_id(client_read, 2)

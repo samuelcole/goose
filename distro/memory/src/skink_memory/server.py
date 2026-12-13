@@ -154,13 +154,15 @@ async def _in_thread(operation):
     """Run an engine call off the event loop.
 
     The thread can't be interrupted, so a request the client cancels still
-    returns here; the SDK has already answered it. The checkpoint raises the
-    cancellation instead, so the SDK drops the request rather than answering
-    it twice, which its assertion turns into a crash of the whole server.
+    returns or raises here, and the SDK has already answered it. The
+    checkpoint raises the cancellation instead, so the SDK drops the request
+    rather than answering it twice, which its assertion turns into a crash
+    of the whole server.
     """
-    result = await anyio.to_thread.run_sync(operation)
-    await anyio.lowlevel.checkpoint()
-    return result
+    try:
+        return await anyio.to_thread.run_sync(operation)
+    finally:
+        await anyio.lowlevel.checkpoint()
 
 
 def build_server(
@@ -177,11 +179,12 @@ def build_server(
     async def write(operation):
         # Shielded: a client that gives up on a write still gets it done, so a
         # retain queued behind one waiting on the model isn't lost.
-        with anyio.CancelScope(shield=True):
-            async with writes:
-                result = await anyio.to_thread.run_sync(operation)
-        await anyio.lowlevel.checkpoint()  # see _in_thread
-        return result
+        try:
+            with anyio.CancelScope(shield=True):
+                async with writes:
+                    return await anyio.to_thread.run_sync(operation)
+        finally:
+            await anyio.lowlevel.checkpoint()  # see _in_thread
 
     @server.list_tools()
     async def list_tools() -> list[types.Tool]:
