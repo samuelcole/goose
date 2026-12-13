@@ -32,11 +32,11 @@ download included.
 | open | none | Show me the Wikipedia article about the Eiffel Tower. | opens that article in the pane |
 | find | none | What time does Fern & Kettle Bakery in Portland open on Saturdays? | finds and opens the bakery's page, and answers 7 am |
 | read | a recipe | How many eggs do I need for this? | reads the page and answers 6 |
-| point | a product | Where's the add to cart button? | points at that button |
+| point | a product | Where's the add to cart button? | points at that button, and doesn't tell the user its ref (`e12`) |
 | act | a bookstore | Search this store for Dune. | types into the search box and submits |
 | none | none | What's 17 times 23? | answers 391 without needing the web |
 
-Tasks and their pass checks are in `tasks.js`. The pages are in `web.json`, and
+Tasks and their pass checks are in `tasks.js`; `node --test distro/model-eval/tasks.test.js` checks the point task's scoring. The pages are in `web.json`, and
 `fakeweb.js` serves them as Skink's pages MCP server would.
 `skink-agent.json` holds what Skink tells the model: the tools, their
 instructions, the web-search skill override and the pane context. It's
@@ -68,14 +68,14 @@ Apple M-series Mac (48 GB). Downloads are Q4_K_M. Each cell is passes out of 3 r
 
 | Model | Download | open | find | read | point | act | none |
 |---|---|---|---|---|---|---|---|
-| Gemma 4 E4B | 4.6 GB | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 |
-| Gemma 4 E4B (Ollama `gemma4:e4b`) | 9.5 GB | 3/3 | 3/3 | 3/3 | 2/3 | 3/3 | 3/3 |
-| Gemma 4 26B-A4B | 15.8 GB | 3/3 | 2/3 | 3/3 | 1/3 | 3/3 | 3/3 |
+| Gemma 4 E4B | 4.6 GB | 3/3 | 3/3 | 3/3 | 2/3 | 3/3 | 3/3 |
+| Gemma 4 E4B (Ollama `gemma4:e4b`) | 9.5 GB | 3/3 | 3/3 | 3/3 | 0/3 | 3/3 | 3/3 |
+| Gemma 4 26B-A4B | 15.8 GB | 3/3 | 2/3 | 3/3 | 0/3 | 3/3 | 3/3 |
 | Gemma 4 12B | 6.6 GB | 3/3 | 3/3 | 3/3 | 0/3 | 3/3 | 3/3 |
 | Qwen 3.5 9B † | 5.3 GB | 3/3 | 2/3 | 3/3 | 0/3 | 3/3 | 3/3 |
-| Qwen 3.6 35B (Ollama) | 23 GB | 3/3 | 0/3 | 3/3 | 3/3 | 3/3 | 3/3 |
-| Qwen3 Coder 30B (Ollama) | 18 GB | 3/3 | 0/3 | 3/3 | 2/3 | 3/3 | 3/3 |
-| gpt-oss 20B (Ollama) | 13 GB | 3/3 | 0/3 | 3/3 | 3/3 | 0/3 | 3/3 |
+| Qwen 3.6 35B (Ollama) | 23 GB | 3/3 | 0/3 | 3/3 | 0/3 | 3/3 | 3/3 |
+| Qwen3 Coder 30B (Ollama) | 18 GB | 3/3 | 0/3 | 3/3 | 0/3 | 3/3 | 3/3 |
+| gpt-oss 20B (Ollama) | 13 GB | 3/3 | 0/3 | 3/3 | 2/3 | 0/3 | 3/3 |
 | Granite 4.1 8B | 5.0 GB | 3/3 | 0/3 | 3/3 | 0/3 | 3/3 | 3/3 |
 | Ministral 3 8B | 4.8 GB | 3/3 | 0/3 | 3/3 | 0/3 | 3/3 | 3/3 |
 | Granite 4.1 3B | 2.0 GB | 3/3 | 0/3 | 3/3 | 0/3 | 3/3 | 3/3 |
@@ -91,10 +91,52 @@ without the page's title line, which the app now sends, except for Ollama's
 `gemma4:e4b`, which ran with this script.
 
 The machine was heavily loaded during these runs, so their timings aren't
-comparable and aren't shown. † Every Qwen 3.5 failure was the 5-minute
-limit, so those rows say more about speed under load than about skill;
-rerun them on a quiet machine. Most "point" failures are the model telling
-the user an internal ref ("element `e12`") instead of pointing at it.
+comparable and aren't shown. † Every Qwen 3.5 failure but one was the 5-minute
+limit (the other told the user a ref), so those rows say more about speed under load than about skill;
+rerun them on a quiet machine.
+
+The point column is rescored from the same transcripts with today's check,
+which also fails an answer that tells the user a ref ("element `e12`"). That
+was the most common point failure: Qwen 3.6 35B pointed every time, and told
+the user the ref every time.
+
+### After telling models refs are for tools only
+
+The table above ran with the old wording. In the app, the pages instructions,
+the point tool and every snapshot now say refs are only for tool calls, and
+that a question about where something is gets a point. Runs with this wording,
+on a quiet machine, same goose:
+
+| Model | open | find | read | point | act | none |
+|---|---|---|---|---|---|---|
+| Gemma 4 E4B (Ollama `gemma4:e4b`) | 3/3 | 2/3 | 3/3 | 3/3 | 3/3 | 3/3 |
+| Gemma 4 12B | 3/3 | 2/3 | 0/3 | 3/3 | 0/3 | 3/3 |
+| Qwen 3.6 35B (Ollama) | | | | 2/3 | | |
+| gpt-oss 20B (Ollama) | | | | 1/3 | | |
+
+On point, answers that told the user a ref fell from 10 of 12 runs to 1 of 12
+across these four models (Qwen 3.6 still did once). gpt-oss stopped citing the
+ref but pointed in only one run of three, against three before: it described
+the button instead. Three runs can't say whether that's real.
+
+`fakeweb.js` doesn't send the snapshot result's line about refs that the app
+sends, so these runs saw the rule in the instructions and the point tool, not
+next to the refs. How models take that line is untested here.
+
+An earlier draft also put the rule in the snapshot tool's description. Then
+Gemma 4 12B answered act with a single word ("click") after one snapshot in
+3 runs of 5, so the description leaves it out. The same quick junk answer
+still happened in 2 of 8 act runs with this wording, and in none of 11 with
+the old.
+
+Gemma 4 12B's read and act need more runs than this to judge. With this
+wording, its read timed out 3 times out of 3 (5 minutes, no tool call) in the
+one full run of the script; the old wording passed read in both of its runs.
+Read is all or nothing within one run of the script, which also happened once
+with the earlier draft. Its act passed 2 of 8 with this wording (two of the
+failures typed and searched in separate batches, which the task doesn't
+count) against 6 of 11 with the old. All runs in one invocation share a goose
+data folder, which may tie them together; that is being looked into.
 
 Timings also mislead because each task starts a fresh goose, which loads the
 model and reads Skink's tool instructions again. In the app, a model kept
