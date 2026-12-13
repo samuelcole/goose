@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Builds `src/skink-memory-runtime/`: a self-contained uv project the packaged
 // app ships so it can run skink-memory without the end user installing
-// Python, uv or git. See distro/memory/pyproject.toml for the HEAMS source
-// pins this script reads instead of hardcoding.
+// Python or uv. skink-memory carries its own engine, so the runtime is one
+// wheel built from distro/memory, locked to distro/memory/uv.lock.
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -41,30 +41,6 @@ export function resolveUvTarget(arch) {
 
 export function sha256Hex(buffer) {
   return createHash('sha256').update(buffer).digest('hex');
-}
-
-// Parses the single-line inline tables under `[tool.uv.sources]` in a
-// pyproject.toml, e.g. `heams = { git = "...", rev = "...", subdirectory = "..." }`.
-export function parseUvSources(pyprojectText) {
-  const sectionMatch = pyprojectText.match(/\[tool\.uv\.sources\]\n([\s\S]*?)(?=\n\[|$)/);
-  if (!sectionMatch) {
-    return {};
-  }
-
-  const sources = {};
-  for (const line of sectionMatch[1].split('\n')) {
-    const entryMatch = line.match(/^([A-Za-z0-9_.-]+)\s*=\s*\{(.*)\}\s*$/);
-    if (!entryMatch) {
-      continue;
-    }
-    const [, name, inner] = entryMatch;
-    const entry = {};
-    for (const kv of inner.matchAll(/([A-Za-z0-9_.-]+)\s*=\s*"([^"]*)"/g)) {
-      entry[kv[1]] = kv[2];
-    }
-    sources[name] = entry;
-  }
-  return sources;
 }
 
 function collectInlineTableNames(lines, startIndex) {
@@ -229,32 +205,20 @@ export function diffLockVersions(baseLockText, newLockText, wrapperName = WRAPPE
   return differences.sort();
 }
 
-// Generates the wrapper pyproject.toml that depends on the four prebuilt
-// wheels by their actual (version-bearing) filenames.
-export function generateWrapperPyproject(wheelFilenames) {
-  const names = ['skink-memory', 'heams', 'heams-memory-milamem', 'heams-memory-example'];
-  for (const name of names) {
-    if (!wheelFilenames[name]) {
-      throw new Error(`Missing wheel filename for ${name}`);
-    }
-  }
-
-  const dependencies = names.map((name) => `"${name}"`).join(', ');
-  const sources = names
-    .map((name) => `${name} = { path = "wheels/${wheelFilenames[name]}" }`)
-    .join('\n');
-
+// Generates the wrapper pyproject.toml that depends on the prebuilt
+// skink-memory wheel by its actual (version-bearing) filename.
+export function generateWrapperPyproject(skinkMemoryWheel) {
   return `[project]
 name = "${WRAPPER_PACKAGE_NAME}"
 version = "0.1.0"
 requires-python = ">=3.12.6,<3.13"
-dependencies = [${dependencies}]
+dependencies = ["skink-memory"]
 
 [tool.uv]
 package = false
 
 [tool.uv.sources]
-${sources}
+skink-memory = { path = "wheels/${skinkMemoryWheel}" }
 `;
 }
 
@@ -331,11 +295,6 @@ function buildWheel(uv, sourceDir, outDir) {
   return singleWheelIn(outDir);
 }
 
-function cloneHeamsAtRev(git, rev, destDir) {
-  execFileSync('git', ['clone', '--quiet', git, destDir], { stdio: 'inherit' });
-  execFileSync('git', ['checkout', '--quiet', rev], { cwd: destDir, stdio: 'inherit' });
-}
-
 const BUILD_ARTIFACT_NAMES = new Set(['build', '.venv', '__pycache__', '.pytest_cache']);
 
 // `uv build` invokes setuptools, which builds in place in the given source
@@ -369,36 +328,8 @@ export async function prepareMemoryRuntime({ arch, platform = process.platform }
     const pinnedUv = path.join(binDir, 'uv');
     fs.chmodSync(pinnedUv, 0o755);
 
-    const sources = parseUvSources(
-      fs.readFileSync(path.join(distroMemoryDir, 'pyproject.toml'), 'utf8')
-    );
-    const heamsPackages = ['heams', 'heams-memory-milamem', 'heams-memory-example'];
-    const { git, rev } = sources.heams;
-    for (const name of heamsPackages) {
-      if (sources[name].git !== git || sources[name].rev !== rev) {
-        throw new Error(
-          `Expected ${name} to share heams's git source and rev; distro/memory/pyproject.toml has diverged`
-        );
-      }
-    }
-
-    const heamsCloneDir = path.join(tmpDir, 'heams-src');
-    cloneHeamsAtRev(git, rev, heamsCloneDir);
-
     const wheelsDir = path.join(outputDir, 'wheels');
     fs.mkdirSync(wheelsDir, { recursive: true });
-
-    const wheelFilenames = {};
-    for (const name of heamsPackages) {
-      const builtDir = path.join(tmpDir, `wheel-${name}`);
-      const wheelName = buildWheel(
-        pinnedUv,
-        path.join(heamsCloneDir, sources[name].subdirectory),
-        builtDir
-      );
-      fs.copyFileSync(path.join(builtDir, wheelName), path.join(wheelsDir, wheelName));
-      wheelFilenames[name] = wheelName;
-    }
 
     const skinkMemorySrcCopy = path.join(tmpDir, 'skink-memory-src');
     copySourceForBuild(distroMemoryDir, skinkMemorySrcCopy);
@@ -408,11 +339,10 @@ export async function prepareMemoryRuntime({ arch, platform = process.platform }
       path.join(skinkMemoryBuildDir, skinkMemoryWheel),
       path.join(wheelsDir, skinkMemoryWheel)
     );
-    wheelFilenames['skink-memory'] = skinkMemoryWheel;
 
     fs.writeFileSync(
       path.join(outputDir, 'pyproject.toml'),
-      generateWrapperPyproject(wheelFilenames)
+      generateWrapperPyproject(skinkMemoryWheel)
     );
 
     const baseLockPath = path.join(distroMemoryDir, 'uv.lock');
