@@ -7,6 +7,7 @@ import json
 from typing import Any
 
 import anyio
+import anyio.lowlevel
 import mcp.server.lowlevel
 import mcp.server.stdio
 import mcp.types as types
@@ -165,7 +166,11 @@ def build_server(
         # retain queued behind one waiting on the model isn't lost.
         with anyio.CancelScope(shield=True):
             async with writes:
-                return await anyio.to_thread.run_sync(operation)
+                result = await anyio.to_thread.run_sync(operation)
+        # A cancelled request has had its answer sent already; raising here
+        # lets the SDK drop it instead of answering twice and crashing.
+        await anyio.lowlevel.checkpoint()
+        return result
 
     @server.list_tools()
     async def list_tools() -> list[types.Tool]:

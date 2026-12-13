@@ -303,9 +303,13 @@ async def test_a_retain_the_client_gives_up_on_is_still_stored(tmp_path):
             await client.until(lambda m: m.get("id") == second)
             while third not in _records(tmp_path):
                 await anyio.sleep(0.2)
+            # The server must outlive the cancelled request, and still answer.
+            recall = await client.request("tools/call", {"name": "recall", "arguments": {"query": "What do I eat?"}})
+            answer = await client.until(lambda m: m.get("id") == recall)
         process.terminate()
 
     assert _records(tmp_path)[third]["status"] == "active"
+    assert "result" in answer
 
 
 def test_the_omp_surface_refuses_a_client_model(tmp_path):
