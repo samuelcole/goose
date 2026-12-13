@@ -5,7 +5,7 @@ December 13, 2026. An experiment, not a change to any default.
 Candidates:
 
 - **MiniCPM5-15B-A2.5B-Unbound**: GGUF Q4_K_M, 9.12 GB, repo revision `a6f33b1`, file sha256 `e7196760…` (matches the repo's `SHA256SUMS`; the model card's table lists a different prefix).
-- **Qwen4-35B-A3B-Unbound v1.4**: MLX 4-bit, 32.65 GB. Not tested. It's over this eval's 20–24 GB tier cap, and the maintainer hadn't approved the download.
+- **Qwen4-35B-A3B-Unbound v1.4**: MLX 4-bit, 32.65 GB, commit `f9b932e` (every file matches the repo's `SHA256SUMS`). It's over this eval's 20–24 GB tier cap. The maintainer approved the download for a curiosity run, which was stopped after one demo run (see [Qwen4](#qwen4-one-run-then-stopped)).
 
 Baseline: what the ambient spike uses. Gemma 4 E4B (Ollama `gemma4:e4b`) judges during a call, and Qwen 3.6 35B (Ollama `qwen3.6:35b`) writes the reflection after it. For page tools, Gemma 4 E4B.
 
@@ -73,6 +73,16 @@ What the failures were:
 - **Not measured:**
   - Energy and GPU use, which need `sudo powermetrics`. `top`'s energy impact column counts only the CPU here (5.6 under load).
   - Qwen 3.6 35B's sustained figures, because loading it again would have pushed a nearly full swap further.
+
+## Qwen4: one run, then stopped
+
+Qwen4 ran on mlx-vlm 0.8.4 (MLX 0.32.5, Transformers 5.27.0). That runtime includes `qwen4_moe`, so no code came from the model repo. The server was bound to `127.0.0.1` because mlx-vlm defaults to `0.0.0.0`, and it ran under `offline.sb`.
+
+- **Probes:** the thinking switch works, reasoning comes back in its own `reasoning_content` field, JSON mode works, and tool calls come back parsed.
+- **One ambient run with thinking on:** no hidden-turn tool calls and no malformed judge replies. The judge took a median of 44 s (max 116 s), and the reflection took 30 s.
+- **Why it was stopped:** the server held 31 GB. On this 48 GB Mac with other apps open, swap grew from 26 GB to 41 GB, and free disk fell by 14 GB. A typical Skink user has 16 GB, or 32 GB at best, so the maintainer judged a fuller run not worth it.
+
+Neither Qwen4 nor the current baseline pairing (about 33 GB for two models) fits a 16 or 32 GB Mac. MiniCPM's 9 GB fits a 32 GB Mac. On a 16 GB Mac, 9 GB leaves little room for the OS and the app.
 
 ## Recommendations
 
