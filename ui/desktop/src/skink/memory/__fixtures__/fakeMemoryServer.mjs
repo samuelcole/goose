@@ -106,7 +106,11 @@ const ALL_TOOLS = [
     description: 'Recall memories',
     inputSchema: {
       type: 'object',
-      properties: { query: { type: 'string' }, top_k: { type: 'integer' } },
+      properties: {
+        query: { type: 'string' },
+        top_k: { type: 'integer' },
+        with_source: { type: 'boolean' },
+      },
       required: ['query'],
       additionalProperties: false,
     },
@@ -181,6 +185,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   }
 
   if (name === 'recall') {
+    appendLog({ tool: 'recall', arguments: args });
     if (recallDelayMs > 0) {
       await new Promise((resolve) => setTimeout(resolve, recallDelayMs));
     }
