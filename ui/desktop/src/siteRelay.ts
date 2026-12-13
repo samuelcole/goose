@@ -39,6 +39,8 @@ export interface GateRequest {
   tool: string;
   args: Record<string, unknown>;
   annotations?: Record<string, unknown>;
+  description?: string;
+  inputSchema?: unknown;
 }
 
 export interface RelayIpcMain {
@@ -58,7 +60,7 @@ interface Relay {
   inFlight: Set<AbortController>;
   // What the site listed for each tool. A tool it never listed gets none,
   // which the gate treats as destructive.
-  annotations: Map<string, Record<string, unknown> | undefined>;
+  toolInfo: Map<string, RelayToolInfo>;
   // The tools the page chose to offer (agent.mcp.register's tools), or null
   // for all of them. A call to any other is refused here, whatever goose does.
   tools: Set<string> | null;
@@ -67,6 +69,15 @@ interface Relay {
 interface PendingGate {
   owner: RelayOwner;
   resolve: (answer: GateAnswer) => void;
+}
+
+// A tool's shape as the site's own `tools/list` answer last described it,
+// which the gate also needs to tell whether a pinned "Always allow" still
+// matches (acp/siteToolApprovals.ts).
+interface RelayToolInfo {
+  annotations?: Record<string, unknown>;
+  description?: string;
+  inputSchema?: unknown;
 }
 
 // An allowlist, so whatever goose starts adding next stays here too.
@@ -315,7 +326,11 @@ function rememberAnnotations(relay: Relay, text: string): void {
     if (!Array.isArray(tools)) continue;
     for (const tool of tools) {
       if (!isRecord(tool) || typeof tool.name !== 'string') continue;
-      relay.annotations.set(tool.name, isRecord(tool.annotations) ? tool.annotations : undefined);
+      relay.toolInfo.set(tool.name, {
+        annotations: isRecord(tool.annotations) ? tool.annotations : undefined,
+        description: typeof tool.description === 'string' ? tool.description : undefined,
+        inputSchema: tool.inputSchema,
+      });
     }
   }
 }
@@ -341,13 +356,16 @@ function askGate(
       resolve({ allow: false, text: 'The chat window is gone.' });
       return;
     }
+    const info = relay.toolInfo.get(tool);
     const request: GateRequest = {
       requestId,
       sessionId: relay.sessionId,
       origin: new URL(relay.target).origin,
       tool,
       args,
-      annotations: relay.annotations.get(tool),
+      annotations: info?.annotations,
+      description: info?.description,
+      inputSchema: info?.inputSchema,
     };
     relay.owner.send('site-relay:gate', request);
   });
@@ -415,7 +433,7 @@ export async function openRelay(
     path: `/site/${randomUUID()}/mcp`,
     owner,
     inFlight: new Set(),
-    annotations: new Map(),
+    toolInfo: new Map(),
     tools: allowed,
   };
   relaysBySession.set(sessionId, relay);

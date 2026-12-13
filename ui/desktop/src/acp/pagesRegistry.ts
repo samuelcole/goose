@@ -10,10 +10,26 @@
 import { pageToolsSchema, type PageToolDescriptor } from './pageTool';
 import type { PagesIpcResult, PagesIpcTool } from './pagesIpc';
 import { recordReceipt } from './siteReceipts';
-import { ANSWER_RESULTS, askApproval, classifyTool, decide, decideUserRun } from './actionGate';
+import {
+  ANSWER_RESULTS,
+  askApproval,
+  classifyTool,
+  decide,
+  decideUserRun,
+  type GateDecision,
+} from './actionGate';
 import { grantTool, hasToolGrant } from './toolGrants';
+import { checkSiteToolPin, siteToolPinMatches, type SiteToolDescriptor } from './siteToolApprovals';
 import type { UserRunOutcome } from './siteToolsPane';
 import { paneRefusalText } from './paneControl';
+
+// The goose tool name a page's own tool is exposed under through the pages
+// extension: goose prefixes every extension's tools this way (see
+// distro/web-panes.md, "How it fits together"). Kept in sync by hand with
+// the "pages" name the server registers under in acp/webPane.ts.
+export function pagesGooseToolName(exposedName: string): string {
+  return `pages__${exposedName}`;
+}
 
 export const MAX_TOOLS_PER_DOCUMENT = 64;
 const MAX_TOOL_NAME_LEN = 128;
@@ -537,6 +553,43 @@ async function callWithTimeout(
   }
 }
 
+// Verifying a tool's pin can take a round trip to goose (checkSiteToolPin),
+// so the call counts as pending for that moment too: the pane's stop and a
+// cancellation from goose both reach it, the same as any pending call, and
+// never leave it to run with a verdict nobody waited for.
+async function checkPinWhileStoppable(
+  sessionId: string,
+  callId: string,
+  documentId: string,
+  handler: ToolHandler,
+  origin: string,
+  toolName: string,
+  gooseToolName: string,
+  descriptor: SiteToolDescriptor
+): Promise<'ok' | 'violated' | 'stopped'> {
+  const stopped = new Promise<'stopped'>((resolve) => {
+    setPendingCall(callId, {
+      sessionId,
+      documentId,
+      handler: {
+        call: handler.call,
+        cancel: (id) => {
+          handler.cancel(id);
+          resolve('stopped');
+        },
+      },
+      fail: () => resolve('stopped'),
+      tool: toolName,
+      origin,
+    });
+  });
+  try {
+    return await Promise.race([checkSiteToolPin(sessionId, gooseToolName, descriptor), stopped]);
+  } finally {
+    deletePendingCall(callId);
+  }
+}
+
 // Waits on the user's answer like any pending call, so the pane's stop and a
 // cancellation from goose both take the question down and grant nothing.
 async function askBeforeCall(
@@ -587,6 +640,20 @@ async function askBeforeCall(
   } finally {
     deletePendingCall(callId);
   }
+}
+
+/**
+ * Whether the pages extension's tool of this exposed name is a page's own
+ * WebMCP tool, as opposed to the pane's built-in tools (webpane_open and
+ * the like) or an MCP App fragment's: the ones goose's permission.yaml can
+ * hold a stale "Always allow" for under a name the site controls
+ * (acp/siteToolApprovals.ts).
+ */
+export function isPageOwnTool(sessionId: string, exposedName: string): boolean {
+  const exposed = callIndexBySession.get(sessionId)?.get(exposedName);
+  if (!exposed) return false;
+  const entry = sessions.get(sessionId)?.get(exposed.documentId);
+  return !!entry?.origin && !entry.yours;
 }
 
 /**
@@ -703,10 +770,40 @@ async function runCall(
         };
       }
     }
-    const decision = userRun
-      ? ({ kind: 'run' } as const)
+    let decision: GateDecision = userRun
+      ? { kind: 'run' }
       : decide(sessionId, entry.origin, exposed.toolName, annotations);
     if (decision.kind === 'refuse') return { text: decision.text, isError: true };
+    // A page's own tool (not one of the agent's, not the user's own run)
+    // this gate alone would let run unasked: goose may already hold "Always
+    // allow" for this tool name, which never changes even when the site
+    // changes what the tool does. If the tool no longer matches what the
+    // user last saw, goose's bypass is reset and the call is asked here
+    // instead. A call this gate already asks about needs no extra check:
+    // the user sees it either way. A matching pin needs no round trip.
+    if (!userRun && !entry.yours && decision.kind === 'run') {
+      const gooseToolName = pagesGooseToolName(exposed.exposedName);
+      const descriptor = {
+        description: exposed.descriptor.description,
+        inputSchema: exposed.descriptor.inputSchema,
+      };
+      if (!siteToolPinMatches(gooseToolName, descriptor)) {
+        const pinVerdict = await checkPinWhileStoppable(
+          sessionId,
+          callId,
+          binding,
+          entry.handler,
+          entry.origin,
+          exposed.toolName,
+          gooseToolName,
+          descriptor
+        );
+        if (pinVerdict === 'stopped') {
+          return { text: 'The user stopped this before it finished.', isError: true };
+        }
+        if (pinVerdict === 'violated') decision = { kind: 'ask' };
+      }
+    }
     const granted =
       entry.yours &&
       revision !== undefined &&
