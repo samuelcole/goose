@@ -42,7 +42,8 @@ The states mean exactly this:
 
 | State | Meaning |
 | --- | --- |
-| **Todo / Backlog** | Nobody holds it. Backlog also records blocked or deferred work, with what's still in the way. |
+| **Todo** | Nobody holds it, and it's next: ready to start, and offered first. Merge puts the next issue of a finished stream here. |
+| **Backlog** | Nobody holds it, and it isn't next. Backlog also records blocked or deferred work, with what's still in the way. |
 | **In Progress** | A live session is working on it right now. |
 | **In Review** | A PR is up and waiting for the maintainer. The coordinator still owns it. |
 | **Done** | The required outcome is merged to `skink`, with evidence. |
