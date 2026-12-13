@@ -457,7 +457,6 @@ class MilaMemMemorySystem(BaseMemorySystem):
             result=result,
         )
 
-    @model_calls.counted
     def recall_scored(
         self, query: str = "", top_k: int | None = None
     ) -> list[tuple[str, float | None]]:
@@ -467,6 +466,7 @@ class MilaMemMemorySystem(BaseMemorySystem):
         Logged like `recall`; a failure returns nothing rather than an error
         string dressed as a memory."""
         limit = top_k if top_k is not None else self.config.top_k
+        size = self._memory_size_proxy({"query": query, "top_k": top_k})
         scores: list[float | None] = []
 
         def operation() -> MemoryOperationResult:
@@ -476,7 +476,13 @@ class MilaMemMemorySystem(BaseMemorySystem):
 
         rendered = self._run_logged_operation(
             operation_type="recall",
-            payload={"query": query, "requested_top_k": top_k, "effective_top_k": limit},
+            payload={
+                "query": query,
+                "requested_top_k": top_k,
+                "effective_top_k": limit,
+                "payload_size_chars": size,
+                "payload_size_bytes": size,
+            },
             operation=operation,
             on_error=lambda exc: MemoryOperationResult(
                 value=[], result={"returned_items": [], "result_count": 0}, error=str(exc)
@@ -484,6 +490,7 @@ class MilaMemMemorySystem(BaseMemorySystem):
         )
         return list(zip(rendered, scores))
 
+    @model_calls.counted
     def _recall_impl(
         self,
         query: str = "",
