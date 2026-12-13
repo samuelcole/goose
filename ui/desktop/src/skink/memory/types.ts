@@ -38,6 +38,8 @@ export interface RecallLimits {
   maxMemories: number;
   maxCharsPerMemory: number;
   maxTotalChars: number;
+  // A memory scoring under this is left out. One without a score is kept.
+  minScore?: number;
 }
 
 // Turn memory goes in front of every message you type, so it stays small.
@@ -46,6 +48,10 @@ export const TURN_RECALL_LIMITS = {
   maxMemories: 5,
   maxCharsPerMemory: 1000,
   maxTotalChars: 4000,
+  // Measured on facts the model wrote, with skink-memory's default embedder:
+  // most messages that should recall a fact score it above 0.25, and most
+  // that shouldn't have nothing that close (see memory.md).
+  minScore: 0.25,
 } as const satisfies RecallLimits;
 
 // The agent's recall tool runs only when the agent asks, so it can return more.

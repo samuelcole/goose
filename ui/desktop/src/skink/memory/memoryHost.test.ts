@@ -21,6 +21,7 @@ import type { MemoryRuntime, MemoryRuntimeStatus } from './memoryRuntime';
 import {
   AGENT_RECALL_LIMITS,
   DEFAULT_MEMORY_BACKEND,
+  TURN_RECALL_LIMITS,
   DEFAULT_MEMORY_MODE,
   type MemoryBackend,
   type MemorySettings,
@@ -324,6 +325,51 @@ describe('memoryHost', realServer, () => {
     await host.start();
     return host;
   }
+
+  describe('relevance floor', () => {
+    const floor = TURN_RECALL_LIMITS.minScore;
+    const at = (day: number) => provenanceAt(`2026-12-0${day}T00:00:00Z`);
+
+    it('sets the floor that keeps most relevant facts and drops most unrelated ones', () => {
+      // Chosen from recall scores on a store of model-written facts; see memory.md.
+      expect(floor).toBe(0.25);
+    });
+
+    it('keeps out of a turn every memory scoring under the floor', async () => {
+      const relevant = { content: 'The user does not eat meat.', provenance: at(1), score: 0.41 };
+      const atFloor = { content: 'The user only has a hob.', provenance: at(2), score: floor };
+      const weak = { content: 'The user supports Hibs.', provenance: at(3), score: floor - 0.01 };
+      const host = await hostRecallingFromFile([relevant, atFloor, weak]);
+
+      expect(await host.recallForTurn('session-1', 'what should I cook?')).toEqual([
+        atFloor,
+        relevant,
+      ]);
+    });
+
+    it('adds nothing to a turn when no memory reaches the floor', async () => {
+      const host = await hostRecallingFromFile([
+        { content: 'The user supports Hibs.', provenance: at(1), score: 0.2 },
+        { content: 'The user grew up in Inverness.', provenance: at(2), score: 0.12 },
+      ]);
+
+      expect(await host.recallForTurn('session-1', "what's the capital of Australia?")).toEqual([]);
+    });
+
+    it('keeps a memory from a server that sends no score', async () => {
+      const unscored = { content: 'The user does not eat meat.', provenance: at(1) };
+      const host = await hostRecallingFromFile([unscored]);
+
+      expect(await host.recallForTurn('session-1', 'what should I cook?')).toEqual([unscored]);
+    });
+
+    it("leaves the agent's own recall unfiltered", async () => {
+      const weak = { content: 'The user supports Hibs.', provenance: at(1), score: 0.1 };
+      const host = await hostRecallingFromFile([weak]);
+
+      expect(await host.recallForAgent('session-1', 'football', 3)).toEqual([weak]);
+    });
+  });
 
   it('lists recalled memories newest first, so a later memory overrides an earlier one', async () => {
     const date = {

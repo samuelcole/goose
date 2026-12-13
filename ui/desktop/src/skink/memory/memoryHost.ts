@@ -334,6 +334,8 @@ function sanitizeRecalledMemories(
   for (const entry of raw.memories) {
     if (result.length >= maxMemories) break;
     if (!isValidRecalledMemory(entry)) continue;
+    if (limits.minScore !== undefined && entry.score !== undefined && entry.score < limits.minScore)
+      continue;
     const { source, ...memory } = entry;
     const kept: RecalledMemory =
       withSource && source !== undefined ? { ...memory, source } : memory;
