@@ -110,6 +110,28 @@ describe("the page's own tools and the pinned-approval check", () => {
     expect(handler.call).toHaveBeenCalled();
   });
 
+  it('does not lose a stop that arrives in the same tick the pin check settles', async () => {
+    let resolvePin: (value: 'ok') => void = () => {};
+    const pinPromise = new Promise<'ok'>((resolve) => {
+      resolvePin = resolve;
+    });
+    vi.mocked(checkSiteToolPin).mockReturnValue(pinPromise);
+    const { exposedName, handler } = offerPageTool('cancel_order');
+
+    const pending = registry.handleCall(SESSION, 'c-race', exposedName, {}, 'doc-1');
+    // A reaction on the very promise the pin check settles with, attached
+    // after the one the check's own race uses, so it runs in the earliest
+    // microtask after the check settles: before the call this gate alone
+    // would run has had any chance to register for real.
+    const cancelled = pinPromise.then(() => registry.handleCancel(SESSION, 'c-race'));
+    resolvePin('ok');
+    await cancelled;
+
+    const result = await pending;
+    expect(result).toMatchObject({ isError: true });
+    expect(handler.call).not.toHaveBeenCalled();
+  });
+
   it("leaves an app fragment's tools alone", async () => {
     vi.mocked(checkSiteToolPin).mockResolvedValue('violated');
     const handler = echoHandler();
