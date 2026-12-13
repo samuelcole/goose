@@ -666,6 +666,22 @@ export function isPageOwnTool(sessionId: string, exposedName: string): boolean {
 }
 
 /**
+ * A page's own tool's current annotations, for pinning one from goose's own
+ * approval card (acp/permissionRequests.ts), which gets no annotations from
+ * goose's tool list. Undefined for anything isPageOwnTool would refuse too.
+ */
+export function pageOwnToolAnnotations(
+  sessionId: string,
+  exposedName: string
+): Record<string, unknown> | undefined {
+  const exposed = callIndexBySession.get(sessionId)?.get(exposedName);
+  if (!exposed) return undefined;
+  const entry = sessions.get(sessionId)?.get(exposed.documentId);
+  if (!entry?.origin || entry.yours) return undefined;
+  return exposed.descriptor.annotations;
+}
+
+/**
  * Runs a call from main against the document the agent was shown (`binding`),
  * never against whatever registered the same name since.
  */
@@ -795,6 +811,7 @@ async function runCall(
       const descriptor = {
         description: exposed.descriptor.description,
         inputSchema: exposed.descriptor.inputSchema,
+        annotations: exposed.descriptor.annotations,
       };
       if (!siteToolPinMatches(gooseToolName, descriptor)) {
         const stopSignal = { stopped: false };
