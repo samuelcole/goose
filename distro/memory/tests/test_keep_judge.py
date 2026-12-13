@@ -116,6 +116,10 @@ async def test_a_question_on_the_same_topic_never_displaces_the_fact(tmp_path):
         ("Never bring up Jan again.", True),
         ("Can you remember I'm vegetarian?", True),
         ("Call me Sam from now on", True),
+        # The rules read English only; what they can't read, they keep.
+        ("Я живу в Лейте", True),
+        ("私はベジタリアンです", True),
+        ("🙂👍", False),
     ],
 )
 async def test_without_a_model_rules_decide(tmp_path, text, kept):

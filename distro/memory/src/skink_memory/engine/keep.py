@@ -98,7 +98,12 @@ _STATES_SOMETHING = re.compile(
 def worth_keeping_by_rules(content: str) -> bool:
     text = re.sub(r"[‘’]", "'", content).lower().strip()
     words = re.findall(r"[a-z']+", text)
-    if not words or all(word in _SMALL_TALK for word in words):
+    if not words:
+        # These rules read English only. Text in another script is kept,
+        # since dropping it would lose facts they can't see; text with no
+        # letters at all (emoji, punctuation) says nothing.
+        return any(character.isalpha() for character in text)
+    if all(word in _SMALL_TALK for word in words):
         return False
     if not (text.endswith("?") or _ASKING.match(text)):
         return True
