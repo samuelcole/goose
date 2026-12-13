@@ -5,10 +5,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { recalledTexts, resetRecalledLedgerForTests } from './recalledLedger';
 import {
-  chooseLlmId,
+  buildMemoryCommand,
   createMemoryHost,
   DEFAULT_CONNECT_TIMEOUT_MS,
   registerMemoryIpc,
@@ -69,6 +70,7 @@ function makeHost(opts: HostTestOptions = {}): { host: MemoryHost; storageDir: s
     connectTimeoutMs: opts.connectTimeoutMs,
     runtime: opts.runtime,
     restartBackoff: opts.restartBackoff,
+    complete: opts.complete,
   });
   hosts.push(host);
   return { host, storageDir };
@@ -612,21 +614,6 @@ describe('memoryHost', realServer, () => {
     await expect.poll(() => isAlive(pid), { timeout: 3000 }).toBe(false);
   });
 
-  it('gives the server no provider key when no model is configured', async () => {
-    const storageDir = makeTmpDir();
-    const envFile = path.join(storageDir, 'env.json');
-    const env: Record<string, string | undefined> = {
-      ...process.env,
-      GOOSE_PROVIDER: 'anthropic',
-      ANTHROPIC_API_KEY: 'test-key',
-      SKINK_MEMORY_COMMAND: fakeServerCommand(['--env-keys-file', envFile]),
-    };
-    delete env.GOOSE_MODEL;
-    const { host } = makeHost({ storageDir, env });
-    await host.start();
-    expect(JSON.parse(fs.readFileSync(envFile, 'utf8'))).not.toContain('ANTHROPIC_API_KEY');
-  });
-
   it('stops a server that finishes connecting after the backend was switched away', async () => {
     const storageDir = makeTmpDir();
     const pidFile = path.join(storageDir, 'server.pid');
@@ -914,54 +901,109 @@ describe('agent maps in the memory server', realServer, () => {
 });
 
 describe('memory server environment', () => {
-  it('passes the provider key when a provider and model are configured', async () => {
+  it('gives the server no provider, model or key, whatever goose is set to', async () => {
     const keys = await childEnvKeys({
       GOOSE_PROVIDER: 'anthropic',
       GOOSE_MODEL: 'claude-x',
       ANTHROPIC_API_KEY: 'test-key',
-    });
-    expect(keys).toContain('ANTHROPIC_API_KEY');
-  });
-
-  it('passes OLLAMA_HOST for an Ollama model', async () => {
-    const keys = await childEnvKeys({
-      GOOSE_PROVIDER: 'ollama',
-      GOOSE_MODEL: 'llama3',
+      OPENAI_API_KEY: 'test-key',
       OLLAMA_HOST: 'http://127.0.0.1:11434',
     });
-    expect(keys).toContain('OLLAMA_HOST');
+    for (const name of [
+      'GOOSE_PROVIDER',
+      'GOOSE_MODEL',
+      'ANTHROPIC_API_KEY',
+      'OPENAI_API_KEY',
+      'OLLAMA_HOST',
+    ]) {
+      expect(keys).not.toContain(name);
+    }
+    expect(keys).toContain('HF_HOME');
   });
 
-  it('withholds OLLAMA_HOST when no model is configured', async () => {
-    const keys = await childEnvKeys({
-      GOOSE_PROVIDER: 'ollama',
-      OLLAMA_HOST: 'http://127.0.0.1:11434',
+  it("starts the server to think with the app's model", () => {
+    const command = buildMemoryCommand({
+      env: { GOOSE_PROVIDER: 'ollama', GOOSE_MODEL: 'llama3' },
+      storageDir: '/data/skink-memory',
+      isPackaged: true,
+      installedServer: '/runtime/bin/skink-memory',
     });
-    expect(keys).not.toContain('OLLAMA_HOST');
+    const args = command?.args ?? [];
+    expect(args[args.indexOf('--llm') + 1]).toBe('client');
+    expect(args.join(' ')).not.toContain('llama3');
   });
 });
 
-describe('chooseLlmId', () => {
-  it('is none with no goose provider/model in the env', () => {
-    expect(chooseLlmId({})).toBe('none');
+describe("the memory server thinks with the app's model", realServer, () => {
+  function sampleOnRetain(): { logPath: string; env: Record<string, string | undefined> } {
+    const logPath = path.join(makeTmpDir(), 'server.log');
+    return {
+      logPath,
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand(['--log', logPath, '--sample-on-retain', '1']),
+      },
+    };
+  }
+
+  it("answers the server's model requests with the app's model", async () => {
+    const { logPath, env } = sampleOnRetain();
+    const complete = vi.fn(async () => '{"relationship": "unrelated"}');
+    const { host } = makeHost({ env, complete });
+    await host.start();
+    await host.retainUserTurn('s', 'I like green');
+
+    await waitUntil(() => readLogLines(logPath).some((e) => e.tool === 'sample'));
+    expect(complete).toHaveBeenCalledWith({
+      system: 'judge',
+      messages: [{ role: 'user', text: 'I like green' }],
+    });
+    expect(readLogLines(logPath).find((e) => e.tool === 'sample')).toMatchObject({
+      sampling: true,
+      reply: '{"relationship": "unrelated"}',
+    });
   });
 
-  it('uses ollama:<model> for the ollama provider without needing a key', () => {
-    expect(chooseLlmId({ GOOSE_PROVIDER: 'ollama', GOOSE_MODEL: 'llama3' })).toBe('ollama:llama3');
+  it('waits for a retain longer than the server waits for the model', async () => {
+    const callTool = vi.spyOn(Client.prototype, 'callTool');
+    const { host } = makeHost({
+      env: { ...process.env, SKINK_MEMORY_COMMAND: fakeServerCommand([]) },
+    });
+    await host.start();
+    await host.retainUserTurn('s', 'I like green');
+    const retainCall = callTool.mock.calls.find(([params]) => params.name === 'retain');
+    // distro/memory's sampling.py waits up to 90 seconds for the model, and a
+    // retain can queue behind another that's waiting.
+    expect(retainCall?.[2]?.timeout).toBeGreaterThan(2 * 90_000);
+    callTool.mockRestore();
   });
 
-  it('is none for a keyed provider whose key env var is absent', () => {
-    expect(chooseLlmId({ GOOSE_PROVIDER: 'anthropic', GOOSE_MODEL: 'claude-x' })).toBe('none');
+  it("tells the server no model answered when the app's model fails", async () => {
+    const { logPath, env } = sampleOnRetain();
+    const complete = vi.fn(async () => {
+      throw new Error('provider says no: account 1234');
+    });
+    const { host } = makeHost({ env, complete });
+    await host.start();
+    await host.retainUserTurn('s', 'I like green');
+
+    await waitUntil(() => readLogLines(logPath).some((e) => e.tool === 'sample'));
+    const sample = readLogLines(logPath).find((e) => e.tool === 'sample');
+    expect(sample?.error).toBeTruthy();
+    // The provider's own error can name the user's account.
+    expect(String(sample?.error)).not.toContain('1234');
   });
 
-  it('uses <provider>:<model> when that provider key is present in the env', () => {
-    expect(
-      chooseLlmId({
-        GOOSE_PROVIDER: 'anthropic',
-        GOOSE_MODEL: 'claude-x',
-        ANTHROPIC_API_KEY: 'test-key',
-      })
-    ).toBe('anthropic:claude-x');
+  it('offers the server no model when the app has none to give', async () => {
+    const { logPath, env } = sampleOnRetain();
+    const { host } = makeHost({ env });
+    await host.start();
+    await host.retainUserTurn('s', 'I like green');
+
+    await waitUntil(() => readLogLines(logPath).some((e) => e.tool === 'sample'));
+    expect(readLogLines(logPath).find((e) => e.tool === 'sample')).toMatchObject({
+      sampling: false,
+    });
   });
 });
 

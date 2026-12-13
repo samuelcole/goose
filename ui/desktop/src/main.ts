@@ -83,6 +83,7 @@ import {
   registerMemoryIpc,
   withPackagedDefault,
 } from './skink/memory/memoryHost';
+import { createWindowModel } from './skink/memory/memoryModelMain';
 import { createMemoryRuntime } from './skink/memory/memoryRuntime';
 import { registerMemoryAgentServer } from './skink/memory/memoryAgentServer';
 import { registerDisclosureIpc } from './skink/memory/disclosureGuard';
@@ -1986,6 +1987,14 @@ const memoryHost = createMemoryHost({
   storageDir: memoryStorageDir,
   isPackaged: app.isPackaged,
   runtime: memoryRuntime,
+  // Memory thinks with the model goose is set to use, through a chat window.
+  complete: createWindowModel({
+    ipcMain,
+    pickWindow: () => {
+      const windows = getRegularWindows();
+      return windows.find((w) => w.isFocused()) ?? windows[0];
+    },
+  }),
 });
 registerMemoryIpc(ipcMain, memoryHost, memoryRuntime);
 // The agent's own recall-only endpoint (distro/memory/CONTRACT.md's "tools"

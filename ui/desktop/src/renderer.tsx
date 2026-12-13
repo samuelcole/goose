@@ -7,6 +7,7 @@ import SuspenseLoader from './suspense-loader';
 import { applyThemeTokens } from './theme/theme-tokens';
 import { currentLocale, currentMessageLocale, loadMessages } from './i18n';
 import { DeveloperModeProvider } from './skink/developerMode';
+import { wireMemoryModel } from './skink/memory/memoryModel';
 
 // Apply theme tokens to :root before first paint.
 applyThemeTokens();
@@ -26,6 +27,8 @@ function handleIntlError(err: { code: string; message?: string }) {
   }
   console.error(err);
 }
+
+wireMemoryModel();
 
 (async () => {
   const messages = await loadMessages(currentMessageLocale);
