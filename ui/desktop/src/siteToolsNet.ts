@@ -48,11 +48,15 @@ export function readerScript(code: string, input: unknown): string {
     });
   const page = Object.freeze({
     info: () => call('page'),
+    // The whole page as a document, or the element a selector names.
     snapshot: async (selector) => {
       const answer = await call('snapshot', { selector: selector == null ? null : String(selector) });
-      return typeof answer?.html === 'string'
-        ? new DOMParser().parseFromString(answer.html, 'text/html')
-        : null;
+      if (typeof answer?.html !== 'string') return null;
+      const doc = new DOMParser().parseFromString(selector == null ? answer.html : '', 'text/html');
+      if (selector == null) return doc;
+      const holder = doc.createElement('template');
+      holder.innerHTML = answer.html;
+      return holder.content.firstElementChild;
     },
     selection: () => call('selection'),
   });
@@ -91,7 +95,9 @@ ${code}
       elsewhere('fetch', forSite),
       elsewhere('XMLHttpRequest', forSite)
     );
-    return { ok: true, value: JSON.stringify(value === undefined ? null : value) };
+    // A page element goes back as its HTML, not as the empty object JSON makes of it.
+    const plain = (_key, v) => (v instanceof Node ? (v.outerHTML ?? v.textContent) : v);
+    return { ok: true, value: JSON.stringify(value === undefined ? null : value, plain) };
   } catch (error) {
     return { ok: false, error: String((error && error.message) || error) };
   }

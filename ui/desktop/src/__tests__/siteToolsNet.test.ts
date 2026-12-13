@@ -41,6 +41,24 @@ describe('readerScript', () => {
     expect(call).toHaveBeenCalledWith('snapshot', { selector: 'main' });
   });
 
+  it('gives the element a selector names, as it stood, so a field reads like a field', async () => {
+    call.mockResolvedValueOnce({ html: '<input id="q" value="rice">' });
+    call.mockResolvedValueOnce({ html: '<li class="order">#1</li>' });
+    const result = await run(
+      readerScript(
+        "const q = await page.snapshot('#q'); const li = await page.snapshot('li'); return [q.value, li.textContent];",
+        {}
+      )
+    );
+    expect(result).toEqual({ ok: true, value: '["rice","#1"]' });
+  });
+
+  it('returns a page element as its HTML, rather than as an empty object', async () => {
+    call.mockResolvedValueOnce({ html: '<p class="total">£4</p>' });
+    const result = await run(readerScript("return { total: await page.snapshot('.total') };", {}));
+    expect(result).toEqual({ ok: true, value: '{"total":"<p class=\\"total\\">£4</p>"}' });
+  });
+
   it('GETs from the site through the reader, as the tool asked', async () => {
     const result = await run(
       readerScript(
