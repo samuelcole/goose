@@ -1100,8 +1100,8 @@ describe('a page that sends the pane on while it loads', () => {
   it('still reports the page when only a frame inside it fails to load', async () => {
     const owner = new FakeWebContents();
     const { page } = redirectingPage(owner);
-    page.on('did-start-navigation', (details: { url: string }) => {
-      if (details.url === landed) {
+    page.on('did-start-navigation', (details) => {
+      if ((details as { url: string }).url === landed) {
         setTimeout(
           () =>
             page.emit(
