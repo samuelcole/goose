@@ -35,6 +35,7 @@ async function decideGate(request: GateRequest): Promise<GateAnswer> {
     const pinVerdict = await checkSiteToolPin(sessionId, siteServerGooseToolName(origin, tool), {
       description,
       inputSchema,
+      annotations,
     });
     if (pinVerdict === 'violated') decision = { kind: 'ask' };
   }

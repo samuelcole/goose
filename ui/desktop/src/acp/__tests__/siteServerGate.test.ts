@@ -66,8 +66,10 @@ describe("the level gate for a site's MCP server", () => {
     expect(checkSiteToolPin).toHaveBeenCalledWith('s1', 'site_shop.example__search', {
       description: 'Searches the shop.',
       inputSchema: { type: 'object' },
+      annotations: { readOnlyHint: true },
     });
   });
+
 
   it('forces an ask when the pin is violated, even for a call this gate alone would run', async () => {
     vi.mocked(checkSiteToolPin).mockResolvedValue('violated');
