@@ -864,12 +864,62 @@ fn redact_extension_credentials(value: &mut serde_json::Value) {
                             *entry = serde_json::Value::String(REDACTED.to_string());
                         }
                     }
+                    ("uri", serde_json::Value::String(uri)) => *uri = redact_query_values(uri),
+                    ("args", serde_json::Value::Array(args)) => redact_secret_args(args),
                     (_, child) => redact_extension_credentials(child),
                 }
             }
         }
         serde_json::Value::Array(items) => items.iter_mut().for_each(redact_extension_credentials),
         _ => {}
+    }
+}
+
+fn redact_query_values(uri: &str) -> String {
+    let Some((base, query)) = uri.split_once('?') else {
+        return uri.to_string();
+    };
+    let names: Vec<String> = query
+        .split('&')
+        .map(|pair| match pair.split_once('=') {
+            Some((name, _)) => format!("{name}={REDACTED}"),
+            None => pair.to_string(),
+        })
+        .collect();
+    format!("{base}?{}", names.join("&"))
+}
+
+/// Command lines carry credentials as `--api-key=…` or `--token …`; the flag names stay
+/// so the export still shows how the server was started.
+fn redact_secret_args(args: &mut [serde_json::Value]) {
+    let names_secret = |flag: &str| {
+        let flag = flag.trim_start_matches('-').to_ascii_lowercase();
+        ["key", "token", "secret", "password", "auth", "credential"]
+            .iter()
+            .any(|word| flag.contains(word))
+    };
+    let mut value_is_secret = false;
+    for arg in args.iter_mut() {
+        let serde_json::Value::String(text) = arg else {
+            value_is_secret = false;
+            continue;
+        };
+        if value_is_secret && !text.starts_with('-') {
+            *text = REDACTED.to_string();
+            value_is_secret = false;
+        } else if let Some((flag, _)) = text.split_once('=').filter(|(f, _)| f.starts_with('-')) {
+            if names_secret(flag) {
+                *text = format!("{flag}={REDACTED}");
+            }
+            value_is_secret = false;
+        } else if text.starts_with('-') {
+            value_is_secret = names_secret(text);
+        } else {
+            if text.contains("://") {
+                *text = redact_query_values(text);
+            }
+            value_is_secret = false;
+        }
     }
 }
 
@@ -5269,10 +5319,18 @@ mod tests {
             .unwrap();
         let mut pages = ExtensionConfig::streamable_http(
             "pages",
-            "http://127.0.0.1:4321/pages/run-1/mcp",
+            "http://127.0.0.1:4321/pages/run-1/mcp?api_key=query-secret&region=eu",
             "Pages",
             30u64,
         );
+        let tool = ExtensionConfig::stdio("tool", "npx", "Tool", 30u64).with_args(vec![
+            "-y",
+            "some-mcp-server",
+            "--api-key=equals-secret",
+            "--token",
+            "spaced-secret",
+            "--verbose",
+        ]);
         if let ExtensionConfig::External(
             crate::agents::extension_config::TransportConfig::StreamableHttp { headers, .. },
         ) = &mut pages
@@ -5282,15 +5340,34 @@ mod tests {
                 "Bearer header-secret".to_string(),
             );
         }
-        sm.update_enabled_extensions(&session.id, |extensions| extensions.push(pages))
-            .await
-            .unwrap();
+        sm.update_enabled_extensions(&session.id, |extensions| {
+            extensions.push(pages);
+            extensions.push(tool);
+        })
+        .await
+        .unwrap();
 
         let exported = sm.export_session(&session.id).await.unwrap();
 
-        assert!(!exported.contains("header-secret"), "{exported}");
+        for secret in [
+            "header-secret",
+            "query-secret",
+            "equals-secret",
+            "spaced-secret",
+        ] {
+            assert!(!exported.contains(secret), "{secret} in {exported}");
+        }
         assert!(exported.contains("\"Authorization\""));
-        assert!(exported.contains("http://127.0.0.1:4321/pages/run-1/mcp"));
+        assert!(exported.contains("http://127.0.0.1:4321/pages/run-1/mcp?api_key="));
+        for kept in [
+            "some-mcp-server",
+            "--api-key=",
+            "--token",
+            "--verbose",
+            "region=",
+        ] {
+            assert!(exported.contains(kept), "{kept} missing from {exported}");
+        }
         let stored = sm.get_session(&session.id, false).await.unwrap();
         assert!(serde_json::to_string(&stored.extension_data)
             .unwrap()
