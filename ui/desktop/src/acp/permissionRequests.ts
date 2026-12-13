@@ -61,7 +61,7 @@ function isRecordWithName(value: unknown): value is Record<string, unknown> {
  * pins the tool, just without annotations, rather than leaving "Always
  * allow" unpinned.
  */
-async function annotationsForPinnableTool(
+export async function annotationsForPinnableTool(
   sessionId: string,
   toolName: string
 ): Promise<Record<string, unknown> | undefined> {

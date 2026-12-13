@@ -236,7 +236,7 @@ describe('getRelayToolInfo', () => {
     });
   });
 
-  it("is undefined for a tool the relay never listed", async () => {
+  it('is undefined for a tool the relay never listed', async () => {
     const window = owner();
     const relay = await openRelay('s1', siteUrl, window);
     await (await post(relay, { id: 1, method: 'tools/list' })).text();

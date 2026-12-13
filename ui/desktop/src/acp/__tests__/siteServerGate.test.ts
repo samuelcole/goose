@@ -70,7 +70,6 @@ describe("the level gate for a site's MCP server", () => {
     });
   });
 
-
   it('forces an ask when the pin is violated, even for a call this gate alone would run', async () => {
     vi.mocked(checkSiteToolPin).mockResolvedValue('violated');
     const pending = answerGate(request('search', { readOnlyHint: true }));

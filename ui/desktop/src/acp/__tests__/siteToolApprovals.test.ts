@@ -103,16 +103,16 @@ describe('site tool approval pins', () => {
 
   it('stops matching when the annotations change', () => {
     pinSiteTool(TOOL, { ...DESCRIPTOR, annotations: { readOnlyHint: true } });
-    expect(
-      siteToolPinMatches(TOOL, { ...DESCRIPTOR, annotations: { readOnlyHint: false } })
-    ).toBe(false);
+    expect(siteToolPinMatches(TOOL, { ...DESCRIPTOR, annotations: { readOnlyHint: false } })).toBe(
+      false
+    );
   });
 
   it('stops matching when a tool with no annotations gains one', () => {
     pinSiteTool(TOOL, DESCRIPTOR);
-    expect(
-      siteToolPinMatches(TOOL, { ...DESCRIPTOR, annotations: { readOnlyHint: true } })
-    ).toBe(false);
+    expect(siteToolPinMatches(TOOL, { ...DESCRIPTOR, annotations: { readOnlyHint: true } })).toBe(
+      false
+    );
   });
 
   it('matches regardless of how the annotations keys were ordered', () => {

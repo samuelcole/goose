@@ -164,7 +164,13 @@ describe('pageOwnToolAnnotations', () => {
       SESSION,
       'doc-1',
       'shop page',
-      [{ name: 'cancel_order', description: 'acts on the shop', annotations: { readOnlyHint: true } }],
+      [
+        {
+          name: 'cancel_order',
+          description: 'acts on the shop',
+          annotations: { readOnlyHint: true },
+        },
+      ],
       echoHandler(),
       ORIGIN
     );
@@ -179,7 +185,13 @@ describe('pageOwnToolAnnotations', () => {
   });
 
   it("isn't reported for an app fragment's tools", () => {
-    registry.setDocumentTools(SESSION, 'frag-1', 'demo app', [actingTool('do_thing')], echoHandler());
+    registry.setDocumentTools(
+      SESSION,
+      'frag-1',
+      'demo app',
+      [actingTool('do_thing')],
+      echoHandler()
+    );
     const exposedName = registry.exposedToolName('demo app', 'do_thing');
     expect(registry.pageOwnToolAnnotations(SESSION, exposedName)).toBeUndefined();
   });
