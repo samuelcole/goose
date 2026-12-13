@@ -109,6 +109,7 @@ async def test_a_question_on_the_same_topic_never_displaces_the_fact(tmp_path):
         ("Hi there", False),
         ("what is my name?", False),
         ("how did you know that?", False),
+        ("where do I live?", False),
         ("Can you find me a recipe for dinner", False),
         ("I'm vegetarian.", True),
         ("My partner's name is Alex.", True),
