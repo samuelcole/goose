@@ -73,7 +73,7 @@ Each Linear **project** is one stream of work: a goal, the issues that reach it,
 | **Completed** | Its goal is delivered. Merge sets this when the project's last issue lands. |
 | **Canceled** | Dropped. Only the maintainer cancels a project, with a reason in its description. |
 
-Two standing projects stay In Progress and never complete: **Upkeep** (flakes, small bugs, docs pitfalls, workflow fixes) and **Offer upstream** (Upstream issues, parked until the maintainer offers them to goose).
+Two standing projects never complete: **Upkeep** (flakes, small bugs, docs pitfalls, workflow fixes), which stays In Progress, and **Offer upstream** (Upstream issues), which stays Planned until the maintainer starts offering them to goose. Neither counts as stalled.
 
 **Filing an issue.** Any session may file known work; starting it is what needs authorization. Before filing, search for an existing issue. Then:
 
