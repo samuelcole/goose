@@ -34,6 +34,7 @@ const h = vi.hoisted(() => {
       aborted: boolean;
     }>,
     respond: (() => ({ status: 200, body: '' })) as Respond,
+    proxyReady: Promise.resolve() as Promise<void>,
     tool: (async () => null) as (call: Call) => Promise<unknown>,
     pane: {
       url: 'https://www.shop.example/orders',
@@ -96,7 +97,10 @@ vi.mock('electron', () => {
         },
         setPermissionRequestHandler: (fn: unknown) => h.permissions.set(`${partition} request`, fn),
         setPermissionCheckHandler: (fn: unknown) => h.permissions.set(`${partition} check`, fn),
-        setProxy: async (config: unknown) => h.permissions.set(`${partition} proxy`, config),
+        setProxy: async (config: unknown) => {
+          await h.proxyReady;
+          h.permissions.set(`${partition} proxy`, config);
+        },
       });
     }
     return sessions.get(partition);
@@ -172,6 +176,7 @@ vi.mock('../webPaneMain', () => ({
 }));
 
 const { runSiteTool, registerSiteToolsIpc } = await import('../siteToolsMain');
+const { resetSiteToolReaderForTests } = await import('../siteToolReader');
 registerSiteToolsIpc(() => 'page');
 
 const send = vi.fn();
@@ -386,6 +391,23 @@ describe('a reading-only site tool', () => {
       });
     expect((await run()).ok).toBe(true);
     expect(h.netRequests[0].headers).toEqual({ accept: 'application/json' });
+  });
+
+  it('opens no reader, even two at once, before its proxy is in place', async () => {
+    resetSiteToolReaderForTests();
+    h.permissions.clear();
+    let ready = () => {};
+    h.proxyReady = new Promise<void>((resolve) => (ready = resolve));
+    h.tool = async () => 'done';
+    const first = run();
+    const second = runSiteTool(owner, 's1', 'c3', reading, 'page');
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(h.windows).toEqual([]);
+    ready();
+    expect((await first).ok).toBe(true);
+    expect((await second).ok).toBe(true);
+    expect(h.windows).toHaveLength(2);
+    h.proxyReady = Promise.resolve();
   });
 
   it('answers no window but a running reader', async () => {

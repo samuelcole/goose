@@ -55,7 +55,7 @@ export function readerRun(
 
 // The running readers, by their window's webContents id.
 const readers = new Map<number, ReaderRun>();
-let prepared = false;
+let prepared: Promise<void> | undefined;
 
 function block(run: ReaderRun, method: string, url: string): void {
   run.record({ method, url, failed: 'blocked' });
@@ -77,9 +77,13 @@ export function sendRefusal(run: ReaderRun): string {
 // up. Nothing else needs the proxy: every other request is cancelled above it.
 const NO_PROXY = 'http://127.0.0.1:9';
 
-async function prepare(): Promise<void> {
-  if (prepared) return;
-  prepared = true;
+// Every run waits on the same preparation, so none starts before the proxy is set.
+function prepare(): Promise<void> {
+  prepared ??= prepareReaderSession();
+  return prepared;
+}
+
+async function prepareReaderSession(): Promise<void> {
   const reader = session.fromPartition(READER_PARTITION);
   await reader.setProxy({ proxyRules: NO_PROXY, proxyBypassRules: '<-loopback>' });
   // The reader has no network of its own: whatever it asks for is refused.
@@ -356,4 +360,9 @@ export async function answerReader(
     default:
       throw new Error(`A reader has no ${String(op)}.`);
   }
+}
+
+export function resetSiteToolReaderForTests(): void {
+  prepared = undefined;
+  readers.clear();
 }
