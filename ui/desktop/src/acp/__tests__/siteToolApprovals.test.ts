@@ -88,6 +88,14 @@ describe('site tool approval pins', () => {
     expect(setToolPermissions).not.toHaveBeenCalled();
   });
 
+  it('matches a page tool with no schema against the empty schema goose was shown', () => {
+    pinSiteTool(TOOL, {
+      description: 'Store hours.',
+      inputSchema: { type: 'object', properties: {} },
+    });
+    expect(siteToolPinMatches(TOOL, { description: 'Store hours.' })).toBe(true);
+  });
+
   it('forgets a pin when unpinned', () => {
     pinSiteTool(TOOL, DESCRIPTOR);
     unpinSiteTool(TOOL);

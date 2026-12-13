@@ -67,7 +67,9 @@ function canonicalDescriptor(descriptor: SiteToolDescriptor): string {
   return JSON.stringify(
     canonicalize({
       description: descriptor.description ?? null,
-      inputSchema: descriptor.inputSchema ?? null,
+      // A page tool with no schema is listed to goose with this one
+      // (pagesMcpServer.ts), so that's what the user was shown.
+      inputSchema: descriptor.inputSchema ?? { type: 'object', properties: {} },
     })
   );
 }
