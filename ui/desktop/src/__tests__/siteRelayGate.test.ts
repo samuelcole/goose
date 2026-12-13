@@ -212,12 +212,12 @@ describe('getRelayToolInfo', () => {
     await (await post(relay, { id: 1, method: 'tools/list' })).text();
     const host = new URL(siteUrl).host;
 
-    expect(getRelayToolInfo('s1', `site_${host}__search`)).toEqual({
+    expect(getRelayToolInfo('s1', `site_${host}__search`, window)).toEqual({
       description: 'Searches the site.',
       inputSchema: { type: 'object' },
       annotations: { readOnlyHint: true },
     });
-    expect(getRelayToolInfo('s1', `site_${host}__hold`)).toEqual({
+    expect(getRelayToolInfo('s1', `site_${host}__hold`, window)).toEqual({
       description: undefined,
       inputSchema: { type: 'object' },
       annotations: undefined,
@@ -229,7 +229,7 @@ describe('getRelayToolInfo', () => {
     const relay = await openRelay('s1', siteUrl, window);
     await (await post(relay, { id: 1, method: 'tools/list' })).text();
 
-    expect(getRelayToolInfo('s1', 'search')).toEqual({
+    expect(getRelayToolInfo('s1', 'search', window)).toEqual({
       description: 'Searches the site.',
       inputSchema: { type: 'object' },
       annotations: { readOnlyHint: true },
@@ -242,10 +242,21 @@ describe('getRelayToolInfo', () => {
     await (await post(relay, { id: 1, method: 'tools/list' })).text();
     const host = new URL(siteUrl).host;
 
-    expect(getRelayToolInfo('s1', `site_${host}__missing`)).toBeUndefined();
+    expect(getRelayToolInfo('s1', `site_${host}__missing`, window)).toBeUndefined();
+  });
+
+  it('answers only the window the relay belongs to', async () => {
+    const window = owner();
+    const relay = await openRelay('s1', siteUrl, window);
+    await (await post(relay, { id: 1, method: 'tools/list' })).text();
+    const host = new URL(siteUrl).host;
+
+    expect(
+      getRelayToolInfo('s1', `site_${host}__search`, { ...owner(), id: window.id + 1 })
+    ).toBeUndefined();
   });
 
   it('is undefined for a session with no relay open', () => {
-    expect(getRelayToolInfo('no-such-session', 'site_x__y')).toBeUndefined();
+    expect(getRelayToolInfo('no-such-session', 'site_x__y', owner())).toBeUndefined();
   });
 });
