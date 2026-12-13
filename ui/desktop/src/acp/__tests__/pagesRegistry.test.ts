@@ -335,13 +335,18 @@ describe('pagesRegistry', () => {
   describe('page activity', () => {
     it("lists a call in flight by the page's own tool name and site, until it settles", async () => {
       let finish: (value: { text: string }) => void = () => {};
+      let started = false;
       registry.setDocumentTools(
         's1',
         'doc-1',
         'tale.fyi page',
         [tool('point_at')],
         {
-          call: () => new Promise<{ text: string }>((resolve) => (finish = resolve)),
+          call: () =>
+            new Promise<{ text: string }>((resolve) => {
+              started = true;
+              finish = resolve;
+            }),
           cancel: () => {},
         },
         'https://tale.fyi'
@@ -349,11 +354,17 @@ describe('pagesRegistry', () => {
       expect(registry.getPageActivity('s1')).toEqual([]);
 
       const pending = registry.handleCall('s1', 'call-1', 'tale_fyi_page__point_at', {}, 'doc-1');
-      expect(registry.getPageActivity('s1')).toEqual([
-        { callId: 'call-1', tool: 'point_at', origin: 'https://tale.fyi' },
-      ]);
+      // Shown while the pin check and the page's own call are both in
+      // flight: checking the pin (acp/siteToolApprovals.ts) can take a round
+      // trip to goose before the page's own tool is called at all.
+      await vi.waitFor(() =>
+        expect(registry.getPageActivity('s1')).toEqual([
+          { callId: 'call-1', tool: 'point_at', origin: 'https://tale.fyi' },
+        ])
+      );
       expect(registry.getPageActivity('s2')).toEqual([]);
 
+      await vi.waitFor(() => expect(started).toBe(true));
       finish({ text: 'done' });
       await pending;
       expect(registry.getPageActivity('s1')).toEqual([]);
@@ -399,6 +410,9 @@ describe('pagesRegistry', () => {
       const paneCall = registry.handleCall('s1', 'call-2', 'webpane_open', {}, '__pane__:s1');
       void registry.handleCall('s2', 'call-3', 'tale__slow', {}, 'doc-2');
 
+      // 'call-1' is pending during its pin check before stopping; wait for
+      // it, so stop reaches it whichever phase it's in.
+      await vi.waitFor(() => expect(registry.getPageActivity('s1')).toHaveLength(2));
       registry.stopPageCalls('s1');
 
       await expect(pageCall).resolves.toMatchObject({ isError: true });

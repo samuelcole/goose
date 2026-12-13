@@ -103,6 +103,13 @@ function callGoTo(callId = 'c1') {
   return registry.handleCall('s1', callId, goTo.name, { passage: 'ch1' }, goTo.binding);
 }
 
+// A macrotask tick drains every pending microtask first, including the
+// pin check's own failed-fast round trip (acp/siteToolApprovals.ts), so a
+// call reaches the hold's queue before the next synchronous step.
+function flushPinCheck(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 describe("a site's tools across a reload on the same site", () => {
   beforeEach(() => {
     vi.useRealTimers();
@@ -137,6 +144,9 @@ describe("a site's tools across a reload on the same site", () => {
     await openTale();
     document('doc-2');
     const result = callGoTo();
+    // The call checks its pin (acp/siteToolApprovals.ts), a round trip to
+    // goose, before it reaches the hold's own queue.
+    await flushPinCheck();
     tools('doc-2', [GO_TO, FIND]);
 
     await expect(result).resolves.toMatchObject({ text: 'go_to on doc-2' });
@@ -147,6 +157,7 @@ describe("a site's tools across a reload on the same site", () => {
     await openTale();
     document('doc-2');
     const result = callGoTo();
+    await flushPinCheck();
     tools('doc-2', [{ ...GO_TO, description: 'Go somewhere else entirely' }, FIND]);
 
     const answer = await result;
@@ -218,6 +229,7 @@ describe("a site's tools across a reload on the same site", () => {
     await openTale();
     document('doc-2');
     const result = callGoTo();
+    await flushPinCheck();
     const goTo = lastPushed().find((t) => t.name.endsWith('__go_to'))!;
     registry.setDocumentTools(
       's1',
