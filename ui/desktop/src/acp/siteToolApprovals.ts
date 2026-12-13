@@ -4,7 +4,7 @@
 // goose stores "Always allow" keyed only by the tool's goose name
 // (`<extension>__<tool>`), and that name never changes when a site edits
 // the tool's description, input schema or annotations (which decide
-// whether Skink's own gate asks at all; SKK-231). A pin is that tool exactly as it
+// whether Skink's own gate asks at all). A pin is that tool exactly as it
 // was shown when the user said Always, kept whole rather than hashed, like
 // a grant in toolGrants.ts. A tool that no longer matches its pin resets
 // goose's own permission and the pin, so the next call asks again.
