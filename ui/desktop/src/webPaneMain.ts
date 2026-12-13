@@ -334,6 +334,9 @@ function configureSession(): void {
   if (sessionConfigured) return;
   sessionConfigured = true;
   const webSession = session.fromPartition(PARTITION);
+  // Some sites refuse a browser that names Electron (Target's sign-in answers
+  // 401 at the email step). The pane still names itself as Skink.
+  webSession.setUserAgent(webSession.getUserAgent().replace(/ Electron\/\S+/, ''));
   webSession.setPermissionRequestHandler((_contents, permission, callback) => {
     callback(ALLOWED_PERMISSIONS.has(permission));
   });

@@ -19,6 +19,9 @@ type HeadersListener = (
   callback: (response: { cancel?: boolean }) => void
 ) => void;
 let onHeadersReceived: HeadersListener | null = null;
+const ELECTRON_USER_AGENT =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Skink/1.63.0 Chrome/156.0.8078.100 Electron/45.4.1 Safari/537.36';
+let paneUserAgent: string | undefined;
 // What each address answers; anything not listed answers 200.
 const statusFor = new Map<string, number>();
 // A load of an address listed here waits for its headers until released.
@@ -105,6 +108,8 @@ vi.mock('electron', () => ({
   },
   session: {
     fromPartition: () => ({
+      getUserAgent: () => ELECTRON_USER_AGENT,
+      setUserAgent: (userAgent: string) => (paneUserAgent = userAgent),
       setPermissionRequestHandler: () => {},
       setPermissionCheckHandler: () => {},
       protocol: { handle: () => {} },
@@ -512,6 +517,19 @@ async function openAsAgent() {
   owner.sent = [];
   return { owner, guest };
 }
+
+describe("the web pane's user agent", () => {
+  // Some sites refuse a browser that names Electron: Target's sign-in answered
+  // 401 at the email step until the token was gone.
+  it('leaves out Electron and keeps naming Skink', async () => {
+    paneUserAgent = undefined;
+    await setUp();
+
+    expect(paneUserAgent).toBe(
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Skink/1.63.0 Chrome/156.0.8078.100 Safari/537.36'
+    );
+  });
+});
 
 describe("the user's own input in the web pane", () => {
   beforeEach(() => {
