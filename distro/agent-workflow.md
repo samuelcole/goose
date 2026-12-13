@@ -71,7 +71,7 @@ This workflow sits under the root `AGENTS.md` (code quality, the `Never` list, s
 | Agent loop, ACP server | `crates/goose/src/agents/`, `crates/goose/src/acp/` |
 | Web panes, MCP Apps, page tools | `distro/web-panes.md`, `ui/desktop/src/pagesMcpServer.ts`, `ui/desktop/src/acp/{webPane,pagesRegistry,pageGrants}.ts`, `ui/desktop/src/webPaneMain.ts`, `crates/goose/src/goose_apps/` |
 | Providers, Otari | `crates/oi-kit-providers/src/declarative/`, `CUSTOM_DISTROS.md` |
-| Memory | `crates/goose-mcp/src/memory/`, the HEAMS paper and repo (public; see the SKK-5 links) |
+| Memory | `distro/memory.md`, `distro/memory/CONTRACT.md`, `distro/memory/src/skink_memory/engine/ORIGIN.md`, the HEAMS paper and repo (public; see the SKK-5 links), `crates/goose-mcp/src/memory/` for goose's built-in memory |
 | Scheduler, heartbeats | `crates/goose/src/scheduler/` |
 | ACP types shared with the desktop app | `crates/goose-acp-types/`, `ui/goose-acp-client/` |
 | Desktop UI | `ui/desktop/`, and the UI rules in `AGENTS.md` |
@@ -206,6 +206,7 @@ Each of these has cost a real session time or produced a wrong result. They're r
 - **Crash the web pane's page with CDP.** Send `Page.crash` to the guest page's own CDP target (find it among the browser's pages by URL). Electron then fires `render-process-gone` in main. You don't need a Node inspector or `forcefullyCrashRenderer()`.
 - **An opacity transition loses to a running `animate-in`.** jsdom runs no CSS, so a fade's unit test passes on class names alone. One pill used `animate-in fade-in` to fade in and `transition-opacity` with `opacity-0` to fade out; pressed while it was still fading in, it went straight to 0 in the app. Fade out with `animate-out fade-out fill-mode-forwards`, keep the element mounted for the duration, and sample `getComputedStyle(el).opacity` in the running app.
 - **A full `vi.mock` of a module hides its new exports.** When a test mocks all of a module, an export added later is `undefined` in that test, and calling it throws. A test that expects a rejection then passes for the wrong reason. In one change, every "refuses…" case would have passed without the new check. Mock only what you must (`vi.mock(import('./x'), async (importOriginal) => ({ ...(await importOriginal()), fn: vi.fn() }))`), and assert the cause of the rejection, not just that it rejected.
+- **A leftover `*.egg-info` decides what goes in a wheel.** `uv run` in `distro/memory` installs skink-memory in editable mode, which leaves `src/skink_memory.egg-info` behind, and setuptools reuses its file list when it builds a wheel. A test that built the wheel from a copy of `src/` kept passing after its `package-data` entry was removed: the stale list still named the files. Leave `*.egg-info` and `build/` out of anything you build from, as `prepare-memory-runtime.mjs` does, and check a packaging test with a mutant before trusting it.
 
 ## Leave it better than you found it
 
