@@ -44,6 +44,7 @@ const h = vi.hoisted(() => {
 });
 
 vi.mock('electron', () => {
+  const later = (fn: () => void) => void Promise.resolve().then(fn);
   class BrowserWindow {
     record: (typeof h.windows)[number];
     webContents: (typeof h.windows)[number]['contents'];
@@ -109,7 +110,7 @@ vi.mock('electron', () => {
         if ('redirect' in answer) {
           followed = false;
           listeners.get('redirect')!(302, String(options.method), answer.redirect, {});
-          queueMicrotask(() => {
+          later(() => {
             if (followed && !record.aborted) {
               url = answer.redirect;
               send();
@@ -123,7 +124,7 @@ vi.mock('electron', () => {
           headers: answer.headers ?? {},
           on: (event: string, fn: never) => data.set(event, fn),
         });
-        queueMicrotask(() => {
+        later(() => {
           if (answer.body) data.get('data')?.(Buffer.from(answer.body));
           data.get('end')?.();
         });
@@ -140,7 +141,7 @@ vi.mock('electron', () => {
           record.aborted = true;
           listeners.get('abort')?.();
         },
-        end: () => queueMicrotask(send),
+        end: () => later(send),
       };
     },
   };
