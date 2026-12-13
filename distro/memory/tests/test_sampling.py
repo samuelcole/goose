@@ -52,7 +52,7 @@ def _ids_in(params: types.CreateMessageRequestParams) -> list[str]:
         for message in params.messages
         if isinstance(message.content, types.TextContent)
     )
-    return re.findall(r"id='([0-9a-f]+)'", text)
+    return re.findall(r"id='([^']+)'", text)
 
 
 def _reply(text: str) -> types.CreateMessageResult:
@@ -105,6 +105,7 @@ async def test_a_near_duplicate_retain_asks_the_clients_model(tmp_path):
     assert "JSON" in (request.systemPrompt or "")
     assert request.modelPreferences is None
     records = _records(tmp_path)
+    assert _ids_in(request) == [records[SECOND]["id"], records[FIRST]["id"]]
     assert records[SECOND]["status"] == "active"
     assert records[FIRST]["status"] == "superseded"
     assert records[FIRST]["superseded_by"] == records[SECOND]["id"]
@@ -153,6 +154,7 @@ async def test_a_page_never_supersedes_what_the_user_said(tmp_path):
 
     assert len(model.requests) == 1
     records = _records(tmp_path)
+    assert _ids_in(model.requests[0]) == [records[SECOND]["id"], records[FIRST]["id"]]
     assert records[FIRST]["status"] == "active"
     assert records[SECOND]["status"] == "active"
 
@@ -170,28 +172,83 @@ async def test_the_user_can_supersede_what_a_page_said(tmp_path):
     assert records[FIRST]["status"] == "superseded"
 
 
+class RawClient:
+    """JSON-RPC over the server's stdio, by hand. MCP's Python client runs a
+    sampling callback inside its receive loop, so it can't read a recall's
+    answer while it holds a sampling request; the app's client can."""
+
+    def __init__(self, process):
+        self.process = process
+        self.buffer = b""
+        self.next_id = 0
+
+    async def send(self, message: dict) -> None:
+        await self.process.stdin.send((json.dumps(message) + "\n").encode())
+
+    async def request(self, method: str, params: dict) -> int:
+        self.next_id += 1
+        await self.send({"jsonrpc": "2.0", "id": self.next_id, "method": method, "params": params})
+        return self.next_id
+
+    async def receive(self) -> dict:
+        while b"\n" not in self.buffer:
+            self.buffer += await self.process.stdout.receive()
+        line, self.buffer = self.buffer.split(b"\n", 1)
+        return json.loads(line)
+
+    async def until(self, match) -> dict:
+        while True:
+            message = await self.receive()
+            if match(message):
+                return message
+
+
 async def test_recall_answers_while_a_retain_waits_on_the_model(tmp_path):
-    released = anyio.Event()
+    import os
 
-    async def slow(params):
-        await released.wait()
-        return _reply(json.dumps({"relationship": "unrelated", "reasoning": "slow"}))
+    from conftest import HF_CACHE_DIR, SERVER_COMMAND
 
-    model = Model(slow)
-    async with mcp_client(
-        backend="milamem", storage=tmp_path, llm="client", sampling_callback=model
-    ) as session:
-        assert not (await _retain(session, FIRST)).isError
-        async with anyio.create_task_group() as tg:
-            tg.start_soon(_retain, session, SECOND)
-            with anyio.fail_after(30):
-                while not model.requests:
-                    await anyio.sleep(0.05)
+    command = [SERVER_COMMAND, "--backend", "milamem", "--storage", str(tmp_path), "--llm", "client"]
+    env = {**os.environ, "HF_HOME": str(HF_CACHE_DIR), "SENTENCE_TRANSFORMERS_HOME": str(HF_CACHE_DIR)}
+    async with await anyio.open_process(command, env=env) as process:
+        client = RawClient(process)
+        with anyio.fail_after(120):
+            init = await client.request(
+                "initialize",
+                {
+                    "protocolVersion": types.LATEST_PROTOCOL_VERSION,
+                    "capabilities": {"sampling": {}},
+                    "clientInfo": {"name": "test", "version": "0"},
+                },
+            )
+            await client.until(lambda m: m.get("id") == init)
+            await client.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+
+            meta = {"skink/provenance": _provenance()}
+            first = await client.request("tools/call", {"name": "retain", "arguments": {"content": FIRST}, "_meta": meta})
+            await client.until(lambda m: m.get("id") == first)
+            second = await client.request("tools/call", {"name": "retain", "arguments": {"content": SECOND}, "_meta": meta})
+            sampling = await client.until(lambda m: m.get("method") == "sampling/createMessage")
+
             started = time.monotonic()
-            result = await session.call_tool("recall", {"query": "favourite colour"})
+            recall = await client.request("tools/call", {"name": "recall", "arguments": {"query": "favourite colour"}})
+            answer = await client.until(lambda m: m.get("id") == recall)
             elapsed = time.monotonic() - started
-            released.set()
 
-    assert not result.isError
-    assert FIRST in json.dumps(result.structuredContent or [c.model_dump() for c in result.content])
+            await client.send(
+                {
+                    "jsonrpc": "2.0",
+                    "id": sampling["id"],
+                    "result": {
+                        "role": "assistant",
+                        "content": {"type": "text", "text": json.dumps({"relationship": "unrelated"})},
+                        "model": "client-model",
+                    },
+                }
+            )
+            await client.until(lambda m: m.get("id") == second)
+        process.terminate()
+
+    assert "error" not in answer and not answer["result"].get("isError")
+    assert FIRST in json.dumps(answer["result"])
     assert elapsed < 2.5
