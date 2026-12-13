@@ -4,6 +4,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from './ui/Tooltip';
 import { defineMessages, useIntl } from '../i18n';
 import { cn } from '../utils';
 import type { MessageUsage } from '../types/message';
+import { subscriptionPlan } from '../utils/billing';
 import {
   formatCost,
   formatDuration,
@@ -69,6 +70,14 @@ const i18n = defineMessages({
     id: 'messageUsageStats.reported',
     defaultMessage: '(reported)',
   },
+  apiPrices: {
+    id: 'messageUsageStats.apiPrices',
+    defaultMessage: 'At API prices',
+  },
+  includedInPlan: {
+    id: 'messageUsageStats.includedInPlan',
+    defaultMessage: 'Included in your {plan} plan',
+  },
   compaction: {
     id: 'messageUsageStats.compaction',
     defaultMessage: 'Compaction',
@@ -112,11 +121,14 @@ function StatRow({
 export default function MessageUsageStats({
   usage,
   operationLogs = [],
+  provider,
 }: {
   usage?: MessageUsage | null;
   operationLogs?: string[];
+  provider?: string | null;
 }) {
   const intl = useIntl();
+  const plan = subscriptionPlan(provider);
   const {
     inputTokens,
     outputTokens,
@@ -141,7 +153,7 @@ export default function MessageUsageStats({
       </span>
     );
   }
-  if (hasValue(cost)) {
+  if (hasValue(cost) && !plan) {
     chipSegments.push(
       <span key="cost">
         {costSource === 'estimated' ? '~' : ''}
@@ -266,7 +278,18 @@ export default function MessageUsageStats({
 
           {hasCostSection && (
             <div className={section}>
-              {hasValue(cost) && (
+              {hasValue(cost) && plan && (
+                <>
+                  <StatRow
+                    label={intl.formatMessage(i18n.apiPrices)}
+                    value={`~${formatCost(cost)}`}
+                  />
+                  <div className="text-text-inverse/60">
+                    {intl.formatMessage(i18n.includedInPlan, { plan })}
+                  </div>
+                </>
+              )}
+              {hasValue(cost) && !plan && (
                 <StatRow
                   label={intl.formatMessage(i18n.cost)}
                   value={

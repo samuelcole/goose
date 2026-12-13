@@ -410,6 +410,9 @@
   "costTracker.costUnavailable": {
     "defaultMessage": "{model} 無可用的費用資料（輸入 {inputTokens} 個詞元，輸出 {outputTokens} 個詞元）"
   },
+  "costTracker.includedInPlan": {
+    "defaultMessage": "包含在你的 {plan} 方案中,該方案有使用上限。按 API 價格,此對話約需 {cost}。"
+  },
   "costTracker.inputOutputTooltip": {
     "defaultMessage": "輸入：{inputTokens} 個詞元（{inputCost}）｜輸出：{outputTokens} 個詞元（{outputCost}）"
   },
@@ -2141,6 +2144,9 @@
   "messageQueue.waiting": {
     "defaultMessage": "等待中"
   },
+  "messageUsageStats.apiPrices": {
+    "defaultMessage": "按 API 價格"
+  },
   "messageUsageStats.cacheHitRate": {
     "defaultMessage": "（佔輸入的 {percent}%）"
   },
@@ -2161,6 +2167,9 @@
   },
   "messageUsageStats.firstToken": {
     "defaultMessage": "首個詞元"
+  },
+  "messageUsageStats.includedInPlan": {
+    "defaultMessage": "包含在你的 {plan} 方案中"
   },
   "messageUsageStats.input": {
     "defaultMessage": "輸入"

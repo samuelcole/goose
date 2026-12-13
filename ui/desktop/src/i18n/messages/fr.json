@@ -410,6 +410,9 @@
   "costTracker.costUnavailable": {
     "defaultMessage": "Données de coût non disponibles pour {model} ({inputTokens} jetons en entrée, {outputTokens} jetons en sortie)"
   },
+  "costTracker.includedInPlan": {
+    "defaultMessage": "Inclus dans votre abonnement {plan}, qui a des limites d’utilisation. Au prix de l’API, cette discussion coûterait environ {cost}."
+  },
   "costTracker.inputOutputTooltip": {
     "defaultMessage": "Entrée : {inputTokens} jetons ({inputCost}) | Sortie : {outputTokens} jetons ({outputCost})"
   },
@@ -2141,6 +2144,9 @@
   "messageQueue.waiting": {
     "defaultMessage": "en attente"
   },
+  "messageUsageStats.apiPrices": {
+    "defaultMessage": "Au prix de l’API"
+  },
   "messageUsageStats.cacheHitRate": {
     "defaultMessage": "({percent} % de l'entrée)"
   },
@@ -2161,6 +2167,9 @@
   },
   "messageUsageStats.firstToken": {
     "defaultMessage": "Premier token"
+  },
+  "messageUsageStats.includedInPlan": {
+    "defaultMessage": "Inclus dans votre abonnement {plan}"
   },
   "messageUsageStats.input": {
     "defaultMessage": "Entrée"

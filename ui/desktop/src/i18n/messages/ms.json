@@ -410,6 +410,9 @@
   "costTracker.costUnavailable": {
     "defaultMessage": "Data kos tidak tersedia untuk {model} ({inputTokens} token input, {outputTokens} token output)"
   },
+  "costTracker.includedInPlan": {
+    "defaultMessage": "Termasuk dalam pelan {plan} anda, yang mempunyai had penggunaan. Pada harga API, sembang ini akan berharga kira-kira {cost}."
+  },
   "costTracker.inputOutputTooltip": {
     "defaultMessage": "Input: {inputTokens} token ({inputCost}) | Output: {outputTokens} token ({outputCost})"
   },
@@ -2141,6 +2144,9 @@
   "messageQueue.waiting": {
     "defaultMessage": "menunggu"
   },
+  "messageUsageStats.apiPrices": {
+    "defaultMessage": "Pada harga API"
+  },
   "messageUsageStats.cacheHitRate": {
     "defaultMessage": "({percent}% daripada input)"
   },
@@ -2161,6 +2167,9 @@
   },
   "messageUsageStats.firstToken": {
     "defaultMessage": "Token pertama"
+  },
+  "messageUsageStats.includedInPlan": {
+    "defaultMessage": "Termasuk dalam pelan {plan} anda"
   },
   "messageUsageStats.input": {
     "defaultMessage": "Input"

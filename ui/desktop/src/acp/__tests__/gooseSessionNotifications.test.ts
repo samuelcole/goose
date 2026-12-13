@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Message, MessageUsage } from '../../types/message';
 import { applyGooseSessionNotification } from '../adapter/gooseSessionNotifications';
 import type { AcpChatStateChange, AdapterState } from '../adapter/shared';
+import { onlyChangedStandingContext } from '../standingContext';
 
 const SESSION_ID = 'session-1';
 
@@ -70,7 +71,46 @@ function expectOnlyMessagesChange(chatStateChanges: AcpChatStateChange[]): Messa
   return chatStateChange.messages;
 }
 
+function usageUpdate(used: number): GooseSessionNotification_unstable {
+  return gooseUpdate({
+    sessionUpdate: 'usage_update',
+    used,
+    contextLimit: 400_000,
+    accumulatedInputTokens: 0,
+    accumulatedOutputTokens: 0,
+  });
+}
+
 describe('applyGooseSessionNotification', () => {
+  describe('usage_update', () => {
+    const catalog = [
+      {
+        type: 'resource' as const,
+        resource: { uri: 'skink://site-tools', mimeType: 'text/plain', text: 'tools' },
+      },
+    ];
+
+    it('has the chat given its standing context again when goose compacts it', () => {
+      applyGooseSessionNotification(makeState(), usageUpdate(80_000));
+      onlyChangedStandingContext(SESSION_ID, catalog);
+      expect(onlyChangedStandingContext(SESSION_ID, catalog)).toEqual([]);
+
+      applyGooseSessionNotification(makeState(), usageUpdate(12_000));
+
+      expect(onlyChangedStandingContext(SESSION_ID, catalog)).toEqual(catalog);
+    });
+
+    it('keeps it while the context only grows or dips slightly', () => {
+      applyGooseSessionNotification(makeState(), usageUpdate(50_000));
+      onlyChangedStandingContext(SESSION_ID, catalog);
+
+      applyGooseSessionNotification(makeState(), usageUpdate(60_000));
+      applyGooseSessionNotification(makeState(), usageUpdate(55_000));
+
+      expect(onlyChangedStandingContext(SESSION_ID, catalog)).toEqual([]);
+    });
+  });
+
   describe('message_usage', () => {
     it('attaches usage to the message matching messageId', () => {
       const state = makeState();

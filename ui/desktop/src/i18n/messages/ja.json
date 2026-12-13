@@ -410,6 +410,9 @@
   "costTracker.costUnavailable": {
     "defaultMessage": "{model} のコストデータは利用できません（入力 {inputTokens} トークン、出力 {outputTokens} トークン）"
   },
+  "costTracker.includedInPlan": {
+    "defaultMessage": "{plan} プランに含まれています(利用上限あり)。API 料金なら、このチャットは約 {cost} になります。"
+  },
   "costTracker.inputOutputTooltip": {
     "defaultMessage": "入力: {inputTokens} トークン（{inputCost}） | 出力: {outputTokens} トークン（{outputCost}）"
   },
@@ -2141,6 +2144,9 @@
   "messageQueue.waiting": {
     "defaultMessage": "待機中"
   },
+  "messageUsageStats.apiPrices": {
+    "defaultMessage": "API 料金"
+  },
   "messageUsageStats.cacheHitRate": {
     "defaultMessage": "（入力の{percent}%）"
   },
@@ -2161,6 +2167,9 @@
   },
   "messageUsageStats.firstToken": {
     "defaultMessage": "最初のトークン"
+  },
+  "messageUsageStats.includedInPlan": {
+    "defaultMessage": "{plan} プランに含まれています"
   },
   "messageUsageStats.input": {
     "defaultMessage": "入力"

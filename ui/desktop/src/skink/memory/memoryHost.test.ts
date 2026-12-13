@@ -206,7 +206,7 @@ describe('memoryHost', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const goodProvenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,
@@ -246,7 +246,7 @@ describe('memoryHost', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const observedProvenance = {
       source: 'observed',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: 'https://example.com',
       fragment: null,
@@ -279,7 +279,7 @@ describe('memoryHost', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const provenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,
@@ -307,7 +307,7 @@ describe('memoryHost', realServer, () => {
   });
 
   function provenanceAt(at: string) {
-    return { source: 'user_turn', chat_id: 'session-1', at, site: null, fragment: null };
+    return { source: 'user_turn', chat_id: 'earlier-chat', at, site: null, fragment: null };
   }
 
   async function hostRecallingFromFile(memories: unknown[]) {
@@ -388,7 +388,7 @@ describe('memoryHost', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const provenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,
@@ -462,11 +462,13 @@ describe('memoryHost', realServer, () => {
       expect(await host.recallForAgent('session-1', 'diet', 3)).toEqual([
         { content: fact, provenance },
       ]);
-      expect(await host.recallForTurn('session-1', 'what should I cook?')).toEqual([
+      // Another chat: turn recall leaves out what this one already recalled.
+      expect(await host.recallForTurn('session-2', 'what should I cook?')).toEqual([
         { content: fact, provenance },
       ]);
       for (const args of recallArguments()) expect(args).not.toHaveProperty('with_source');
       expect(recalledTexts('session-1')).not.toContain(said);
+      expect(recalledTexts('session-2')).not.toContain(said);
     });
 
     it('counts against the per-memory cap, like the memory itself', async () => {
@@ -491,7 +493,7 @@ describe('memoryHost', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const provenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,
@@ -536,6 +538,57 @@ describe('memoryHost', realServer, () => {
     expect(result.map((memory) => memory.content[0])).toEqual(
       Array.from({ length: 10 }, (_, i) => `${i}`)
     );
+  });
+
+  it("turn recall leaves out this chat's own typed messages, which the chat already holds", async () => {
+    const own = {
+      content: 'what did critics say about the ending?',
+      provenance: { ...provenanceAt('2026-12-13T03:00:00Z'), chat_id: 'session-1' },
+    };
+    const ownBrowsing = {
+      content: 'Read three reviews of Whiplash on rogerebert.com.',
+      provenance: {
+        source: 'observed',
+        chat_id: 'session-1',
+        at: '2026-12-13T03:05:00Z',
+        site: 'https://www.rogerebert.com',
+        fragment: null,
+      },
+    };
+    const earlier = {
+      content: 'I play the drums.',
+      provenance: provenanceAt('2026-12-01T00:00:00Z'),
+    };
+    const host = await hostRecallingFromFile([own, ownBrowsing, earlier]);
+
+    expect(await host.recallForTurn('session-1', 'the ending')).toEqual([ownBrowsing, earlier]);
+    expect(await host.recallForTurn('session-2', 'the ending')).toEqual([
+      ownBrowsing,
+      own,
+      earlier,
+    ]);
+  });
+
+  it('turn recall leaves out what this chat was already given, and fills from further down', async () => {
+    const host = await hostRecalling(8, (i) => `memory ${i}`);
+
+    const first = await host.recallForTurn('session-1', 'query');
+    const second = await host.recallForTurn('session-1', 'query');
+
+    expect(first.map((memory) => memory.content).sort()).toEqual([
+      'memory 0',
+      'memory 1',
+      'memory 2',
+      'memory 3',
+      'memory 4',
+    ]);
+    expect(second.map((memory) => memory.content).sort()).toEqual([
+      'memory 5',
+      'memory 6',
+      'memory 7',
+    ]);
+    expect(await host.recallForTurn('session-1', 'query')).toEqual([]);
+    expect(await host.recallForTurn('session-2', 'query')).toHaveLength(5);
   });
 
   it('recallForTurn keeps its own limit of 5 when the server returns more', async () => {
@@ -635,7 +688,7 @@ describe('memoryHost', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const provenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,
@@ -717,7 +770,7 @@ describe('memoryHost', realServer, () => {
     const pidFile = path.join(storageDir, 'server.pid');
     const provenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,
@@ -780,7 +833,7 @@ describe('memoryHost', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const provenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,
@@ -812,7 +865,7 @@ describe('memoryHost', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const provenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,
@@ -846,7 +899,7 @@ describe('memoryHost', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const provenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,
@@ -1294,7 +1347,7 @@ describe('memoryHost after the server stops unexpectedly', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const provenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,

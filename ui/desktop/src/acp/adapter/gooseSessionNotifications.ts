@@ -1,5 +1,6 @@
 import type { GooseSessionNotification_unstable } from '@aaif/goose-acp-client';
 import type { MessageUsage } from '../../types/message';
+import { noteContextSize } from '../standingContext';
 import { type AcpChatStateChange, type AdapterState, messagesChange } from './shared';
 
 export function applyGooseSessionNotification(
@@ -10,6 +11,7 @@ export function applyGooseSessionNotification(
 
   switch (update.sessionUpdate) {
     case 'usage_update':
+      noteContextSize(notification.sessionId, update.used);
       return [
         {
           type: 'tokenState',
