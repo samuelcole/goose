@@ -17,7 +17,7 @@ import {
   type CreateMessageResult,
 } from '@modelcontextprotocol/sdk/types.js';
 import type { MemoryRuntime } from './memoryRuntime';
-import { noteRecalled } from './recalledLedger';
+import { noteRecalled, recalledTexts } from './recalledLedger';
 import {
   DEFAULT_MEMORY_BACKEND,
   DEFAULT_MEMORY_MODE,
@@ -291,6 +291,31 @@ function isValidRecalledMemory(value: unknown): value is RecalledMemory {
   return true;
 }
 
+// The recall tool's maximum, so turn recall can still fill its own limit after
+// leaving out what the chat already holds.
+const TURN_RECALL_CANDIDATES = 10;
+
+/**
+ * Turn recall's copies stay in the chat's history, and the chat's own typed
+ * messages are there verbatim, so giving either again only re-sends text the
+ * model already has, on every later request of the chat.
+ */
+function withoutWhatTheChatHolds(sessionId: string, raw: unknown): unknown {
+  if (!isPlainObject(raw) || !Array.isArray(raw.memories)) return raw;
+  const given = new Set(recalledTexts(sessionId));
+  return {
+    ...raw,
+    memories: raw.memories.filter(
+      (entry) =>
+        !isValidRecalledMemory(entry) ||
+        !(
+          given.has(entry.content) ||
+          (entry.provenance.source === 'user_turn' && entry.provenance.chat_id === sessionId)
+        )
+    ),
+  };
+}
+
 function sanitizeRecalledMemories(
   raw: unknown,
   limits: RecallLimits,
@@ -558,13 +583,16 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     try {
       const params: CallToolRequest['params'] = {
         name: 'recall',
-        arguments: { query, top_k: TURN_RECALL_LIMITS.maxMemories },
+        arguments: { query, top_k: TURN_RECALL_CANDIDATES },
       };
       const result = await activeClient.callTool(params, undefined, {
         timeout: TURN_RECALL_LIMITS.timeoutMs,
       });
       if (result.isError) return [];
-      const memories = sanitizeRecalledMemories(result.structuredContent, TURN_RECALL_LIMITS);
+      const memories = sanitizeRecalledMemories(
+        withoutWhatTheChatHolds(sessionId, result.structuredContent),
+        TURN_RECALL_LIMITS
+      );
       noteRecalled(
         sessionId,
         memories.map((memory) => memory.content)
