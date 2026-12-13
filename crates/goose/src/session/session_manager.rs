@@ -848,6 +848,31 @@ impl SessionManager {
     }
 }
 
+const REDACTED: &str = "[redacted]";
+
+/// Saved extension configs can carry credentials in header and env values (a
+/// local server's bearer token, an API key). An export is meant to be shared,
+/// and import takes extensions from the local config anyway, so only the
+/// names are kept.
+fn redact_extension_credentials(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Object(map) => {
+            for (key, child) in map.iter_mut() {
+                match (key.as_str(), child) {
+                    ("headers" | "envs", serde_json::Value::Object(entries)) => {
+                        for entry in entries.values_mut() {
+                            *entry = serde_json::Value::String(REDACTED.to_string());
+                        }
+                    }
+                    (_, child) => redact_extension_credentials(child),
+                }
+            }
+        }
+        serde_json::Value::Array(items) => items.iter_mut().for_each(redact_extension_credentials),
+        _ => {}
+    }
+}
+
 pub struct SessionStorage {
     pool: tokio::sync::OnceCell<Pool<Sqlite>>,
     session_dir: PathBuf,
@@ -2847,7 +2872,11 @@ impl SessionStorage {
 
     async fn export_session(&self, id: &str) -> Result<String> {
         let session = self.get_session(id, true).await?;
-        serde_json::to_string_pretty(&session).map_err(Into::into)
+        let mut exported = serde_json::to_value(&session)?;
+        if let Some(extension_data) = exported.get_mut("extension_data") {
+            redact_extension_credentials(extension_data);
+        }
+        serde_json::to_string_pretty(&exported).map_err(Into::into)
     }
 
     async fn import_session(
@@ -5223,6 +5252,49 @@ mod tests {
         assert_eq!(conversation.messages().len(), 2);
         assert_eq!(conversation.messages()[0].role, Role::User);
         assert_eq!(conversation.messages()[1].role, Role::Assistant);
+    }
+
+    #[tokio::test]
+    async fn test_export_leaves_out_extension_credentials_but_keeps_them_stored() {
+        let temp_dir = TempDir::new().unwrap();
+        let sm = SessionManager::new(temp_dir.path().to_path_buf());
+        let session = sm
+            .create_session(
+                PathBuf::from("/tmp/test"),
+                "Credentials".to_string(),
+                SessionType::User,
+                GooseMode::default(),
+            )
+            .await
+            .unwrap();
+        let mut pages = ExtensionConfig::streamable_http(
+            "pages",
+            "http://127.0.0.1:4321/pages/run-1/mcp",
+            "Pages",
+            30u64,
+        );
+        if let ExtensionConfig::External(
+            crate::agents::extension_config::TransportConfig::StreamableHttp { headers, .. },
+        ) = &mut pages
+        {
+            headers.insert(
+                "Authorization".to_string(),
+                "Bearer header-secret".to_string(),
+            );
+        }
+        sm.update_enabled_extensions(&session.id, |extensions| extensions.push(pages))
+            .await
+            .unwrap();
+
+        let exported = sm.export_session(&session.id).await.unwrap();
+
+        assert!(!exported.contains("header-secret"), "{exported}");
+        assert!(exported.contains("\"Authorization\""));
+        assert!(exported.contains("http://127.0.0.1:4321/pages/run-1/mcp"));
+        let stored = sm.get_session(&session.id, false).await.unwrap();
+        assert!(serde_json::to_string(&stored.extension_data)
+            .unwrap()
+            .contains("Bearer header-secret"));
     }
 
     #[tokio::test]
