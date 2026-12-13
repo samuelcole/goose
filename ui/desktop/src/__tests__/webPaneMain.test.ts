@@ -1078,7 +1078,7 @@ describe('a page that sends the pane on while it loads', () => {
       throw abortedError(target, 'ERR_NAME_NOT_RESOLVED', -105);
     });
     const opening = invoke('web-pane:open', { sender: owner }, sessionId, page.id, asked);
-    opening.catch(() => {});
+    (opening as Promise<unknown>).catch(() => {});
     await vi.advanceTimersByTimeAsync(100);
     await expect(opening).rejects.toMatchObject({ code: 'ERR_NAME_NOT_RESOLVED' });
   });
@@ -1092,7 +1092,7 @@ describe('a page that sends the pane on while it loads', () => {
       throw abortedError(target);
     });
     const opening = invoke('web-pane:open', { sender: owner }, sessionId, page.id, asked);
-    opening.catch(() => {});
+    (opening as Promise<unknown>).catch(() => {});
     await vi.advanceTimersByTimeAsync(100);
     await expect(opening).rejects.toMatchObject({ code: 'ERR_ABORTED' });
   });
