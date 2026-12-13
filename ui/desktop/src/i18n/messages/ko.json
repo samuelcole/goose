@@ -5615,7 +5615,16 @@
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"
   },
+  "webPane.handBack": {
+    "defaultMessage": "돌려주기"
+  },
+  "webPane.handBackTitle": {
+    "defaultMessage": "에이전트가 다시 페이지를 사용하도록 하기"
+  },
   "webPane.stop": {
     "defaultMessage": "Stop the agent"
+  },
+  "webPane.tookOver": {
+    "defaultMessage": "직접 조작 중입니다"
   }
 }

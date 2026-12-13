@@ -5615,7 +5615,16 @@
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"
   },
+  "webPane.handBack": {
+    "defaultMessage": "Rendre la main"
+  },
+  "webPane.handBackTitle": {
+    "defaultMessage": "Laisser l’agent utiliser à nouveau la page"
+  },
   "webPane.stop": {
     "defaultMessage": "Stop the agent"
+  },
+  "webPane.tookOver": {
+    "defaultMessage": "Vous avez pris la main"
   }
 }

@@ -5582,6 +5582,12 @@
   "webPane.close": {
     "defaultMessage": "Close web pane"
   },
+  "webPane.handBack": {
+    "defaultMessage": "Hand back"
+  },
+  "webPane.handBackTitle": {
+    "defaultMessage": "Let the agent use the page again"
+  },
   "webPane.loading": {
     "defaultMessage": "Loading the page"
   },
@@ -5617,5 +5623,8 @@
   },
   "webPane.stop": {
     "defaultMessage": "Stop the agent"
+  },
+  "webPane.tookOver": {
+    "defaultMessage": "You took over"
   }
 }

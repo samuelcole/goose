@@ -5615,7 +5615,16 @@
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"
   },
+  "webPane.handBack": {
+    "defaultMessage": "Restituisci"
+  },
+  "webPane.handBackTitle": {
+    "defaultMessage": "Lascia che l’agente usi di nuovo la pagina"
+  },
   "webPane.stop": {
     "defaultMessage": "Stop the agent"
+  },
+  "webPane.tookOver": {
+    "defaultMessage": "Hai preso il controllo"
   }
 }

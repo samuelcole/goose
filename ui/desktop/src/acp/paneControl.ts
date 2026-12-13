@@ -2,8 +2,8 @@ import type { PaneInputKind } from '../webPaneMain';
 
 // The one switch for whether the agent may drive the web pane: open, change,
 // point at or close it. Off by default. The user's own turn turns it on: a
-// message sent or steered in, or a Yes on one of the agent's approval cards
-// during that turn. The user using the pane turns it off, and so does the
+// message sent or steered in, a Yes on one of the agent's approval cards
+// during that turn, or the user handing the pane back (handPaneBack.ts). The user using the pane turns it off, and so does the
 // turn ending. Reading the pane never needs it. Hidden and scheduled turns
 // never turn it on by themselves: one that needs the pane must ask through
 // letAgentDrivePane with a reason of its own. It gates the tools that change
@@ -19,7 +19,7 @@ export interface PaneUserAction {
   at: number;
 }
 
-export type DriveReason = 'turn' | 'steer' | 'approval';
+export type DriveReason = 'turn' | 'steer' | 'approval' | 'handBack';
 
 type PaneControl =
   { agentDrives: true; why: DriveReason } | { agentDrives: false; takenBy?: PaneUserAction };
@@ -56,6 +56,12 @@ export function takePaneFromAgent(sessionId: string, action: PaneUserAction): vo
 export function endAgentTurnOnPane(sessionId: string): void {
   userTurns.delete(sessionId);
   setControl(sessionId, { agentDrives: false });
+}
+
+/** The user took the pane during a turn they started, so they can hand it back. */
+export function canHandPaneBack(sessionId: string): boolean {
+  const control = controls.get(sessionId);
+  return userTurns.has(sessionId) && control?.agentDrives === false && !!control.takenBy;
 }
 
 export function agentMayDrivePane(sessionId: string): boolean {
@@ -108,9 +114,13 @@ export function paneRefusalText(sessionId: string, toolName: string): string | n
       'Leave the pane as it is. webpane_read and webpane_snapshot still work, if the page in it helps.',
     ].join(' ');
   }
+  // A hand-back or a Yes gives the pane back only inside a turn the user started.
+  const waysBack = userTurns.has(sessionId)
+    ? 'they hand it back, send their next message or say yes to one of your actions'
+    : 'they send their next message';
   return [
     `Not done: ${toolName} was stopped because the user is using the web pane themselves.`,
-    `The user ${whatTheUserDid(takenBy)} ${howLongAgo(takenBy.at)}, so the pane is theirs until they send their next message or say yes to one of your actions; changing it now would pull them away from what they're looking at.`,
+    `The user ${whatTheUserDid(takenBy)} ${howLongAgo(takenBy.at)}, so the pane is theirs until ${waysBack}; changing it now would pull them away from what they're looking at.`,
     `Don't retry ${toolName} or any other tool that opens, changes, points at or closes the pane in this turn. webpane_read and webpane_snapshot still work, if the page they're on helps.`,
     'Finish in the chat instead: tell the user what you would open or do next, or ask whether they want you to.',
   ].join(' ');
