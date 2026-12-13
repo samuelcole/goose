@@ -18,6 +18,12 @@ Rules: [the workflow](../../../distro/agent-workflow.md). Approval is the mainta
 6. **Reconcile.**
    - Comment on the SKK issue with the approved head, the landed commit, the checks run, and remaining work.
    - Move the issue to Done only when its required outcome is delivered. Partial work stays partial, with next actions recorded.
+   - **Follow the work stream.** A finished issue usually belongs to a stream of work: what it relates to, its project or parent, and what it unblocks. Read those, and record one of these in the reconcile comment:
+     - **Next:** the next issue in the stream, linked to this one, with why it's next and whether it's ready to start (a blocker, a decision the maintainer owes). If the next step is obvious but has no issue, file one in Backlog and link it. If what comes next is a product question, ask the maintainer instead of guessing.
+     - **Complete:** the stream's goal is delivered, with nothing left on it.
+     - **Dropped:** only as the maintainer's choice, recorded as "dropped by <maintainer>, <date>", with why.
+
+     Say the same in your report. A stream nobody follows and nobody ends gets abandoned without anyone deciding it.
    - If goose should take the change too, file a separate **Upstream** issue for offering it, as the workflow's [Human-only work](../../../distro/agent-workflow.md#human-only-work) section describes. Don't keep the delivered issue open for that.
    - Account for workers, servers, data directories and worktrees. Remove only clean, integrated work. Before removing a worktree, let the process check stop you: `pgrep -fl <path> && { echo "running in <path>"; exit 1; }`, then `git worktree remove <path>`. If anything is running there, find out whose it is first, and never `--force` past it.
    - Report merged and verified separately.
