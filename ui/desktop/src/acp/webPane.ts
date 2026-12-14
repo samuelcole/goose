@@ -1941,8 +1941,6 @@ export function openBlankWebPane(sessionId: string): void {
   notify();
 }
 
-const restoring = new Set<string>();
-
 /**
  * Shows the page this chat's pane had when the app last quit. Showing a chat
  * calls this, so a chat that's never opened loads nothing. It grants nothing
@@ -1951,19 +1949,16 @@ const restoring = new Set<string>();
  */
 export async function restoreWebPane(sessionId: string): Promise<void> {
   const url = savedWebPaneUrl(sessionId);
-  if (!url || panes.has(sessionId) || restoring.has(sessionId)) return;
+  // openForApp shows the pane before it first waits, so a chat shown twice at
+  // once, as StrictMode does, opens its page once.
+  if (!url || panes.has(sessionId)) return;
   wire();
-  restoring.add(sessionId);
-  try {
-    const opened = await openForApp(sessionId, url);
-    if (opened === 'missing') {
-      await closePane(sessionId);
-    } else if (opened === 'failed' && !adopted.has(sessionId) && panes.delete(sessionId)) {
-      guests.delete(sessionId);
-      notify();
-    }
-  } finally {
-    restoring.delete(sessionId);
+  const opened = await openForApp(sessionId, url);
+  if (opened === 'missing') {
+    await closePane(sessionId);
+  } else if (opened === 'failed' && !adopted.has(sessionId) && panes.delete(sessionId)) {
+    guests.delete(sessionId);
+    notify();
   }
 }
 
@@ -2275,7 +2270,6 @@ export function resetWebPaneForTests(): void {
   siteServerQueues.clear();
   attachedSessions.clear();
   pendingAttaches.clear();
-  restoring.clear();
   guideLoads.clear();
   guidesSettled.clear();
   mapsShown.clear();
