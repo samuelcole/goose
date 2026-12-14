@@ -36,6 +36,7 @@ Object.defineProperty(window, 'electron', {
 
 const registry = await import('../pagesRegistry');
 const receipts = await import('../siteReceipts');
+const nudge = await import('../pointNudge');
 
 function tool(
   name: string,
@@ -93,6 +94,35 @@ describe('pagesRegistry', () => {
         received: { passage: 'p20' },
       }),
     ]);
+  });
+
+  it("refuses a page's own tools while the agent is only being asked to point", async () => {
+    const page = echoHandler('page');
+    registry.setDocumentTools(
+      's1',
+      'doc-1',
+      'tale.fyi page',
+      [tool('point_at')],
+      page.handler,
+      'https://tale.fyi'
+    );
+    nudge.startPointNudge('s1');
+    try {
+      const refused = await registry.handleCall(
+        's1',
+        'mcp-1',
+        'tale_fyi_page__point_at',
+        {},
+        'doc-1'
+      );
+      expect(refused.isError).toBe(true);
+      expect(refused.text).toMatch(/only point/);
+      expect(receipts.receiptOrigins()).toEqual([]);
+    } finally {
+      nudge.endPointNudge('s1');
+    }
+    const ran = await registry.handleCall('s1', 'mcp-2', 'tale_fyi_page__point_at', {}, 'doc-1');
+    expect(ran.isError).toBeFalsy();
   });
 
   it("records nothing for an app fragment's tools, or for a call that never reached a page", async () => {

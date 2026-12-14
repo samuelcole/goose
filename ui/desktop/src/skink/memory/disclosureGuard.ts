@@ -186,12 +186,29 @@ const PANE_TOOLS_REACHING_A_PAGE: Record<string, (args: Record<string, unknown>)
       : undefined,
   webpane_read: () => undefined,
   webpane_snapshot: () => undefined,
-  webpane_point: () => undefined,
+  // The page never reads the passage, but sees where it was scrolled to.
+  webpane_point: (args) => args.text,
   webpane_close: () => undefined,
   set_site_level: () => undefined,
   // Its site is opened only when it has the named tool, and gets its own origin.
   webpane_tool_run: (args) => args.input,
 };
+
+/**
+ * What of a pages-server call the disclosure check looks at: the address
+ * webpane_open would open (see openedAddressToCheck) with the passage it would
+ * show, or what pageBoundArguments says a site receives.
+ */
+export function argumentsToCheck(
+  tool: string,
+  args: Record<string, unknown>,
+  recalledTexts: readonly string[]
+): unknown {
+  if (tool === 'webpane_open' && typeof args.url === 'string') {
+    return [openedAddressToCheck(args.url, recalledTexts), args.show];
+  }
+  return pageBoundArguments(tool, args);
+}
 
 /** The part of a pages-server call that a site would receive, for the disclosure check. */
 export function pageBoundArguments(tool: string, args: Record<string, unknown>): unknown {

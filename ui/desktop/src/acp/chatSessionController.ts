@@ -28,7 +28,15 @@ import { acpCancelPrompt, acpPromptHiddenTurn, acpPromptSession } from './prompt
 import { discardPendingTurn, retainAfterSuccessfulTurn } from '../skink/memory/turnMemory';
 import { discardMapTurn, learnMapsAfterTurn, startMapTurn } from './mapInduction';
 import { distillAfterTurn } from './distill';
-import { endAgentTurnOnPane, letAgentDrivePane } from './paneControl';
+import { agentMayDrivePane, endAgentTurnOnPane, letAgentDrivePane } from './paneControl';
+import {
+  endPointNudge,
+  endPointTurn,
+  pointNudgeBlocks,
+  pointNudgeNeeded,
+  startPointNudge,
+  startPointTurn,
+} from './pointNudge';
 import {
   acpForkSession,
   acpLoadSession,
@@ -198,10 +206,12 @@ async function submitMessage(
     // Inside the try, so the finally turns the switch off however the turn ends.
     letAgentDrivePane(sessionId, 'turn');
     startMapTurn(sessionId, userMessage);
+    startPointTurn(sessionId);
     await acpPromptSession(sessionId, userMessage);
     if (acpChatSessionActions.clearPromptCancellation(sessionId, promptAttemptId)) {
       return;
     }
+    if (await nudgedToPoint(sessionId, promptAttemptId)) return;
     if (acpChatSessionActions.finishPromptAttemptIfCurrent(sessionId, promptAttemptId)) {
       retainAfterSuccessfulTurn(sessionId, userMessage);
       void learnMapsAfterTurn(sessionId)
@@ -240,8 +250,28 @@ async function submitMessage(
     // is what actually clears it, on every exit (success, cancel, failure).
     discardPendingTurn(sessionId, userMessage);
     discardMapTurn(sessionId);
+    endPointTurn(sessionId);
     endAgentTurnOnPane(sessionId);
   }
+}
+
+/**
+ * When the turn read a page and never pointed at what it found, asks the
+ * agent once, inside the same turn and while it may still drive the pane, to
+ * point at it. Returns true when the user stopped the turn meanwhile.
+ */
+async function nudgedToPoint(sessionId: string, promptAttemptId: string): Promise<boolean> {
+  if (!pointNudgeNeeded(sessionId) || !agentMayDrivePane(sessionId)) return false;
+  endPointTurn(sessionId);
+  startPointNudge(sessionId);
+  try {
+    await acpPromptHiddenTurn(sessionId, pointNudgeBlocks());
+  } catch (error) {
+    console.warn('The nudge to point at the answer failed:', error);
+  } finally {
+    endPointNudge(sessionId);
+  }
+  return Boolean(acpChatSessionActions.clearPromptCancellation(sessionId, promptAttemptId));
 }
 
 export type HiddenTurnOutcome = { status: 'completed'; text: string } | { status: 'failed' };

@@ -17,6 +17,7 @@ import {
   resetPaneControlForTests,
   takePaneFromAgent,
 } from '../paneControl';
+import { notePaneTool, nudgeRefusal, resetPointNudgeForTests } from '../pointNudge';
 import {
   acpLoadSession,
   acpTruncateSessionConversation,
@@ -740,5 +741,112 @@ describe('handing the web pane back to the agent', () => {
     ]);
 
     expect(paneRefusalText(SESSION_ID, 'webpane_open')).not.toBeNull();
+  });
+});
+
+describe('ending a page turn with the answer in view', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetPaneControlForTests();
+    resetPointNudgeForTests();
+    vi.mocked(acpChatSessionStore.getSnapshot).mockReturnValue(snapshotWithActivePrompt(null));
+    vi.mocked(acpPromptHiddenTurn).mockResolvedValue({ stopReason: 'end_turn' } as never);
+    vi.mocked(acpChatSessionActions.clearPromptCancellation).mockReturnValue(undefined);
+    vi.mocked(acpChatSessionActions.finishPromptAttemptIfCurrent).mockReturnValue(true);
+  });
+
+  function turnThat(...tools: Array<[string, boolean]>) {
+    vi.mocked(acpPromptSession).mockImplementationOnce(async () => {
+      for (const [name, ok] of tools) notePaneTool(SESSION_ID, name, ok);
+      return { stopReason: 'end_turn' } as never;
+    });
+  }
+
+  async function submit() {
+    const onFinish = vi.fn();
+    await acpChatSessionController.submitMessage(SESSION_ID, userMessage(), {
+      getCurrentSnapshot: () => snapshotWithActivePrompt(null),
+      onFinish,
+    });
+    return onFinish;
+  }
+
+  it('asks the agent once more to point when the turn read a page and never pointed', async () => {
+    turnThat(['webpane_read', true]);
+    const during: boolean[] = [];
+    const openDuring: Array<string | null> = [];
+    vi.mocked(acpPromptHiddenTurn).mockImplementationOnce(async () => {
+      during.push(agentMayDrivePane(SESSION_ID));
+      openDuring.push(nudgeRefusal(SESSION_ID, 'webpane_open'));
+      return { stopReason: 'end_turn' } as never;
+    });
+    const onFinish = await submit();
+    expect(acpPromptHiddenTurn).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(vi.mocked(acpPromptHiddenTurn).mock.calls[0][1])).toMatch(
+      /webpane_point/
+    );
+    expect(during).toEqual([true]);
+    expect(openDuring[0]).toMatch(/only point/);
+    expect(nudgeRefusal(SESSION_ID, 'webpane_open')).toBeNull();
+    expect(acpChatSessionActions.startPromptAttempt).toHaveBeenCalledTimes(1);
+    expect(onFinish).toHaveBeenCalledWith({ status: 'completed' });
+    expect(agentMayDrivePane(SESSION_ID)).toBe(false);
+  });
+
+  it("doesn't ask when the turn pointed after its last read", async () => {
+    turnThat(['webpane_read', true], ['webpane_point', true]);
+    await submit();
+    expect(acpPromptHiddenTurn).not.toHaveBeenCalled();
+  });
+
+  it("doesn't ask when the turn never read a page", async () => {
+    turnThat();
+    await submit();
+    expect(acpPromptHiddenTurn).not.toHaveBeenCalled();
+  });
+
+  it('asks only once, even if the nudge itself reads without pointing', async () => {
+    turnThat(['webpane_read', true]);
+    vi.mocked(acpPromptHiddenTurn).mockImplementationOnce(async () => {
+      notePaneTool(SESSION_ID, 'webpane_read', true);
+      return { stopReason: 'end_turn' } as never;
+    });
+    await submit();
+    expect(acpPromptHiddenTurn).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't ask when the user took the pane during the turn", async () => {
+    vi.mocked(acpPromptSession).mockImplementationOnce(async () => {
+      notePaneTool(SESSION_ID, 'webpane_read', true);
+      takePaneFromAgent(SESSION_ID, { kind: 'scroll', url: 'https://a.example/', at: Date.now() });
+      return { stopReason: 'end_turn' } as never;
+    });
+    await submit();
+    expect(acpPromptHiddenTurn).not.toHaveBeenCalled();
+  });
+
+  it("doesn't ask when the user stopped the turn", async () => {
+    turnThat(['webpane_read', true]);
+    vi.mocked(acpChatSessionActions.clearPromptCancellation).mockReturnValueOnce(true as never);
+    await submit();
+    expect(acpPromptHiddenTurn).not.toHaveBeenCalled();
+  });
+
+  it('finishes the turn normally when the nudge fails', async () => {
+    turnThat(['webpane_read', true]);
+    vi.mocked(acpPromptHiddenTurn).mockRejectedValueOnce(new Error('boom'));
+    const onFinish = await submit();
+    expect(onFinish).toHaveBeenCalledWith({ status: 'completed' });
+    expect(nudgeRefusal(SESSION_ID, 'webpane_open')).toBeNull();
+  });
+
+  it('stops without finishing when the user stops the nudge', async () => {
+    turnThat(['webpane_read', true]);
+    vi.mocked(acpChatSessionActions.clearPromptCancellation)
+      .mockReturnValueOnce(undefined)
+      .mockReturnValueOnce(true as never);
+    const onFinish = await submit();
+    expect(acpPromptHiddenTurn).toHaveBeenCalledTimes(1);
+    expect(onFinish).not.toHaveBeenCalled();
   });
 });

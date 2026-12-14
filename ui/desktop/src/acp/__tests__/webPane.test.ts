@@ -105,6 +105,7 @@ webPane.subscribeToWebPanes(() => {
 });
 const grants = await import('../pageGrants');
 const levels = await import('../siteLevels');
+const nudge = await import('../pointNudge');
 const gate = await import('../actionGate');
 const paneControl = await import('../paneControl');
 const receipts = await import('../siteReceipts');
@@ -966,7 +967,7 @@ describe('web pane', () => {
       text: string;
       isError?: boolean;
     };
-    expect(electronWebPane.point).toHaveBeenCalledWith('s1', 'e1', 'https://shop.example');
+    expect(electronWebPane.point).toHaveBeenCalledWith('s1', { ref: 'e1' }, 'https://shop.example');
     expect(result.isError).toBeFalsy();
     expect(receipts.receiptsForOrigin('https://shop.example')).toHaveLength(before);
   });
@@ -981,18 +982,173 @@ describe('web pane', () => {
     expect(result.text).toMatch(/never its ref/);
   });
 
-  it("won't point when the user only wants guiding there, and says so in plain words", async () => {
+  it('points even where the user only wants guiding, since pointing changes nothing on the site', async () => {
     await webPane.attachPagesSession('s1');
     await showPage();
     levels.setOriginPrefs('https://shop.example', { ceiling: 1, askBeforeRaising: true });
+    electronWebPane.point.mockResolvedValueOnce({ ok: true });
     const result = (await callPaneTool('webpane_point', { ref: 'e1' })) as {
       text: string;
       isError?: boolean;
     };
+    expect(result.isError).toBeFalsy();
+    expect(electronWebPane.point).toHaveBeenCalledTimes(1);
+  });
+
+  it('points at a quoted passage of the page, with no snapshot', async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    electronWebPane.point.mockResolvedValueOnce({ ok: true });
+    const result = (await callPaneTool('webpane_point', {
+      text: 'dash twice over the bridge southwest of the Tower',
+    })) as { text: string; isError?: boolean };
+    expect(electronWebPane.point).toHaveBeenCalledWith(
+      's1',
+      { text: 'dash twice over the bridge southwest of the Tower' },
+      'https://shop.example'
+    );
+    expect(result.isError).toBeFalsy();
+    expect(result.text).toMatch(/stays highlighted/);
+  });
+
+  it("tells the agent how to retry when a quoted passage isn't on the page", async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    electronWebPane.point.mockResolvedValueOnce({ ok: false, reason: 'notFound' });
+    const result = (await callPaneTool('webpane_point', { text: 'not on the page' })) as {
+      text: string;
+      isError?: boolean;
+    };
     expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/exact/);
+    expect(result.text).toMatch(/webpane_read/);
+  });
+
+  it('asks for exactly one of a passage or a ref', async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    for (const args of [{}, { text: 'a passage here', ref: 'e1' }, { text: 'x'.repeat(501) }]) {
+      const result = (await callPaneTool('webpane_point', args)) as { isError?: boolean };
+      expect(result.isError).toBe(true);
+    }
     expect(electronWebPane.point).not.toHaveBeenCalled();
-    expect(result.text).toMatch(/point/);
-    expect(result.text).not.toMatch(/level \d|\b[1-4]\b/i);
+  });
+
+  it('opens a page with a passage already in view and highlighted', async () => {
+    await webPane.attachPagesSession('s1');
+    grants.requestGrant('s1', 'https://shop.example');
+    grants.getGrantPrompt()!.answer('always');
+    electronWebPane.point.mockResolvedValueOnce({ ok: true });
+    const result = (await callPaneTool('webpane_open', {
+      url: 'https://shop.example/guide',
+      show: 'Save at Obmuer Temple',
+    })) as { text: string };
+    expect(electronWebPane.point).toHaveBeenCalledWith(
+      's1',
+      { text: 'Save at Obmuer Temple' },
+      'https://shop.example'
+    );
+    expect(JSON.parse(result.text).shown).toBe(true);
+  });
+
+  it('during the nudge to point, refuses anything that moves the pane but a point', async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    nudge.startPointNudge('s1');
+    try {
+      const opened = (await callPaneTool('webpane_open', { url: 'https://shop.example/x' })) as {
+        text: string;
+        isError?: boolean;
+      };
+      expect(opened.isError).toBe(true);
+      expect(opened.text).toMatch(/only point/);
+      electronWebPane.point.mockResolvedValueOnce({ ok: true });
+      const pointed = (await callPaneTool('webpane_point', { text: 'a passage here' })) as {
+        isError?: boolean;
+      };
+      expect(pointed.isError).toBeFalsy();
+    } finally {
+      nudge.endPointNudge('s1');
+    }
+  });
+
+  it('says the page changed, not that the quote was wrong, when it moved before show', async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.point.mockResolvedValueOnce({ ok: false, reason: 'stale' });
+    const result = (await callPaneTool('webpane_open', {
+      url: 'https://shop.example/guide',
+      show: 'Save at Obmuer Temple',
+    })) as { text: string };
+    const fields = JSON.parse(result.text);
+    expect(fields.shown).toBe(false);
+    expect(fields.note).toMatch(/changed/);
+    expect(fields.note).not.toMatch(/as written/);
+  });
+
+  it("says Skink failed, not that the quote was wrong, when show couldn't be pointed at", async () => {
+    await webPane.attachPagesSession('s1');
+    for (const answer of [{ ok: false, reason: 'failed' }, null]) {
+      electronWebPane.point.mockResolvedValueOnce(answer);
+      const result = (await callPaneTool('webpane_open', {
+        url: 'https://shop.example/guide',
+        show: 'Save at Obmuer Temple',
+      })) as { text: string };
+      const fields = JSON.parse(result.text);
+      expect(fields.shown).toBe(false);
+      expect(fields.note).not.toMatch(/as written/);
+    }
+  });
+
+  it('points at a passage, and opens with one shown, where the user only wants guiding', async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    levels.setOriginPrefs('https://shop.example', { ceiling: 1, askBeforeRaising: true });
+    electronWebPane.point.mockResolvedValue({ ok: true });
+    const pointed = (await callPaneTool('webpane_point', { text: 'a passage here' })) as {
+      isError?: boolean;
+    };
+    const opened = (await callPaneTool('webpane_open', {
+      url: 'https://shop.example/guide',
+      show: 'a passage here',
+    })) as { text: string };
+    electronWebPane.point.mockReset();
+    expect(pointed.isError).toBeFalsy();
+    expect(JSON.parse(opened.text).shown).toBe(true);
+  });
+
+  it('notes a real read of the pane, so a turn that never points afterwards gets the nudge', async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    nudge.startPointTurn('s1');
+    try {
+      electronWebPane.read.mockResolvedValueOnce({
+        url: 'https://shop.example/books/ghost-squad',
+        title: 'Ghost Squad',
+        text: 'Some text',
+        selection: '',
+      });
+      await callPaneTool('webpane_read');
+      expect(nudge.pointNudgeNeeded('s1')).toBe(true);
+      electronWebPane.point.mockResolvedValueOnce({ ok: true });
+      await callPaneTool('webpane_point', { text: 'Some text' });
+      expect(nudge.pointNudgeNeeded('s1')).toBe(false);
+    } finally {
+      nudge.endPointTurn('s1');
+    }
+  });
+
+  it("opens the page anyway, and says so, when the passage to show isn't there", async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.point.mockResolvedValueOnce({ ok: false, reason: 'notFound' });
+    const result = (await callPaneTool('webpane_open', {
+      url: 'https://shop.example/guide',
+      show: 'Not on this page',
+    })) as { text: string; isError?: boolean };
+    expect(result.isError).toBeFalsy();
+    const fields = JSON.parse(result.text);
+    expect(fields.url).toBe('https://shop.example/guide');
+    expect(fields.shown).toBe(false);
+    expect(fields.note).toMatch(/webpane_point/);
   });
 
   it('asks for a fresh snapshot when a ref no longer names anything', async () => {

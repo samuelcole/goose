@@ -13,12 +13,15 @@ import {
   type WebPreferences,
 } from 'electron';
 import {
+  clearHighlight,
   disposeInspect,
   forgetRefs,
   newInspectState,
   pointAt,
+  pointAtPassage,
   snapshotPage,
   type InspectState,
+  type PassageResult,
   type PointResult,
   type WebPaneSnapshot,
 } from './webPaneInspect';
@@ -34,7 +37,15 @@ import {
 import { sanitizeIncomingPayload, type ObservedAction, type ObservedField } from './webPaneObserve';
 import { looksSignedIn } from './webPaneSignedIn';
 
-export type { ActRequest, ActResult, ActTarget, DescribedTarget, PointResult, WebPaneSnapshot };
+export type {
+  ActRequest,
+  ActResult,
+  ActTarget,
+  DescribedTarget,
+  PassageResult,
+  PointResult,
+  WebPaneSnapshot,
+};
 export type { ObservedAction, ObservedField };
 
 // A web pane is a real top-level page shown beside a chat: one per chat, per
@@ -795,7 +806,10 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
     return { action: 'deny' };
   });
   page.on('did-start-navigation', (details) => {
-    if (details.isMainFrame && !details.isSameDocument) forgetRefs(pane.inspect);
+    if (details.isMainFrame && !details.isSameDocument) {
+      forgetRefs(pane.inspect);
+      void clearHighlight(pane.page, pane.inspect);
+    }
   });
   // The page started this navigation (a link, a form, a script), not the
   // agent's loadURL, so what it lands on is shown even mid-open.
@@ -809,6 +823,7 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
   });
   page.on('did-navigate-in-page', (_event, _url, isMainFrame) => {
     if (isMainFrame) {
+      void clearHighlight(pane.page, pane.inspect);
       emitNavigated(pane);
       emitObservedNavigate(pane);
     }
@@ -816,7 +831,10 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
   page.on('page-title-updated', () => emitNavigated(pane));
   page.on('input-event', (_event, input) => {
     const kind = USER_INPUT_KINDS[input.type];
-    if (kind && pane.agentInputCount === 0) emitUserActed(pane, kind);
+    if (!kind || pane.agentInputCount !== 0) return;
+    emitUserActed(pane, kind);
+    // The user moved on from what the agent pointed at.
+    void clearHighlight(pane.page, pane.inspect);
   });
   page.on('did-start-loading', () =>
     emit(pane, { type: 'loading', sessionId: pane.sessionId, loading: true })
@@ -973,10 +991,23 @@ export function registerWebPaneIpc(): void {
 
   ipcMain.handle(
     'web-pane:point',
-    async (event, sessionId: string, ref: string, origin: string): Promise<PointResult | null> => {
+    async (
+      event,
+      sessionId: string,
+      target: unknown,
+      origin: string
+    ): Promise<PassageResult | null> => {
       const pane = paneFor(event, sessionId);
       if (!pane) return null;
-      const result = await pointAt(pane.page, pane.inspect, String(ref), String(origin));
+      const { ref, text } = (target ?? {}) as { ref?: unknown; text?: unknown };
+      let result: PassageResult;
+      if (typeof text === 'string' && text) {
+        result = await pointAtPassage(pane.page, pane.inspect, text, String(origin));
+      } else if (typeof ref === 'string' && ref) {
+        result = await pointAt(pane.page, pane.inspect, ref, String(origin));
+      } else {
+        return { ok: false, reason: 'stale' };
+      }
       if (!result.ok && result.reason === 'failed') {
         log.error(`webpane_point failed inside Skink: ${result.error}`);
         return { ok: false, reason: 'failed' };

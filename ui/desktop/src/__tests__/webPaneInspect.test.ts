@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  clearHighlight,
   disposeInspect,
   forgetRefs,
   newInspectState,
   pointAt,
+  pointAtPassage,
   snapshotPage,
 } from '../webPaneInspect';
 
@@ -15,7 +17,11 @@ function target(nodes: unknown[]) {
   // Chromium refuses the overlay until the DOM agent is on, and the highlight
   // until the overlay is.
   const enabled = new Set<string>();
+  const passage: { result: Record<string, unknown> } = {
+    result: { type: 'object', subtype: 'node', objectId: 'obj-1' },
+  };
   return {
+    passage,
     sent,
     failing,
     failure,
@@ -36,6 +42,10 @@ function target(nodes: unknown[]) {
         }
         if (method.endsWith('.enable')) enabled.add(method.split('.')[0]);
         if (method === 'Accessibility.getFullAXTree') return { nodes };
+        if (method === 'Page.getFrameTree') return { frameTree: { frame: { id: 'F1' } } };
+        if (method === 'Page.createIsolatedWorld') return { executionContextId: 7 };
+        if (method === 'Runtime.evaluate') return { result: passage.result };
+        if (method === 'DOM.describeNode') return { node: { backendNodeId: 77 } };
         return {};
       }),
     },
@@ -83,7 +93,7 @@ describe('reading the tree and pointing, in main', () => {
     });
   });
 
-  it('scrolls to the element and highlights it with the overlay, then takes the highlight down', async () => {
+  it('scrolls to the element and highlights it with the overlay, and leaves the highlight up', async () => {
     const page = target(NODES);
     const state = newInspectState();
     await snapshotPage(page, state, 10_000);
@@ -99,7 +109,120 @@ describe('reading the tree and pointing, in main', () => {
       })
     );
     await vi.runAllTimersAsync();
-    expect(page.sent.at(-1)).toEqual({ method: 'Overlay.hideHighlight', params: undefined });
+    expect(page.sent.map((sent) => sent.method)).not.toContain('Overlay.hideHighlight');
+  });
+
+  it('takes the highlight down when asked, once', async () => {
+    const page = target(NODES);
+    const state = newInspectState();
+    await clearHighlight(page, state);
+    expect(page.sent.map((sent) => sent.method)).not.toContain('Overlay.hideHighlight');
+    await snapshotPage(page, state, 10_000);
+    await pointAt(page, state, 'e1');
+    await clearHighlight(page, state);
+    await clearHighlight(page, state);
+    expect(page.sent.filter((sent) => sent.method === 'Overlay.hideHighlight')).toHaveLength(1);
+  });
+
+  it("doesn't leave a highlight up when the user moved on while it was being drawn", async () => {
+    const page = target(NODES);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    const original = page.debugger.sendCommand.getMockImplementation()!;
+    page.debugger.sendCommand.mockImplementation(async (method, params) => {
+      // The user scrolls while Chromium is still scrolling to the element.
+      if (method === 'DOM.scrollIntoViewIfNeeded') await clearHighlight(page, state);
+      return original(method, params);
+    });
+    await pointAt(page, state, 'e1');
+    const overlay = page.sent
+      .map((sent) => sent.method)
+      .filter((method) => method === 'Overlay.highlightNode' || method === 'Overlay.hideHighlight');
+    expect(overlay.at(-1) ?? 'Overlay.hideHighlight').toBe('Overlay.hideHighlight');
+    await clearHighlight(page, state);
+    expect(page.sent.filter((sent) => sent.method === 'Overlay.highlightNode')).toHaveLength(0);
+  });
+
+  it('takes down a highlight the user moved on from while Chromium was drawing it', async () => {
+    const page = target(NODES);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    const original = page.debugger.sendCommand.getMockImplementation()!;
+    page.debugger.sendCommand.mockImplementation(async (method, params) => {
+      const answer = await original(method, params);
+      if (method === 'Overlay.highlightNode') await clearHighlight(page, state);
+      return answer;
+    });
+    await pointAt(page, state, 'e1');
+    const overlay = page.sent
+      .map((sent) => sent.method)
+      .filter((method) => method.startsWith('Overlay.h'));
+    expect(overlay).toEqual(['Overlay.highlightNode', 'Overlay.hideHighlight']);
+  });
+
+  it("doesn't draw a passage's highlight when the user moved on while it was being found", async () => {
+    const page = target(NODES);
+    const state = newInspectState();
+    const original = page.debugger.sendCommand.getMockImplementation()!;
+    page.debugger.sendCommand.mockImplementation(async (method, params) => {
+      if (method === 'Runtime.evaluate') await clearHighlight(page, state);
+      return original(method, params);
+    });
+    await pointAtPassage(page, state, 'the bridge', 'https://shop.example');
+    expect(page.sent.map((sent) => sent.method)).not.toContain('Overlay.highlightNode');
+  });
+
+  it('finds a quoted passage in a script world the page cannot see, then scrolls to it and highlights it', async () => {
+    const page = target(NODES);
+    const state = newInspectState();
+    const quote = 'dash twice over the bridge';
+    expect(await pointAtPassage(page, state, quote, 'https://shop.example')).toEqual({ ok: true });
+    expect(page.sent).toContainEqual({
+      method: 'Page.createIsolatedWorld',
+      params: expect.objectContaining({ frameId: 'F1' }),
+    });
+    const evaluate = page.sent.find((sent) => sent.method === 'Runtime.evaluate');
+    expect(evaluate?.params).toEqual(
+      expect.objectContaining({
+        contextId: 7,
+        expression: expect.stringContaining(JSON.stringify(quote)),
+      })
+    );
+    expect(page.sent).toContainEqual({
+      method: 'DOM.scrollIntoViewIfNeeded',
+      params: { backendNodeId: 77 },
+    });
+    expect(page.sent).toContainEqual(
+      expect.objectContaining({
+        method: 'Overlay.highlightNode',
+        params: expect.objectContaining({ backendNodeId: 77 }),
+      })
+    );
+    expect(page.sent).toContainEqual({
+      method: 'Runtime.releaseObject',
+      params: { objectId: 'obj-1' },
+    });
+  });
+
+  it("says a passage isn't on the page, without scrolling or highlighting", async () => {
+    const page = target(NODES);
+    const state = newInspectState();
+    page.passage.result = { type: 'object', subtype: 'null', value: null };
+    expect(await pointAtPassage(page, state, 'not there', 'https://shop.example')).toEqual({
+      ok: false,
+      reason: 'notFound',
+    });
+    expect(page.sent.map((sent) => sent.method)).not.toContain('Overlay.highlightNode');
+  });
+
+  it("won't look for a passage on a page from another site than the one checked", async () => {
+    const page = target(NODES);
+    const state = newInspectState();
+    expect(await pointAtPassage(page, state, 'anything', 'https://other.example')).toEqual({
+      ok: false,
+      reason: 'stale',
+    });
+    expect(page.sent.map((sent) => sent.method)).not.toContain('Runtime.evaluate');
   });
 
   it('says a ref is stale after navigation, when unknown, or when the element is gone', async () => {
