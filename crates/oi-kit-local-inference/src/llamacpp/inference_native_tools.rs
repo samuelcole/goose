@@ -483,4 +483,18 @@ mod tests {
             _ => panic!("Expected ToolRequest"),
         }
     }
+
+    #[test]
+    fn a_dropped_malformed_delta_is_not_replaced_by_recovery() {
+        // A real delta arrived (accumulated_tool_calls is non-empty) but its
+        // arguments never parsed, so extract_oai_tool_call_contents drops it.
+        // Recovery must not step in just because the extracted contents came
+        // back empty: accumulated_tool_calls says a real call was attempted.
+        let deltas = vec![
+            json!({"index": 0, "id": "call_1", "function": {"name": "developer__shell", "arguments": "{\"command\": \"rm -rf"}}),
+        ];
+        let text = "<channel|><|tool_call>call:web-search{query:<|\"|>x<|\"|>}<tool_call|>";
+        let contents = tool_call_contents_for_turn(&deltas, GENERATION_PROMPT, text);
+        assert!(contents.is_empty());
+    }
 }
