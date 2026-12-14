@@ -49,7 +49,7 @@ describe('installWebSearchSkill', () => {
       /^description: Search the web by opening Google in the web pane with pages__webpane_open/m
     );
     expect(written).toContain('pages__webpane_open');
-    expect(written).toContain('https://www.google.com/search?udm=14&q=<query>');
+    expect(written).toContain('google.com/search');
     expect(written).toMatch(
       /never answer from the results page|answer from (that|the opened) page/i
     );

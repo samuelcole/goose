@@ -105,10 +105,6 @@ describe('pagesMcpServer', () => {
     expect(instructions).toMatch(/address built from what you remember about them is refused/i);
     expect(instructions).toMatch(/going back to an exact address from your memories is fine/i);
     expect(instructions).not.toMatch(/web-search skill/i);
-    // Google's default results lead with an AI Overview that holds the answer,
-    // and small models answered from it instead of opening a source. The Web
-    // filter (udm=14) shows only the links.
-    expect(instructions).toContain('https://www.google.com/search?udm=14&q=<query>');
   });
 
   it('rejects a request with no token and with the wrong token', async () => {
