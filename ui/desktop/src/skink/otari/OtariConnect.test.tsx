@@ -379,6 +379,9 @@ describe('OtariConnect', () => {
       otari.connect.mockResolvedValue({ ok: false, reason: 'cancelled' });
       renderAutoConnect();
 
+      // Connect also shows for a moment once the server is found, before the
+      // sign-in starts, so wait for the sign-in before looking for it again.
+      await waitFor(() => expect(otari.connect).toHaveBeenCalled());
       expect(await screen.findByRole('button', { name: 'Connect' })).toBeVisible();
       expect(screen.getByRole('button', { name: 'More options' })).toBeVisible();
       expect(otari.connect).toHaveBeenCalledTimes(1);
