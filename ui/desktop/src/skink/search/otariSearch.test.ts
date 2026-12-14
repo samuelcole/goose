@@ -92,6 +92,43 @@ describe('searching with Otari', () => {
     expect(JSON.parse(String(fetch.mock.calls[1][1].body)).max_results).toBe(10);
   });
 
+  it('never gives the model more results than it asked for', async () => {
+    const many = {
+      object: 'search',
+      results: Array.from({ length: 12 }, (_, i) => ({
+        title: `r${i}`,
+        url: `https://example.com/${i}`,
+        snippet: 's',
+      })),
+    };
+    const two = await searchWithOtari(
+      { query: 'q', maxResults: 2 },
+      [OTARI],
+      otariReplies(200, many)
+    );
+    const ten = await searchWithOtari(
+      { query: 'q', maxResults: 50 },
+      [OTARI],
+      otariReplies(200, many)
+    );
+    if (!two.ok || !ten.ok) throw new Error('search failed');
+    expect(two.response.results.map((r) => r.url)).toEqual([
+      'https://example.com/0',
+      'https://example.com/1',
+    ]);
+    expect(ten.response.results).toHaveLength(10);
+  });
+
+  it('uses the first Otari it is given, the one signed in to most recently', async () => {
+    const fetch = otariReplies(200, { object: 'search', results: [] });
+    await searchWithOtari(
+      { query: 'q' },
+      [OTARI, { api: 'https://old.example/api/v1', key: 'old' }],
+      fetch
+    );
+    expect(fetch.mock.calls[0][0]).toBe('https://otari.example/api/v1/search');
+  });
+
   it("says search isn't available, and calls nothing, without a kept Otari sign-in", async () => {
     const fetch = otariReplies(200, TAVILY_BODY);
     const result = await searchWithOtari({ query: 'q' }, [], fetch);

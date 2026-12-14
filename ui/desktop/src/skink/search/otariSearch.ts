@@ -64,10 +64,11 @@ function clip(text: string, limit: number): string {
   return flat.length > limit ? `${flat.slice(0, limit).trimEnd()}…` : flat;
 }
 
-function toResults(raw: unknown): WebSearchResult[] {
+function toResults(raw: unknown, limit: number): WebSearchResult[] {
   if (!Array.isArray(raw)) return [];
   const results: WebSearchResult[] = [];
   for (const item of raw) {
+    if (results.length === limit) break;
     if (!item || typeof item !== 'object') continue;
     const { title, url, snippet, date } = item as Record<string, unknown>;
     if (typeof url !== 'string' || !isSourcePage(url)) continue;
@@ -139,7 +140,7 @@ export async function searchWithOtari(
       object: 'search',
       searchId: `s-${randomBytes(4).toString('hex')}`,
       ...(searchTool ? { search_tool: searchTool } : {}),
-      results: toResults(body.results),
+      results: toResults(body.results, maxResults),
     },
   };
 }

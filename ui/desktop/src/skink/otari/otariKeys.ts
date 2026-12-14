@@ -17,7 +17,7 @@ export interface OtariKeyStore {
   get(api: string): OtariKeyRecord | undefined;
   set(api: string, record: OtariKeyRecord): void;
   delete(api: string): void;
-  /** Every Otari whose sign-in key is kept, with that key, in the order saved. */
+  /** Every Otari whose sign-in key is kept, with that key, the latest sign-in first. */
   keyed(): { api: string; key: string }[];
 }
 
@@ -67,6 +67,8 @@ export function createOtariKeyStore(
     set(api, record) {
       const records = read();
       const encrypt = record.key !== null && cipher.isEncryptionAvailable();
+      // Saved last, so keyed() lists the latest sign-in first.
+      delete records[api];
       records[api] = {
         provider: record.provider,
         key: encrypt ? cipher.encryptString(record.key!).toString('base64') : null,
@@ -81,10 +83,12 @@ export function createOtariKeyStore(
       write(records);
     },
     keyed() {
-      return Object.keys(read()).flatMap((api) => {
-        const key = store.get(api)?.key;
-        return key ? [{ api, key }] : [];
-      });
+      return Object.keys(read())
+        .reverse()
+        .flatMap((api) => {
+          const key = store.get(api)?.key;
+          return key ? [{ api, key }] : [];
+        });
     },
   };
   return store;

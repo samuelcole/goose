@@ -66,6 +66,16 @@ describe('createOtariKeyStore', () => {
     expect(createOtariKeyStore(path, cipher(false)).keyed()).toEqual([]);
   });
 
+  it('lists the Otari signed in to most recently first, so search uses it', () => {
+    const path = file();
+    const store = createOtariKeyStore(path, cipher());
+    store.set('https://a.example/api/v1', { ...record, key: 'key-a' });
+    store.set('https://b.example/api/v1', { ...record, key: 'key-b' });
+    expect(store.keyed().map((k) => k.key)).toEqual(['key-b', 'key-a']);
+    store.set('https://a.example/api/v1', { ...record, key: 'key-a2' });
+    expect(store.keyed().map((k) => k.key)).toEqual(['key-a2', 'key-b']);
+  });
+
   it('treats an unreadable file as empty', () => {
     const path = file();
     writeFileSync(path, 'not json');
