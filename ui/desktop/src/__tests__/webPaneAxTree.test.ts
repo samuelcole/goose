@@ -122,4 +122,97 @@ describe('formatAxTree', () => {
     expect(refs.get('e4')?.under).toBe('BUY CHEAP WATCHES');
     expect(refs.get('e1')?.under).toBeUndefined();
   });
+
+  it("shows a link's address, so the model can open it without guessing", () => {
+    id = 0;
+    const tree = node('RootWebArea', 'Shelf', [
+      node('link', 'Ghost Squad', [], { props: { url: 'https://example.com/books/ghost-squad' } }),
+    ]);
+    const { text } = formatAxTree(flatten(tree), 10_000);
+    expect(text).toBe(
+      [
+        '- document "Shelf"',
+        '  - link "Ghost Squad" -> https://example.com/books/ghost-squad [ref=e1]',
+      ].join('\n')
+    );
+  });
+
+  it('drops tracking parameters from a shown address', () => {
+    id = 0;
+    const tree = node('RootWebArea', 'Shelf', [
+      node('link', 'Ghost Squad', [], {
+        props: {
+          url: 'https://example.com/books/ghost-squad?utm_source=newsletter&utm_campaign=fall&ref=42',
+        },
+      }),
+    ]);
+    const { text } = formatAxTree(flatten(tree), 10_000);
+    expect(text).toBe(
+      [
+        '- document "Shelf"',
+        '  - link "Ghost Squad" -> https://example.com/books/ghost-squad?ref=42 [ref=e1]',
+      ].join('\n')
+    );
+  });
+
+  it('leaves out a same-page anchor, since opening it again reaches nowhere new', () => {
+    id = 0;
+    const tree = node('RootWebArea', 'Shelf', [
+      node('link', 'Reviews', [], {
+        props: { url: 'https://example.com/books/ghost-squad#reviews' },
+      }),
+    ]);
+    const { text } = formatAxTree(
+      flatten(tree),
+      10_000,
+      1,
+      'https://example.com/books/ghost-squad'
+    );
+    expect(text).toBe(['- document "Shelf"', '  - link "Reviews" [ref=e1]'].join('\n'));
+  });
+
+  it('keeps a same-page anchor address when the snapshot is of a different page', () => {
+    id = 0;
+    const tree = node('RootWebArea', 'Shelf', [
+      node('link', 'Reviews', [], {
+        props: { url: 'https://example.com/books/ghost-squad#reviews' },
+      }),
+    ]);
+    const { text } = formatAxTree(flatten(tree), 10_000, 1, 'https://example.com/other-page');
+    expect(text).toBe(
+      [
+        '- document "Shelf"',
+        '  - link "Reviews" -> https://example.com/books/ghost-squad#reviews [ref=e1]',
+      ].join('\n')
+    );
+  });
+
+  it('leaves off an address too long to be worth showing, rather than cutting it', () => {
+    id = 0;
+    const longPath = `/books/${'a'.repeat(400)}`;
+    const tree = node('RootWebArea', 'Shelf', [
+      node('link', 'Ghost Squad', [], { props: { url: `https://example.com${longPath}` } }),
+    ]);
+    const { text } = formatAxTree(flatten(tree), 10_000);
+    expect(text).toBe(['- document "Shelf"', '  - link "Ghost Squad" [ref=e1]'].join('\n'));
+  });
+
+  it("doesn't show an address on a non-link role, even if one is present", () => {
+    id = 0;
+    const tree = node('RootWebArea', 'Shelf', [
+      node('button', 'Buy now', [], { props: { url: 'https://example.com/buy' } }),
+    ]);
+    const { text } = formatAxTree(flatten(tree), 10_000);
+    expect(text).toBe(['- document "Shelf"', '  - button "Buy now" [ref=e1]'].join('\n'));
+  });
+
+  it('counts a link line with its address against the character budget', () => {
+    id = 0;
+    const items = Array.from({ length: 50 }, (_, i) =>
+      node('link', `Book ${i}`, [], { props: { url: `https://example.com/books/book-${i}` } })
+    );
+    const { text, truncated } = formatAxTree(flatten(node('RootWebArea', 'Shelf', items)), 500);
+    expect(truncated).toBe(true);
+    expect(text.length).toBeLessThanOrEqual(500);
+  });
 });
