@@ -37,6 +37,7 @@ const i18n = defineMessages({
     defaultMessage: 'Your agent wants to do more on {origin}, from “{from}” to “{to}”:',
   },
   yes: { id: 'acting.yes', defaultMessage: 'Yes' },
+  yesAlways: { id: 'acting.yesAlways', defaultMessage: "Yes, don't ask again for this tool" },
   no: { id: 'acting.no', defaultMessage: 'No' },
   talk: { id: 'acting.talk', defaultMessage: "Let's talk" },
   hereNow: { id: 'acting.hereNow', defaultMessage: 'Here, right now' },
@@ -88,6 +89,11 @@ export function ApprovalQuestion({ sessionId }: { sessionId: string }) {
           <Button variant="secondary" size="sm" onClick={() => prompt.answer('no')}>
             {intl.formatMessage(i18n.no)}
           </Button>
+          {prompt.kind === 'actions' && prompt.offersAlways && (
+            <Button variant="secondary" size="sm" onClick={() => prompt.answer('always')}>
+              {intl.formatMessage(i18n.yesAlways)}
+            </Button>
+          )}
           <Button size="sm" onClick={() => prompt.answer('yes')}>
             {intl.formatMessage(i18n.yes)}
           </Button>

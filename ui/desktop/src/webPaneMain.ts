@@ -52,10 +52,13 @@ export type WebPaneEvent =
   | { type: 'navigated'; sessionId: string; url: string; title: string; canGoBack: boolean }
   | { type: 'document'; sessionId: string; documentId: string; host: string; origin: string }
   | { type: 'tools'; sessionId: string; documentId: string; tools: unknown }
+  | { type: 'documentGone'; sessionId: string; documentId: string }
+  | { type: 'loaded'; sessionId: string; documentId: string }
   | { type: 'mcpServer'; sessionId: string; documentId: string; url: string; title: string }
   | { type: 'loading'; sessionId: string; loading: boolean }
   | { type: 'closed'; sessionId: string }
   | { type: 'observed'; sessionId: string; action: ObservedAction }
+  | { type: 'userActed'; sessionId: string; kind: PaneInputKind; url: string; at: number }
   | {
       type: 'agentRequest';
       sessionId: string;
@@ -65,6 +68,11 @@ export type WebPaneEvent =
       request: AgentRequest;
     }
   | { type: 'agentRequestEnded'; sessionId: string; documentId: string };
+
+// What the user did in the pane with their own hands: on the page itself, or
+// with the toolbar's address field, back, forward and reload.
+export type PaneInputKind =
+  'click' | 'type' | 'scroll' | 'touch' | 'address' | 'back' | 'forward' | 'reload';
 
 // What a page in the pane asked window.agent, after main checked it.
 export type AgentRequest =
@@ -262,12 +270,21 @@ interface Pane {
   // How many agent-driven calls are in flight right now, plus a grace window
   // after the last one ends: navigations it caused can settle late.
   agentActingCount: number;
+  // Only while the agent's act is sending input through the page's debugger:
+  // input seen then is the agent's. Narrower than agentActingCount, which also
+  // covers loads, so the user's own input during an agent's open still counts.
+  agentInputCount: number;
+  lastUserActed: { kind: PaneInputKind; url: string; at: number } | null;
   agentActingGraceTimer: ReturnType<typeof setTimeout> | null;
   // So the same URL reported twice in a row (e.g. did-navigate-in-page right
   // after did-navigate) doesn't produce two observed 'navigate' actions; a
   // real repeat visit later still counts (see NAVIGATE_DEDUPE_MS).
   lastObservedNavigateUrl: string | null;
   lastObservedNavigateAt: number | null;
+  // Until then, navigations are the app's own (a chat's page restored after a
+  // restart, a tool's site for the user's run) and aren't recorded as anyone's
+  // browsing.
+  appLoadingUntil: number;
   observedWindowStart: number;
   observedWindowCount: number;
   // Page tool calls whose agent-acting attribution hasn't ended yet, keyed by
@@ -321,6 +338,9 @@ function configureSession(): void {
   if (sessionConfigured) return;
   sessionConfigured = true;
   const webSession = session.fromPartition(PARTITION);
+  // Some sites refuse a browser that names Electron (Target's sign-in answers
+  // 401 at the email step). The pane still names itself as Skink.
+  webSession.setUserAgent(webSession.getUserAgent().replace(/ Electron\/\S+/, ''));
   webSession.setPermissionRequestHandler((_contents, permission, callback) => {
     callback(ALLOWED_PERMISSIONS.has(permission));
   });
@@ -351,6 +371,19 @@ function configureSession(): void {
 }
 
 const isPaneUrl = (url: string) => url === 'about:blank' || isWebUrl(url);
+
+// Only web pages are stops on Back and Forward. The <webview> starts on
+// about:blank, and a non-web address that commits anyway keeps its own entry
+// before main forces the guest to about:blank; going back to any of them
+// shows an empty pane. Electron won't remove the active entry, so one being
+// shown stays until something else becomes active, and is dropped then.
+function pruneNonWebHistory(page: WebContents): void {
+  const history = page.navigationHistory;
+  for (let i = history.length() - 1; i >= 0; i--) {
+    if (i === history.getActiveIndex()) continue;
+    if (!isWebUrl(history.getEntryAtIndex(i)?.url ?? '')) history.removeEntryAtIndex(i);
+  }
+}
 
 function emit(pane: Pane, event: WebPaneEvent): void {
   if (!pane.owner.isDestroyed()) {
@@ -402,6 +435,16 @@ function observedBy(pane: Pane): 'user' | 'agent' {
   return isAgentActing(pane) ? 'agent' : 'user';
 }
 
+// Not the agent's, so the user's own input meanwhile is still theirs.
+async function asAppLoading<T>(pane: Pane, run: () => Promise<T>): Promise<T> {
+  pane.appLoadingUntil = Infinity;
+  try {
+    return await run();
+  } finally {
+    pane.appLoadingUntil = Date.now() + AGENT_GRACE_MS;
+  }
+}
+
 async function withAgentActing<T>(pane: Pane, run: () => Promise<T>): Promise<T> {
   beginAgentActing(pane);
   try {
@@ -415,6 +458,12 @@ async function withAgentActing<T>(pane: Pane, run: () => Promise<T>): Promise<T>
 export function panePageUrl(owner: WebContents, sessionId: string): string | undefined {
   const page = panes.get(paneKey(owner, sessionId))?.page;
   return page && !page.isDestroyed() ? page.getURL() : undefined;
+}
+
+/** The page in a chat's pane, for a reading-only tool to read (siteToolReader.ts). */
+export function panePage(owner: WebContents, sessionId: string): WebContents | undefined {
+  const page = panes.get(paneKey(owner, sessionId))?.page;
+  return page && !page.isDestroyed() ? page : undefined;
 }
 
 /**
@@ -468,6 +517,32 @@ function allowObserved(pane: Pane, now: number): boolean {
   return true;
 }
 
+const USER_INPUT_KINDS: Record<string, PaneInputKind> = {
+  mouseDown: 'click',
+  rawKeyDown: 'type',
+  keyDown: 'type',
+  char: 'type',
+  mouseWheel: 'scroll',
+  gestureScrollBegin: 'scroll',
+  touchStart: 'touch',
+};
+
+// A scroll or a run of keys is many events; the renderer needs to hear once
+// that the user is at the pane, and again when it's a new kind of thing, a new
+// page, or after a pause, so what the agent is told stays current.
+const USER_ACTED_REPEAT_MS = 1000;
+
+function emitUserActed(pane: Pane, kind: PaneInputKind, rawUrl = pane.page.getURL()): void {
+  const now = Date.now();
+  const url = originAndPathOf(rawUrl);
+  const last = pane.lastUserActed;
+  if (last && last.kind === kind && last.url === url && now - last.at < USER_ACTED_REPEAT_MS) {
+    return;
+  }
+  pane.lastUserActed = { kind, url, at: now };
+  emit(pane, { type: 'userActed', sessionId: pane.sessionId, kind, url, at: now });
+}
+
 function emitObserved(pane: Pane, action: ObservedAction): void {
   if (!allowObserved(pane, action.at)) return;
   emit(pane, { type: 'observed', sessionId: pane.sessionId, action });
@@ -513,6 +588,7 @@ function titleWithoutAddressSecrets(title: string, url: string): string {
 const NAVIGATE_DEDUPE_MS = 1000;
 
 function emitObservedNavigate(pane: Pane): void {
+  if (Date.now() < pane.appLoadingUntil) return;
   const page = pane.page;
   const url = page.getURL();
   const now = Date.now();
@@ -591,6 +667,7 @@ function guardNavigation(guest: WebContents): void {
     setTimeout(() => guest.isDestroyed() || guest.stop());
   });
   guest.on('did-navigate', (_event, url) => {
+    pruneNonWebHistory(guest);
     if (!isPaneUrl(url)) void guest.loadURL('about:blank');
   });
 }
@@ -615,6 +692,67 @@ function afterInitialLoad(page: WebContents): Promise<void> {
   });
 }
 
+// Electron's loadURL rejects with ERR_ABORTED the moment another main-frame
+// navigation starts before the load finishes, as when a page redirects in
+// script while it loads (Google's search does). The pane goes on to that page,
+// so wait for it to land rather than report a failed open. An abort with no
+// navigation after it (a download, say) is still an error, and so is a
+// replacement that fails: Chromium then shows its error page with no
+// did-navigate, so the pane's status would still be the page it left.
+const REPLACING_LOAD_WAIT_MS = 30_000;
+const ERR_ABORTED = -3;
+
+async function loadPage(page: WebContents, url: string): Promise<void> {
+  let navigationsStarted = 0;
+  let failure: Error | null = null;
+  const countStart = (details: { isMainFrame: boolean; isSameDocument: boolean }) => {
+    if (details.isMainFrame && !details.isSameDocument) navigationsStarted++;
+  };
+  const noteFailure = (
+    _event: unknown,
+    errno: number,
+    code: string,
+    failedUrl: string,
+    isMainFrame: boolean
+  ) => {
+    if (!isMainFrame || errno === ERR_ABORTED) return;
+    failure = Object.assign(new Error(`${code} (${errno}) loading '${failedUrl}'`), {
+      code,
+      errno,
+      url: failedUrl,
+    });
+  };
+  page.on('did-start-navigation', countStart);
+  page.on('did-fail-load', noteFailure);
+  try {
+    await page.loadURL(url);
+  } catch (error) {
+    if ((error as { code?: unknown }).code !== 'ERR_ABORTED' || navigationsStarted < 2) {
+      throw error;
+    }
+    await stoppedLoading(page, REPLACING_LOAD_WAIT_MS);
+    if (failure) throw failure;
+  } finally {
+    page.off('did-start-navigation', countStart);
+    page.off('did-fail-load', noteFailure);
+  }
+}
+
+function stoppedLoading(page: WebContents, timeoutMs: number): Promise<void> {
+  if (page.isDestroyed() || !page.isLoading()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      page.off('did-stop-loading', done);
+      page.off('destroyed', done);
+      resolve();
+    };
+    const timer = setTimeout(done, timeoutMs);
+    page.on('did-stop-loading', done);
+    page.on('destroyed', done);
+  });
+}
+
 // The renderer names the guest it placed; main takes it only if it attached
 // with pinned settings, belongs to that renderer and isn't already a pane.
 function adoptGuest(owner: WebContents, guestId: number): WebContents {
@@ -635,9 +773,12 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
     pendingCalls: new Map(),
     inspect: newInspectState(),
     agentActingCount: 0,
+    agentInputCount: 0,
+    lastUserActed: null,
     agentActingGraceTimer: null,
     lastObservedNavigateUrl: null,
     lastObservedNavigateAt: null,
+    appLoadingUntil: 0,
     observedWindowStart: 0,
     observedWindowCount: 0,
     pageToolActingEnders: new Map(),
@@ -673,6 +814,10 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
     }
   });
   page.on('page-title-updated', () => emitNavigated(pane));
+  page.on('input-event', (_event, input) => {
+    const kind = USER_INPUT_KINDS[input.type];
+    if (kind && pane.agentInputCount === 0) emitUserActed(pane, kind);
+  });
   page.on('did-start-loading', () =>
     emit(pane, { type: 'loading', sessionId: pane.sessionId, loading: true })
   );
@@ -683,6 +828,11 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
     emit(pane, { type: 'loading', sessionId: pane.sessionId, loading: false });
     forgetRefs(pane.inspect);
     failPendingCalls(pane, 'The page crashed.');
+    // A crashed page never answers again, so its tools go now rather than
+    // when the next document replaces it.
+    const documentId = pane.documentId;
+    pane.documentId = null;
+    if (documentId) emit(pane, { type: 'documentGone', sessionId: pane.sessionId, documentId });
   });
   page.once('destroyed', () => destroyPane(pane));
   owner.once('destroyed', () => destroyPane(pane));
@@ -734,12 +884,13 @@ export function registerWebPaneIpc(): void {
 
   ipcMain.handle(
     'web-pane:open',
-    async (event, sessionId: string, guestId: number, url: string) => {
+    async (event, sessionId: string, guestId: number, url: string, options?: { by?: unknown }) => {
       const pane = await paneToLoad(event, sessionId, guestId, url);
       const open: { status?: number; url?: string } = {};
       agentOpens.set(pane.page.id, open);
+      const load = () => loadPage(pane.page, url);
       try {
-        await withAgentActing(pane, () => pane.page.loadURL(url));
+        await (options?.by === 'app' ? asAppLoading(pane, load) : withAgentActing(pane, load));
       } catch (error) {
         if (open.status === undefined) throw error;
       } finally {
@@ -758,7 +909,8 @@ export function registerWebPaneIpc(): void {
   ipcMain.handle('web-pane:go', async (event, sessionId: string, guestId: number, url: string) => {
     const pane = await paneToLoad(event, sessionId, guestId, url);
     agentOpens.delete(pane.page.id);
-    await pane.page.loadURL(url);
+    emitUserActed(pane, 'address', url);
+    await loadPage(pane.page, url);
     return loaded(pane);
   });
 
@@ -857,9 +1009,14 @@ export function registerWebPaneIpc(): void {
       const pane = paneFor(event, sessionId);
       const parsed = asActRequest(request);
       if (!pane || !parsed) return null;
-      const result = await withAgentActing(pane, () =>
-        actOn(pane.page, pane.inspect, parsed, String(origin))
-      );
+      const result = await withAgentActing(pane, async () => {
+        pane.agentInputCount++;
+        try {
+          return await actOn(pane.page, pane.inspect, parsed, String(origin));
+        } finally {
+          pane.agentInputCount--;
+        }
+      });
       if (!result.ok && result.reason === 'failed') {
         log.error(`webpane_act: a ${parsed.do} failed inside Skink: ${result.error}`);
         return { ok: false, reason: 'failed' };
@@ -876,8 +1033,10 @@ export function registerWebPaneIpc(): void {
   ipcMain.handle(
     'web-pane:navigate',
     (event, sessionId: string, action: 'back' | 'forward' | 'reload') => {
-      const page = paneFor(event, sessionId)?.page;
-      if (!page) return;
+      const pane = paneFor(event, sessionId);
+      if (!pane) return;
+      const page = pane.page;
+      emitUserActed(pane, action === 'back' || action === 'forward' ? action : 'reload');
       if (action === 'back') page.navigationHistory.goBack();
       else if (action === 'forward') page.navigationHistory.goForward();
       else page.reload();
@@ -941,6 +1100,12 @@ export function registerWebPaneIpc(): void {
     const pane = panesByPageId.get(event.sender.id);
     if (!pane || pane.documentId !== documentId) return;
     emit(pane, { type: 'tools', sessionId: pane.sessionId, documentId, tools });
+  });
+
+  ipcMain.on('web-pane-page:loaded', (event, documentId: string) => {
+    const pane = panesByPageId.get(event.sender.id);
+    if (!pane || pane.documentId !== documentId) return;
+    emit(pane, { type: 'loaded', sessionId: pane.sessionId, documentId });
   });
 
   // Only a server on the page's own origin, reached over streamable HTTP: a page

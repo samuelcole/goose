@@ -36,6 +36,7 @@ import type { LiveVoiceAvailabilityResponse_unstable } from '@aaif/goose-acp-cli
 import { subscribeToAcpRecovery } from '../acp/acpConnection';
 import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
 import { markTypedSubmission } from '../skink/memory/turnMemory';
+import TryThese from '../skink/firstRun/TryThese';
 
 const i18n = defineMessages({
   goodMorning: { id: 'hub.goodMorning', defaultMessage: 'Good morning' },
@@ -137,6 +138,10 @@ export default function Hub({
     return () => cancelAnimationFrame(frameId);
   }, []);
 
+  // New Chat from the Hub doesn't navigate (App ignores it on '/'), so the Hub
+  // only needs to take the keyboard back.
+  useEffect(() => window.electron.on('new-chat', () => inputRef.current?.focus()), []);
+
   const handleNextChatExtensionDraftChange = useCallback((draft: NextChatExtensionDraft) => {
     setNextChatExtensionDraft(draft);
   }, []);
@@ -186,7 +191,8 @@ export default function Hub({
     // The hub's input is typed by the user; BaseChat's own ChatInput marks
     // its submits the same way, right before sending. This is the first
     // message of every new chat, so without this mark it can never recall
-    // or retain (see turnMemory.ts).
+    // or retain (see turnMemory.ts). A Try these prompt the user picks counts
+    // as theirs too (maintainer's decision), so it can recall and retain.
     markTypedSubmission(session.id, userMessage);
 
     window.dispatchEvent(new CustomEvent(AppEvents.SESSION_CREATED));
@@ -297,6 +303,7 @@ export default function Hub({
             }}
           />
         </ChatInputCard>
+        <TryThese onPick={(prompt) => void handleSubmit({ msg: prompt, images: [] })} />
       </div>
 
       {isCreatingSession && (

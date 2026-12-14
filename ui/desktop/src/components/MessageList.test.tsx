@@ -100,7 +100,6 @@ function renderList(messages: Message[]) {
 
 beforeEach(() => {
   vi.mocked(window.electron.on).mockClear();
-  vi.mocked(window.electron.off).mockClear();
 });
 
 describe('MessageList render isolation', () => {
@@ -273,6 +272,58 @@ describe('MessageList model change disclosure', () => {
 
     expect(
       screen.getByText('Model changed: model-a-2026-01-01 → model-a-2026-02-01')
+    ).toBeInTheDocument();
+  });
+
+  it('names a downloaded model Skink suggests by its plain name', () => {
+    renderList([
+      assistantWithModel('assistant-1', {
+        provider: 'openai',
+        requestedModel: 'gpt-5',
+        resolvedModel: 'gpt-5',
+      }),
+      message('user-1', 'user', [{ type: 'text', text: 'Switch model' }]),
+      assistantWithModel('assistant-2', {
+        provider: 'local',
+        requestedModel: 'unsloth/gemma-4-E4B-it-GGUF:Q4_K_M',
+        resolvedModel: 'unsloth/gemma-4-E4B-it-GGUF:Q4_K_M',
+      }),
+    ]);
+
+    expect(screen.getByText('Model changed: gpt-5 → Gemma 4 on this computer')).toBeInTheDocument();
+  });
+
+  it('names an Ollama model Skink suggests by its plain name when only requested', () => {
+    renderList([
+      assistantWithModel('assistant-1', { provider: 'ollama', requestedModel: 'gemma4:e4b' }),
+      message('user-1', 'user', [{ type: 'text', text: 'Switch model' }]),
+      assistantWithModel('assistant-2', { provider: 'ollama', requestedModel: 'llama3.2:3b' }),
+    ]);
+
+    expect(
+      screen.getByText(
+        'Model changed: Gemma 4 on this computer (requested) → llama3.2:3b (requested)'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the ID of a suggested model served by another provider', () => {
+    renderList([
+      assistantWithModel('assistant-1', {
+        provider: 'openrouter',
+        requestedModel: 'gemma4:e4b',
+        resolvedModel: 'gemma4:e4b',
+      }),
+      message('user-1', 'user', [{ type: 'text', text: 'Switch model' }]),
+      assistantWithModel('assistant-2', {
+        provider: 'local',
+        requestedModel: 'unsloth/gemma-4-E4B-it-GGUF:Q4_K_M',
+        resolvedModel: 'unsloth/gemma-4-E4B-it-GGUF:Q4_K_M',
+      }),
+    ]);
+
+    expect(
+      screen.getByText('Model changed: gemma4:e4b → Gemma 4 on this computer')
     ).toBeInTheDocument();
   });
 });

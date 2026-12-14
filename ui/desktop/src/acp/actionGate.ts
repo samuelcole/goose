@@ -12,6 +12,7 @@ import {
   currentLevel,
   type ActingLevel,
 } from './siteLevels';
+import { letAgentDrivePane } from './paneControl';
 
 export type ActionClass = 'read' | 'act' | 'destructive';
 export type ApprovalAnswer = 'yes' | 'no' | 'talk' | 'stopped';
@@ -26,19 +27,29 @@ export interface ProposedAction {
   description?: string;
 }
 
+// 'always' is a yes that also covers later calls to the same tool, as it was
+// shown. Only a card that offers it can grant it; anywhere else it's a yes.
+export type ApprovalChoice = Exclude<ApprovalAnswer, 'stopped'> | 'always';
+
 interface PromptBase {
   id: string;
   sessionId: string;
   origin: string;
-  answer: (choice: Exclude<ApprovalAnswer, 'stopped'>) => void;
+  answer: (choice: ApprovalChoice) => void;
 }
 
 export type ApprovalPrompt =
-  | (PromptBase & { kind: 'actions'; actions: ProposedAction[] })
+  | (PromptBase & { kind: 'actions'; actions: ProposedAction[]; offersAlways?: boolean })
   | (PromptBase & { kind: 'level'; from: ActingLevel; to: ActingLevel; reason: string });
 
 type PromptRequest =
-  | { kind: 'actions'; sessionId: string; origin: string; actions: ProposedAction[] }
+  | {
+      kind: 'actions';
+      sessionId: string;
+      origin: string;
+      actions: ProposedAction[];
+      offersAlways?: boolean;
+    }
   | {
       kind: 'level';
       sessionId: string;
@@ -165,26 +176,36 @@ export function sessionsWithApprovals(): string[] {
   return prompts.map((prompt) => prompt.sessionId);
 }
 
-/** An answer binds to exactly what this prompt showed; withdrawing it grants nothing. */
+/**
+ * An answer binds to exactly what this prompt showed; withdrawing it grants
+ * nothing. `always()` says whether a yes was the user's "don't ask again".
+ */
 export function askApproval(request: PromptRequest): {
   answer: Promise<ApprovalAnswer>;
   withdraw: () => void;
+  always: () => boolean;
 } {
-  let settle: (choice: ApprovalAnswer) => void = () => {};
+  let settle: (choice: ApprovalAnswer | 'always') => void = () => {};
+  let always = false;
+  const offersAlways = request.kind === 'actions' && request.offersAlways === true;
   const answer = new Promise<ApprovalAnswer>((resolve) => {
     let answered = false;
     settle = (choice) => {
       if (answered) return;
       answered = true;
+      always = choice === 'always' && offersAlways;
+      const settled: ApprovalAnswer = choice === 'always' ? 'yes' : choice;
       prompts = prompts.filter((prompt) => prompt.id !== id);
+      // Saying yes in the chat is using the chat: the agent may drive the pane again.
+      if (settled === 'yes') letAgentDrivePane(request.sessionId, 'approval');
       notify();
-      resolve(choice);
+      resolve(settled);
     };
   });
   const id = `approval-${++promptCounter}`;
   prompts = [...prompts, { ...request, id, answer: (choice) => settle(choice) } as ApprovalPrompt];
   notify();
-  return { answer, withdraw: () => settle('stopped') };
+  return { answer, withdraw: () => settle('stopped'), always: () => always };
 }
 
 /** The agent's set_site_level: under the ceiling only, and moving up asks first unless the user said it needn't. */

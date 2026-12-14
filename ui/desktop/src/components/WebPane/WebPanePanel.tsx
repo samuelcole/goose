@@ -8,6 +8,9 @@ import {
 } from '../../acp/webPane';
 import { getPageActivity, stopPageCalls, subscribeToPageActivity } from '../../acp/pagesRegistry';
 import { revokeGrant, hasGrant, subscribeToGrants } from '../../acp/pageGrants';
+import { agentMayDrivePane, canHandPaneBack, subscribeToPaneControl } from '../../acp/paneControl';
+import { handPaneBackToAgent } from '../../acp/handPaneBack';
+import { currentLevel, subscribeToLevels } from '../../acp/siteLevels';
 import { defineMessages, useIntl } from '../../i18n';
 import { useNavigationContextSafe } from '../Layout/NavigationContext';
 import { setWebPaneSlot } from './WebPaneHost';
@@ -31,6 +34,12 @@ const i18n = defineMessages({
     id: 'webPane.requestSend',
     defaultMessage: 'while it runs: sending to {host}{path}',
   },
+  tookOver: { id: 'webPane.tookOver', defaultMessage: 'You took over' },
+  handBack: { id: 'webPane.handBack', defaultMessage: 'Hand back' },
+  handBackTitle: {
+    id: 'webPane.handBackTitle',
+    defaultMessage: 'Let the agent use the page again',
+  },
   stop: { id: 'webPane.stop', defaultMessage: 'Stop the agent' },
   address: { id: 'webPane.address', defaultMessage: 'Address' },
   loading: { id: 'webPane.loading', defaultMessage: 'Loading the page' },
@@ -47,6 +56,62 @@ export function useWebPane(sessionId: string) {
 
 function usePageActivity(sessionId: string) {
   return useSyncExternalStore(subscribeToPageActivity, () => getPageActivity(sessionId));
+}
+
+// The frame shows only where the agent acts: at "Shows me how" and "Points at
+// things" it never takes control of the pane.
+function useAgentActsOn(sessionId: string, origin: string | undefined) {
+  return useSyncExternalStore(
+    subscribeToLevels,
+    () => !!origin && currentLevel(sessionId, origin) >= 3
+  );
+}
+
+function useAgentDrivesPane(sessionId: string, origin: string | undefined) {
+  const mayDrive = useSyncExternalStore(subscribeToPaneControl, () => agentMayDrivePane(sessionId));
+  return useAgentActsOn(sessionId, origin) && mayDrive;
+}
+
+// Offered once the user takes the pane mid-turn, where the agent acts: quiet,
+// in the toolbar, so the page under the user doesn't move.
+// Matches the frame's duration-500, so the pill and the frame change together.
+// Both ways are animations: an opacity transition loses to a running fade-in.
+const HAND_BACK_FADE_MS = 500;
+
+function HandBack({ sessionId, origin }: { sessionId: string; origin: string | undefined }) {
+  const intl = useIntl();
+  const canHandBack = useSyncExternalStore(subscribeToPaneControl, () =>
+    canHandPaneBack(sessionId)
+  );
+  const offered = useAgentActsOn(sessionId, origin) && canHandBack;
+  // Stays mounted while it fades out, but can't be pressed then.
+  const [shown, setShown] = useState(offered);
+  useEffect(() => {
+    if (offered) {
+      setShown(true);
+      return;
+    }
+    const timer = setTimeout(() => setShown(false), HAND_BACK_FADE_MS);
+    return () => clearTimeout(timer);
+  }, [offered]);
+  if (!offered && !shown) return null;
+  return (
+    <div
+      className={`flex shrink-0 items-center gap-1 rounded-full bg-background-secondary py-0.5 pl-2.5 pr-0.5 text-xs text-text-secondary duration-500 ${offered ? 'animate-in fade-in' : 'pointer-events-none animate-out fade-out fill-mode-forwards'}`}
+      aria-hidden={!offered}
+      data-testid="web-pane-hand-back"
+    >
+      <span>{intl.formatMessage(i18n.tookOver)}</span>
+      <button
+        className="no-drag rounded-full px-2 py-1 text-text-primary hover:bg-black/10 dark:hover:bg-white/10"
+        onClick={() => void handPaneBackToAgent(sessionId)}
+        disabled={!offered}
+        title={intl.formatMessage(i18n.handBackTitle)}
+      >
+        {intl.formatMessage(i18n.handBack)}
+      </button>
+    </div>
+  );
 }
 
 function useHasGrant(sessionId: string, origin: string | undefined) {
@@ -283,6 +348,7 @@ export default function WebPanePanel({
   useFoldSidebarWhileOpen(sessionId, isOpen && isActive);
   const origin = originOf(pane?.url);
   const originGranted = useHasGrant(sessionId, origin);
+  const agentDrives = useAgentDrivesPane(sessionId, origin);
 
   useEffect(() => {
     const body = bodyRef.current;
@@ -321,6 +387,7 @@ export default function WebPanePanel({
         </button>
         <AddressField sessionId={sessionId} url={pane.url} title={pane.title} />
         <AgentActivity sessionId={sessionId} onStop={onStop} />
+        <HandBack sessionId={sessionId} origin={origin} />
         <QuestionPointer sessionId={sessionId} />
         <SiteToolsButton
           sessionId={sessionId}
@@ -366,7 +433,16 @@ export default function WebPanePanel({
       )}
       {origin && levelsOpen && <LevelStrip sessionId={sessionId} origin={origin} />}
       {toolsOpen && <SiteToolsStrip sessionId={sessionId} currentOrigin={origin} />}
-      <div ref={bodyRef} className="min-h-0 flex-1" data-testid="web-pane-body" />
+      {/* The page is drawn over the body, so the frame is a margin around it. */}
+      <div
+        className={`flex min-h-0 flex-1 p-0.5 transition-colors duration-500 ${
+          agentDrives ? 'bg-blue-500' : 'bg-transparent'
+        }`}
+        data-testid="web-pane-frame"
+        data-agent-driving={agentDrives}
+      >
+        <div ref={bodyRef} className="min-h-0 flex-1" data-testid="web-pane-body" />
+      </div>
     </div>
   );
 }

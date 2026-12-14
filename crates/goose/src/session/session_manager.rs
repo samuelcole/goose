@@ -848,6 +848,81 @@ impl SessionManager {
     }
 }
 
+const REDACTED: &str = "[redacted]";
+
+/// Saved extension configs can carry credentials in header and env values (a
+/// local server's bearer token, an API key). An export is meant to be shared,
+/// and import takes extensions from the local config anyway, so only the
+/// names are kept.
+fn redact_extension_credentials(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Object(map) => {
+            for (key, child) in map.iter_mut() {
+                match (key.as_str(), child) {
+                    ("headers" | "envs", serde_json::Value::Object(entries)) => {
+                        for entry in entries.values_mut() {
+                            *entry = serde_json::Value::String(REDACTED.to_string());
+                        }
+                    }
+                    ("uri", serde_json::Value::String(uri)) => *uri = redact_query_values(uri),
+                    ("args", serde_json::Value::Array(args)) => redact_secret_args(args),
+                    (_, child) => redact_extension_credentials(child),
+                }
+            }
+        }
+        serde_json::Value::Array(items) => items.iter_mut().for_each(redact_extension_credentials),
+        _ => {}
+    }
+}
+
+fn redact_query_values(uri: &str) -> String {
+    let Some((base, query)) = uri.split_once('?') else {
+        return uri.to_string();
+    };
+    let names: Vec<String> = query
+        .split('&')
+        .map(|pair| match pair.split_once('=') {
+            Some((name, _)) => format!("{name}={REDACTED}"),
+            None => pair.to_string(),
+        })
+        .collect();
+    format!("{base}?{}", names.join("&"))
+}
+
+/// Command lines carry credentials as `--api-key=…` or `--token …`; the flag names stay
+/// so the export still shows how the server was started.
+fn redact_secret_args(args: &mut [serde_json::Value]) {
+    let names_secret = |flag: &str| {
+        let flag = flag.trim_start_matches('-').to_ascii_lowercase();
+        ["key", "token", "secret", "password", "auth", "credential"]
+            .iter()
+            .any(|word| flag.contains(word))
+    };
+    let mut value_is_secret = false;
+    for arg in args.iter_mut() {
+        let serde_json::Value::String(text) = arg else {
+            value_is_secret = false;
+            continue;
+        };
+        if value_is_secret && !text.starts_with('-') {
+            *text = REDACTED.to_string();
+            value_is_secret = false;
+        } else if let Some((flag, _)) = text.split_once('=').filter(|(f, _)| f.starts_with('-')) {
+            if names_secret(flag) {
+                *text = format!("{flag}={REDACTED}");
+            }
+            value_is_secret = false;
+        } else if text.starts_with('-') {
+            value_is_secret = names_secret(text);
+        } else {
+            if text.contains("://") {
+                *text = redact_query_values(text);
+            }
+            value_is_secret = false;
+        }
+    }
+}
+
 pub struct SessionStorage {
     pool: tokio::sync::OnceCell<Pool<Sqlite>>,
     session_dir: PathBuf,
@@ -2847,7 +2922,11 @@ impl SessionStorage {
 
     async fn export_session(&self, id: &str) -> Result<String> {
         let session = self.get_session(id, true).await?;
-        serde_json::to_string_pretty(&session).map_err(Into::into)
+        let mut exported = serde_json::to_value(&session)?;
+        if let Some(extension_data) = exported.get_mut("extension_data") {
+            redact_extension_credentials(extension_data);
+        }
+        serde_json::to_string_pretty(&exported).map_err(Into::into)
     }
 
     async fn import_session(
@@ -5223,6 +5302,76 @@ mod tests {
         assert_eq!(conversation.messages().len(), 2);
         assert_eq!(conversation.messages()[0].role, Role::User);
         assert_eq!(conversation.messages()[1].role, Role::Assistant);
+    }
+
+    #[tokio::test]
+    async fn test_export_leaves_out_extension_credentials_but_keeps_them_stored() {
+        let temp_dir = TempDir::new().unwrap();
+        let sm = SessionManager::new(temp_dir.path().to_path_buf());
+        let session = sm
+            .create_session(
+                PathBuf::from("/tmp/test"),
+                "Credentials".to_string(),
+                SessionType::User,
+                GooseMode::default(),
+            )
+            .await
+            .unwrap();
+        let mut pages = ExtensionConfig::streamable_http(
+            "pages",
+            "http://127.0.0.1:4321/pages/run-1/mcp?api_key=query-secret&region=eu",
+            "Pages",
+            30u64,
+        );
+        let tool = ExtensionConfig::stdio("tool", "npx", "Tool", 30u64).with_args(vec![
+            "-y",
+            "some-mcp-server",
+            "--api-key=equals-secret",
+            "--token",
+            "spaced-secret",
+            "--verbose",
+        ]);
+        if let ExtensionConfig::External(
+            crate::agents::extension_config::TransportConfig::StreamableHttp { headers, .. },
+        ) = &mut pages
+        {
+            headers.insert(
+                "Authorization".to_string(),
+                "Bearer header-secret".to_string(),
+            );
+        }
+        sm.update_enabled_extensions(&session.id, |extensions| {
+            extensions.push(pages);
+            extensions.push(tool);
+        })
+        .await
+        .unwrap();
+
+        let exported = sm.export_session(&session.id).await.unwrap();
+
+        for secret in [
+            "header-secret",
+            "query-secret",
+            "equals-secret",
+            "spaced-secret",
+        ] {
+            assert!(!exported.contains(secret), "{secret} in {exported}");
+        }
+        assert!(exported.contains("\"Authorization\""));
+        assert!(exported.contains("http://127.0.0.1:4321/pages/run-1/mcp?api_key="));
+        for kept in [
+            "some-mcp-server",
+            "--api-key=",
+            "--token",
+            "--verbose",
+            "region=",
+        ] {
+            assert!(exported.contains(kept), "{kept} missing from {exported}");
+        }
+        let stored = sm.get_session(&session.id, false).await.unwrap();
+        assert!(serde_json::to_string(&stored.extension_data)
+            .unwrap()
+            .contains("Bearer header-secret"));
     }
 
     #[tokio::test]

@@ -45,17 +45,23 @@ const PROVENANCE: MemoryProvenance = {
   fragment: null,
 };
 
-function fakeHost(result: RecalledMemory[] = []): AgentRecallHost & {
-  calls: Array<{ sessionId: string; query: string; topK?: number }>;
-} {
-  const calls: Array<{ sessionId: string; query: string; topK?: number }> = [];
+type RecallCall = { sessionId: string; query: string; topK?: number; withSource?: boolean };
+
+function fakeHost(result: RecalledMemory[] = []): AgentRecallHost & { calls: RecallCall[] } {
+  const calls: RecallCall[] = [];
   return {
     calls,
-    recallForAgent: vi.fn(async (sessionId: string, query: string, topK?: number) => {
-      calls.push({ sessionId, query, topK });
-      recordRecalled(sessionId, result);
-      return result;
-    }),
+    recallForAgent: vi.fn(
+      async (sessionId: string, query: string, topK?: number, withSource?: boolean) => {
+        calls.push(
+          withSource === undefined
+            ? { sessionId, query, topK }
+            : { sessionId, query, topK, withSource }
+        );
+        recordRecalled(sessionId, result);
+        return result;
+      }
+    ),
   };
 }
 
@@ -126,6 +132,47 @@ describe('memoryAgentServer', () => {
     expect(text).toContain(PROVENANCE.at);
     expect(host.calls).toEqual([{ sessionId: 's1', query: 'what drink?', topK: undefined }]);
     expect(recalledTexts('s1')).toEqual(['likes tea']);
+  });
+
+  it("returns the message behind a memory, as the user's own words, when asked", async () => {
+    const said = "oh can you show me vegetarian recipes, i don't eat meat";
+    const memories: RecalledMemory[] = [
+      { content: 'The user is vegetarian.', provenance: PROVENANCE, source: said },
+    ];
+    const host = fakeHost(memories);
+    const { url, token } = await attachSession('s1', fakeOwner(1), host);
+    const client = await connectClient(url, token);
+
+    const result = await client.callTool({
+      name: RECALL_TOOL_NAME,
+      arguments: { query: 'diet', with_source: true },
+    });
+
+    expect(result.isError).toBe(false);
+    expect(result.structuredContent).toEqual({ memories });
+    const text = (result.content as Array<{ type: string; text: string }>)[0].text;
+    expect(text).toContain('The user is vegetarian.');
+    expect(text).toContain(`The user's own words: ${JSON.stringify(said)}`);
+    expect(host.calls).toEqual([
+      { sessionId: 's1', query: 'diet', topK: undefined, withSource: true },
+    ]);
+  });
+
+  it('advertises with_source, and refuses it when it is not a boolean', async () => {
+    const host = fakeHost();
+    const { url, token } = await attachSession('s1', fakeOwner(1), host);
+    const client = await connectClient(url, token);
+    const { tools } = await client.listTools();
+    const properties = (tools[0].inputSchema as { properties: Record<string, { type: string }> })
+      .properties;
+    expect(properties.with_source.type).toBe('boolean');
+
+    const result = await client.callTool({
+      name: RECALL_TOOL_NAME,
+      arguments: { query: 'diet', with_source: 'yes' },
+    });
+    expect(result.isError).toBe(true);
+    expect(host.recallForAgent).not.toHaveBeenCalled();
   });
 
   it("keeps each session's endpoint reachable only with its own token", async () => {

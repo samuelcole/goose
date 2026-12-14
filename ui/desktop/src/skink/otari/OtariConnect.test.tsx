@@ -1,5 +1,6 @@
+import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IntlTestWrapper } from '../../i18n/test-utils';
 import type { OtariIpcBridge } from './otariMain';
@@ -70,7 +71,7 @@ async function chooseModel(user: ReturnType<typeof userEvent.setup>, model: stri
 describe('OtariConnect', () => {
   it('finds Otari on this computer without being asked', async () => {
     renderConnect();
-    expect(await screen.findByText('Otari is running on this computer.')).toBeInTheDocument();
+    expect(await screen.findByText('Your chats stay on this computer.')).toBeInTheDocument();
     expect(otari.check).toHaveBeenCalledWith('http://localhost:8000', 'skink');
     expect(otari.check).toHaveBeenCalledTimes(1);
   });
@@ -80,7 +81,7 @@ describe('OtariConnect', () => {
       address === 'http://localhost:8000' ? NOTHING_LOCAL : HOSTED
     );
     const { user } = renderConnect();
-    expect(await screen.findByText(/run by otari\.ai, not on this computer/)).toBeInTheDocument();
+    expect(await screen.findByText('Your chats go to otari.ai.')).toBeInTheDocument();
     expect(otari.check).toHaveBeenLastCalledWith('https://otari.ai', 'skink');
     expect(screen.queryByText(/docker/i)).not.toBeInTheDocument();
 
@@ -95,7 +96,7 @@ describe('OtariConnect', () => {
         : HOSTED
     );
     renderConnect();
-    expect(await screen.findByText(/run by otari\.ai, not on this computer/)).toBeInTheDocument();
+    expect(await screen.findByText('Your chats go to otari.ai.')).toBeInTheDocument();
   });
 
   it('checks otari.ai again when it could not be reached', async () => {
@@ -110,24 +111,31 @@ describe('OtariConnect', () => {
     const { user } = renderConnect();
     expect(await screen.findByText(/Can't reach Otari at https:\/\/otari\.ai/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Check again' }));
-    expect(await screen.findByText(/run by otari\.ai, not on this computer/)).toBeInTheDocument();
+    expect(await screen.findByText('Your chats go to otari.ai.')).toBeInTheDocument();
     expect(otari.check).toHaveBeenLastCalledWith('https://otari.ai', 'skink');
   });
 
-  it('keeps the server address and client ID under Advanced, closed until asked', async () => {
+  it('keeps the API key, server address and client ID in one More options section, closed until asked', async () => {
     const { user } = renderConnect();
-    await screen.findByText('Otari is running on this computer.');
+    await screen.findByText('Your chats stay on this computer.');
+    expect(
+      screen.queryByRole('button', { name: 'Use an API key instead' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Advanced' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('API key')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Server address')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Client ID')).not.toBeInTheDocument();
-    const advanced = screen.getByRole('button', { name: 'Advanced' });
-    expect(advanced).toHaveAttribute('aria-expanded', 'false');
+    const more = screen.getByRole('button', { name: 'More options' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    expect(more).toHaveClass('cursor-pointer');
 
-    await user.click(advanced);
-    expect(advanced).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByLabelText('Server address')).toBeInTheDocument();
-    expect(screen.getByLabelText('Client ID')).toBeInTheDocument();
+    await user.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    const section = screen.getByRole('group', { name: 'More options' });
+    expect(within(section).getByLabelText('API key')).toBeInTheDocument();
+    expect(within(section).getByLabelText('Server address')).toBeInTheDocument();
+    expect(within(section).getByLabelText('Client ID')).toBeInTheDocument();
 
-    await user.click(advanced);
+    await user.click(more);
     expect(screen.queryByLabelText('Server address')).not.toBeInTheDocument();
   });
 
@@ -136,8 +144,8 @@ describe('OtariConnect', () => {
       address === 'http://localhost:8000' ? NOTHING_LOCAL : HOSTED
     );
     const { user } = renderConnect();
-    await screen.findByText(/run by otari\.ai/);
-    await user.click(screen.getByRole('button', { name: 'Advanced' }));
+    await screen.findByText('Your chats go to otari.ai.');
+    await user.click(screen.getByRole('button', { name: 'More options' }));
     const address = screen.getByLabelText('Server address');
     await user.clear(address);
     await user.type(address, 'http://localhost:8000');
@@ -245,16 +253,14 @@ describe('OtariConnect', () => {
       provider_name: 'custom_otari__otari_example_org_',
     });
     const { user, onConfigured } = renderConnect();
-    await screen.findByText('Otari is running on this computer.');
+    await screen.findByText('Your chats stay on this computer.');
 
-    await user.click(screen.getByRole('button', { name: 'Advanced' }));
+    await user.click(screen.getByRole('button', { name: 'More options' }));
     const address = screen.getByLabelText('Server address');
     await user.clear(address);
     await user.type(address, 'https://otari.example.org/v1');
     await user.click(screen.getByRole('button', { name: 'Check' }));
-    expect(
-      await screen.findByText(/run by otari\.example\.org, not on this computer/)
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Your chats go to otari.example.org.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Connect' }));
     expect(otari.connect).toHaveBeenCalledWith('https://otari.example.org/v1', 'skink');
@@ -269,8 +275,8 @@ describe('OtariConnect', () => {
 
   it('sends the client ID set under a different server', async () => {
     const { user } = renderConnect();
-    await screen.findByText('Otari is running on this computer.');
-    await user.click(screen.getByRole('button', { name: 'Advanced' }));
+    await screen.findByText('Your chats stay on this computer.');
+    await user.click(screen.getByRole('button', { name: 'More options' }));
     const clientId = screen.getByLabelText('Client ID');
     await user.clear(clientId);
     await user.type(clientId, 'my-skink');
@@ -332,5 +338,71 @@ describe('OtariConnect', () => {
     await user.click(await screen.findByRole('button', { name: 'Connect' }));
     expect(await screen.findByText(/Couldn't save Otari/)).toBeInTheDocument();
     expect(otari.saved).not.toHaveBeenCalled();
+  });
+
+  describe('starting sign-in as soon as Online is chosen', () => {
+    function renderAutoConnect() {
+      const onConfigured = vi.fn();
+      render(
+        <StrictMode>
+          <OtariConnect onConfigured={onConfigured} autoConnect />
+        </StrictMode>,
+        { wrapper: IntlTestWrapper }
+      );
+      return { onConfigured, user: userEvent.setup() };
+    }
+
+    it('opens sign-in once, without a click, and shows only the wait and Cancel', async () => {
+      otari.connect.mockReturnValue(new Promise(() => {}));
+      renderAutoConnect();
+
+      expect(await screen.findByText('Finish signing in to Otari in your browser.')).toBeVisible();
+      expect(otari.connect).toHaveBeenCalledTimes(1);
+      expect(otari.connect).toHaveBeenCalledWith('http://localhost:8000/api/v1', 'skink');
+      expect(screen.getByRole('button', { name: 'Cancel' })).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'More options' })).not.toBeInTheDocument();
+    });
+
+    it('cancels the sign-in when the user picks another card while it waits', async () => {
+      otari.connect.mockReturnValue(new Promise(() => {}));
+      const { unmount } = render(<OtariConnect onConfigured={vi.fn()} autoConnect />, {
+        wrapper: IntlTestWrapper,
+      });
+      await screen.findByText('Finish signing in to Otari in your browser.');
+      expect(otari.cancelConnect).not.toHaveBeenCalled();
+      unmount();
+      expect(otari.cancelConnect).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers Connect and More options after the user cancels, without starting again', async () => {
+      otari.connect.mockResolvedValue({ ok: false, reason: 'cancelled' });
+      renderAutoConnect();
+
+      expect(await screen.findByRole('button', { name: 'Connect' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'More options' })).toBeVisible();
+      expect(otari.connect).toHaveBeenCalledTimes(1);
+    });
+
+    it('carries on to save Otari when sign-in succeeds', async () => {
+      const { onConfigured } = renderAutoConnect();
+      await waitFor(() =>
+        expect(onConfigured).toHaveBeenCalledWith('custom_otari', 'ollama:qwen3')
+      );
+    });
+
+    it('waits for a key instead when the server has no app sign-in', async () => {
+      otari.check.mockResolvedValue({ ...LOCAL, signIn: false });
+      renderAutoConnect();
+
+      expect(await screen.findByLabelText('API key')).toBeVisible();
+      expect(otari.connect).not.toHaveBeenCalled();
+    });
+
+    it('does not start sign-in on its own unless asked to', async () => {
+      renderConnect();
+      expect(await screen.findByRole('button', { name: 'Connect' })).toBeVisible();
+      expect(otari.connect).not.toHaveBeenCalled();
+    });
   });
 });

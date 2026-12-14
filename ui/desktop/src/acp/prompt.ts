@@ -9,10 +9,11 @@ import { takePendingMcpAppModelContext } from './mcpAppModelContext';
 import { takeTurnRecallBlocks } from '../skink/memory/turnMemory';
 import { webPaneModelContext } from './webPane';
 import { siteToolsModelContext } from './siteToolsIndex';
+import { forgetStandingContext, onlyChangedStandingContext } from './standingContext';
 
 function promptWithAppContext(sessionId: string, message: Message): ContentBlock[] {
   return [
-    ...webPaneModelContext(sessionId),
+    ...onlyChangedStandingContext(sessionId, webPaneModelContext(sessionId)),
     ...takePendingMcpAppModelContext(sessionId),
     ...messageToAcpPromptContent(message),
   ];
@@ -28,11 +29,16 @@ export async function acpPromptSession(
   const listingTools = siteToolsModelContext(sessionId).catch(() => []);
   const client = await getAcpClient();
   const recallBlocks = await recalling;
-  const toolBlocks = await listingTools;
-  return client.connection.agent.request(methods.agent.session.prompt, {
-    sessionId,
-    prompt: [...recallBlocks, ...toolBlocks, ...promptWithAppContext(sessionId, message)],
-  });
+  const toolBlocks = onlyChangedStandingContext(sessionId, await listingTools);
+  try {
+    return await client.connection.agent.request(methods.agent.session.prompt, {
+      sessionId,
+      prompt: [...recallBlocks, ...toolBlocks, ...promptWithAppContext(sessionId, message)],
+    });
+  } catch (error) {
+    forgetStandingContext(sessionId);
+    throw error;
+  }
 }
 
 /**
@@ -63,13 +69,36 @@ export async function acpSteerSession(
   expectedRunId: string
 ): Promise<SteerSessionResponse_unstable> {
   const client = await getAcpClient();
-  return client.goose.sessionSteer_unstable({
+  try {
+    return await client.goose.sessionSteer_unstable({
+      sessionId,
+      expectedRunId,
+      prompt: promptWithAppContext(
+        sessionId,
+        message
+      ) as unknown as SteerSessionRequest_unstable['prompt'],
+    });
+  } catch (error) {
+    forgetStandingContext(sessionId);
+    throw error;
+  }
+}
+
+/**
+ * Steers blocks the app built into the running turn, as given. Blocks for
+ * the assistant only never show in the chat: goose leaves a message with
+ * nothing user-visible out of what it sends the client, live and on reload.
+ */
+export async function acpSteerAppContext(
+  sessionId: string,
+  blocks: ContentBlock[],
+  expectedRunId: string
+): Promise<void> {
+  const client = await getAcpClient();
+  await client.goose.sessionSteer_unstable({
     sessionId,
     expectedRunId,
-    prompt: promptWithAppContext(
-      sessionId,
-      message
-    ) as unknown as SteerSessionRequest_unstable['prompt'],
+    prompt: blocks as unknown as SteerSessionRequest_unstable['prompt'],
   });
 }
 

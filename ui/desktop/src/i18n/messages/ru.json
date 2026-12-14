@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "Да"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "Да, больше не спрашивать для этого инструмента"
+  },
   "acting.yourTool": {
     "defaultMessage": "Инструмент, который ваш агент создал для этого сайта. Его словами:"
   },
@@ -407,6 +410,9 @@
   "costTracker.costUnavailable": {
     "defaultMessage": "Данные о стоимости недоступны для {model} ({inputTokens} входных, {outputTokens} выходных токенов)"
   },
+  "costTracker.includedInPlan": {
+    "defaultMessage": "Входит в ваш тариф {plan} с лимитами использования. По ценам API этот чат стоил бы около {cost}."
+  },
   "costTracker.inputOutputTooltip": {
     "defaultMessage": "Ввод: {inputTokens} токенов ({inputCost}) | Вывод: {outputTokens} токенов ({outputCost})"
   },
@@ -728,9 +734,6 @@
   "customProviderForm.apiUrlRequired": {
     "defaultMessage": "Требуется URL API"
   },
-  "customProviderForm.attachments": {
-    "defaultMessage": "Вложения"
-  },
   "customProviderForm.authHint": {
     "defaultMessage": "Локальные LLM, такие как Ollama, обычно не требуют API-ключа."
   },
@@ -740,26 +743,11 @@
   "customProviderForm.availableModels": {
     "defaultMessage": "Доступные модели (через запятую)"
   },
-  "customProviderForm.back": {
-    "defaultMessage": "← Назад"
-  },
   "customProviderForm.cancel": {
     "defaultMessage": "Отмена"
   },
   "customProviderForm.cannotDeleteActive": {
     "defaultMessage": "Нельзя удалить этого провайдера, пока он используется. Сначала переключитесь на другую модель."
-  },
-  "customProviderForm.chooseSetup": {
-    "defaultMessage": "Выберите способ настройки провайдера."
-  },
-  "customProviderForm.clear": {
-    "defaultMessage": "Очистить"
-  },
-  "customProviderForm.configureManually": {
-    "defaultMessage": "Настроить вручную"
-  },
-  "customProviderForm.configureManuallyDesc": {
-    "defaultMessage": "Введите все данные провайдера самостоятельно"
   },
   "customProviderForm.confirmDelete": {
     "defaultMessage": "Подтвердить удаление"
@@ -791,9 +779,6 @@
   "customProviderForm.displayNameRequired": {
     "defaultMessage": "Требуется отображаемое имя"
   },
-  "customProviderForm.docs": {
-    "defaultMessage": "Документация"
-  },
   "customProviderForm.headerBothRequired": {
     "defaultMessage": "Необходимо ввести имя и заголовок"
   },
@@ -821,17 +806,8 @@
   "customProviderForm.providerType": {
     "defaultMessage": "Тип провайдера"
   },
-  "customProviderForm.reasoning": {
-    "defaultMessage": "Рассуждение"
-  },
   "customProviderForm.requiresApiKey": {
     "defaultMessage": "Этот провайдер требует API-ключ"
-  },
-  "customProviderForm.startFromTemplate": {
-    "defaultMessage": "Начать с шаблона провайдера"
-  },
-  "customProviderForm.startFromTemplateDesc": {
-    "defaultMessage": "Выберите известного провайдера, и мы автоматически заполним конфигурацию"
   },
   "customProviderForm.submitError": {
     "defaultMessage": "Не удалось сохранить провайдера. Проверьте конфигурацию и повторите попытку."
@@ -839,14 +815,8 @@
   "customProviderForm.supportsStreaming": {
     "defaultMessage": "Провайдер поддерживает потоковые ответы"
   },
-  "customProviderForm.toolCalling": {
-    "defaultMessage": "Вызов инструментов"
-  },
   "customProviderForm.updateProvider": {
     "defaultMessage": "Обновить провайдера"
-  },
-  "customProviderForm.usingTemplate": {
-    "defaultMessage": "Используется шаблон: {name}"
   },
   "customProviderForm.valuePlaceholder": {
     "defaultMessage": "Значение"
@@ -894,7 +864,7 @@
     "defaultMessage": "Показать {count} параметров"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "Если вы создаете отчет об ошибке, приложите к нему диагностический отчет."
+    "defaultMessage": "Если отправляете письмо об ошибке, по возможности приложите диагностический отчёт."
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "Отмена"
@@ -903,7 +873,7 @@
     "defaultMessage": "Настройки конфигурации"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "Вы можете скачать ZIP-файл диагностики, чтобы поделиться им с командой, или сразу создать ошибку на GitHub с предзаполненными сведениями о системе. Диагностический отчет содержит:"
+    "defaultMessage": "Скачайте диагностический отчёт или отправьте команде Skink письмо об ошибке с уже заполненными данными о системе. Диагностический отчёт содержит:"
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "Не удалось скачать диагностику"
@@ -918,7 +888,7 @@
     "defaultMessage": "Загрузка..."
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "Сообщить об ошибке на GitHub"
+    "defaultMessage": "Сообщить об ошибке по почте"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "Недавние файлы журналов"
@@ -1863,7 +1833,7 @@
     "defaultMessage": "Unmute microphone"
   },
   "liveVoiceSettings.description": {
-    "defaultMessage": "Общайтесь с Goose голосом в реальном времени"
+    "defaultMessage": "Общайтесь с Skink голосом в реальном времени"
   },
   "liveVoiceSettings.title": {
     "defaultMessage": "Голосовой режим"
@@ -2090,6 +2060,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Изменить размер окна «картинка в картинке»"
   },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "Окно этого сайта показывается, только пока сайт открыт на панели и доступ разрешён."
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count, plural, one {Найден # элемент} few {Найдено # элемента} many {Найдено # элементов} other {Найдено # элемента}}"
   },
@@ -2171,6 +2144,9 @@
   "messageQueue.waiting": {
     "defaultMessage": "ожидание"
   },
+  "messageUsageStats.apiPrices": {
+    "defaultMessage": "По ценам API"
+  },
   "messageUsageStats.cacheHitRate": {
     "defaultMessage": "({percent}% от ввода)"
   },
@@ -2191,6 +2167,9 @@
   },
   "messageUsageStats.firstToken": {
     "defaultMessage": "Первый токен"
+  },
+  "messageUsageStats.includedInPlan": {
+    "defaultMessage": "Входит в ваш тариф {plan}"
   },
   "messageUsageStats.input": {
     "defaultMessage": "Ввод"
@@ -2456,6 +2435,9 @@
   "modelsBottomBar.localModelSettingsTitle": {
     "defaultMessage": "Настройки локальной модели — {modelName}"
   },
+  "modelsBottomBar.onThisComputer": {
+    "defaultMessage": "{modelName} на этом компьютере"
+  },
   "modelsBottomBar.resolvedModel": {
     "defaultMessage": "Разрешенная модель"
   },
@@ -2531,11 +2513,23 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Безымянный сеанс"
   },
-  "onboarding.ceiling.always": {
-    "defaultMessage": "Оплата, публичные публикации, отправка и удаление всегда требуют подтверждения. Вы можете изменить это в настройках."
+  "onboarding.ceiling.least": {
+    "defaultMessage": "Показывает, как"
   },
-  "onboarding.ceiling.question": {
-    "defaultMessage": "На веб-сайтах агент должен только направлять вас, указывать на элементы, нажимать с вашего согласия или просто делать это?"
+  "onboarding.ceiling.most": {
+    "defaultMessage": "Делает за меня"
+  },
+  "onboarding.ceiling.slider": {
+    "defaultMessage": "Сколько Skink может делать на сайтах?"
+  },
+  "onboarding.chatgpt.failed": {
+    "defaultMessage": "Не удалось войти. Попробуйте ещё раз."
+  },
+  "onboarding.chatgpt.signIn": {
+    "defaultMessage": "Войти через ChatGPT"
+  },
+  "onboarding.chatgpt.signingIn": {
+    "defaultMessage": "Завершите вход в браузере…"
   },
   "onboarding.memory.notNow": {
     "defaultMessage": "Не сейчас"
@@ -2549,17 +2543,23 @@
   "onboarding.memory.yes": {
     "defaultMessage": "Да, запоминать (загрузка около 1,3 ГБ)"
   },
+  "onboarding.moreOptions": {
+    "defaultMessage": "Другие варианты"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "Сервер может запускаться или быть временно недоступен."
   },
   "onboardingGuard.checkProviderErrorTitle": {
-    "defaultMessage": "Не удалось подключиться к серверу Goose"
+    "defaultMessage": "Skink не удалось запустить агента"
+  },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink — экспериментальный прототип. Возможны шероховатости."
   },
   "onboardingGuard.retry": {
     "defaultMessage": "Повторить"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "Ваш личный агент. Выберите модель, чтобы начать."
+    "defaultMessage": "Ваш личный агент. Выберите, как он работает."
   },
   "onboardingGuard.welcomeTitle": {
     "defaultMessage": "Добро пожаловать в Skink"
@@ -2576,8 +2576,8 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Локальная модель готова"
   },
-  "otariConnect.advanced": {
-    "defaultMessage": "Дополнительно"
+  "onboardingSuccess.onThisComputer": {
+    "defaultMessage": "{modelName} на этом компьютере"
   },
   "otariConnect.apiKey": {
     "defaultMessage": "API-ключ"
@@ -2604,10 +2604,10 @@
     "defaultMessage": "Подключить"
   },
   "otariConnect.foundLocal": {
-    "defaultMessage": "Otari работает на этом компьютере."
+    "defaultMessage": "Ваши чаты остаются на этом компьютере."
   },
   "otariConnect.foundRemote": {
-    "defaultMessage": "Этот Otari работает у {host}, а не на этом компьютере. Ваши чаты отправляются на этот сервер."
+    "defaultMessage": "Ваши чаты отправляются на {host}."
   },
   "otariConnect.insecure": {
     "defaultMessage": "Используйте адрес https://. Обычный http:// работает только для этого компьютера."
@@ -2659,9 +2659,6 @@
   },
   "otariConnect.useKey": {
     "defaultMessage": "Использовать ключ"
-  },
-  "otariConnect.useKeyInstead": {
-    "defaultMessage": "Использовать API-ключ"
   },
   "otariConnect.useModel": {
     "defaultMessage": "Использовать эту модель"
@@ -2873,6 +2870,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "Модель изменена: {previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "{modelName} на этом компьютере"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model} (запрошенная)"
   },
@@ -2959,42 +2959,6 @@
   },
   "providerCard.unknownProvider": {
     "defaultMessage": "Неизвестный провайдер"
-  },
-  "providerCatalogPicker.anthropicCompatible": {
-    "defaultMessage": "Совместимо с Anthropic"
-  },
-  "providerCatalogPicker.apiFormat": {
-    "defaultMessage": "Формат API"
-  },
-  "providerCatalogPicker.chooseProvider": {
-    "defaultMessage": "Выберите провайдера"
-  },
-  "providerCatalogPicker.errorPrefix": {
-    "defaultMessage": "Ошибка: {error}"
-  },
-  "providerCatalogPicker.loadingProviders": {
-    "defaultMessage": "Загрузка провайдеров..."
-  },
-  "providerCatalogPicker.modelsAvailable": {
-    "defaultMessage": "Доступно моделей: {count}"
-  },
-  "providerCatalogPicker.noProvidersAvailable": {
-    "defaultMessage": "Нет доступных провайдеров"
-  },
-  "providerCatalogPicker.noProvidersFound": {
-    "defaultMessage": "Провайдеры по запросу «{query}» не найдены"
-  },
-  "providerCatalogPicker.openaiCompatible": {
-    "defaultMessage": "Совместимо с OpenAI"
-  },
-  "providerCatalogPicker.requiresEnvVar": {
-    "defaultMessage": "• Требуется {envVar}"
-  },
-  "providerCatalogPicker.searchProviders": {
-    "defaultMessage": "Поиск провайдеров..."
-  },
-  "providerCatalogPicker.selectFormatDescription": {
-    "defaultMessage": "Выберите формат API и провайдера. Мы автоматически заполним конфигурацию."
   },
   "providerConfigForm.browserWindowOpen": {
     "defaultMessage": "Откроется окно браузера для завершения входа."
@@ -3098,9 +3062,6 @@
   "providerGrid.editProvider": {
     "defaultMessage": "Изменить провайдера"
   },
-  "providerGrid.fromTemplateOrManual": {
-    "defaultMessage": "Из шаблона или вручную"
-  },
   "providerGrid.noMatch": {
     "defaultMessage": "Нет провайдеров, соответствующих \"{query}\""
   },
@@ -3116,26 +3077,38 @@
   "providerSelector.addCustomProviderTitle": {
     "defaultMessage": "Добавить пользовательского провайдера"
   },
-  "providerSelector.connectProvider": {
-    "defaultMessage": "Подключиться к провайдеру"
+  "providerSelector.onThisComputer": {
+    "defaultMessage": "На этом компьютере"
   },
-  "providerSelector.connectProviderDescription": {
-    "defaultMessage": "Подключите OpenAI, Anthropic, Google и т. д."
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "Приватно. Уже на этом компьютере."
   },
-  "providerSelector.localModelDescription": {
-    "defaultMessage": "Скачайте модель и запускайте её полностью на своем компьютере. Без API-ключей и учетных записей."
+  "providerSelector.onThisComputerDescription": {
+    "defaultMessage": "Приватно. Одна загрузка."
   },
-  "providerSelector.otariDescription": {
-    "defaultMessage": "Подключитесь к шлюзу Otari на этом компьютере или на сервере, которому вы доверяете."
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "Приватно. Скачивание {size}."
+  },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "Приватно. Нужен компьютер помощнее."
+  },
+  "providerSelector.online": {
+    "defaultMessage": "Онлайн"
+  },
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "Работает на серверах {operator}. Готово за секунды."
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "Выбрано, потому что этот компьютер справится."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Выберите провайдера"
   },
-  "providerSelector.useLocalModel": {
-    "defaultMessage": "Использовать локальную модель"
+  "providerSelector.yourAccount": {
+    "defaultMessage": "Ваш аккаунт"
   },
-  "providerSelector.useOtari": {
-    "defaultMessage": "Использовать Otari"
+  "providerSelector.yourAccountDescription": {
+    "defaultMessage": "ChatGPT и другие."
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "Настройки конфигурации провайдера"
@@ -4187,6 +4160,18 @@
   "settings.agentMaps.deleteKeptTitle": {
     "defaultMessage": "Удалить то, что ваш агент хранит о {site}?"
   },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "Снова спрашивать"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "Снова спрашивать перед запуском {name}"
+  },
+  "settings.agentMaps.toolReadsOnly": {
+    "defaultMessage": "Только читает, поэтому запускается без вопроса"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "Запускается без вопросов"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "Может использовать вашего агента"
   },
@@ -4248,7 +4233,7 @@
     "defaultMessage": "Значок Dock"
   },
   "settings.help.description": {
-    "defaultMessage": "Помогите улучшить goose: сообщайте о проблемах или запрашивайте новые функции"
+    "defaultMessage": "Напишите команде Skink, что сломалось или чего бы вам хотелось."
   },
   "settings.help.reportBug": {
     "defaultMessage": "Сообщить об ошибке"
@@ -4451,6 +4436,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "(запустили вы; инструмент создал ваш агент)"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "(вы запустили)"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4628,6 +4616,12 @@
   "siteToolsBench.failing": {
     "defaultMessage": "Недавно не сработал"
   },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "От {site}"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "От {site}. Его словами:"
+  },
   "siteToolsBench.heading": {
     "defaultMessage": "Ваши инструменты для сайтов"
   },
@@ -4743,7 +4737,7 @@
     "defaultMessage": "Для скачивания этой модели требуется около {gb} ГБ свободного места."
   },
   "skinkLocalModels.ollamaAlready": {
-    "defaultMessage": "Уже установлено в Ollama на этом компьютере."
+    "defaultMessage": "Уже на этом компьютере."
   },
   "skinkLocalModels.orDownloadInstead": {
     "defaultMessage": "Либо скачайте модель, подходящую для этого компьютера:"
@@ -4770,7 +4764,7 @@
     "defaultMessage": "Использовать {modelName}"
   },
   "skinkLocalModels.useOtariInstead": {
-    "defaultMessage": "Использовать Otari вместо этого"
+    "defaultMessage": "Использовать онлайн"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Проверять орфографию в поле ввода чата. Для применения требуется перезапуск."
@@ -5125,6 +5119,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Goose хочет вызвать {toolName}. Разрешить?"
+  },
+  "tryThese.news": {
+    "defaultMessage": "Открой главную новость дня и перескажи её в трёх строках."
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "Найди простой рецепт пасты на будний вечер и открой его."
+  },
+  "tryThese.tale": {
+    "defaultMessage": "Открой tale.fyi и найди мне что-нибудь хорошее почитать сегодня вечером."
+  },
+  "tryThese.title": {
+    "defaultMessage": "Попробуйте"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "Обновление будет автоматически скачано в фоновом режиме."
@@ -5621,7 +5627,16 @@
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"
   },
+  "webPane.handBack": {
+    "defaultMessage": "Вернуть"
+  },
+  "webPane.handBackTitle": {
+    "defaultMessage": "Позволить агенту снова пользоваться страницей"
+  },
   "webPane.stop": {
     "defaultMessage": "Stop the agent"
+  },
+  "webPane.tookOver": {
+    "defaultMessage": "Вы взяли управление"
   }
 }

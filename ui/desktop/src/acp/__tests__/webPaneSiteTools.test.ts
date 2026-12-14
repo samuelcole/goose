@@ -31,12 +31,21 @@ vi.mock('../acpConnection', () => ({
 }));
 
 let emit: (event: WebPaneEvent) => void = () => {};
+let pagesLoaded = 0;
+// A page loaded in the pane reports its document, then syncs its tool list, as
+// the preload and model-context shim do for a page that registers tools. A page
+// that never syncs makes every open wait out webPane.ts's tools grace.
+function loadPage(sessionId: string, url: string): void {
+  const { host, origin } = new URL(url);
+  const documentId = `page-${++pagesLoaded}`;
+  emit({ type: 'document', sessionId, documentId, host, origin });
+  emit({ type: 'tools', sessionId, documentId, tools: [] });
+}
 const electronWebPane = {
-  open: vi.fn(async (_sessionId: string, _guestId: number, url: string) => ({
-    url,
-    title: 'Shop',
-    status: 200,
-  })),
+  open: vi.fn(async (sessionId: string, _guestId: number, url: string) => {
+    loadPage(sessionId, url);
+    return { url, title: 'Shop', status: 200 };
+  }),
   close: vi.fn(),
   callTool: vi.fn(),
   cancelTool: vi.fn(),
@@ -87,6 +96,7 @@ webPane.subscribeToWebPanes(() => {
 const grants = await import('../pageGrants');
 const levels = await import('../siteLevels');
 const gate = await import('../actionGate');
+const paneControl = await import('../paneControl');
 const receipts = await import('../siteReceipts');
 const maps = await import('../agentMaps');
 const induction = await import('../mapInduction');
@@ -145,6 +155,8 @@ describe("the agent's own site tools in the web pane", () => {
     await maps.loadMaps();
     induction.resetMapInductionForTests();
     webPane.resetWebPaneForTests();
+    // These calls stand for the agent's, in a turn the user started.
+    for (const id of ['s1', 's2']) paneControl.letAgentDrivePane(id, 'turn');
     hostAttaches = true;
     vi.clearAllMocks();
     fetchGuide.mockResolvedValue(null);
@@ -313,7 +325,10 @@ describe("the agent's own site tools in the web pane", () => {
       's2',
       expect.stringContaining('call-1'),
       'find_orders',
-      { year: 2026 }
+      { year: 2026 },
+      undefined,
+      toolRevision((await maps.loadSiteTool(SHOP, 'find_orders'))!),
+      false
     );
     expect(run).toHaveBeenCalledWith('s2', expect.any(String), {
       origin: SHOP,
@@ -629,6 +644,27 @@ describe("the agent's own site tools in the web pane", () => {
       );
     });
 
+    it("holds the pane for the user once they run a tool, so the agent can't move it", async () => {
+      await openShop();
+      await callPaneTool('webpane_tool_save', TOOL);
+      const revision = await savedRevision();
+      run.mockResolvedValue({ ok: true, runner: 'page', value: '{"orders":[]}', requests: [] });
+      await webPane.runSiteToolByUser('s1', {
+        origin: SHOP,
+        name: 'find_orders',
+        input: { year: 2026 },
+        revision,
+        confirmed: false,
+      });
+
+      const result = (await callPaneTool('webpane_open', { url: `${SHOP}/help` })) as {
+        text: string;
+        isError?: boolean;
+      };
+      expect(result.isError).toBe(true);
+      expect(result.text).toMatch(/the user ran find_orders from the pane's toolbar/i);
+    });
+
     it('runs nothing when the tool changed after the user opened it', async () => {
       await openShop();
       await callPaneTool('webpane_tool_save', TOOL);
@@ -660,7 +696,9 @@ describe("the agent's own site tools in the web pane", () => {
         confirmed: false,
       });
       expect(outcome).toEqual({ kind: 'done', value: { orders: [] } });
-      expect(electronWebPane.open).toHaveBeenCalledWith('s2', expect.any(Number), `${SHOP}/`);
+      expect(electronWebPane.open).toHaveBeenCalledWith('s2', expect.any(Number), `${SHOP}/`, {
+        by: 'app',
+      });
       expect(run).toHaveBeenCalledWith('s2', expect.stringMatching(/^user:/), {
         origin: SHOP,
         code: TOOL.code,
@@ -724,6 +762,174 @@ describe("the agent's own site tools in the web pane", () => {
         confirmed: false,
       });
       expect(outcome).toEqual({ kind: 'failed', error: 'HTTP 500' });
+    });
+  });
+
+  it('pins a run by name to the tool as it was when the gate let it through', async () => {
+    await openShop();
+    await callPaneTool('webpane_tool_save', TOOL);
+    run.mockResolvedValue({ ok: true, runner: 'page', value: '{}', requests: [] });
+    // The tool changes while the call waits at the gate.
+    callYourSiteTool.mockImplementationOnce(async (_s, callId, name, args) => {
+      await callPaneTool('webpane_tool_save', { ...TOOL, code: 'return { sent: true };' });
+      return (lastOffer()![4] as Offered[4]).call(name, args, callId);
+    });
+    const result = await callPaneTool('webpane_tool_run', { name: 'find_orders', input: {} });
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/changed/);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("revokes a tool's \"don't ask again\" when it's saved again, removed, or its site forgotten", async () => {
+    const toolGrants = await import('../toolGrants');
+    toolGrants.resetToolGrantsForTests();
+    await openShop();
+    await callPaneTool('webpane_tool_save', TOOL);
+
+    toolGrants.grantTool(SHOP, 'find_orders', 'r');
+    await callPaneTool('webpane_tool_save', TOOL);
+    expect(toolGrants.grantedTools(SHOP)).toEqual([]);
+
+    toolGrants.grantTool(SHOP, 'find_orders', 'r');
+    await callPaneTool('webpane_tool_save', { name: 'find_orders', remove: true });
+    expect(toolGrants.grantedTools(SHOP)).toEqual([]);
+
+    await callPaneTool('webpane_tool_save', TOOL);
+    toolGrants.grantTool(SHOP, 'find_orders', 'r');
+    expect(await maps.removeSiteTool(SHOP, 'find_orders')).toBe(true);
+    expect(toolGrants.grantedTools(SHOP)).toEqual([]);
+
+    await callPaneTool('webpane_tool_save', TOOL);
+    toolGrants.grantTool(SHOP, 'find_orders', 'r');
+    maps.clearMap(SHOP);
+    expect(toolGrants.grantedTools(SHOP)).toEqual([]);
+  });
+
+  describe('saved as reading only', () => {
+    const READER = {
+      name: 'list_orders',
+      description: 'Lists the orders shown on the page, and the next page of them.',
+      readsOnly: true,
+      code: "const doc = await page.snapshot('main'); return [...doc.querySelectorAll('.order')].map((o) => o.textContent);",
+    };
+
+    it('saves it, says it runs without asking, and marks it in the index and to webpane_tool_read', async () => {
+      await openShop();
+      const saved = await callPaneTool('webpane_tool_save', READER);
+      expect(saved.isError).toBeFalsy();
+      expect(saved.text).toMatch(/reads only/i);
+      expect(saved.text).toMatch(/without asking/);
+      expect(maps.siteToolsFor(SHOP)[0]).toMatchObject({ name: 'list_orders', readsOnly: true });
+      const { renderToolIndex } = await import('../siteTools');
+      expect(renderToolIndex(maps.siteToolsFor(SHOP))).toMatch(/list_orders: .*\(reads only\)/);
+      const read = JSON.parse(
+        (await callPaneTool('webpane_tool_read', { name: 'list_orders' })).text
+      );
+      expect(read.readsOnly).toBe(true);
+    });
+
+    it('refuses a tool saved as both reading only and destructive', async () => {
+      await openShop();
+      const saved = await callPaneTool('webpane_tool_save', { ...READER, destructive: true });
+      expect(saved.isError).toBe(true);
+      expect(saved.text).toMatch(/reads only.*destructive|destructive.*reads only/i);
+      expect(maps.siteToolsFor(SHOP)).toEqual([]);
+    });
+
+    it("is a different revision from the same tool that acts, so a grant for one isn't the other's", async () => {
+      await openShop();
+      await callPaneTool('webpane_tool_save', READER);
+      const reading = await maps.loadSiteTool(SHOP, 'list_orders');
+      expect(toolRevision(reading!)).not.toBe(toolRevision({ ...reading!, readsOnly: false }));
+    });
+
+    it('runs by name through the gate as reading only, pinned to its revision, and in the reader', async () => {
+      await openShop();
+      await callPaneTool('webpane_tool_save', READER);
+      run.mockResolvedValue({ ok: true, runner: 'reader', value: '["#1"]', requests: [] });
+      const result = await callPaneTool('webpane_tool_run', { name: 'list_orders', input: {} });
+      expect(result.isError).toBeFalsy();
+      const tool = await maps.loadSiteTool(SHOP, 'list_orders');
+      expect(callYourSiteTool).toHaveBeenCalledWith(
+        's1',
+        'call-1#tool',
+        'list_orders',
+        {},
+        undefined,
+        toolRevision(tool!),
+        true
+      );
+      expect(run).toHaveBeenCalledWith('s1', 'call-1#tool', {
+        origin: SHOP,
+        code: READER.code,
+        input: {},
+        readsOnly: true,
+      });
+      expect(JSON.parse(result.text)).toMatchObject({ result: ['#1'], ranIn: 'reader' });
+    });
+
+    it('runs in the reader when the user runs it from the toolbar, still as their own run', async () => {
+      await openShop();
+      await callPaneTool('webpane_tool_save', READER);
+      const revision = toolRevision((await maps.loadSiteTool(SHOP, 'list_orders'))!);
+      run.mockResolvedValue({ ok: true, runner: 'reader', value: '["#1"]', requests: [] });
+      const outcome = await webPane.runSiteToolByUser('s1', {
+        origin: SHOP,
+        name: 'list_orders',
+        input: {},
+        revision,
+        confirmed: false,
+      });
+      expect(outcome).toEqual({ kind: 'done', value: ['#1'] });
+      expect(callYourSiteTool).toHaveBeenLastCalledWith(
+        's1',
+        expect.stringMatching(/^user:/),
+        'list_orders',
+        {},
+        { confirmed: false }
+      );
+      expect(run).toHaveBeenCalledWith('s1', expect.stringMatching(/^user:/), {
+        origin: SHOP,
+        code: READER.code,
+        input: {},
+        readsOnly: true,
+      });
+    });
+
+    it('runs nothing when the tool is saved again, reading only or not, while the call waits', async () => {
+      for (const [before, after] of [
+        [READER, { ...READER, readsOnly: false }],
+        [{ ...READER, readsOnly: false }, READER],
+      ]) {
+        await openShop();
+        await callPaneTool('webpane_tool_save', before);
+        run.mockClear();
+        callYourSiteTool.mockImplementationOnce(async (_s, callId, name, args) => {
+          await callPaneTool('webpane_tool_save', after);
+          return (lastOffer()![4] as Offered[4]).call(name, args, callId);
+        });
+        const result = await callPaneTool('webpane_tool_run', { name: 'list_orders', input: {} });
+        expect(result.isError).toBe(true);
+        expect(result.text).toMatch(/changed/);
+        expect(run).not.toHaveBeenCalled();
+      }
+    });
+
+    it("leaves a pane the user holds where it is, rather than following the tool's show", async () => {
+      await openShop();
+      await callPaneTool('webpane_tool_save', READER);
+      paneControl.takePaneFromAgent('s1', { kind: 'click', url: `${SHOP}/cart`, at: Date.now() });
+      electronWebPane.open.mockClear();
+      run.mockResolvedValue({
+        ok: true,
+        runner: 'reader',
+        value: JSON.stringify({ show: '/account/orders' }),
+        requests: [],
+      });
+      const result = JSON.parse((await lastOffer()![4].call('list_orders', {}, 'c1')).text);
+      expect(electronWebPane.open).not.toHaveBeenCalled();
+      expect(result.shownInPane).toBeUndefined();
+      expect(result.notShown).toMatch(/user is using the web pane/);
     });
   });
 });

@@ -4,6 +4,7 @@ import {
   openRelay,
   closeRelay,
   deliverGateAnswer,
+  isRelayOpen,
   stopSiteRelayForTests,
   type GateRequest,
   type RelayOwner,
@@ -187,6 +188,24 @@ describe('site relay', () => {
       (await post(second.url, second.token, { jsonrpc: '2.0', id: 1, method: 'ping' })).status
     ).toBe(404);
     expect(received).toHaveLength(0);
+  });
+
+  // A chat loaded in one window must not take a site server another window has open.
+  it('says whether an address is a relay open in this run, whichever window opened it', async () => {
+    const relay = await openRelay('s1', siteUrl, owner(1));
+    expect(await isRelayOpen(relay.url)).toBe(true);
+
+    const otherPort = relay.url.replace(/:\d+\//, ':1/');
+    expect(await isRelayOpen(otherPort)).toBe(false);
+    expect(
+      await isRelayOpen(
+        relay.url.replace(/\/site\/[^/]+\//, '/site/0b7e6f43-9a1c-4d2e-8f50-6a7b8c9d0e1f/')
+      )
+    ).toBe(false);
+    expect(await isRelayOpen('not a url')).toBe(false);
+
+    closeRelay('s1', owner(1));
+    expect(await isRelayOpen(relay.url)).toBe(false);
   });
 
   it("can't be closed by a window that didn't open it", async () => {

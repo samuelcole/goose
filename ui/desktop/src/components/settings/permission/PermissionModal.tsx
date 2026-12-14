@@ -3,6 +3,41 @@ import { Button } from '../../ui/button';
 import { ChevronDownIcon, SlidersHorizontal, AlertCircle } from 'lucide-react';
 import { listTools, setToolPermissions } from '../../../acp/permissions';
 import type { ToolListItem, ToolPermissionLevel } from '../../../acp/permissions';
+import {
+  annotationsForPinnableTool,
+  isPinnableSiteToolName,
+} from '../../../acp/permissionRequests';
+import { pinSiteTool, unpinSiteTool } from '../../../acp/siteToolApprovals';
+
+/**
+ * Settings has its own save path to "always_allow", apart from goose's own
+ * approval card: pins the tool as this dialog showed it, with its current
+ * annotations (annotationsForPinnableTool, which goose's own tool list
+ * doesn't carry), or drops the pin for any other choice. Kept apart from
+ * the dialog so it's testable without rendering it.
+ */
+export async function applySiteToolApprovalChanges(
+  sessionId: string,
+  tools: ToolListItem[],
+  toolPermissions: { toolName: string; permission: ToolPermissionLevel }[]
+): Promise<void> {
+  for (const { toolName, permission } of toolPermissions) {
+    if (!isPinnableSiteToolName(sessionId, toolName)) continue;
+    if (permission === 'always_allow') {
+      const tool = tools.find((candidate) => candidate.name === toolName);
+      if (tool) {
+        const annotations = await annotationsForPinnableTool(sessionId, toolName);
+        pinSiteTool(toolName, {
+          description: tool.description,
+          inputSchema: tool.inputSchema,
+          annotations,
+        });
+      }
+    } else {
+      unpinSiteTool(toolName);
+    }
+  }
+}
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog';
 import {
   DropdownMenu,
@@ -33,7 +68,7 @@ const i18n = defineMessages({
   noActiveSessionDescription: {
     id: 'permissionModal.noActiveSessionDescription',
     defaultMessage:
-      'Start a chat session first to configure tool permissions for this extension. Tool permissions are loaded from the active session\'s extensions.',
+      "Start a chat session first to configure tool permissions for this extension. Tool permissions are loaded from the active session's extensions.",
   },
   failedToLoadTools: {
     id: 'permissionModal.failedToLoadTools',
@@ -149,6 +184,7 @@ export default function PermissionModal({ extensionName, onClose }: PermissionMo
       }
 
       await setToolPermissions(toolPermissions);
+      await applySiteToolApprovalChanges(sessionId, tools, toolPermissions);
       onClose();
     } catch (err) {
       console.error('Error saving permissions:', err);
@@ -195,7 +231,9 @@ export default function PermissionModal({ extensionName, onClose }: PermissionMo
           ) : loadError === 'no_session' ? (
             <div className="flex flex-col items-center justify-center py-8 text-center">
               <AlertCircle className="h-12 w-12 text-text-secondary mb-4" />
-              <p className="text-text-primary font-medium mb-2">{intl.formatMessage(i18n.noActiveSession)}</p>
+              <p className="text-text-primary font-medium mb-2">
+                {intl.formatMessage(i18n.noActiveSession)}
+              </p>
               <p className="text-sm text-text-secondary max-w-sm">
                 {intl.formatMessage(i18n.noActiveSessionDescription)}
               </p>
@@ -203,7 +241,9 @@ export default function PermissionModal({ extensionName, onClose }: PermissionMo
           ) : loadError === 'fetch_failed' ? (
             <div className="flex flex-col items-center justify-center py-8 text-center">
               <AlertCircle className="h-12 w-12 text-text-secondary mb-4" />
-              <p className="text-text-primary font-medium mb-2">{intl.formatMessage(i18n.failedToLoadTools)}</p>
+              <p className="text-text-primary font-medium mb-2">
+                {intl.formatMessage(i18n.failedToLoadTools)}
+              </p>
               <p className="text-sm text-text-secondary max-w-sm">
                 {intl.formatMessage(i18n.failedToLoadToolsDescription)}
               </p>
@@ -241,9 +281,7 @@ export default function PermissionModal({ extensionName, onClose }: PermissionMo
                       {permissionOptions.map((option) => (
                         <DropdownMenuItem
                           key={option.value}
-                          onSelect={() =>
-                            handleSettingChange(tool.name, option.value)
-                          }
+                          onSelect={() => handleSettingChange(tool.name, option.value)}
                         >
                           {option.label}
                         </DropdownMenuItem>

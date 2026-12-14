@@ -55,6 +55,40 @@ describe('acting controls', () => {
     );
   });
 
+  it('offers "don\'t ask again" only where the card says so, and answers with it', async () => {
+    const yours = {
+      tool: 'find_orders',
+      args: {},
+      destructive: false,
+      yours: true,
+      description: 'Looks up your recent orders.',
+    };
+    const plain = gate.askApproval({
+      kind: 'actions',
+      sessionId: 's1',
+      origin: ORIGIN,
+      actions: [yours],
+    });
+    const { unmount } = render(<ApprovalQuestion sessionId="s1" />, { wrapper: IntlTestWrapper });
+    expect(screen.queryByRole('button', { name: /don't ask again/i })).toBeNull();
+    plain.withdraw();
+    unmount();
+
+    const offered = gate.askApproval({
+      kind: 'actions',
+      sessionId: 's1',
+      origin: ORIGIN,
+      actions: [yours],
+      offersAlways: true,
+    });
+    render(<ApprovalQuestion sessionId="s1" />, { wrapper: IntlTestWrapper });
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: "Yes, don't ask again for this tool" }));
+    expect(await offered.answer).toBe('yes');
+    expect(offered.always()).toBe(true);
+  });
+
   it("shows a level request's reason", async () => {
     levels.setOverallPrefs({ ceiling: 4 });
     const pending = gate.requestLevel('s1', ORIGIN, 4, 'forty holds to place');
@@ -160,8 +194,11 @@ describe('acting controls', () => {
 
   it('asks the ceiling at onboarding, starting at 3', async () => {
     render(<CeilingQuestion />, { wrapper: IntlTestWrapper });
-    expect(screen.getByRole('radio', { name: 'Act with my OK' })).toBeChecked();
-    await userEvent.setup().click(screen.getByRole('radio', { name: 'Only guide me' }));
+    const slider = screen.getByRole('slider');
+    expect(slider).toHaveAttribute('aria-valuetext', 'Act with my OK');
+    slider.focus();
+    await userEvent.setup().keyboard('{Home}');
     expect(levels.getActingPrefs()).toMatchObject({ ceiling: 1 });
+    expect(slider).toHaveAttribute('aria-valuetext', 'Only guide me');
   });
 });

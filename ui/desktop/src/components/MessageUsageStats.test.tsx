@@ -40,6 +40,30 @@ function renderUsage(usage: MessageUsage, operationLogs?: string[]) {
 }
 
 describe('MessageUsageStats', () => {
+  it('shows no charge in the chip for a model used through a subscription', () => {
+    const { container } = render(
+      <MessageUsageStats usage={FULL_USAGE} provider="chatgpt_codex" />,
+      { wrapper: IntlTestWrapper }
+    );
+
+    expect(container.textContent).not.toContain('$');
+    expect(screen.getByText('1.5k tok')).toBeInTheDocument();
+  });
+
+  it('says the cost is what API prices would charge, and which plan covers it', async () => {
+    const user = userEvent.setup();
+    render(<MessageUsageStats usage={FULL_USAGE} provider="chatgpt_codex" />, {
+      wrapper: IntlTestWrapper,
+    });
+
+    await user.hover(screen.getByText('1.5k tok'));
+    const tooltip = within(await screen.findByRole('tooltip'));
+
+    expect(tooltip.getByText('At API prices')).toBeInTheDocument();
+    expect(tooltip.getByText('Included in your ChatGPT plan')).toBeInTheDocument();
+    expect(tooltip.queryByText('Cost')).not.toBeInTheDocument();
+  });
+
   it('shows speed, estimated cost, and total tokens in the chip', () => {
     renderUsage(FULL_USAGE);
 

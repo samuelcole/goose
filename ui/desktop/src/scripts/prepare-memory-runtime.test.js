@@ -1,10 +1,11 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   computeDevOnlyNames,
   diffLockVersions,
   generateWrapperPyproject,
   parseLockPackages,
-  parseUvSources,
   resolveUvTarget,
   sha256Hex,
   prepareMemoryRuntime,
@@ -37,44 +38,6 @@ describe('sha256Hex', () => {
     expect(sha256Hex(Buffer.from('hello'))).toBe(
       '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824'
     );
-  });
-});
-
-describe('parseUvSources', () => {
-  it('parses the heams git sources from a pyproject.toml', () => {
-    const pyproject = `[project]
-name = "skink-memory"
-
-[tool.uv.sources]
-heams = { git = "https://github.com/milatechtransfer/heams", rev = "abc123", subdirectory = "python_package" }
-heams-memory-milamem = { git = "https://github.com/milatechtransfer/heams", rev = "abc123", subdirectory = "memory_plugins/heams_memory_milamem" }
-heams-memory-example = { git = "https://github.com/milatechtransfer/heams", rev = "abc123", subdirectory = "memory_plugins/heams_memory_example" }
-
-[dependency-groups]
-dev = ["pytest"]
-`;
-
-    expect(parseUvSources(pyproject)).toEqual({
-      heams: {
-        git: 'https://github.com/milatechtransfer/heams',
-        rev: 'abc123',
-        subdirectory: 'python_package',
-      },
-      'heams-memory-milamem': {
-        git: 'https://github.com/milatechtransfer/heams',
-        rev: 'abc123',
-        subdirectory: 'memory_plugins/heams_memory_milamem',
-      },
-      'heams-memory-example': {
-        git: 'https://github.com/milatechtransfer/heams',
-        rev: 'abc123',
-        subdirectory: 'memory_plugins/heams_memory_example',
-      },
-    });
-  });
-
-  it('returns an empty object when there is no sources table', () => {
-    expect(parseUvSources('[project]\nname = "x"\n')).toEqual({});
   });
 });
 
@@ -220,35 +183,39 @@ source = { registry = "https://pypi.org/simple" }
 });
 
 describe('generateWrapperPyproject', () => {
-  it('matches the agreed wrapper template', () => {
-    const toml = generateWrapperPyproject({
-      'skink-memory': 'skink_memory-0.1.0-py3-none-any.whl',
-      heams: 'heams-1.0.0-py3-none-any.whl',
-      'heams-memory-milamem': 'heams_memory_milamem-1.0.0-py3-none-any.whl',
-      'heams-memory-example': 'heams_memory_example-1.0.0-py3-none-any.whl',
-    });
+  it('depends on the skink-memory wheel alone', () => {
+    const toml = generateWrapperPyproject('skink_memory-0.1.0-py3-none-any.whl');
 
     expect(toml).toBe(`[project]
 name = "skink-memory-runtime"
 version = "0.1.0"
 requires-python = ">=3.12.6,<3.13"
-dependencies = ["skink-memory", "heams", "heams-memory-milamem", "heams-memory-example"]
+dependencies = ["skink-memory"]
 
 [tool.uv]
 package = false
 
 [tool.uv.sources]
 skink-memory = { path = "wheels/skink_memory-0.1.0-py3-none-any.whl" }
-heams = { path = "wheels/heams-1.0.0-py3-none-any.whl" }
-heams-memory-milamem = { path = "wheels/heams_memory_milamem-1.0.0-py3-none-any.whl" }
-heams-memory-example = { path = "wheels/heams_memory_example-1.0.0-py3-none-any.whl" }
 `);
   });
+});
 
-  it('throws when a wheel filename is missing', () => {
-    expect(() => generateWrapperPyproject({ heams: 'heams-1.0.0-py3-none-any.whl' })).toThrow(
-      /Missing wheel filename for skink-memory/
-    );
+describe('distro/memory/uv.lock', () => {
+  const lock = fs.readFileSync(
+    path.resolve(__dirname, '../../../../distro/memory/uv.lock'),
+    'utf8'
+  );
+
+  it('keeps HEAMS and its benchmark dependencies out of the runtime', () => {
+    const devOnly = computeDevOnlyNames(parseLockPackages(lock));
+    for (const name of ['heams', 'heams-memory-milamem', 'pyarrow', 'pandas', 'datasets']) {
+      expect(devOnly).toContain(name);
+    }
+  });
+
+  it('no longer carries the example backend', () => {
+    expect(parseLockPackages(lock).map((pkg) => pkg.name)).not.toContain('heams-memory-example');
   });
 });
 

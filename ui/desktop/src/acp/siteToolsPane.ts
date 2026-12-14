@@ -33,10 +33,13 @@ import {
   resultPart,
   splitResult,
 } from './siteToolResults';
+import { paneRefusalText } from './paneControl';
 
 const documentIdFor = (sessionId: string) => `site-tools:${sessionId}`;
 // The user's own runs, by call: the tool revision they saw when they pressed Run.
 const pinnedRevisions = new Map<string, string>();
+// The agent's runs by name, by call: the revision the gate was asked about.
+const agentRevisions = new Map<string, string>();
 let userRunCounter = 0;
 const offered = new Map<string, string>();
 // Calls stopped by the user or the agent: their outcome says nothing about the tool.
@@ -124,10 +127,19 @@ function handlerFor(sessionId: string, origin: string, host: SiteToolsPaneHost):
           structuredContent: { userRun: { kind: 'refused', reason: 'changed' } },
         };
       }
+      // So does the user's yes, or their "don't ask again", to the agent's run.
+      const gated = agentRevisions.get(callId);
+      if (gated !== undefined && gated !== toolRevision(tool)) {
+        return {
+          text: `${name} changed while the call waited, so it didn't run. Run it again.`,
+          isError: true,
+        };
+      }
       const outcome = await window.electron.siteTools.run(sessionId, callId, {
         origin,
         code: tool.code,
         input: args,
+        ...(tool.readsOnly ? { readsOnly: true } : {}),
       });
       const requests = outcome.requests.map(requestLine);
       // A tool that threw, timed out or returned { error } failed; one that was
@@ -158,7 +170,13 @@ function handlerFor(sessionId: string, origin: string, host: SiteToolsPaneHost):
       }
       const { value, show } = readOutcome(outcome.value);
       let shown: string | undefined;
-      if (show) {
+      let notShown: string | undefined;
+      // A reading tool may run while the user has the pane; it never moves it
+      // then. The user's own run is theirs to follow.
+      if (show && pinned === undefined && paneRefusalText(sessionId, name) !== null) {
+        notShown =
+          "Left the pane as it is: the user is using the web pane, or this isn't a turn they started. Tell them in the chat where the answer is instead.";
+      } else if (show) {
         try {
           const target = new URL(show, origin);
           if (target.origin === origin) {
@@ -192,6 +210,7 @@ function handlerFor(sessionId: string, origin: string, host: SiteToolsPaneHost):
             },
             requests,
             ...(shown ? { shownInPane: shown } : {}),
+            ...(notShown ? { notShown } : {}),
           }),
         };
       }
@@ -203,6 +222,7 @@ function handlerFor(sessionId: string, origin: string, host: SiteToolsPaneHost):
           result: value,
           requests,
           ...(shown ? { shownInPane: shown } : {}),
+          ...(notShown ? { notShown } : {}),
         }),
       };
     },
@@ -233,7 +253,9 @@ export async function saveSiteToolTool(
   return {
     text: [
       `Saved ${saved.name} to your tools for ${origin}. Run it with webpane_tool_run({name: "${saved.name}", input}); later chats see it in the site's map.`,
-      'Each call asks the user first, or runs on its own only where they let you act on your own.',
+      saved.readsOnly
+        ? 'It reads only, so each call runs without asking: Skink runs it apart from the page, where it can read the page and GET or HEAD from this site, and anything else fails the run.'
+        : 'Each call asks the user first, unless they let you act on your own there or told Skink not to ask again for that tool.',
       ...(shadowed
         ? [`The site offers its own ${saved.name}, which is used instead while it does.`]
         : []),
@@ -276,7 +298,24 @@ export async function runSiteToolTool(
     typeof args.input === 'object' && args.input !== null && !Array.isArray(args.input)
       ? (args.input as Record<string, unknown>)
       : {};
-  return callYourSiteTool(sessionId, `${callId}#tool`, name, input);
+  const tool = await loadSiteTool(origin, name);
+  if (!tool) return noSuchTool(origin, name);
+  const revision = toolRevision(tool);
+  const toolCallId = `${callId}#tool`;
+  agentRevisions.set(toolCallId, revision);
+  try {
+    return await callYourSiteTool(
+      sessionId,
+      toolCallId,
+      name,
+      input,
+      undefined,
+      revision,
+      tool.readsOnly === true
+    );
+  } finally {
+    agentRevisions.delete(toolCallId);
+  }
 }
 
 /** webpane_tool_read: one of the agent's own tools for a site it names, or the site in the pane, with its input schema and code. */
@@ -294,7 +333,16 @@ export async function readSiteToolTool(
   const tool = await loadSiteTool(origin, name);
   if (!tool) return noSuchTool(origin, name);
   const { description, destructive, inputSchema, code } = tool;
-  return { text: JSON.stringify({ name, description, destructive, inputSchema, code }) };
+  return {
+    text: JSON.stringify({
+      name,
+      description,
+      destructive,
+      ...(tool.readsOnly ? { readsOnly: true } : {}),
+      inputSchema,
+      code,
+    }),
+  };
 }
 
 /** webpane_tool_result: one part of a long result of the agent's own tool, kept for the chat. */
@@ -308,7 +356,15 @@ export function readToolResultTool(
 
 /** What the user's Run covers: the tool exactly as they were shown it. */
 export function toolRevision(tool: SiteTool): string {
-  return JSON.stringify([tool.description, tool.destructive, tool.inputSchema, tool.code]);
+  // A tool saved as reading only is a different revision; others keep the
+  // revision they had before reading only existed, so their grants hold.
+  return JSON.stringify([
+    tool.description,
+    tool.destructive,
+    tool.inputSchema,
+    tool.code,
+    ...(tool.readsOnly ? ['readsOnly'] : []),
+  ]);
 }
 
 export type UserRunOutcome =
@@ -361,6 +417,7 @@ export async function runSiteToolAsUser(
 
 export function resetSiteToolsPaneForTests(): void {
   pinnedRevisions.clear();
+  agentRevisions.clear();
   resetSiteToolResultsForTests();
   offered.clear();
   stopped.clear();

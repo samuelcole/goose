@@ -20,6 +20,7 @@ import {
 } from 'node:http';
 import { Readable } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
+import { siteServerToolPrefix } from './acp/extensionKey';
 
 /** The minimum of Electron.WebContents this module needs; kept structural so tests don't need Electron. */
 export interface RelayOwner {
@@ -39,6 +40,8 @@ export interface GateRequest {
   tool: string;
   args: Record<string, unknown>;
   annotations?: Record<string, unknown>;
+  description?: string;
+  inputSchema?: unknown;
 }
 
 export interface RelayIpcMain {
@@ -58,7 +61,7 @@ interface Relay {
   inFlight: Set<AbortController>;
   // What the site listed for each tool. A tool it never listed gets none,
   // which the gate treats as destructive.
-  annotations: Map<string, Record<string, unknown> | undefined>;
+  toolInfo: Map<string, RelayToolInfo>;
   // The tools the page chose to offer (agent.mcp.register's tools), or null
   // for all of them. A call to any other is refused here, whatever goose does.
   tools: Set<string> | null;
@@ -67,6 +70,15 @@ interface Relay {
 interface PendingGate {
   owner: RelayOwner;
   resolve: (answer: GateAnswer) => void;
+}
+
+// A tool's shape as the site's own `tools/list` answer last described it,
+// which the gate also needs to tell whether a pinned "Always allow" still
+// matches (acp/siteToolApprovals.ts).
+export interface RelayToolInfo {
+  annotations?: Record<string, unknown>;
+  description?: string;
+  inputSchema?: unknown;
 }
 
 // An allowlist, so whatever goose starts adding next stays here too.
@@ -315,7 +327,11 @@ function rememberAnnotations(relay: Relay, text: string): void {
     if (!Array.isArray(tools)) continue;
     for (const tool of tools) {
       if (!isRecord(tool) || typeof tool.name !== 'string') continue;
-      relay.annotations.set(tool.name, isRecord(tool.annotations) ? tool.annotations : undefined);
+      relay.toolInfo.set(tool.name, {
+        annotations: isRecord(tool.annotations) ? tool.annotations : undefined,
+        description: typeof tool.description === 'string' ? tool.description : undefined,
+        inputSchema: tool.inputSchema,
+      });
     }
   }
 }
@@ -341,16 +357,39 @@ function askGate(
       resolve({ allow: false, text: 'The chat window is gone.' });
       return;
     }
+    const info = relay.toolInfo.get(tool);
     const request: GateRequest = {
       requestId,
       sessionId: relay.sessionId,
       origin: new URL(relay.target).origin,
       tool,
       args,
-      annotations: relay.annotations.get(tool),
+      annotations: info?.annotations,
+      description: info?.description,
+      inputSchema: info?.inputSchema,
     };
     relay.owner.send('site-relay:gate', request);
   });
+}
+
+/**
+ * A site server tool's last-remembered info, for pinning one at the moment
+ * the user says "Always allow" (acp/permissionRequests.ts), rather than at
+ * call time, when GateRequest already carries it. toolName may be the
+ * site's own tool name, or the goose name it's exposed under
+ * (`site_<host key>__<tool>`), whichever the caller has to hand. Only the window
+ * the relay belongs to is answered, as with its gate.
+ */
+export function getRelayToolInfo(
+  sessionId: string,
+  toolName: string,
+  asker: RelayOwner
+): RelayToolInfo | undefined {
+  const relay = relaysBySession.get(sessionId);
+  if (!relay || relay.owner.id !== asker.id) return undefined;
+  const prefix = siteServerToolPrefix(new URL(relay.target).host);
+  const plainTool = toolName.startsWith(prefix) ? toolName.slice(prefix.length) : toolName;
+  return relay.toolInfo.get(plainTool);
 }
 
 /** Only the window the relay belongs to can answer its questions. */
@@ -415,7 +454,7 @@ export async function openRelay(
     path: `/site/${randomUUID()}/mcp`,
     owner,
     inFlight: new Set(),
-    annotations: new Map(),
+    toolInfo: new Map(),
     tools: allowed,
   };
   relaysBySession.set(sessionId, relay);
@@ -433,6 +472,21 @@ export function closeRelay(sessionId: string, owner: RelayOwner): void {
   if (relaysBySession.get(sessionId)?.owner.id === owner.id) dropRelay(sessionId);
 }
 
+// Whether an address is a relay open in this run, whichever window opened it.
+export async function isRelayOpen(url: string): Promise<boolean> {
+  if (httpServerPort === null) return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  return (
+    parsed.origin === `http://127.0.0.1:${await httpServerPort}` &&
+    relaysByPath.has(parsed.pathname)
+  );
+}
+
 export function registerSiteRelay(ipcMain: RelayIpcMain): void {
   ipcMain.handle('site-relay:open', (event, sessionId, target, tools) =>
     openRelay(
@@ -445,6 +499,10 @@ export function registerSiteRelay(ipcMain: RelayIpcMain): void {
   ipcMain.handle('site-relay:close', (event, sessionId) => {
     closeRelay(sessionId as string, event.sender);
   });
+  ipcMain.handle('site-relay:is-open', (_event, url) => isRelayOpen(String(url)));
+  ipcMain.handle('site-relay:tool-info', (event, sessionId, toolName) =>
+    getRelayToolInfo(sessionId as string, toolName as string, event.sender)
+  );
   ipcMain.on('site-relay:gate-answer', (event, requestId, answer) => {
     deliverGateAnswer(requestId as string, answer, event.sender);
   });

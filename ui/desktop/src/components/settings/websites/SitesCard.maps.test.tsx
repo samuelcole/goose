@@ -54,6 +54,13 @@ async function load() {
           source: 'learned',
           at: 6,
         },
+        {
+          name: 'order_status',
+          description: 'Reads the status of the order on the page',
+          readsOnly: true,
+          source: 'learned',
+          at: 7,
+        },
       ],
     },
   });
@@ -182,7 +189,33 @@ describe('SitesCard: what the agent keeps about a site', () => {
     expect(maps.mapFor(SHOP)!.sections.map((s) => s.id)).toEqual(['home']);
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete find_orders' }));
-    await waitFor(() => expect(maps.siteToolsFor(SHOP)).toEqual([]));
+    await waitFor(() =>
+      expect(maps.siteToolsFor(SHOP).map((t) => t.name)).toEqual(['order_status'])
+    );
+  });
+
+  it('says which tools read only, and so run without asking', async () => {
+    const { AgentMapsCard } = await load();
+    renderCard(AgentMapsCard);
+    await expandSite(/^shop\.example/);
+    expect(screen.getAllByText('Reads only, so it runs without asking')).toHaveLength(1);
+    expect(
+      screen.getByText('Reads only, so it runs without asking').closest('.rounded-md')!.textContent
+    ).toContain('order_status');
+  });
+
+  it('shows a tool that runs without asking, and asks again once the user says so', async () => {
+    const { AgentMapsCard } = await load();
+    const toolGrants = await import('../../../acp/toolGrants');
+    toolGrants.resetToolGrantsForTests();
+    toolGrants.grantTool(SHOP, 'find_orders', 'r');
+    renderCard(AgentMapsCard);
+    await expandSite(/^shop\.example/);
+
+    expect(screen.getByText('Runs without asking')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ask again before running find_orders' }));
+    expect(toolGrants.grantedTools(SHOP)).toEqual([]);
+    expect(screen.queryByText('Runs without asking')).toBeNull();
   });
 
   it('edits a title, and shows the problem when the edit is refused', async () => {

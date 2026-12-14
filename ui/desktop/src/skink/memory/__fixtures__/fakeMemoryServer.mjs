@@ -8,6 +8,8 @@
 //   node fakeMemoryServer.mjs --log <path> [--missing-tool retain[,recall,...]]
 //     [--recall-delay-ms <n>] [--recall-result-file <path>] [--init-delay-ms <n>]
 //     [--stderr-bytes <n>] [--exit-after-ms <n>] [--starts-file <path>]
+//     [--sample-on-retain 1]: on each retain, ask the client's model (MCP sampling)
+//     to judge the content, and log the answer or the error
 import fs from 'node:fs';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -104,7 +106,11 @@ const ALL_TOOLS = [
     description: 'Recall memories',
     inputSchema: {
       type: 'object',
-      properties: { query: { type: 'string' }, top_k: { type: 'integer' } },
+      properties: {
+        query: { type: 'string' },
+        top_k: { type: 'integer' },
+        with_source: { type: 'boolean' },
+      },
       required: ['query'],
       additionalProperties: false,
     },
@@ -162,10 +168,24 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       return { isError: true, content: [{ type: 'text', text: 'missing or invalid provenance' }] };
     }
     appendLog({ tool: 'retain', arguments: args, provenance });
+    if (options['sample-on-retain']) {
+      const sampling = Boolean(server.getClientCapabilities()?.sampling);
+      try {
+        const reply = await server.createMessage({
+          systemPrompt: 'judge',
+          messages: [{ role: 'user', content: { type: 'text', text: args.content } }],
+          maxTokens: 100,
+        });
+        appendLog({ tool: 'sample', sampling, reply: reply.content.text, model: reply.model });
+      } catch (error) {
+        appendLog({ tool: 'sample', sampling, error: String(error?.message ?? error) });
+      }
+    }
     return { content: [{ type: 'text', text: 'stored' }], structuredContent: { stored: true } };
   }
 
   if (name === 'recall') {
+    appendLog({ tool: 'recall', arguments: args });
     if (recallDelayMs > 0) {
       await new Promise((resolve) => setTimeout(resolve, recallDelayMs));
     }

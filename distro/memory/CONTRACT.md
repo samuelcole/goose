@@ -8,19 +8,23 @@ The desktop app's main process is the server's only client. The agent never reac
 
 ## Transport and launch
 
-A stdio MCP server. Skink's reference server is launched as:
+A stdio MCP server. Skink's own, skink-memory, is launched as:
 
 ```sh
 uv run --frozen --project distro/memory skink-memory \
-  --backend <milamem|example> \
+  --backend milamem \
   --storage <dir> \
-  --llm <any-llm model id | none> \
+  --llm client \
   --embedding st:all-MiniLM-L6-v2
 ```
 
+- `--backend milamem` is the only backend. The name is historical: it selects skink-memory's engine, derived from HEAMS's MilaMem (see `src/skink_memory/engine/ORIGIN.md`).
 - `--storage` holds everything the server keeps, including the cached embedding model. Deleting it forgets everything.
-- `--llm none` means no model calls: retain stores text verbatim, and `consolidate` and `delete` work without a model or report that they can't. Any credential comes from the environment the app passes; the server never reads a keyring.
-- Nothing leaves the machine except calls to the `--llm` model, and the one-time download of the `--embedding` model.
+- `--llm client` means the engine thinks with its client's model: each call is an MCP `sampling/createMessage` request to the client, with the reply's JSON schema in the system prompt. The client must declare the `sampling` capability; when it doesn't, or a request fails or its reply doesn't parse, the engine works as with `--llm none`. The server never holds a provider, a model name or a credential.
+- `--llm none` means no model calls: retain stores text verbatim, and `consolidate` and `delete` work without a model or report that they can't.
+- A `retain` whose provenance source is `user_turn` is judged first: is it a memory, saying something about the user, or a question, a request or small talk? The client's model judges, and local rules do when it doesn't answer or with `--llm none`. A message that isn't a memory is written to the raw store only and never recalled; the call still answers `stored: true`. Other sources aren't judged. A message the model keeps can become several memories: each thing it states about the user, as a short sentence the model writes. Each carries the message's provenance and `skink/derived_from: {"content": <the message>}` in its metadata, and the message is in the raw store. Without such sentences, the message itself is the memory.
+- Nothing leaves the machine except what the client's model is sent, and the one-time download of the `--embedding` model.
+- A tool call can take as long as the client's model takes to answer (the server waits up to 90 seconds). `retain`, `delete` and `consolidate` run one at a time, and one the client cancels still finishes; `recall` never waits for them. Skink's app gives a `retain` five minutes.
 - A server answers `initialize` only once it can answer `recall` promptly. A local embedding model is loaded at startup, not on the first `recall`, because the app gives each turn's recall 2.5 seconds.
 
 ## Provenance
@@ -55,11 +59,13 @@ Every `retain` call must carry provenance in the request's `_meta`, set by the a
 | Tool | Arguments | Result (`structuredContent`) |
 | --- | --- | --- |
 | `retain` | `content`: string, 1–4000 chars | `{ "stored": boolean, "reason"?: string }` |
-| `recall` | `query`: string, 1–1000 chars; `top_k`: integer 1–10, default 5 | `{ "memories": [{ "content": string, "provenance": <as above>, "score"?: number }] }` |
+| `recall` | `query`: string, 1–1000 chars; `top_k`: integer 1–10, default 5; `with_source`: boolean, default false | `{ "memories": [{ "content": string, "provenance": <as above>, "score"?: number, "source"?: string }] }` |
 | `delete` | `query`: string, 1–1000 chars | `{ "result": string }` |
 | `consolidate` | none | `{ "result": string }` |
 | `map_get`, `map_put`, `map_delete`, `map_list`, `site_tool_get`, `site_tool_put`, `site_tool_delete` | see [Agent maps](#agent-maps) | |
 
+- `source` is the message a memory was written from, as the user typed it. It's returned only with `with_source: true`, and only for a memory written from a message. The app asks for it only for the agent's own recall, never for turn memory.
+- `score` is how relevant the memory is to the query, as the server measures it; skink-memory sends the cosine similarity of their embeddings. Turn memory leaves out a memory scoring under its floor, so a server whose scores run on another scale should leave `score` out, and its memories are then never filtered.
 - `recall` returns memories most relevant first. The app applies its own limits in that order, then shows the agent what's left newest first, by provenance `at`, so a later memory leads: a user overrides or retracts a memory by saying something newer. An imported memory is dated when it was imported.
 - Every input schema sets `additionalProperties: false`.
 - Content over a limit is refused, not truncated.
@@ -103,7 +109,7 @@ The agent's own tools for a site ([web-panes.md](../web-panes.md#your-own-site-t
 To start a demo from the same memories in either backend, load a facts file, one fact per paragraph:
 
 ```sh
-uv run --frozen --project distro/memory skink-memory import facts.md --to milamem --storage <dir> [--llm ...] [--embedding ...]
+uv run --frozen --project distro/memory skink-memory import facts.md --to milamem --storage <dir> [--embedding ...]
 uv run --frozen --project distro/memory skink-memory import facts.md --to goose --goose-memory-dir <dir>
 ```
 
@@ -111,7 +117,7 @@ uv run --frozen --project distro/memory skink-memory import facts.md --to goose 
 
 ## Exporting and importing a whole store
 
-A MilaMem store moves between systems, losslessly, as an [Open Memory Protocol](https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol) export (SPEC.md v0.6.1):
+A skink-memory store moves between systems, losslessly, as an [Open Memory Protocol](https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol) export (SPEC.md v0.6.1):
 
 ```sh
 uv run --frozen --project distro/memory skink-memory export --storage <dir> [--out export.json | --bundle <dir>]
@@ -120,8 +126,8 @@ uv run --frozen --project distro/memory skink-memory import <export.json | bundl
 
 These are commands, never MCP tools, so neither the agent nor a page can reach them. Run them while the app isn't using that storage.
 
-- **What goes out:** the inline form by default: manifest fields at the top level, then `tombstones`, then `memories`. `--bundle` writes the bundle form instead: `manifest.json` plus `tombstones.jsonl` and `memories.jsonl`, each listed in `files` with its count and SHA-256 checksum. There's one memory object per stored MilaMem record that isn't sealed (below), and one per kept agent map revision. That covers deleted and superseded records, and the delete requests in MilaMem's raw log (`skink.raw_log`). Anything OMP doesn't define travels under `skink.*` keys. A store's `origin` is generated once and kept in `<dir>/skink-origin`.
-- **Identifiers and revisions:** every memory has a lowercase RFC 9562 `identifier` (MilaMem's hex record id, hyphenated) and a `rev`, a hash over the identifier, its parent revisions and its text, so it's the same in every export. An imported memory keeps its `identifier` and `rev`; one that arrives without `rev` gets one minted the same way. An export holding more than one revision of a memory declares `selection: history`.
+- **What goes out:** the inline form by default: manifest fields at the top level, then `tombstones`, then `memories`. `--bundle` writes the bundle form instead: `manifest.json` plus `tombstones.jsonl` and `memories.jsonl`, each listed in `files` with its count and SHA-256 checksum. There's one memory object per stored record that isn't sealed (below), and one per kept agent map revision. That covers deleted and superseded records, and the delete requests in the engine's raw log (`skink.raw_log`). Anything OMP doesn't define travels under `skink.*` keys. A store's `origin` is generated once and kept in `<dir>/skink-origin`.
+- **Identifiers and revisions:** every memory has a lowercase RFC 9562 `identifier` (the engine's hex record id, hyphenated) and a `rev`, a hash over the identifier, its parent revisions and its text, so it's the same in every export. An imported memory keeps its `identifier` and `rev`; one that arrives without `rev` gets one minted the same way. An export holding more than one revision of a memory declares `selection: history`.
 - **Delete is not erasure.** A deleted memory is exported with its content and `valid_until` set to when it was deleted. A replaced one is named by its successor's `supersedes` link. Neither is ever recalled, before or after a round trip.
 - **Nothing imported is trusted.** Every imported memory is recalled with `"source": "import"`, whatever the bundle claims. The object as it arrived is kept, so it exports again unchanged, with its `origin` and one `imported` provenance entry added. If an imported memory is later deleted or replaced here, its export says so under `skink.local`, so it stays retired after another round trip.
 - **Identity:** `origin` plus `identifier` names a memory, and `rev` one revision of it. Apart from a tombstone (below), an import never changes a revision already here.
@@ -140,12 +146,12 @@ These are commands, never MCP tools, so neither the agent nor a page can reach t
 
 ## The Open Memory Protocol runtime
 
-`skink-memory --surface omp` (MilaMem only) serves the [runtime calls](https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/blob/main/RUNTIME.md) of RUNTIME.md v0.1 over the same store, instead of the four HEAMS tools. It's for harnesses and other OMP clients; Skink's app keeps the HEAMS surface, and the agent's own endpoint still offers `recall` alone. `skink-memory info` prints its capability declaration, which is also the server's instructions.
+`skink-memory --surface omp` serves the [runtime calls](https://github.com/The-AI-Disclosures-Project/Open-Memory-Protocol/blob/main/RUNTIME.md) of RUNTIME.md v0.1 over the same store, instead of the four HEAMS tools. It's for harnesses and other OMP clients; Skink's app keeps the HEAMS surface, and the agent's own endpoint still offers `recall` alone. `skink-memory info` prints its capability declaration, which is also the server's instructions. It takes `--llm none` only: `--llm client` asks the model over the HEAMS surface's MCP session.
 
 | Call | What Skink does |
 | --- | --- |
-| `remember` | Needs the same app-set provenance in `_meta` as `retain`. Fields the system sets (`scope`, `provenance`, `rev`, `risk` and the like) are ignored and named in `receipt.ignored`, as are `provenance_hint` and `space`. With `identifier` and `supersedes` it writes a revision: `updated`, or `branched` with every head and a conflict id. Writes don't go through MilaMem's duplicate check or consolidation judge, so the outcome is the receiving rule's. Bodies are `text/plain` or `text/markdown`, up to 4000 characters. |
-| `recall` | MilaMem's ranking, narrowed by `tags`, `path_prefix`, `created_after`/`created_before` and `valid_at`. Only current heads, at most 10. |
+| `remember` | Needs the same app-set provenance in `_meta` as `retain`. Fields the system sets (`scope`, `provenance`, `rev`, `risk` and the like) are ignored and named in `receipt.ignored`, as are `provenance_hint` and `space`. With `identifier` and `supersedes` it writes a revision: `updated`, or `branched` with every head and a conflict id. Writes don't go through the engine's duplicate check or consolidation judge, so the outcome is the receiving rule's. Bodies are `text/plain` or `text/markdown`, up to 4000 characters. |
+| `recall` | The engine's ranking, narrowed by `tags`, `path_prefix`, `created_after`/`created_before` and `valid_at`. Only current heads, at most 10. |
 | `lookup` | A memory's heads, or the revision `rev` names. Sealed revisions are `not_found`. |
 | `forget` | Seals (above) and writes a tombstone with `contribution: forgot` for the user. Forgetting a head never makes an older revision current again. Declared `harness-only`: only the app connects to this server. |
 

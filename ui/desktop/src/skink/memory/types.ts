@@ -31,6 +31,9 @@ export interface RecalledMemory {
   content: string;
   provenance: MemoryProvenance;
   score?: number;
+  // For a memory the model wrote from a message: that message, as the user
+  // typed it. Present only when the agent's recall asked for it.
+  source?: string;
 }
 
 export interface RecallLimits {
@@ -38,6 +41,8 @@ export interface RecallLimits {
   maxMemories: number;
   maxCharsPerMemory: number;
   maxTotalChars: number;
+  // A memory scoring under this is left out. One without a score is kept.
+  minScore?: number;
 }
 
 // Turn memory goes in front of every message you type, so it stays small.
@@ -46,6 +51,10 @@ export const TURN_RECALL_LIMITS = {
   maxMemories: 5,
   maxCharsPerMemory: 1000,
   maxTotalChars: 4000,
+  // Measured on facts the model wrote, with skink-memory's default embedder:
+  // most messages that should recall a fact score it above 0.25, and most
+  // that shouldn't have nothing that close (see memory.md).
+  minScore: 0.25,
 } as const satisfies RecallLimits;
 
 // The agent's recall tool runs only when the agent asks, so it can return more.
@@ -93,6 +102,12 @@ export type MemoryInstallStatus =
   | { state: 'installed' }
   | { state: 'failed' };
 
+/** One model call the memory server asks of the app (MCP sampling). */
+export interface MemoryModelRequest {
+  system?: string;
+  messages: Array<{ role: 'user' | 'assistant'; text: string }>;
+}
+
 export interface MemoryState {
   enabled: boolean;
   server: MemoryServerStatus;
@@ -133,6 +148,8 @@ export interface MemoryBridge {
     body: SiteToolRecord
   ): Promise<boolean>;
   deleteSiteTool(origin: string, name: string): Promise<boolean>;
+  // Answers the memory server's model calls in this window (memoryModel.ts).
+  onModelRequest(handler: (request: MemoryModelRequest) => Promise<string>): () => void;
 }
 
 export interface SiteToolRecord {

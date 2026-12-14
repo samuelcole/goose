@@ -1,4 +1,4 @@
-import React, { memo, useMemo, useCallback, useState } from 'react';
+import React, { memo, useEffect, useMemo, useCallback, useState } from 'react';
 import { ProviderCard } from './subcomponents/ProviderCard';
 import CardContainer from './subcomponents/CardContainer';
 import ProviderConfigurationModal from './modal/ProviderConfigurationModal';
@@ -7,7 +7,9 @@ import type { ProviderDetails, UpdateCustomProviderRequest } from '../../../type
 import {
   acpCreateCustomProviderFromRequest,
   acpGetCustomProvider,
+  acpGetProviderDetails,
   acpDeleteCustomProvider,
+  acpListCatalogProviderDetails,
   acpUpdateCustomProviderFromRequest,
 } from '../../../acp/providers';
 import { Plus, Search } from 'lucide-react';
@@ -22,15 +24,12 @@ import OtariSettingsCard, {
   deleteProviderRevokingOtari,
   otariCardMatches,
 } from '../../../skink/otari/OtariSettingsCard';
+import { useSavedOtari } from '../../../skink/otari/useSavedOtari';
 
 const i18n = defineMessages({
   addProvider: {
     id: 'providerGrid.addProvider',
     defaultMessage: 'Add Provider',
-  },
-  fromTemplateOrManual: {
-    id: 'providerGrid.fromTemplateOrManual',
-    defaultMessage: 'From template or manual setup',
   },
   editProvider: {
     id: 'providerGrid.editProvider',
@@ -84,9 +83,6 @@ const CustomProviderCard = memo(function CustomProviderCard({ onClick }: { onCli
           <Plus className="w-8 h-8 text-gray-400 mb-2" />
           <div className="text-sm text-gray-600 dark:text-gray-400 text-center">
             <div className="font-medium">{intl.formatMessage(i18n.addProvider)}</div>
-            <div className="text-xs text-gray-500 mt-1">
-              {intl.formatMessage(i18n.fromTemplateOrManual)}
-            </div>
           </div>
         </div>
       }
@@ -109,13 +105,14 @@ function ProviderCards({
 }) {
   const intl = useIntl();
   const [searchQuery, setSearchQuery] = useState('');
+  const [catalogProviders, setCatalogProviders] = useState<ProviderDetails[]>([]);
   const [configuringProvider, setConfiguringProvider] = useState<ProviderDetails | null>(null);
   const [showCustomProviderModal, setShowCustomProviderModal] = useState(false);
   const [showSwitchModelModal, setShowSwitchModelModal] = useState(false);
   const [switchModelProvider, setSwitchModelProvider] = useState<string | null>(null);
   const [isActiveProvider, setIsActiveProvider] = useState(false);
-  // Skink: the provider Otari's card shows, so it isn't listed twice.
-  const [otariProvider, setOtariProvider] = useState<string | null>(null);
+  // Skink: the saved Otari shows on Otari's card, never as a custom card.
+  const otari = useSavedOtari(providers);
   const { getCurrentModelAndProvider } = useModelAndProvider();
   const [editingProvider, setEditingProvider] = useState<{
     id: string;
@@ -123,6 +120,10 @@ function ProviderCards({
     isEditable: boolean;
     providerType: string;
   } | null>(null);
+
+  useEffect(() => {
+    acpListCatalogProviderDetails().then(setCatalogProviders);
+  }, []);
 
   const handleProviderLaunchWithModelSelection = useCallback((provider: ProviderDetails) => {
     setSwitchModelProvider(provider.name);
@@ -157,6 +158,8 @@ function ProviderCards({
 
           setShowCustomProviderModal(true);
         }
+      } else if (provider.provider_type === 'Catalog') {
+        openModal(await acpGetProviderDetails(provider.name));
       } else {
         openModal(provider);
       }
@@ -242,22 +245,26 @@ function ProviderCards({
   const providerCards = useMemo(() => {
     // providers needs to be an array
     const providersArray = Array.isArray(providers) ? providers : [];
-    const showOtariCard = !isOnboarding && otariCardMatches(query);
+    const showOtariCard = !isOnboarding && otariCardMatches(query, otari.saved);
     const sortedProviders = providersArray.filter(
-      (provider) => !showOtariCard || provider.name !== otariProvider
+      (provider) => isOnboarding || otari.listable(provider)
     );
     sortedProviders.sort(
       (a, b) =>
         Number(b.is_configured) - Number(a.is_configured) ||
         a.metadata.display_name.localeCompare(b.metadata.display_name)
     );
+    const listed = new Set(providersArray.map((provider) => provider.name));
     const filteredProviders = query
-      ? sortedProviders.filter(
+      ? [
+          ...sortedProviders,
+          ...catalogProviders.filter((provider) => !listed.has(provider.name)),
+        ].filter(
           (provider) =>
             provider.metadata.display_name.toLowerCase().includes(query) ||
             provider.metadata.description.toLowerCase().includes(query)
         )
-      : sortedProviders;
+      : sortedProviders.filter((provider) => provider.featured || provider.is_configured);
     const cards = filteredProviders.map((provider) => (
       <ProviderCard
         key={provider.name}
@@ -272,9 +279,9 @@ function ProviderCards({
       cards.unshift(
         <OtariSettingsCard
           key="otari"
-          providers={providersArray}
+          saved={otari.saved}
+          onDisconnected={otari.forget}
           onChanged={refreshProviders}
-          onConnectedChange={setOtariProvider}
         />
       );
     }
@@ -285,7 +292,8 @@ function ProviderCards({
     return cards;
   }, [
     providers,
-    otariProvider,
+    otari,
+    catalogProviders,
     query,
     isOnboarding,
     configureProviderViaModal,
@@ -359,6 +367,10 @@ function ProviderCards({
       {configuringProvider && (
         <ProviderConfigurationModal
           provider={configuringProvider}
+          removable={
+            configuringProvider.provider_type === 'Catalog' &&
+            providers.some((provider) => provider.name === configuringProvider.name)
+          }
           onClose={onCloseProviderConfig}
           onConfigured={onProviderConfigured}
         />

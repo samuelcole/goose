@@ -98,6 +98,29 @@ describe('SitesCard: what a site received', () => {
     expect(items[1].textContent).toContain('year = 2025 (your agent ran its own tool)');
   });
 
+  it("says the user ran a site's own tool, without claiming the agent made it", () => {
+    recordReceipt({
+      id: 'p1',
+      origin: 'https://shop.example',
+      sessionId: 's1',
+      kind: 'page',
+      tool: 'search_products',
+      exposedName: 'search_products',
+      received: { query: 'boots' },
+      ranBy: 'user',
+      at: 3,
+    });
+    render(
+      <IntlTestWrapper>
+        <SiteHistoryCard />
+      </IntlTestWrapper>
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^shop\.example/ }));
+    const item = screen.getByTestId('site-history-https://shop.example').querySelector('li');
+    expect(item?.textContent).toContain('query = boots (you ran it)');
+    expect(item?.textContent).not.toContain('your agent');
+  });
+
   it('says so when there are no sites yet', async () => {
     render(
       <IntlTestWrapper>

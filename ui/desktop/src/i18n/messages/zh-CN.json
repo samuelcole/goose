@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "是"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "是，此工具不再询问"
+  },
   "acting.yourTool": {
     "defaultMessage": "你的智能体为此网站制作的工具。用它的话说："
   },
@@ -407,6 +410,9 @@
   "costTracker.costUnavailable": {
     "defaultMessage": "无法获取 {model} 的费用数据（输入 {inputTokens}、输出 {outputTokens} 词元）"
   },
+  "costTracker.includedInPlan": {
+    "defaultMessage": "包含在你的 {plan} 套餐中,该套餐有使用限额。按 API 价格,此对话约需 {cost}。"
+  },
   "costTracker.inputOutputTooltip": {
     "defaultMessage": "输入：{inputTokens} 词元（{inputCost}）| 输出：{outputTokens} 词元（{outputCost}）"
   },
@@ -728,9 +734,6 @@
   "customProviderForm.apiUrlRequired": {
     "defaultMessage": "API 地址为必填项"
   },
-  "customProviderForm.attachments": {
-    "defaultMessage": "附件"
-  },
   "customProviderForm.authHint": {
     "defaultMessage": "像 Ollama 这样的本地大模型通常不需要 API 密钥。"
   },
@@ -740,26 +743,11 @@
   "customProviderForm.availableModels": {
     "defaultMessage": "可用模型（用逗号分隔）"
   },
-  "customProviderForm.back": {
-    "defaultMessage": "← 返回"
-  },
   "customProviderForm.cancel": {
     "defaultMessage": "取消"
   },
   "customProviderForm.cannotDeleteActive": {
     "defaultMessage": "此提供商正在使用中，无法删除。请先切换到其他模型。"
-  },
-  "customProviderForm.chooseSetup": {
-    "defaultMessage": "选择你想如何设置提供商。"
-  },
-  "customProviderForm.clear": {
-    "defaultMessage": "清空"
-  },
-  "customProviderForm.configureManually": {
-    "defaultMessage": "手动配置"
-  },
-  "customProviderForm.configureManuallyDesc": {
-    "defaultMessage": "自己输入所有提供商详情"
   },
   "customProviderForm.confirmDelete": {
     "defaultMessage": "确认删除"
@@ -791,9 +779,6 @@
   "customProviderForm.displayNameRequired": {
     "defaultMessage": "显示名称为必填项"
   },
-  "customProviderForm.docs": {
-    "defaultMessage": "文档"
-  },
   "customProviderForm.headerBothRequired": {
     "defaultMessage": "请求头的名称和值都必须填写"
   },
@@ -821,17 +806,8 @@
   "customProviderForm.providerType": {
     "defaultMessage": "提供商类型"
   },
-  "customProviderForm.reasoning": {
-    "defaultMessage": "推理"
-  },
   "customProviderForm.requiresApiKey": {
     "defaultMessage": "此提供商需要 API 密钥"
-  },
-  "customProviderForm.startFromTemplate": {
-    "defaultMessage": "从提供商模板开始"
-  },
-  "customProviderForm.startFromTemplateDesc": {
-    "defaultMessage": "选择一个已知的提供商，我们会为你自动填充配置"
   },
   "customProviderForm.submitError": {
     "defaultMessage": "保存提供商失败。请检查配置后重试。"
@@ -839,14 +815,8 @@
   "customProviderForm.supportsStreaming": {
     "defaultMessage": "提供商支持流式响应"
   },
-  "customProviderForm.toolCalling": {
-    "defaultMessage": "工具调用"
-  },
   "customProviderForm.updateProvider": {
     "defaultMessage": "更新提供商"
-  },
-  "customProviderForm.usingTemplate": {
-    "defaultMessage": "正在使用模板：{name}"
   },
   "customProviderForm.valuePlaceholder": {
     "defaultMessage": "值"
@@ -894,7 +864,7 @@
     "defaultMessage": "显示 {count} 项选项"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "如果你要提交 bug，建议将诊断报告一并附上。"
+    "defaultMessage": "如果通过电子邮件发送错误报告，请尽量附上诊断报告。"
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "取消"
@@ -903,7 +873,7 @@
     "defaultMessage": "配置项"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "你可以下载诊断 JSON 报告分享给团队，或直接在 GitHub 上提交一个预填了系统详情的 bug。诊断报告包含以下内容："
+    "defaultMessage": "下载诊断报告，或通过电子邮件向 Skink 团队发送已填好系统信息的错误报告。诊断报告包含："
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "下载诊断报告失败"
@@ -918,7 +888,7 @@
     "defaultMessage": "下载中…"
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "到 GitHub 提交 Bug"
+    "defaultMessage": "通过电子邮件报告错误"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "最近的日志文件"
@@ -1863,7 +1833,7 @@
     "defaultMessage": "取消麦克风静音"
   },
   "liveVoiceSettings.description": {
-    "defaultMessage": "与 Goose 进行实时语音对话"
+    "defaultMessage": "与 Skink 进行实时语音对话"
   },
   "liveVoiceSettings.title": {
     "defaultMessage": "实时语音"
@@ -2090,6 +2060,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "调整画中画窗口大小"
   },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "仅当该网站在窗格中打开且已允许访问时，才会显示该网站的视图。"
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{找到 # 项} other{找到 # 项}}"
   },
@@ -2171,6 +2144,9 @@
   "messageQueue.waiting": {
     "defaultMessage": "等待中"
   },
+  "messageUsageStats.apiPrices": {
+    "defaultMessage": "按 API 价格"
+  },
   "messageUsageStats.cacheHitRate": {
     "defaultMessage": "（占输入的 {percent}%）"
   },
@@ -2191,6 +2167,9 @@
   },
   "messageUsageStats.firstToken": {
     "defaultMessage": "首个词元"
+  },
+  "messageUsageStats.includedInPlan": {
+    "defaultMessage": "包含在你的 {plan} 套餐中"
   },
   "messageUsageStats.input": {
     "defaultMessage": "输入"
@@ -2456,6 +2435,9 @@
   "modelsBottomBar.localModelSettingsTitle": {
     "defaultMessage": "本地模型设置 — {modelName}"
   },
+  "modelsBottomBar.onThisComputer": {
+    "defaultMessage": "此电脑上的 {modelName}"
+  },
   "modelsBottomBar.resolvedModel": {
     "defaultMessage": "解析后的模型"
   },
@@ -2531,11 +2513,23 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "未命名会话"
   },
-  "onboarding.ceiling.always": {
-    "defaultMessage": "付款、公开发布、发送和删除始终会询问。你可以在设置中更改此项。"
+  "onboarding.ceiling.least": {
+    "defaultMessage": "教我怎么做"
   },
-  "onboarding.ceiling.question": {
-    "defaultMessage": "在网站上，你的代理应该仅提供指导、指出要点、经你同意后点击，还是直接执行？"
+  "onboarding.ceiling.most": {
+    "defaultMessage": "替我完成"
+  },
+  "onboarding.ceiling.slider": {
+    "defaultMessage": "Skink 在网站上应该做多少？"
+  },
+  "onboarding.chatgpt.failed": {
+    "defaultMessage": "登录失败，请重试。"
+  },
+  "onboarding.chatgpt.signIn": {
+    "defaultMessage": "使用 ChatGPT 登录"
+  },
+  "onboarding.chatgpt.signingIn": {
+    "defaultMessage": "请在浏览器中完成登录…"
   },
   "onboarding.memory.notNow": {
     "defaultMessage": "暂不"
@@ -2549,17 +2543,23 @@
   "onboarding.memory.yes": {
     "defaultMessage": "是，记住(将下载约 1.3 GB)"
   },
+  "onboarding.moreOptions": {
+    "defaultMessage": "更多选项"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "服务器可能正在启动或暂时不可用。"
   },
   "onboardingGuard.checkProviderErrorTitle": {
-    "defaultMessage": "无法连接到 Goose 服务器"
+    "defaultMessage": "Skink 无法启动其智能体"
+  },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink 是一个探索性原型，可能还有不完善之处。"
   },
   "onboardingGuard.retry": {
     "defaultMessage": "重试"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "你的个人 agent。选择一个模型即可开始。"
+    "defaultMessage": "你的个人智能体。选择它的运行方式。"
   },
   "onboardingGuard.welcomeTitle": {
     "defaultMessage": "欢迎使用 Skink"
@@ -2576,8 +2576,8 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "本地模型就绪"
   },
-  "otariConnect.advanced": {
-    "defaultMessage": "高级"
+  "onboardingSuccess.onThisComputer": {
+    "defaultMessage": "此电脑上的 {modelName}"
   },
   "otariConnect.apiKey": {
     "defaultMessage": "API 密钥"
@@ -2604,10 +2604,10 @@
     "defaultMessage": "连接"
   },
   "otariConnect.foundLocal": {
-    "defaultMessage": "Otari 正在这台电脑上运行。"
+    "defaultMessage": "你的聊天内容留在此电脑上。"
   },
   "otariConnect.foundRemote": {
-    "defaultMessage": "此 Otari 由 {host} 运营，不在这台电脑上。你的聊天会发送到该服务器。"
+    "defaultMessage": "你的聊天内容会发送到 {host}。"
   },
   "otariConnect.insecure": {
     "defaultMessage": "请使用 https:// 地址。普通 http:// 仅适用于这台电脑。"
@@ -2659,9 +2659,6 @@
   },
   "otariConnect.useKey": {
     "defaultMessage": "使用密钥"
-  },
-  "otariConnect.useKeyInstead": {
-    "defaultMessage": "改用 API 密钥"
   },
   "otariConnect.useModel": {
     "defaultMessage": "使用此模型"
@@ -2873,6 +2870,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "模型已更改：{previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "此电脑上的 {modelName}"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model}（已请求）"
   },
@@ -2959,42 +2959,6 @@
   },
   "providerCard.unknownProvider": {
     "defaultMessage": "未知提供商"
-  },
-  "providerCatalogPicker.anthropicCompatible": {
-    "defaultMessage": "Anthropic 兼容"
-  },
-  "providerCatalogPicker.apiFormat": {
-    "defaultMessage": "API 格式"
-  },
-  "providerCatalogPicker.chooseProvider": {
-    "defaultMessage": "选择提供商"
-  },
-  "providerCatalogPicker.errorPrefix": {
-    "defaultMessage": "错误：{error}"
-  },
-  "providerCatalogPicker.loadingProviders": {
-    "defaultMessage": "正在加载提供商…"
-  },
-  "providerCatalogPicker.modelsAvailable": {
-    "defaultMessage": "{count} 个可用模型"
-  },
-  "providerCatalogPicker.noProvidersAvailable": {
-    "defaultMessage": "暂无可用提供商"
-  },
-  "providerCatalogPicker.noProvidersFound": {
-    "defaultMessage": "未找到匹配“{query}”的提供商"
-  },
-  "providerCatalogPicker.openaiCompatible": {
-    "defaultMessage": "OpenAI 兼容"
-  },
-  "providerCatalogPicker.requiresEnvVar": {
-    "defaultMessage": "• 需要 {envVar}"
-  },
-  "providerCatalogPicker.searchProviders": {
-    "defaultMessage": "搜索提供商…"
-  },
-  "providerCatalogPicker.selectFormatDescription": {
-    "defaultMessage": "选择 API 格式和提供商，我们会为你自动填充配置。"
   },
   "providerConfigForm.browserWindowOpen": {
     "defaultMessage": "将打开浏览器窗口，请完成登录。"
@@ -3098,9 +3062,6 @@
   "providerGrid.editProvider": {
     "defaultMessage": "编辑提供商"
   },
-  "providerGrid.fromTemplateOrManual": {
-    "defaultMessage": "使用模板或手动设置"
-  },
   "providerGrid.noMatch": {
     "defaultMessage": "没有匹配 \"{query}\" 的提供商"
   },
@@ -3116,26 +3077,38 @@
   "providerSelector.addCustomProviderTitle": {
     "defaultMessage": "添加自定义提供商"
   },
-  "providerSelector.connectProvider": {
-    "defaultMessage": "连接提供商"
+  "providerSelector.onThisComputer": {
+    "defaultMessage": "在此电脑上"
   },
-  "providerSelector.connectProviderDescription": {
-    "defaultMessage": "连接 OpenAI、Anthropic、Google 等"
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "私密。已在此电脑上。"
   },
-  "providerSelector.localModelDescription": {
-    "defaultMessage": "下载模型并完全运行在你的机器上。无需 API 密钥，无需账号。"
+  "providerSelector.onThisComputerDescription": {
+    "defaultMessage": "私密，只需下载一次。"
   },
-  "providerSelector.otariDescription": {
-    "defaultMessage": "连接到 Otari 网关，可以在这台电脑上，也可以是你信任的服务器。"
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "私密。{size} 下载。"
+  },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "私密。需要配置更高的电脑。"
+  },
+  "providerSelector.online": {
+    "defaultMessage": "在线"
+  },
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "由 {operator} 运营。几秒即可就绪。"
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "已选择，因为这台电脑可以运行它。"
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "选择提供商"
   },
-  "providerSelector.useLocalModel": {
-    "defaultMessage": "使用本地模型"
+  "providerSelector.yourAccount": {
+    "defaultMessage": "你的账户"
   },
-  "providerSelector.useOtari": {
-    "defaultMessage": "使用 Otari"
+  "providerSelector.yourAccountDescription": {
+    "defaultMessage": "ChatGPT 等。"
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "提供商配置项"
@@ -4187,6 +4160,18 @@
   "settings.agentMaps.deleteKeptTitle": {
     "defaultMessage": "删除你的智能体保存的关于 {site} 的内容？"
   },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "重新询问"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "运行 {name} 前重新询问"
+  },
+  "settings.agentMaps.toolReadsOnly": {
+    "defaultMessage": "仅读取，因此无需询问即可运行"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "无需询问即可运行"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "可以使用你的智能体"
   },
@@ -4248,7 +4233,7 @@
     "defaultMessage": "Dock 图标"
   },
   "settings.help.description": {
-    "defaultMessage": "通过报告问题或请求新功能帮助我们改进 goose"
+    "defaultMessage": "通过电子邮件告诉 Skink 团队哪里出了问题或你想要什么。"
   },
   "settings.help.reportBug": {
     "defaultMessage": "报告 Bug"
@@ -4451,6 +4436,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "（由你运行；工具由你的智能体制作）"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "（你运行的）"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4628,6 +4616,12 @@
   "siteToolsBench.failing": {
     "defaultMessage": "最近失败过"
   },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "来自 {site}"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "来自 {site}。原话："
+  },
   "siteToolsBench.heading": {
     "defaultMessage": "你的网站工具"
   },
@@ -4743,7 +4737,7 @@
     "defaultMessage": "此模型下载需要约 {gb} GB 的可用空间。"
   },
   "skinkLocalModels.ollamaAlready": {
-    "defaultMessage": "此计算机上的 Ollama 中已安装。"
+    "defaultMessage": "已在此电脑上。"
   },
   "skinkLocalModels.orDownloadInstead": {
     "defaultMessage": "或者，下载适合这台计算机的模型："
@@ -4770,7 +4764,7 @@
     "defaultMessage": "使用 {modelName}"
   },
   "skinkLocalModels.useOtariInstead": {
-    "defaultMessage": "改用 Otari"
+    "defaultMessage": "改用在线"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "检查聊天输入框中的拼写。需要重启才能生效。"
@@ -5125,6 +5119,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Goose 想调用 {toolName}，允许吗？"
+  },
+  "tryThese.news": {
+    "defaultMessage": "打开今天的头条新闻，用三行概括。"
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "找一个简单的工作日晚餐意面食谱并打开它。"
+  },
+  "tryThese.tale": {
+    "defaultMessage": "打开 tale.fyi，帮我找点今晚值得读的东西。"
+  },
+  "tryThese.title": {
+    "defaultMessage": "试试这些"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "Goose 会在后台下载更新，并在你下次退出或重启时安装。"
@@ -5621,7 +5627,16 @@
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"
   },
+  "webPane.handBack": {
+    "defaultMessage": "交还"
+  },
+  "webPane.handBackTitle": {
+    "defaultMessage": "让智能体重新使用此页面"
+  },
   "webPane.stop": {
     "defaultMessage": "Stop the agent"
+  },
+  "webPane.tookOver": {
+    "defaultMessage": "你已接管"
   }
 }

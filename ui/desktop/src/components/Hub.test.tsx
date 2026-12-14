@@ -3,6 +3,8 @@
  */
 import { act, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Ref } from 'react';
+import type { IpcRendererEvent } from 'electron';
 import { MemoryRouter } from 'react-router';
 import Hub from './Hub';
 import { IntlTestWrapper } from '../i18n/test-utils';
@@ -22,6 +24,7 @@ import {
 
 type ChatInputCapture = {
   draftRef?: { current: string };
+  inputRef?: Ref<HTMLTextAreaElement>;
   handleSubmit: (input: UserInput) => void;
   workingDir: string;
   onWorkingDirChange: (dir: string) => void;
@@ -49,7 +52,7 @@ const captured = vi.hoisted(() => ({ chatInput: null as ChatInputCapture | null 
 vi.mock('./ChatInput', () => ({
   default: (props: ChatInputCapture) => {
     captured.chatInput = props;
-    return <div data-testid="chat-input" />;
+    return <textarea data-testid="chat-input" ref={props.inputRef} />;
   },
 }));
 
@@ -187,6 +190,49 @@ describe('Hub', () => {
     await vi.waitFor(() => expect(retainUserTurn).toHaveBeenCalledWith('session-1', DRAFT));
   });
 
+  it('starts a chat from a Try these prompt as a typed turn, so it can recall and retain', async () => {
+    vi.mocked(createSession).mockResolvedValue({ id: 'session-1' } as Session);
+    const recallForTurn = vi.fn().mockResolvedValue([]);
+    const retainUserTurn = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(window, 'electron', {
+      writable: true,
+      value: {
+        ...window.electron,
+        memory: {
+          getSettings: vi.fn().mockResolvedValue({ backend: 'milamem', mode: 'turn' }),
+          recallForTurn,
+          retainUserTurn,
+        },
+      },
+    });
+    const setView = vi.fn();
+    renderHub({ current: '' }, setView);
+
+    const tale = screen.getByRole('button', { name: /tale\.fyi/ });
+    const prompt = tale.textContent ?? '';
+    await act(async () => fireEvent.click(tale));
+
+    await waitFor(() =>
+      expect(setView).toHaveBeenCalledWith('pair', {
+        disableAnimation: true,
+        resumeSessionId: 'session-1',
+        initialMessage: { msg: prompt, images: [] },
+      })
+    );
+    const message: Message = {
+      id: 'suggested-message',
+      role: 'user',
+      created: 1,
+      content: [{ type: 'text', text: prompt }],
+      metadata: { userVisible: true, agentVisible: true },
+    };
+    await takeTurnRecallBlocks('session-1', message);
+    expect(recallForTurn).toHaveBeenCalledWith('session-1', prompt);
+
+    retainAfterSuccessfulTurn('session-1', message);
+    await vi.waitFor(() => expect(retainUserTurn).toHaveBeenCalledWith('session-1', prompt));
+  });
+
   it.each([undefined, '/projects/payments'])(
     'starts in the inherited folder unless another folder is selected (%s)',
     async (selectedDir) => {
@@ -268,6 +314,24 @@ describe('Hub', () => {
     renderHub(draftRef);
 
     expect(captured.chatInput?.draftRef).toBe(draftRef);
+  });
+
+  it('focuses the message box on New Chat (Cmd-T) while already on the Hub, keeping the draft', async () => {
+    const draftRef = { current: DRAFT };
+    renderHub(draftRef);
+    const input = screen.getByTestId('chat-input');
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    input.blur();
+    expect(document.activeElement).not.toBe(input);
+
+    const newChat = vi
+      .mocked(window.electron.on)
+      .mock.calls.find(([channel]) => channel === 'new-chat')?.[1];
+    expect(newChat).toBeDefined();
+    act(() => newChat?.({} as IpcRendererEvent));
+
+    expect(document.activeElement).toBe(input);
+    expect(draftRef.current).toBe(DRAFT);
   });
 
   it('drops the draft once the chat starts', async () => {

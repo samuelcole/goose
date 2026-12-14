@@ -49,6 +49,7 @@ describe('a duplicate submit of the same typed text', () => {
       getSiteTool: vi.fn().mockResolvedValue(null),
       putSiteTool: vi.fn().mockResolvedValue(false),
       deleteSiteTool: vi.fn().mockResolvedValue(false),
+      onModelRequest: vi.fn(() => () => {}),
       recallForTurn: vi.fn().mockResolvedValue([
         {
           content: 'I read best in the evening.',

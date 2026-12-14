@@ -9,9 +9,15 @@ import path from 'node:path';
 import type { Readable } from 'node:stream';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import type { CallToolRequest } from '@modelcontextprotocol/sdk/types.js';
+import {
+  CreateMessageRequestSchema,
+  ErrorCode,
+  McpError,
+  type CallToolRequest,
+  type CreateMessageResult,
+} from '@modelcontextprotocol/sdk/types.js';
 import type { MemoryRuntime } from './memoryRuntime';
-import { noteRecalled } from './recalledLedger';
+import { noteRecalled, recalledTexts } from './recalledLedger';
 import {
   DEFAULT_MEMORY_BACKEND,
   DEFAULT_MEMORY_MODE,
@@ -25,6 +31,7 @@ import {
   type SiteToolRecord,
   type MemoryBackend,
   type MemoryMode,
+  type MemoryModelRequest,
   type MemoryProvenance,
   type MemoryServerStatus,
   type MemorySettings,
@@ -50,6 +57,13 @@ const EMBEDDING_MODEL = 'st:all-MiniLM-L6-v2';
 // own default request timeout (60s) is nowhere near enough for that first
 // run, so connect() gets a much longer budget instead.
 export const DEFAULT_CONNECT_TIMEOUT_MS = 15 * 60 * 1000;
+
+/**
+ * A retain can wait on the model (the server gives it 90 seconds) and queue
+ * behind another write that is waiting too. The MCP default of 60 seconds
+ * would cancel it first.
+ */
+export const RETAIN_TIMEOUT_MS = 5 * 60 * 1000;
 
 // uv's own startup progress, and warnings from torch/transformers, can
 // easily be tens of KB; keep draining all of it (never block the child) but
@@ -97,6 +111,11 @@ export interface MemoryHostOptions {
   runtime?: MemoryRuntime;
   /** Overridable for tests; defaults to DEFAULT_RESTART_BACKOFF. */
   restartBackoff?: RestartBackoff;
+  /**
+   * Answers the memory server's model calls with the model goose is set to
+   * use. Without it the server is offered no model and works without one.
+   */
+  complete?: (request: MemoryModelRequest) => Promise<string>;
 }
 
 export interface MemoryHost {
@@ -104,7 +123,12 @@ export interface MemoryHost {
   start: () => Promise<void>;
   recallForTurn: (sessionId: string, text: string) => Promise<RecalledMemory[]>;
   /** For the agent's own `recall` tool in modes 'tools'/'both' (memoryAgentServer.ts). */
-  recallForAgent: (sessionId: string, query: string, topK?: number) => Promise<RecalledMemory[]>;
+  recallForAgent: (
+    sessionId: string,
+    query: string,
+    topK?: number,
+    withSource?: boolean
+  ) => Promise<RecalledMemory[]>;
   retainUserTurn: (sessionId: string, text: string) => Promise<void>;
   retainObserved: (sessionId: string, site: string, text: string) => Promise<void>;
   retainInferred: (sessionId: string, site: string, text: string) => Promise<void>;
@@ -149,32 +173,8 @@ export function resolveMemorySettings(raw: unknown): MemorySettings {
   return { backend, mode };
 }
 
-const PROVIDER_API_KEY_ENV: Record<string, string> = {
-  openai: 'OPENAI_API_KEY',
-  anthropic: 'ANTHROPIC_API_KEY',
-  google: 'GOOGLE_API_KEY',
-  groq: 'GROQ_API_KEY',
-  openrouter: 'OPENROUTER_API_KEY',
-};
-
-/**
- * goose's provider/model are normally only visible through its config.yaml,
- * which this process doesn't read (see the unit report: avoids reimplementing
- * goose's config path resolution and keyring access from the desktop main
- * process). This only sees an override through the env vars goose itself
- * honors, so most installs configured through the Settings UI alone get
- * 'none' here; that's the accepted behavior, not a bug.
- */
-export function chooseLlmId(env: Record<string, string | undefined>): string {
-  const provider = env.GOOSE_PROVIDER?.trim().toLowerCase();
-  const model = env.GOOSE_MODEL?.trim();
-  if (!provider || !model) return 'none';
-  if (provider === 'ollama') return `ollama:${model}`;
-  const keyVar = PROVIDER_API_KEY_ENV[provider];
-  if (keyVar && env[keyVar]) return `${provider}:${model}`;
-  return 'none';
-}
-
+// The server gets no provider, model or key: it asks the app for a model over
+// MCP sampling (`--llm client`), and the app answers through goose.
 function buildChildEnv(
   env: Record<string, string | undefined>,
   storageDir: string
@@ -182,19 +182,24 @@ function buildChildEnv(
   const out: Record<string, string> = {};
   if (env.PATH) out.PATH = env.PATH;
   if (env.HOME) out.HOME = env.HOME;
-  const provider = env.GOOSE_PROVIDER?.trim().toLowerCase();
-  if (chooseLlmId(env) === 'none') {
-    // No model call will be made, so no credential goes to the server.
-  } else if (provider === 'ollama' && env.OLLAMA_HOST) {
-    out.OLLAMA_HOST = env.OLLAMA_HOST;
-  } else if (provider) {
-    const keyVar = PROVIDER_API_KEY_ENV[provider];
-    if (keyVar && env[keyVar]) out[keyVar] = env[keyVar] as string;
-  }
   // Keeps the one-time embedding model download inside the app's own
   // storage dir (distro/memory/CONTRACT.md: "--storage holds everything").
   out.HF_HOME = path.join(storageDir, 'hf-cache');
   return out;
+}
+
+function toModelRequest(params: {
+  systemPrompt?: string;
+  messages: Array<{ role: 'user' | 'assistant'; content: unknown }>;
+}): MemoryModelRequest {
+  const messages = params.messages.map((message) => {
+    const content = message.content as { type?: string; text?: unknown };
+    if (content?.type !== 'text' || typeof content.text !== 'string') {
+      throw new McpError(ErrorCode.InvalidParams, 'Only text messages are answered.');
+    }
+    return { role: message.role, text: content.text };
+  });
+  return { ...(params.systemPrompt && { system: params.systemPrompt }), messages };
 }
 
 export interface FindMemoryProjectDirOptions {
@@ -248,7 +253,7 @@ export function buildMemoryCommand(params: {
     '--storage',
     params.storageDir,
     '--llm',
-    chooseLlmId(params.env),
+    'client',
     '--embedding',
     EMBEDDING_MODEL,
   ];
@@ -298,13 +303,40 @@ function isValidRecalledMemory(value: unknown): value is RecalledMemory {
   if (typeof value.content !== 'string') return false;
   if (!isValidProvenance(value.provenance)) return false;
   if (value.score !== undefined && typeof value.score !== 'number') return false;
+  if (value.source !== undefined && typeof value.source !== 'string') return false;
   return true;
+}
+
+// The recall tool's maximum, so turn recall can still fill its own limit after
+// leaving out what the chat already holds.
+const TURN_RECALL_CANDIDATES = 10;
+
+/**
+ * Turn recall's copies stay in the chat's history, and the chat's own typed
+ * messages are there verbatim, so giving either again only re-sends text the
+ * model already has, on every later request of the chat.
+ */
+function withoutWhatTheChatHolds(sessionId: string, raw: unknown): unknown {
+  if (!isPlainObject(raw) || !Array.isArray(raw.memories)) return raw;
+  const given = new Set(recalledTexts(sessionId));
+  return {
+    ...raw,
+    memories: raw.memories.filter(
+      (entry) =>
+        !isValidRecalledMemory(entry) ||
+        !(
+          given.has(entry.content) ||
+          (entry.provenance.source === 'user_turn' && entry.provenance.chat_id === sessionId)
+        )
+    ),
+  };
 }
 
 function sanitizeRecalledMemories(
   raw: unknown,
   limits: RecallLimits,
-  maxMemories = limits.maxMemories
+  maxMemories = limits.maxMemories,
+  withSource = false
 ): RecalledMemory[] {
   if (!isPlainObject(raw) || !Array.isArray(raw.memories)) return [];
   const result: RecalledMemory[] = [];
@@ -312,12 +344,25 @@ function sanitizeRecalledMemories(
   for (const entry of raw.memories) {
     if (result.length >= maxMemories) break;
     if (!isValidRecalledMemory(entry)) continue;
-    if (entry.content.length > limits.maxCharsPerMemory) continue;
-    if (totalChars + entry.content.length > limits.maxTotalChars) break;
-    totalChars += entry.content.length;
-    result.push(entry);
+    if (limits.minScore !== undefined && entry.score !== undefined && entry.score < limits.minScore)
+      continue;
+    const { source, ...memory } = entry;
+    const kept: RecalledMemory =
+      withSource && source !== undefined ? { ...memory, source } : memory;
+    const chars = kept.content.length + (kept.source?.length ?? 0);
+    if (chars > limits.maxCharsPerMemory) continue;
+    if (totalChars + chars > limits.maxTotalChars) break;
+    totalChars += chars;
+    result.push(kept);
   }
   return newestFirst(result);
+}
+
+/** Everything recall put in front of the agent, for the disclosure guard. */
+function recalledText(memories: RecalledMemory[]): string[] {
+  return memories.flatMap((memory) =>
+    memory.source === undefined ? [memory.content] : [memory.content, memory.source]
+  );
 }
 
 /**
@@ -431,7 +476,25 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
       stderr: 'pipe',
     });
     forwardStderr(transport, logger);
-    const newClient = new Client({ name: 'skink-desktop', version: '0.0.0' });
+    const complete = options.complete;
+    const newClient = new Client(
+      { name: 'skink-desktop', version: '0.0.0' },
+      { capabilities: complete ? { sampling: {} } : {} }
+    );
+    if (complete) {
+      newClient.setRequestHandler(
+        CreateMessageRequestSchema,
+        async (request): Promise<CreateMessageResult> => {
+          const modelRequest = toModelRequest(request.params);
+          try {
+            const text = await complete(modelRequest);
+            return { role: 'assistant', content: { type: 'text', text }, model: 'goose' };
+          } catch {
+            throw new McpError(ErrorCode.InternalError, 'The model could not answer.');
+          }
+        }
+      );
+    }
 
     try {
       await newClient.connect(transport, {
@@ -550,13 +613,16 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     try {
       const params: CallToolRequest['params'] = {
         name: 'recall',
-        arguments: { query, top_k: TURN_RECALL_LIMITS.maxMemories },
+        arguments: { query, top_k: TURN_RECALL_CANDIDATES },
       };
       const result = await activeClient.callTool(params, undefined, {
         timeout: TURN_RECALL_LIMITS.timeoutMs,
       });
       if (result.isError) return [];
-      const memories = sanitizeRecalledMemories(result.structuredContent, TURN_RECALL_LIMITS);
+      const memories = sanitizeRecalledMemories(
+        withoutWhatTheChatHolds(sessionId, result.structuredContent),
+        TURN_RECALL_LIMITS
+      );
       noteRecalled(
         sessionId,
         memories.map((memory) => memory.content)
@@ -576,7 +642,8 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
   async function recallForAgent(
     sessionId: string,
     query: string,
-    topK?: number
+    topK?: number,
+    withSource = false
   ): Promise<RecalledMemory[]> {
     const settings = resolveMemorySettings(options.readMemorySettings());
     maybeAutoStart(settings.backend);
@@ -597,7 +664,11 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     try {
       const params: CallToolRequest['params'] = {
         name: 'recall',
-        arguments: { query: trimmedQuery, top_k: clampedTopK },
+        arguments: {
+          query: trimmedQuery,
+          top_k: clampedTopK,
+          ...(withSource ? { with_source: true } : {}),
+        },
       };
       const result = await activeClient.callTool(params, undefined, {
         timeout: AGENT_RECALL_LIMITS.timeoutMs,
@@ -606,12 +677,10 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
       const memories = sanitizeRecalledMemories(
         result.structuredContent,
         AGENT_RECALL_LIMITS,
-        clampedTopK
+        clampedTopK,
+        withSource
       );
-      noteRecalled(
-        sessionId,
-        memories.map((memory) => memory.content)
-      );
+      noteRecalled(sessionId, recalledText(memories));
       return memories;
     } catch {
       return [];
@@ -633,7 +702,9 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
         arguments: { content: text },
         _meta: { 'skink/provenance': provenance },
       } as unknown as CallToolRequest['params'];
-      const result = await activeClient.callTool(params);
+      const result = await activeClient.callTool(params, undefined, {
+        timeout: RETAIN_TIMEOUT_MS,
+      });
       if (result.isError) {
         logger.error('Skink memory: retain was refused', result);
       }

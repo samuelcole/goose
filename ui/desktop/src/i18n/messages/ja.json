@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "はい"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "はい、このツールについては今後確認しない"
+  },
   "acting.yourTool": {
     "defaultMessage": "エージェントがこのサイト用に作ったツールです。エージェントの説明:"
   },
@@ -407,6 +410,9 @@
   "costTracker.costUnavailable": {
     "defaultMessage": "{model} のコストデータは利用できません（入力 {inputTokens} トークン、出力 {outputTokens} トークン）"
   },
+  "costTracker.includedInPlan": {
+    "defaultMessage": "{plan} プランに含まれています(利用上限あり)。API 料金なら、このチャットは約 {cost} になります。"
+  },
   "costTracker.inputOutputTooltip": {
     "defaultMessage": "入力: {inputTokens} トークン（{inputCost}） | 出力: {outputTokens} トークン（{outputCost}）"
   },
@@ -728,9 +734,6 @@
   "customProviderForm.apiUrlRequired": {
     "defaultMessage": "API URLは必須です"
   },
-  "customProviderForm.attachments": {
-    "defaultMessage": "添付ファイル"
-  },
   "customProviderForm.authHint": {
     "defaultMessage": "OllamaのようなローカルLLMは通常APIキーを必要としません。"
   },
@@ -740,26 +743,11 @@
   "customProviderForm.availableModels": {
     "defaultMessage": "利用可能なモデル（カンマ区切り）"
   },
-  "customProviderForm.back": {
-    "defaultMessage": "← 戻る"
-  },
   "customProviderForm.cancel": {
     "defaultMessage": "キャンセル"
   },
   "customProviderForm.cannotDeleteActive": {
     "defaultMessage": "このプロバイダーは現在使用中のため削除できません。先に別のモデルに切り替えてください。"
-  },
-  "customProviderForm.chooseSetup": {
-    "defaultMessage": "プロバイダーの設定方法を選択してください。"
-  },
-  "customProviderForm.clear": {
-    "defaultMessage": "クリア"
-  },
-  "customProviderForm.configureManually": {
-    "defaultMessage": "手動で設定"
-  },
-  "customProviderForm.configureManuallyDesc": {
-    "defaultMessage": "プロバイダーの詳細を自分で入力します"
   },
   "customProviderForm.confirmDelete": {
     "defaultMessage": "削除の確認"
@@ -791,9 +779,6 @@
   "customProviderForm.displayNameRequired": {
     "defaultMessage": "表示名は必須です"
   },
-  "customProviderForm.docs": {
-    "defaultMessage": "ドキュメント"
-  },
   "customProviderForm.headerBothRequired": {
     "defaultMessage": "ヘッダー名と値の両方を入力してください"
   },
@@ -821,17 +806,8 @@
   "customProviderForm.providerType": {
     "defaultMessage": "プロバイダー種別"
   },
-  "customProviderForm.reasoning": {
-    "defaultMessage": "推論"
-  },
   "customProviderForm.requiresApiKey": {
     "defaultMessage": "このプロバイダーにはAPIキーが必要です"
-  },
-  "customProviderForm.startFromTemplate": {
-    "defaultMessage": "プロバイダーテンプレートから始める"
-  },
-  "customProviderForm.startFromTemplateDesc": {
-    "defaultMessage": "既知のプロバイダーを選択すると、設定が自動入力されます"
   },
   "customProviderForm.submitError": {
     "defaultMessage": "プロバイダーの保存に失敗しました。設定を確認してもう一度お試しください。"
@@ -839,14 +815,8 @@
   "customProviderForm.supportsStreaming": {
     "defaultMessage": "プロバイダーはストリーミング応答に対応しています"
   },
-  "customProviderForm.toolCalling": {
-    "defaultMessage": "ツール呼び出し"
-  },
   "customProviderForm.updateProvider": {
     "defaultMessage": "プロバイダーを更新"
-  },
-  "customProviderForm.usingTemplate": {
-    "defaultMessage": "テンプレートを使用中: {name}"
   },
   "customProviderForm.valuePlaceholder": {
     "defaultMessage": "値"
@@ -894,7 +864,7 @@
     "defaultMessage": "{count}件のオプションを表示"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "バグ報告時は、診断レポートの添付もご検討ください。"
+    "defaultMessage": "バグ報告をメールで送る場合は、できれば診断レポートを添付してください。"
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "キャンセル"
@@ -903,7 +873,7 @@
     "defaultMessage": "構成設定"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "診断用のzipファイルをダウンロードしてチームに共有するか、システム詳細を事前入力した状態でGitHubに直接バグを報告できます。診断レポートには以下が含まれます:"
+    "defaultMessage": "診断レポートをダウンロードするか、システム情報を入力済みのバグ報告を Skink のチームにメールで送ります。診断レポートの内容:"
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "診断情報のダウンロードに失敗しました"
@@ -918,7 +888,7 @@
     "defaultMessage": "ダウンロード中..."
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "GitHubでバグを報告"
+    "defaultMessage": "バグ報告をメールで送る"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "最近のログファイル"
@@ -1863,7 +1833,7 @@
     "defaultMessage": "Unmute microphone"
   },
   "liveVoiceSettings.description": {
-    "defaultMessage": "Goose とリアルタイムで音声会話します"
+    "defaultMessage": "Skink とリアルタイムで音声会話します"
   },
   "liveVoiceSettings.title": {
     "defaultMessage": "ライブ音声"
@@ -2090,6 +2060,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "ピクチャ・イン・ピクチャウィンドウのサイズを変更"
   },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "このサイトの表示は、サイトがペインで開かれ、アクセスが許可されている間だけ表示されます。"
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# 件見つかりました} other{# 件見つかりました}}"
   },
@@ -2171,6 +2144,9 @@
   "messageQueue.waiting": {
     "defaultMessage": "待機中"
   },
+  "messageUsageStats.apiPrices": {
+    "defaultMessage": "API 料金"
+  },
   "messageUsageStats.cacheHitRate": {
     "defaultMessage": "（入力の{percent}%）"
   },
@@ -2191,6 +2167,9 @@
   },
   "messageUsageStats.firstToken": {
     "defaultMessage": "最初のトークン"
+  },
+  "messageUsageStats.includedInPlan": {
+    "defaultMessage": "{plan} プランに含まれています"
   },
   "messageUsageStats.input": {
     "defaultMessage": "入力"
@@ -2456,6 +2435,9 @@
   "modelsBottomBar.localModelSettingsTitle": {
     "defaultMessage": "ローカルモデル設定 — {modelName}"
   },
+  "modelsBottomBar.onThisComputer": {
+    "defaultMessage": "このコンピューター上の {modelName}"
+  },
   "modelsBottomBar.resolvedModel": {
     "defaultMessage": "解決済みモデル"
   },
@@ -2531,11 +2513,23 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "無題のセッション"
   },
-  "onboarding.ceiling.always": {
-    "defaultMessage": "支払い、公開投稿、送信、削除は常に確認します。設定で変更できます。"
+  "onboarding.ceiling.least": {
+    "defaultMessage": "やり方を教えてくれる"
   },
-  "onboarding.ceiling.question": {
-    "defaultMessage": "ウェブサイト上で、エージェントは案内のみにするか、対象を指し示すか、確認のうえ操作するか、そのまま実行するか、どれにしますか?"
+  "onboarding.ceiling.most": {
+    "defaultMessage": "代わりにやってくれる"
+  },
+  "onboarding.ceiling.slider": {
+    "defaultMessage": "Skink はウェブサイトでどこまで操作しますか？"
+  },
+  "onboarding.chatgpt.failed": {
+    "defaultMessage": "サインインできませんでした。もう一度お試しください。"
+  },
+  "onboarding.chatgpt.signIn": {
+    "defaultMessage": "ChatGPT でサインイン"
+  },
+  "onboarding.chatgpt.signingIn": {
+    "defaultMessage": "ブラウザでサインインを完了してください…"
   },
   "onboarding.memory.notNow": {
     "defaultMessage": "今はしない"
@@ -2549,17 +2543,23 @@
   "onboarding.memory.yes": {
     "defaultMessage": "はい、記憶する(約1.3GBのダウンロード)"
   },
+  "onboarding.moreOptions": {
+    "defaultMessage": "その他のオプション"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "サーバーの起動中、または一時的に利用できない可能性があります。"
   },
   "onboardingGuard.checkProviderErrorTitle": {
-    "defaultMessage": "gooseサーバーに接続できません"
+    "defaultMessage": "Skink はエージェントを起動できませんでした"
+  },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink は試作中のプロトタイプです。不具合があるかもしれません。"
   },
   "onboardingGuard.retry": {
     "defaultMessage": "再試行"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "あなたのパーソナルエージェントです。始めるにはモデルを選んでください。"
+    "defaultMessage": "あなた専用のエージェント。動かし方を選んでください。"
   },
   "onboardingGuard.welcomeTitle": {
     "defaultMessage": "Skinkへようこそ"
@@ -2576,8 +2576,8 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "ローカルモデルの準備ができました"
   },
-  "otariConnect.advanced": {
-    "defaultMessage": "詳細設定"
+  "onboardingSuccess.onThisComputer": {
+    "defaultMessage": "このコンピューター上の {modelName}"
   },
   "otariConnect.apiKey": {
     "defaultMessage": "API キー"
@@ -2604,10 +2604,10 @@
     "defaultMessage": "接続"
   },
   "otariConnect.foundLocal": {
-    "defaultMessage": "Otari はこのコンピューターで動いています。"
+    "defaultMessage": "チャットはこのコンピューターに残ります。"
   },
   "otariConnect.foundRemote": {
-    "defaultMessage": "この Otari は {host} が運用しており、このコンピューター上ではありません。チャットはそのサーバーに送られます。"
+    "defaultMessage": "チャットは {host} に送られます。"
   },
   "otariConnect.insecure": {
     "defaultMessage": "https:// のアドレスを使ってください。暗号化されない http:// はこのコンピューターでのみ使えます。"
@@ -2659,9 +2659,6 @@
   },
   "otariConnect.useKey": {
     "defaultMessage": "キーを使う"
-  },
-  "otariConnect.useKeyInstead": {
-    "defaultMessage": "代わりに API キーを使う"
   },
   "otariConnect.useModel": {
     "defaultMessage": "このモデルを使う"
@@ -2873,6 +2870,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "モデルを変更しました: {previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "このコンピューター上の {modelName}"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model}（リクエスト済み）"
   },
@@ -2959,42 +2959,6 @@
   },
   "providerCard.unknownProvider": {
     "defaultMessage": "不明なプロバイダー"
-  },
-  "providerCatalogPicker.anthropicCompatible": {
-    "defaultMessage": "Anthropic互換"
-  },
-  "providerCatalogPicker.apiFormat": {
-    "defaultMessage": "API形式"
-  },
-  "providerCatalogPicker.chooseProvider": {
-    "defaultMessage": "プロバイダーを選択"
-  },
-  "providerCatalogPicker.errorPrefix": {
-    "defaultMessage": "エラー: {error}"
-  },
-  "providerCatalogPicker.loadingProviders": {
-    "defaultMessage": "プロバイダーを読み込み中..."
-  },
-  "providerCatalogPicker.modelsAvailable": {
-    "defaultMessage": "{count}個のモデルが利用可能"
-  },
-  "providerCatalogPicker.noProvidersAvailable": {
-    "defaultMessage": "利用可能なプロバイダーはありません"
-  },
-  "providerCatalogPicker.noProvidersFound": {
-    "defaultMessage": "「{query}」に一致するプロバイダーが見つかりません"
-  },
-  "providerCatalogPicker.openaiCompatible": {
-    "defaultMessage": "OpenAI互換"
-  },
-  "providerCatalogPicker.requiresEnvVar": {
-    "defaultMessage": "• {envVar} が必要"
-  },
-  "providerCatalogPicker.searchProviders": {
-    "defaultMessage": "プロバイダーを検索..."
-  },
-  "providerCatalogPicker.selectFormatDescription": {
-    "defaultMessage": "API形式とプロバイダーを選択してください。設定は自動入力されます。"
   },
   "providerConfigForm.browserWindowOpen": {
     "defaultMessage": "ログインを完了するためにブラウザーウィンドウが開きます。"
@@ -3098,9 +3062,6 @@
   "providerGrid.editProvider": {
     "defaultMessage": "プロバイダーを編集"
   },
-  "providerGrid.fromTemplateOrManual": {
-    "defaultMessage": "テンプレートまたは手動設定から"
-  },
   "providerGrid.noMatch": {
     "defaultMessage": "「{query}」に一致するプロバイダーはありません"
   },
@@ -3116,26 +3077,38 @@
   "providerSelector.addCustomProviderTitle": {
     "defaultMessage": "カスタムプロバイダーを追加"
   },
-  "providerSelector.connectProvider": {
-    "defaultMessage": "プロバイダーに接続"
+  "providerSelector.onThisComputer": {
+    "defaultMessage": "このコンピューター"
   },
-  "providerSelector.connectProviderDescription": {
-    "defaultMessage": "OpenAI、Anthropic、Googleなどに接続"
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "プライベート。すでにこのコンピューターにあります。"
   },
-  "providerSelector.localModelDescription": {
-    "defaultMessage": "モデルをダウンロードして、すべて自分のマシン上で実行します。APIキーもアカウントも不要です。"
+  "providerSelector.onThisComputerDescription": {
+    "defaultMessage": "プライベート。ダウンロードは 1 回。"
   },
-  "providerSelector.otariDescription": {
-    "defaultMessage": "このコンピューター上か、信頼できる Otari ゲートウェイに接続します。"
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "プライベート。{size}のダウンロード。"
+  },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "プライベート。より大きなコンピューターが必要です。"
+  },
+  "providerSelector.online": {
+    "defaultMessage": "オンライン"
+  },
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "{operator} が運営。数秒で準備完了。"
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "このコンピューターで動かせるため選択しました。"
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "プロバイダーを選択"
   },
-  "providerSelector.useLocalModel": {
-    "defaultMessage": "ローカルモデルを使用"
+  "providerSelector.yourAccount": {
+    "defaultMessage": "あなたのアカウント"
   },
-  "providerSelector.useOtari": {
-    "defaultMessage": "Otari を使う"
+  "providerSelector.yourAccountDescription": {
+    "defaultMessage": "ChatGPT など。"
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "プロバイダー設定"
@@ -4187,6 +4160,18 @@
   "settings.agentMaps.deleteKeptTitle": {
     "defaultMessage": "{site} についてエージェントが保持している内容を削除しますか？"
   },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "再度確認する"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "{name} を実行する前に再度確認する"
+  },
+  "settings.agentMaps.toolReadsOnly": {
+    "defaultMessage": "読み取りのみのため、確認せずに実行されます"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "確認なしで実行"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "エージェントを使用できる"
   },
@@ -4248,7 +4233,7 @@
     "defaultMessage": "Dockアイコン"
   },
   "settings.help.description": {
-    "defaultMessage": "問題の報告や新機能のリクエストでgooseの改善にご協力ください"
+    "defaultMessage": "うまくいかなかったことや欲しい機能を Skink のチームにメールで伝えます。"
   },
   "settings.help.reportBug": {
     "defaultMessage": "バグを報告"
@@ -4451,6 +4436,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "（あなたが実行。ツールはエージェントが作成）"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "（あなたが実行）"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4628,6 +4616,12 @@
   "siteToolsBench.failing": {
     "defaultMessage": "最近失敗しています"
   },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "{site} から"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "{site} から。サイト自身の説明："
+  },
   "siteToolsBench.heading": {
     "defaultMessage": "サイト用のあなたのツール"
   },
@@ -4743,7 +4737,7 @@
     "defaultMessage": "このモデルをダウンロードするには約{gb} GBの空き容量が必要です。"
   },
   "skinkLocalModels.ollamaAlready": {
-    "defaultMessage": "このコンピューターのOllamaに既にインストールされています。"
+    "defaultMessage": "すでにこのコンピューターにあります。"
   },
   "skinkLocalModels.orDownloadInstead": {
     "defaultMessage": "または、このコンピューターに適したモデルをダウンロードしてください:"
@@ -4770,7 +4764,7 @@
     "defaultMessage": "{modelName}を使用"
   },
   "skinkLocalModels.useOtariInstead": {
-    "defaultMessage": "代わりにOtariを使用"
+    "defaultMessage": "オンラインを使う"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "チャット入力のスペルをチェックします。反映するには再起動が必要です。"
@@ -5125,6 +5119,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Gooseが{toolName}を実行しようとしています。許可しますか？"
+  },
+  "tryThese.news": {
+    "defaultMessage": "今日のトップニュースを開いて、3行でまとめて。"
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "平日の夜に作れる簡単なパスタのレシピを探して開いて。"
+  },
+  "tryThese.tale": {
+    "defaultMessage": "tale.fyi を開いて、今夜読むのにいいものを探して。"
+  },
+  "tryThese.title": {
+    "defaultMessage": "試してみる"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "アップデートはバックグラウンドで自動的にダウンロードされます。"
@@ -5621,7 +5627,16 @@
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"
   },
+  "webPane.handBack": {
+    "defaultMessage": "戻す"
+  },
+  "webPane.handBackTitle": {
+    "defaultMessage": "エージェントが再びページを使えるようにする"
+  },
   "webPane.stop": {
     "defaultMessage": "Stop the agent"
+  },
+  "webPane.tookOver": {
+    "defaultMessage": "あなたが操作中です"
   }
 }

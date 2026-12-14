@@ -1,8 +1,9 @@
 // Your tools for sites, on the pane's toolbar (distro/web-panes.md, "Running
-// your tools yourself"): the tools your agent made, kept where you left them,
-// for you to run yourself with no chat and no model. What a tool says about
-// itself and what it returns are shown as plain text, never as markup: the
-// agent wrote one and the site sent the other.
+// your tools yourself"): the tools the site on screen offers of its own, and
+// the tools your agent made, kept where you left them, for you to run
+// yourself with no chat and no model. What a tool says about itself and what
+// it returns are shown as plain text, never as markup: the site or the agent
+// wrote one, and the site sent the other.
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Wrench } from 'lucide-react';
 import {
@@ -13,9 +14,16 @@ import {
   siteToolsFor,
   subscribeToMaps,
 } from '../../acp/agentMaps';
+import type { PageToolDescriptor } from '../../acp/pageTool';
+import {
+  pageToolRevision,
+  siteOwnTools,
+  subscribeToPageTools,
+  type SitePageTools,
+} from '../../acp/pagesRegistry';
 import type { SiteTool, SiteToolEntry } from '../../acp/siteTools';
 import { toolRevision, type UserRunOutcome } from '../../acp/siteToolsPane';
-import { runSiteToolByUser } from '../../acp/webPane';
+import { runPageToolByUser, runSiteToolByUser } from '../../acp/webPane';
 import { defineMessages, useIntl } from '../../i18n';
 import { Button } from '../ui/button';
 import JsonSchemaForm, { type JsonSchema } from '../ui/JsonSchemaForm';
@@ -26,6 +34,11 @@ const i18n = defineMessages({
   madeByAgent: {
     id: 'siteToolsBench.madeByAgent',
     defaultMessage: 'Made by your agent. In its words:',
+  },
+  fromSite: { id: 'siteToolsBench.fromSite', defaultMessage: 'From {site}' },
+  fromSiteWords: {
+    id: 'siteToolsBench.fromSiteWords',
+    defaultMessage: 'From {site}. In its words:',
   },
   failing: { id: 'siteToolsBench.failing', defaultMessage: 'Failed lately' },
   mayChange: {
@@ -111,6 +124,10 @@ function useYourTools(): Array<{ origin: string; tools: SiteToolEntry[] }> {
     .filter((site) => site.tools.length > 0);
 }
 
+function usePageTools(sessionId: string): readonly SitePageTools[] {
+  return useSyncExternalStore(subscribeToPageTools, () => siteOwnTools(sessionId));
+}
+
 export function SiteToolsButton({
   sessionId,
   open,
@@ -122,12 +139,13 @@ export function SiteToolsButton({
 }) {
   const intl = useIntl();
   const sites = useYourTools();
+  const pages = usePageTools(sessionId);
   // The store loads on a chat's first prompt or page; a pane opened in a
   // fresh chat would otherwise show no tools until then.
   useEffect(() => {
     void learnedMapsOn(sessionId);
   }, [sessionId]);
-  if (sites.length === 0) return null;
+  if (sites.length === 0 && !pages.some((page) => page.tools.length > 0)) return null;
   return (
     <button
       className={`no-drag rounded-md p-1.5 hover:bg-black/10 hover:text-text-primary dark:hover:bg-white/10 ${
@@ -202,35 +220,31 @@ function Outcome({ outcome, origin }: { outcome: UserRunOutcome; origin: string 
   );
 }
 
-function ToolRunner({
-  sessionId,
+type RunTool = (input: Record<string, unknown>, confirmed: boolean) => Promise<UserRunOutcome>;
+
+function ToolRunnerView({
   origin,
-  entry,
+  name,
+  provenance,
+  description,
+  tool,
+  onRun,
   onBack,
 }: {
-  sessionId: string;
   origin: string;
-  entry: SiteToolEntry;
+  name: string;
+  provenance: string;
+  description: string;
+  // null when the tool isn't kept any more.
+  tool: { destructive: boolean; inputSchema: Record<string, unknown> } | null;
+  onRun: RunTool;
   onBack: () => void;
 }) {
   const intl = useIntl();
   const site = siteHost(origin);
-  const [tool, setTool] = useState<SiteTool | null | undefined>(undefined);
   const [confirming, setConfirming] = useState<Record<string, unknown> | null>(null);
   const [running, setRunning] = useState(false);
   const [outcome, setOutcome] = useState<UserRunOutcome | null>(null);
-
-  useEffect(() => {
-    let current = true;
-    void loadSiteTool(origin, entry.name).then((loaded) => {
-      if (current) setTool(loaded ?? null);
-    });
-    return () => {
-      current = false;
-    };
-  }, [origin, entry.name]);
-
-  if (tool === undefined) return null;
 
   const run = async (input: Record<string, unknown>, confirmed: boolean) => {
     if (!tool) return;
@@ -242,13 +256,7 @@ function ToolRunner({
     setRunning(true);
     setOutcome(null);
     try {
-      const result = await runSiteToolByUser(sessionId, {
-        origin,
-        name: tool.name,
-        input,
-        revision: toolRevision(tool),
-        confirmed,
-      });
+      const result = await onRun(input, confirmed);
       if (result.kind === 'refused' && result.reason === 'confirm') setConfirming(input);
       else setOutcome(result);
     } finally {
@@ -266,10 +274,10 @@ function ToolRunner({
       </button>
       <div>
         <div className="font-medium text-text-primary">
-          {entry.name} <span className="font-normal text-text-secondary">· {site}</span>
+          {name} <span className="font-normal text-text-secondary">· {site}</span>
         </div>
-        <p className="text-xs text-text-secondary">{intl.formatMessage(i18n.madeByAgent)}</p>
-        <p className="text-sm text-text-primary">{entry.description}</p>
+        <p className="text-xs text-text-secondary">{provenance}</p>
+        <p className="text-sm text-text-primary">{description}</p>
         {tool?.destructive && (
           <p className="text-xs text-red-500">{intl.formatMessage(i18n.mayChange, { site })}</p>
         )}
@@ -312,7 +320,123 @@ function ToolRunner({
   );
 }
 
-/** The strip under the toolbar: your tools, the site on screen first. */
+function YourToolRunner({
+  sessionId,
+  origin,
+  entry,
+  onBack,
+}: {
+  sessionId: string;
+  origin: string;
+  entry: SiteToolEntry;
+  onBack: () => void;
+}) {
+  const intl = useIntl();
+  const [tool, setTool] = useState<SiteTool | null | undefined>(undefined);
+
+  useEffect(() => {
+    let current = true;
+    void loadSiteTool(origin, entry.name).then((loaded) => {
+      if (current) setTool(loaded ?? null);
+    });
+    return () => {
+      current = false;
+    };
+  }, [origin, entry.name]);
+
+  if (tool === undefined) return null;
+  return (
+    <ToolRunnerView
+      origin={origin}
+      name={entry.name}
+      provenance={intl.formatMessage(i18n.madeByAgent)}
+      description={entry.description}
+      tool={tool}
+      onBack={onBack}
+      onRun={(input, confirmed) =>
+        runSiteToolByUser(sessionId, {
+          origin,
+          name: entry.name,
+          input,
+          revision: tool ? toolRevision(tool) : '',
+          confirmed,
+        })
+      }
+    />
+  );
+}
+
+function PageToolRunner({
+  sessionId,
+  page,
+  tool,
+  onBack,
+}: {
+  sessionId: string;
+  page: SitePageTools;
+  tool: PageToolDescriptor;
+  onBack: () => void;
+}) {
+  const intl = useIntl();
+  // The tool as the user chose it: a page that rewrites it meanwhile gets a
+  // refusal on Run, never a run of what the user didn't see.
+  const [shown] = useState(tool);
+  return (
+    <ToolRunnerView
+      origin={page.origin}
+      name={shown.name}
+      provenance={intl.formatMessage(i18n.fromSiteWords, { site: siteHost(page.origin) })}
+      description={shown.description}
+      tool={{
+        destructive: shown.annotations?.destructiveHint === true,
+        inputSchema: shown.inputSchema ?? {},
+      }}
+      onBack={onBack}
+      onRun={(input, confirmed) =>
+        runPageToolByUser(sessionId, {
+          documentId: page.documentId,
+          name: shown.name,
+          input,
+          revision: pageToolRevision(shown),
+          confirmed,
+        })
+      }
+    />
+  );
+}
+
+function ToolButton({
+  name,
+  description,
+  failing,
+  onChoose,
+}: {
+  name: string;
+  description: string;
+  failing?: boolean;
+  onChoose: () => void;
+}) {
+  const intl = useIntl();
+  return (
+    <button
+      className="block w-full rounded-md px-2 py-1 text-left hover:bg-black/5 dark:hover:bg-white/5"
+      onClick={onChoose}
+      data-testid={`site-tool-${name}`}
+    >
+      <span className="text-sm font-medium text-text-primary">{name}</span>
+      {failing ? (
+        <span className="ml-2 text-xs text-red-500">{intl.formatMessage(i18n.failing)}</span>
+      ) : null}
+      <span className="block truncate text-xs text-text-secondary">{description}</span>
+    </button>
+  );
+}
+
+type Chosen =
+  | { kind: 'yours'; origin: string; name: string }
+  | { kind: 'page'; documentId: string; name: string };
+
+/** The strip under the toolbar: the site's own tools, then yours, the site on screen first. */
 export function SiteToolsStrip({
   sessionId,
   currentOrigin,
@@ -322,51 +446,85 @@ export function SiteToolsStrip({
 }) {
   const intl = useIntl();
   const sites = useYourTools();
-  const [chosen, setChosen] = useState<{ origin: string; name: string } | null>(null);
+  const pages = usePageTools(sessionId).filter((page) => page.tools.length > 0);
+  const [chosen, setChosen] = useState<Chosen | null>(null);
   const ordered = [...sites].sort(
     (a, b) => Number(b.origin === currentOrigin) - Number(a.origin === currentOrigin)
   );
-  const chosenEntry =
-    chosen && siteToolsFor(chosen.origin).find((tool) => tool.name === chosen.name);
+  const back = () => setChosen(null);
+
+  let runner = null;
+  if (chosen?.kind === 'yours') {
+    const entry = siteToolsFor(chosen.origin).find((tool) => tool.name === chosen.name);
+    if (entry) {
+      runner = (
+        <YourToolRunner
+          key={`${chosen.origin} ${chosen.name}`}
+          sessionId={sessionId}
+          origin={chosen.origin}
+          entry={entry}
+          onBack={back}
+        />
+      );
+    }
+  } else if (chosen?.kind === 'page') {
+    const page = pages.find((p) => p.documentId === chosen.documentId);
+    const tool = page?.tools.find((t) => t.name === chosen.name);
+    if (page && tool) {
+      runner = (
+        <PageToolRunner
+          key={`${page.documentId} ${tool.name}`}
+          sessionId={sessionId}
+          page={page}
+          tool={tool}
+          onBack={back}
+        />
+      );
+    }
+  }
 
   return (
     <div
       className="relative z-[60] max-h-[60%] shrink-0 overflow-auto border-b border-border-primary bg-background-primary px-3 py-2"
       data-testid="site-tools-strip"
     >
-      {chosen && chosenEntry ? (
-        <ToolRunner
-          key={`${chosen.origin} ${chosen.name}`}
-          sessionId={sessionId}
-          origin={chosen.origin}
-          entry={chosenEntry}
-          onBack={() => setChosen(null)}
-        />
-      ) : (
+      {runner ?? (
         <div className="space-y-2">
-          <p className="text-xs font-medium text-text-secondary">
-            {intl.formatMessage(i18n.heading)}
-          </p>
+          {pages.map((page) => (
+            <div key={page.documentId} className="space-y-1" data-testid="site-own-tools">
+              <p className="text-xs font-medium text-text-secondary">
+                {intl.formatMessage(i18n.fromSite, { site: siteHost(page.origin) })}
+              </p>
+              {page.tools.map((tool) => (
+                <ToolButton
+                  key={tool.name}
+                  name={tool.name}
+                  description={tool.description}
+                  onChoose={() =>
+                    setChosen({ kind: 'page', documentId: page.documentId, name: tool.name })
+                  }
+                />
+              ))}
+            </div>
+          ))}
+          {ordered.length > 0 && (
+            <p className="text-xs font-medium text-text-secondary">
+              {intl.formatMessage(i18n.heading)}
+            </p>
+          )}
           {ordered.map((site) => (
             <div key={site.origin} className="space-y-1">
               <p className="text-xs text-text-secondary">{siteHost(site.origin)}</p>
               {site.tools.map((tool) => (
-                <button
+                <ToolButton
                   key={tool.name}
-                  className="block w-full rounded-md px-2 py-1 text-left hover:bg-black/5 dark:hover:bg-white/5"
-                  onClick={() => setChosen({ origin: site.origin, name: tool.name })}
-                  data-testid={`site-tool-${tool.name}`}
-                >
-                  <span className="text-sm font-medium text-text-primary">{tool.name}</span>
-                  {tool.failures ? (
-                    <span className="ml-2 text-xs text-red-500">
-                      {intl.formatMessage(i18n.failing)}
-                    </span>
-                  ) : null}
-                  <span className="block truncate text-xs text-text-secondary">
-                    {tool.description}
-                  </span>
-                </button>
+                  name={tool.name}
+                  description={tool.description}
+                  failing={!!tool.failures}
+                  onChoose={() =>
+                    setChosen({ kind: 'yours', origin: site.origin, name: tool.name })
+                  }
+                />
               ))}
             </div>
           ))}

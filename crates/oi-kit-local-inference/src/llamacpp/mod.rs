@@ -454,7 +454,8 @@ impl LocalInferenceBackend for LlamaCppBackend {
         );
 
         Ok(Box::new(LoadedModel {
-            model,
+            cached_context: Default::default(),
+            model: Box::new(model),
             templates,
             mtmd_ctx,
         }))

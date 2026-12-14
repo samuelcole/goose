@@ -5,10 +5,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { recalledTexts, resetRecalledLedgerForTests } from './recalledLedger';
 import {
-  chooseLlmId,
+  buildMemoryCommand,
   createMemoryHost,
   DEFAULT_CONNECT_TIMEOUT_MS,
   registerMemoryIpc,
@@ -18,7 +19,9 @@ import {
 } from './memoryHost';
 import type { MemoryRuntime, MemoryRuntimeStatus } from './memoryRuntime';
 import {
+  AGENT_RECALL_LIMITS,
   DEFAULT_MEMORY_BACKEND,
+  TURN_RECALL_LIMITS,
   DEFAULT_MEMORY_MODE,
   type MemoryBackend,
   type MemorySettings,
@@ -69,6 +72,7 @@ function makeHost(opts: HostTestOptions = {}): { host: MemoryHost; storageDir: s
     connectTimeoutMs: opts.connectTimeoutMs,
     runtime: opts.runtime,
     restartBackoff: opts.restartBackoff,
+    complete: opts.complete,
   });
   hosts.push(host);
   return { host, storageDir };
@@ -203,7 +207,7 @@ describe('memoryHost', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const goodProvenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,
@@ -243,7 +247,7 @@ describe('memoryHost', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const observedProvenance = {
       source: 'observed',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: 'https://example.com',
       fragment: null,
@@ -318,7 +322,7 @@ describe('memoryHost', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const provenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,
@@ -346,7 +350,7 @@ describe('memoryHost', realServer, () => {
   });
 
   function provenanceAt(at: string) {
-    return { source: 'user_turn', chat_id: 'session-1', at, site: null, fragment: null };
+    return { source: 'user_turn', chat_id: 'earlier-chat', at, site: null, fragment: null };
   }
 
   async function hostRecallingFromFile(memories: unknown[]) {
@@ -363,6 +367,51 @@ describe('memoryHost', realServer, () => {
     await host.start();
     return host;
   }
+
+  describe('relevance floor', () => {
+    const floor = TURN_RECALL_LIMITS.minScore;
+    const at = (day: number) => provenanceAt(`2026-12-0${day}T00:00:00Z`);
+
+    it('sets the floor that keeps most relevant facts and drops most unrelated ones', () => {
+      // Chosen from recall scores on a store of model-written facts; see memory.md.
+      expect(floor).toBe(0.25);
+    });
+
+    it('keeps out of a turn every memory scoring under the floor', async () => {
+      const relevant = { content: 'The user does not eat meat.', provenance: at(1), score: 0.41 };
+      const atFloor = { content: 'The user only has a hob.', provenance: at(2), score: floor };
+      const weak = { content: 'The user supports Hibs.', provenance: at(3), score: floor - 0.01 };
+      const host = await hostRecallingFromFile([relevant, atFloor, weak]);
+
+      expect(await host.recallForTurn('session-1', 'what should I cook?')).toEqual([
+        atFloor,
+        relevant,
+      ]);
+    });
+
+    it('adds nothing to a turn when no memory reaches the floor', async () => {
+      const host = await hostRecallingFromFile([
+        { content: 'The user supports Hibs.', provenance: at(1), score: 0.2 },
+        { content: 'The user grew up in Inverness.', provenance: at(2), score: 0.12 },
+      ]);
+
+      expect(await host.recallForTurn('session-1', "what's the capital of Australia?")).toEqual([]);
+    });
+
+    it('keeps a memory from a server that sends no score', async () => {
+      const unscored = { content: 'The user does not eat meat.', provenance: at(1) };
+      const host = await hostRecallingFromFile([unscored]);
+
+      expect(await host.recallForTurn('session-1', 'what should I cook?')).toEqual([unscored]);
+    });
+
+    it("leaves the agent's own recall unfiltered", async () => {
+      const weak = { content: 'The user supports Hibs.', provenance: at(1), score: 0.1 };
+      const host = await hostRecallingFromFile([weak]);
+
+      expect(await host.recallForAgent('session-1', 'football', 3)).toEqual([weak]);
+    });
+  });
 
   it('lists recalled memories newest first, so a later memory overrides an earlier one', async () => {
     const date = {
@@ -427,7 +476,7 @@ describe('memoryHost', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const provenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,
@@ -450,12 +499,89 @@ describe('memoryHost', realServer, () => {
     expect(recalledTexts('session-1')).toEqual(['agent recalled this']);
   });
 
+  describe('the message behind a memory the model wrote', () => {
+    const fact = 'The user is vegetarian.';
+    const said = "oh can you show me vegetarian recipes, i don't eat meat";
+
+    async function hostWithSource(memories: unknown[]) {
+      const storageDir = makeTmpDir();
+      const resultPath = path.join(storageDir, 'recall-result.json');
+      const logPath = path.join(storageDir, 'calls.log');
+      fs.writeFileSync(resultPath, JSON.stringify({ memories }));
+      const { host } = makeHost({
+        storageDir,
+        env: {
+          ...process.env,
+          SKINK_MEMORY_COMMAND: fakeServerCommand([
+            '--recall-result-file',
+            resultPath,
+            '--log',
+            logPath,
+          ]),
+        },
+      });
+      await host.start();
+      const recallArguments = () =>
+        readLogLines(logPath)
+          .filter((entry) => entry.tool === 'recall')
+          .map((entry) => entry.arguments);
+      return { host, recallArguments };
+    }
+
+    it('reaches the agent only when it asks, and is recorded as recalled text', async () => {
+      const provenance = provenanceAt('2026-12-01T00:00:00Z');
+      const { host, recallArguments } = await hostWithSource([
+        { content: fact, provenance, source: said },
+      ]);
+
+      expect(await host.recallForAgent('session-1', 'diet', 3, true)).toEqual([
+        { content: fact, provenance, source: said },
+      ]);
+      expect(recallArguments()).toEqual([{ query: 'diet', top_k: 3, with_source: true }]);
+      expect(recalledTexts('session-1')).toEqual([fact, said]);
+    });
+
+    it('is never sent with a recall that did not ask for it', async () => {
+      const provenance = provenanceAt('2026-12-01T00:00:00Z');
+      const { host, recallArguments } = await hostWithSource([
+        { content: fact, provenance, source: said },
+      ]);
+
+      expect(await host.recallForAgent('session-1', 'diet', 3)).toEqual([
+        { content: fact, provenance },
+      ]);
+      // Another chat: turn recall leaves out what this one already recalled.
+      expect(await host.recallForTurn('session-2', 'what should I cook?')).toEqual([
+        { content: fact, provenance },
+      ]);
+      for (const args of recallArguments()) expect(args).not.toHaveProperty('with_source');
+      expect(recalledTexts('session-1')).not.toContain(said);
+      expect(recalledTexts('session-2')).not.toContain(said);
+    });
+
+    it('counts against the per-memory cap, like the memory itself', async () => {
+      const provenance = provenanceAt('2026-12-01T00:00:00Z');
+      const { host } = await hostWithSource([
+        { content: fact, provenance, source: 'x'.repeat(AGENT_RECALL_LIMITS.maxCharsPerMemory) },
+      ]);
+
+      expect(await host.recallForAgent('session-1', 'diet', 3, true)).toEqual([]);
+    });
+
+    it('drops a memory whose source is not text', async () => {
+      const provenance = provenanceAt('2026-12-01T00:00:00Z');
+      const { host } = await hostWithSource([{ content: fact, provenance, source: 42 }]);
+
+      expect(await host.recallForAgent('session-1', 'diet', 3, true)).toEqual([]);
+    });
+  });
+
   async function hostRecalling(count: number, content: (i: number) => string) {
     const storageDir = makeTmpDir();
     const resultPath = path.join(storageDir, 'recall-result.json');
     const provenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,
@@ -500,6 +626,57 @@ describe('memoryHost', realServer, () => {
     expect(result.map((memory) => memory.content[0])).toEqual(
       Array.from({ length: 10 }, (_, i) => `${i}`)
     );
+  });
+
+  it("turn recall leaves out this chat's own typed messages, which the chat already holds", async () => {
+    const own = {
+      content: 'what did critics say about the ending?',
+      provenance: { ...provenanceAt('2026-12-13T03:00:00Z'), chat_id: 'session-1' },
+    };
+    const ownBrowsing = {
+      content: 'Read three reviews of Whiplash on rogerebert.com.',
+      provenance: {
+        source: 'observed',
+        chat_id: 'session-1',
+        at: '2026-12-13T03:05:00Z',
+        site: 'https://www.rogerebert.com',
+        fragment: null,
+      },
+    };
+    const earlier = {
+      content: 'I play the drums.',
+      provenance: provenanceAt('2026-12-01T00:00:00Z'),
+    };
+    const host = await hostRecallingFromFile([own, ownBrowsing, earlier]);
+
+    expect(await host.recallForTurn('session-1', 'the ending')).toEqual([ownBrowsing, earlier]);
+    expect(await host.recallForTurn('session-2', 'the ending')).toEqual([
+      ownBrowsing,
+      own,
+      earlier,
+    ]);
+  });
+
+  it('turn recall leaves out what this chat was already given, and fills from further down', async () => {
+    const host = await hostRecalling(8, (i) => `memory ${i}`);
+
+    const first = await host.recallForTurn('session-1', 'query');
+    const second = await host.recallForTurn('session-1', 'query');
+
+    expect(first.map((memory) => memory.content).sort()).toEqual([
+      'memory 0',
+      'memory 1',
+      'memory 2',
+      'memory 3',
+      'memory 4',
+    ]);
+    expect(second.map((memory) => memory.content).sort()).toEqual([
+      'memory 5',
+      'memory 6',
+      'memory 7',
+    ]);
+    expect(await host.recallForTurn('session-1', 'query')).toEqual([]);
+    expect(await host.recallForTurn('session-2', 'query')).toHaveLength(5);
   });
 
   it('recallForTurn keeps its own limit of 5 when the server returns more', async () => {
@@ -599,7 +776,7 @@ describe('memoryHost', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const provenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,
@@ -654,21 +831,6 @@ describe('memoryHost', realServer, () => {
     await expect.poll(() => isAlive(pid), { timeout: 3000 }).toBe(false);
   });
 
-  it('gives the server no provider key when no model is configured', async () => {
-    const storageDir = makeTmpDir();
-    const envFile = path.join(storageDir, 'env.json');
-    const env: Record<string, string | undefined> = {
-      ...process.env,
-      GOOSE_PROVIDER: 'anthropic',
-      ANTHROPIC_API_KEY: 'test-key',
-      SKINK_MEMORY_COMMAND: fakeServerCommand(['--env-keys-file', envFile]),
-    };
-    delete env.GOOSE_MODEL;
-    const { host } = makeHost({ storageDir, env });
-    await host.start();
-    expect(JSON.parse(fs.readFileSync(envFile, 'utf8'))).not.toContain('ANTHROPIC_API_KEY');
-  });
-
   it('stops a server that finishes connecting after the backend was switched away', async () => {
     const storageDir = makeTmpDir();
     const pidFile = path.join(storageDir, 'server.pid');
@@ -696,7 +858,7 @@ describe('memoryHost', realServer, () => {
     const pidFile = path.join(storageDir, 'server.pid');
     const provenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,
@@ -759,7 +921,7 @@ describe('memoryHost', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const provenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,
@@ -791,7 +953,7 @@ describe('memoryHost', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const provenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,
@@ -825,7 +987,7 @@ describe('memoryHost', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const provenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,
@@ -956,54 +1118,109 @@ describe('agent maps in the memory server', realServer, () => {
 });
 
 describe('memory server environment', () => {
-  it('passes the provider key when a provider and model are configured', async () => {
+  it('gives the server no provider, model or key, whatever goose is set to', async () => {
     const keys = await childEnvKeys({
       GOOSE_PROVIDER: 'anthropic',
       GOOSE_MODEL: 'claude-x',
       ANTHROPIC_API_KEY: 'test-key',
-    });
-    expect(keys).toContain('ANTHROPIC_API_KEY');
-  });
-
-  it('passes OLLAMA_HOST for an Ollama model', async () => {
-    const keys = await childEnvKeys({
-      GOOSE_PROVIDER: 'ollama',
-      GOOSE_MODEL: 'llama3',
+      OPENAI_API_KEY: 'test-key',
       OLLAMA_HOST: 'http://127.0.0.1:11434',
     });
-    expect(keys).toContain('OLLAMA_HOST');
+    for (const name of [
+      'GOOSE_PROVIDER',
+      'GOOSE_MODEL',
+      'ANTHROPIC_API_KEY',
+      'OPENAI_API_KEY',
+      'OLLAMA_HOST',
+    ]) {
+      expect(keys).not.toContain(name);
+    }
+    expect(keys).toContain('HF_HOME');
   });
 
-  it('withholds OLLAMA_HOST when no model is configured', async () => {
-    const keys = await childEnvKeys({
-      GOOSE_PROVIDER: 'ollama',
-      OLLAMA_HOST: 'http://127.0.0.1:11434',
+  it("starts the server to think with the app's model", () => {
+    const command = buildMemoryCommand({
+      env: { GOOSE_PROVIDER: 'ollama', GOOSE_MODEL: 'llama3' },
+      storageDir: '/data/skink-memory',
+      isPackaged: true,
+      installedServer: '/runtime/bin/skink-memory',
     });
-    expect(keys).not.toContain('OLLAMA_HOST');
+    const args = command?.args ?? [];
+    expect(args[args.indexOf('--llm') + 1]).toBe('client');
+    expect(args.join(' ')).not.toContain('llama3');
   });
 });
 
-describe('chooseLlmId', () => {
-  it('is none with no goose provider/model in the env', () => {
-    expect(chooseLlmId({})).toBe('none');
+describe("the memory server thinks with the app's model", realServer, () => {
+  function sampleOnRetain(): { logPath: string; env: Record<string, string | undefined> } {
+    const logPath = path.join(makeTmpDir(), 'server.log');
+    return {
+      logPath,
+      env: {
+        ...process.env,
+        SKINK_MEMORY_COMMAND: fakeServerCommand(['--log', logPath, '--sample-on-retain', '1']),
+      },
+    };
+  }
+
+  it("answers the server's model requests with the app's model", async () => {
+    const { logPath, env } = sampleOnRetain();
+    const complete = vi.fn(async () => '{"relationship": "unrelated"}');
+    const { host } = makeHost({ env, complete });
+    await host.start();
+    await host.retainUserTurn('s', 'I like green');
+
+    await waitUntil(() => readLogLines(logPath).some((e) => e.tool === 'sample'));
+    expect(complete).toHaveBeenCalledWith({
+      system: 'judge',
+      messages: [{ role: 'user', text: 'I like green' }],
+    });
+    expect(readLogLines(logPath).find((e) => e.tool === 'sample')).toMatchObject({
+      sampling: true,
+      reply: '{"relationship": "unrelated"}',
+    });
   });
 
-  it('uses ollama:<model> for the ollama provider without needing a key', () => {
-    expect(chooseLlmId({ GOOSE_PROVIDER: 'ollama', GOOSE_MODEL: 'llama3' })).toBe('ollama:llama3');
+  it('waits for a retain longer than the server waits for the model', async () => {
+    const callTool = vi.spyOn(Client.prototype, 'callTool');
+    const { host } = makeHost({
+      env: { ...process.env, SKINK_MEMORY_COMMAND: fakeServerCommand([]) },
+    });
+    await host.start();
+    await host.retainUserTurn('s', 'I like green');
+    const retainCall = callTool.mock.calls.find(([params]) => params.name === 'retain');
+    // distro/memory's sampling.py waits up to 90 seconds for the model, and a
+    // retain can queue behind another that's waiting.
+    expect(retainCall?.[2]?.timeout).toBeGreaterThan(2 * 90_000);
+    callTool.mockRestore();
   });
 
-  it('is none for a keyed provider whose key env var is absent', () => {
-    expect(chooseLlmId({ GOOSE_PROVIDER: 'anthropic', GOOSE_MODEL: 'claude-x' })).toBe('none');
+  it("tells the server no model answered when the app's model fails", async () => {
+    const { logPath, env } = sampleOnRetain();
+    const complete = vi.fn(async () => {
+      throw new Error('provider says no: account 1234');
+    });
+    const { host } = makeHost({ env, complete });
+    await host.start();
+    await host.retainUserTurn('s', 'I like green');
+
+    await waitUntil(() => readLogLines(logPath).some((e) => e.tool === 'sample'));
+    const sample = readLogLines(logPath).find((e) => e.tool === 'sample');
+    expect(sample?.error).toBeTruthy();
+    // The provider's own error can name the user's account.
+    expect(String(sample?.error)).not.toContain('1234');
   });
 
-  it('uses <provider>:<model> when that provider key is present in the env', () => {
-    expect(
-      chooseLlmId({
-        GOOSE_PROVIDER: 'anthropic',
-        GOOSE_MODEL: 'claude-x',
-        ANTHROPIC_API_KEY: 'test-key',
-      })
-    ).toBe('anthropic:claude-x');
+  it('offers the server no model when the app has none to give', async () => {
+    const { logPath, env } = sampleOnRetain();
+    const { host } = makeHost({ env });
+    await host.start();
+    await host.retainUserTurn('s', 'I like green');
+
+    await waitUntil(() => readLogLines(logPath).some((e) => e.tool === 'sample'));
+    expect(readLogLines(logPath).find((e) => e.tool === 'sample')).toMatchObject({
+      sampling: false,
+    });
   });
 });
 
@@ -1218,7 +1435,7 @@ describe('memoryHost after the server stops unexpectedly', realServer, () => {
     const resultPath = path.join(storageDir, 'recall-result.json');
     const provenance = {
       source: 'user_turn',
-      chat_id: 'session-1',
+      chat_id: 'earlier-chat',
       at: new Date().toISOString(),
       site: null,
       fragment: null,

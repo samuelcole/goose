@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "是"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "是，此工具不再詢問"
+  },
   "acting.yourTool": {
     "defaultMessage": "你的代理為此網站製作的工具。用它的話說："
   },
@@ -407,6 +410,9 @@
   "costTracker.costUnavailable": {
     "defaultMessage": "{model} 無可用的費用資料（輸入 {inputTokens} 個詞元，輸出 {outputTokens} 個詞元）"
   },
+  "costTracker.includedInPlan": {
+    "defaultMessage": "包含在你的 {plan} 方案中,該方案有使用上限。按 API 價格,此對話約需 {cost}。"
+  },
   "costTracker.inputOutputTooltip": {
     "defaultMessage": "輸入：{inputTokens} 個詞元（{inputCost}）｜輸出：{outputTokens} 個詞元（{outputCost}）"
   },
@@ -728,9 +734,6 @@
   "customProviderForm.apiUrlRequired": {
     "defaultMessage": "API URL 為必填"
   },
-  "customProviderForm.attachments": {
-    "defaultMessage": "附件"
-  },
   "customProviderForm.authHint": {
     "defaultMessage": "Ollama 等本機 LLM 通常不需要 API 金鑰。"
   },
@@ -740,26 +743,11 @@
   "customProviderForm.availableModels": {
     "defaultMessage": "可用模型（以逗號分隔）"
   },
-  "customProviderForm.back": {
-    "defaultMessage": "← 返回"
-  },
   "customProviderForm.cancel": {
     "defaultMessage": "取消"
   },
   "customProviderForm.cannotDeleteActive": {
     "defaultMessage": "此供應商目前正在使用中，無法刪除。請先切換至其他模型。"
-  },
-  "customProviderForm.chooseSetup": {
-    "defaultMessage": "選擇您要設定供應商的方式。"
-  },
-  "customProviderForm.clear": {
-    "defaultMessage": "清除"
-  },
-  "customProviderForm.configureManually": {
-    "defaultMessage": "手動設定"
-  },
-  "customProviderForm.configureManuallyDesc": {
-    "defaultMessage": "自行輸入所有供應商詳細資料"
   },
   "customProviderForm.confirmDelete": {
     "defaultMessage": "確認刪除"
@@ -791,9 +779,6 @@
   "customProviderForm.displayNameRequired": {
     "defaultMessage": "顯示名稱為必填"
   },
-  "customProviderForm.docs": {
-    "defaultMessage": "文件"
-  },
   "customProviderForm.headerBothRequired": {
     "defaultMessage": "標頭名稱與值都必須輸入"
   },
@@ -821,17 +806,8 @@
   "customProviderForm.providerType": {
     "defaultMessage": "供應商類型"
   },
-  "customProviderForm.reasoning": {
-    "defaultMessage": "推理"
-  },
   "customProviderForm.requiresApiKey": {
     "defaultMessage": "此供應商需要 API 金鑰"
-  },
-  "customProviderForm.startFromTemplate": {
-    "defaultMessage": "從供應商範本開始"
-  },
-  "customProviderForm.startFromTemplateDesc": {
-    "defaultMessage": "選擇一個已知的供應商，我們會自動填入設定"
   },
   "customProviderForm.submitError": {
     "defaultMessage": "無法儲存供應商。請檢查您的設定後再試一次。"
@@ -839,14 +815,8 @@
   "customProviderForm.supportsStreaming": {
     "defaultMessage": "供應商支援串流回應"
   },
-  "customProviderForm.toolCalling": {
-    "defaultMessage": "工具呼叫"
-  },
   "customProviderForm.updateProvider": {
     "defaultMessage": "更新供應商"
-  },
-  "customProviderForm.usingTemplate": {
-    "defaultMessage": "使用範本：{name}"
   },
   "customProviderForm.valuePlaceholder": {
     "defaultMessage": "值"
@@ -894,7 +864,7 @@
     "defaultMessage": "顯示 {count} 個選項"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "如果您要回報錯誤，建議將診斷報告一併附上。"
+    "defaultMessage": "如果透過電子郵件傳送錯誤報告，請盡量附上診斷報告。"
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "取消"
@@ -903,7 +873,7 @@
     "defaultMessage": "設定項目"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "您可以下載診斷 JSON 報告與團隊分享，或直接在 GitHub 上回報錯誤並預先填入您的系統詳細資料。診斷報告包含下列內容："
+    "defaultMessage": "下載診斷報告，或透過電子郵件向 Skink 團隊傳送已填好系統資訊的錯誤報告。診斷報告包含："
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "無法下載診斷報告"
@@ -918,7 +888,7 @@
     "defaultMessage": "正在下載…"
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "在 GitHub 上回報錯誤"
+    "defaultMessage": "透過電子郵件回報錯誤"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "最近的記錄檔"
@@ -1863,7 +1833,7 @@
     "defaultMessage": "Unmute microphone"
   },
   "liveVoiceSettings.description": {
-    "defaultMessage": "與 Goose 進行即時語音對話"
+    "defaultMessage": "與 Skink 進行即時語音對話"
   },
   "liveVoiceSettings.title": {
     "defaultMessage": "即時語音"
@@ -2090,6 +2060,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "調整子母畫面視窗大小"
   },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "僅當該網站在窗格中開啟且已允許存取時，才會顯示該網站的檢視。"
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{找到 # 個項目} other{找到 # 個項目}}"
   },
@@ -2171,6 +2144,9 @@
   "messageQueue.waiting": {
     "defaultMessage": "等待中"
   },
+  "messageUsageStats.apiPrices": {
+    "defaultMessage": "按 API 價格"
+  },
   "messageUsageStats.cacheHitRate": {
     "defaultMessage": "（佔輸入的 {percent}%）"
   },
@@ -2191,6 +2167,9 @@
   },
   "messageUsageStats.firstToken": {
     "defaultMessage": "首個詞元"
+  },
+  "messageUsageStats.includedInPlan": {
+    "defaultMessage": "包含在你的 {plan} 方案中"
   },
   "messageUsageStats.input": {
     "defaultMessage": "輸入"
@@ -2456,6 +2435,9 @@
   "modelsBottomBar.localModelSettingsTitle": {
     "defaultMessage": "本機模型設定 — {modelName}"
   },
+  "modelsBottomBar.onThisComputer": {
+    "defaultMessage": "這台電腦上的 {modelName}"
+  },
   "modelsBottomBar.resolvedModel": {
     "defaultMessage": "已解析的模型"
   },
@@ -2531,11 +2513,23 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "未命名工作階段"
   },
-  "onboarding.ceiling.always": {
-    "defaultMessage": "付款、公開發布、傳送和刪除一律會詢問。你可以在設定中變更此項。"
+  "onboarding.ceiling.least": {
+    "defaultMessage": "教我怎麼做"
   },
-  "onboarding.ceiling.question": {
-    "defaultMessage": "在網站上，你的代理應該只提供引導、指出重點、經你同意後點擊，還是直接執行？"
+  "onboarding.ceiling.most": {
+    "defaultMessage": "幫我完成"
+  },
+  "onboarding.ceiling.slider": {
+    "defaultMessage": "Skink 在網站上應該做多少？"
+  },
+  "onboarding.chatgpt.failed": {
+    "defaultMessage": "登入失敗，請再試一次。"
+  },
+  "onboarding.chatgpt.signIn": {
+    "defaultMessage": "使用 ChatGPT 登入"
+  },
+  "onboarding.chatgpt.signingIn": {
+    "defaultMessage": "請在瀏覽器中完成登入…"
   },
   "onboarding.memory.notNow": {
     "defaultMessage": "現在不要"
@@ -2549,17 +2543,23 @@
   "onboarding.memory.yes": {
     "defaultMessage": "是，記住(將下載約 1.3 GB)"
   },
+  "onboarding.moreOptions": {
+    "defaultMessage": "更多選項"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "伺服器可能正在啟動或暫時無法使用。"
   },
   "onboardingGuard.checkProviderErrorTitle": {
-    "defaultMessage": "無法連線到 Goose 伺服器"
+    "defaultMessage": "Skink 無法啟動它的代理"
+  },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink 是一個探索性原型，可能還有不完善之處。"
   },
   "onboardingGuard.retry": {
     "defaultMessage": "重試"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "您的個人代理。選擇一個模型即可開始使用。"
+    "defaultMessage": "你的個人代理。選擇它的運作方式。"
   },
   "onboardingGuard.welcomeTitle": {
     "defaultMessage": "歡迎使用 Skink"
@@ -2576,8 +2576,8 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "本機模型已就緒"
   },
-  "otariConnect.advanced": {
-    "defaultMessage": "進階"
+  "onboardingSuccess.onThisComputer": {
+    "defaultMessage": "這台電腦上的 {modelName}"
   },
   "otariConnect.apiKey": {
     "defaultMessage": "API 金鑰"
@@ -2604,10 +2604,10 @@
     "defaultMessage": "連線"
   },
   "otariConnect.foundLocal": {
-    "defaultMessage": "Otari 正在這台電腦上執行。"
+    "defaultMessage": "你的聊天內容會留在這台電腦上。"
   },
   "otariConnect.foundRemote": {
-    "defaultMessage": "這個 Otari 由 {host} 營運，不在這台電腦上。你的聊天會傳送到該伺服器。"
+    "defaultMessage": "你的聊天內容會傳送到 {host}。"
   },
   "otariConnect.insecure": {
     "defaultMessage": "請使用 https:// 位址。一般 http:// 只適用於這台電腦。"
@@ -2659,9 +2659,6 @@
   },
   "otariConnect.useKey": {
     "defaultMessage": "使用金鑰"
-  },
-  "otariConnect.useKeyInstead": {
-    "defaultMessage": "改用 API 金鑰"
   },
   "otariConnect.useModel": {
     "defaultMessage": "使用此模型"
@@ -2873,6 +2870,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "模型已變更：{previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "這台電腦上的 {modelName}"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model} (已請求)"
   },
@@ -2959,42 +2959,6 @@
   },
   "providerCard.unknownProvider": {
     "defaultMessage": "未知的提供者"
-  },
-  "providerCatalogPicker.anthropicCompatible": {
-    "defaultMessage": "Anthropic 相容"
-  },
-  "providerCatalogPicker.apiFormat": {
-    "defaultMessage": "API 格式"
-  },
-  "providerCatalogPicker.chooseProvider": {
-    "defaultMessage": "選擇提供者"
-  },
-  "providerCatalogPicker.errorPrefix": {
-    "defaultMessage": "錯誤：{error}"
-  },
-  "providerCatalogPicker.loadingProviders": {
-    "defaultMessage": "正在載入提供者..."
-  },
-  "providerCatalogPicker.modelsAvailable": {
-    "defaultMessage": "{count} 個可用模型"
-  },
-  "providerCatalogPicker.noProvidersAvailable": {
-    "defaultMessage": "沒有可用的提供者"
-  },
-  "providerCatalogPicker.noProvidersFound": {
-    "defaultMessage": "找不到符合「{query}」的提供者"
-  },
-  "providerCatalogPicker.openaiCompatible": {
-    "defaultMessage": "OpenAI 相容"
-  },
-  "providerCatalogPicker.requiresEnvVar": {
-    "defaultMessage": "• 需要 {envVar}"
-  },
-  "providerCatalogPicker.searchProviders": {
-    "defaultMessage": "搜尋提供者..."
-  },
-  "providerCatalogPicker.selectFormatDescription": {
-    "defaultMessage": "選取 API 格式與提供者。我們會為您自動填入組態。"
   },
   "providerConfigForm.browserWindowOpen": {
     "defaultMessage": "將開啟瀏覽器視窗供您完成登入。"
@@ -3098,9 +3062,6 @@
   "providerGrid.editProvider": {
     "defaultMessage": "編輯提供者"
   },
-  "providerGrid.fromTemplateOrManual": {
-    "defaultMessage": "從範本或手動設定"
-  },
   "providerGrid.noMatch": {
     "defaultMessage": "沒有符合 \"{query}\" 的提供者"
   },
@@ -3116,26 +3077,38 @@
   "providerSelector.addCustomProviderTitle": {
     "defaultMessage": "新增自訂提供者"
   },
-  "providerSelector.connectProvider": {
-    "defaultMessage": "連線到提供者"
+  "providerSelector.onThisComputer": {
+    "defaultMessage": "在這台電腦上"
   },
-  "providerSelector.connectProviderDescription": {
-    "defaultMessage": "連線到 OpenAI、Anthropic、Google 等"
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "私密。已在這台電腦上。"
   },
-  "providerSelector.localModelDescription": {
-    "defaultMessage": "下載模型並完全在您的電腦上執行。無需 API 金鑰，無需帳號。"
+  "providerSelector.onThisComputerDescription": {
+    "defaultMessage": "私密，只需下載一次。"
   },
-  "providerSelector.otariDescription": {
-    "defaultMessage": "連線到 Otari 閘道，可以在這台電腦上，也可以是你信任的伺服器。"
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "私密。{size} 下載。"
+  },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "私密。需要規格更高的電腦。"
+  },
+  "providerSelector.online": {
+    "defaultMessage": "線上"
+  },
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "由 {operator} 營運。幾秒內就緒。"
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "已選擇，因為這台電腦可以執行它。"
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "選取提供者"
   },
-  "providerSelector.useLocalModel": {
-    "defaultMessage": "使用本機模型"
+  "providerSelector.yourAccount": {
+    "defaultMessage": "你的帳戶"
   },
-  "providerSelector.useOtari": {
-    "defaultMessage": "使用 Otari"
+  "providerSelector.yourAccountDescription": {
+    "defaultMessage": "ChatGPT 等。"
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "提供者組態設定"
@@ -4187,6 +4160,18 @@
   "settings.agentMaps.deleteKeptTitle": {
     "defaultMessage": "刪除你的代理程式保存的關於 {site} 的內容？"
   },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "重新詢問"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "執行 {name} 前重新詢問"
+  },
+  "settings.agentMaps.toolReadsOnly": {
+    "defaultMessage": "僅讀取，因此無需詢問即可執行"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "無需詢問即可執行"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "可以使用你的代理程式"
   },
@@ -4248,7 +4233,7 @@
     "defaultMessage": "Dock 圖示"
   },
   "settings.help.description": {
-    "defaultMessage": "回報問題或申請新功能，協助我們改善 goose"
+    "defaultMessage": "透過電子郵件告訴 Skink 團隊哪裡出了問題或你想要什麼。"
   },
   "settings.help.reportBug": {
     "defaultMessage": "回報錯誤"
@@ -4451,6 +4436,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "（由你執行；工具由你的代理程式製作）"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "（你執行的）"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4628,6 +4616,12 @@
   "siteToolsBench.failing": {
     "defaultMessage": "最近失敗過"
   },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "來自 {site}"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "來自 {site}。原話："
+  },
   "siteToolsBench.heading": {
     "defaultMessage": "你的網站工具"
   },
@@ -4743,7 +4737,7 @@
     "defaultMessage": "此模型下載需要約 {gb} GB 的可用空間。"
   },
   "skinkLocalModels.ollamaAlready": {
-    "defaultMessage": "這台電腦上的 Ollama 已安裝。"
+    "defaultMessage": "已在這台電腦上。"
   },
   "skinkLocalModels.orDownloadInstead": {
     "defaultMessage": "或者，下載適合這台電腦的模型："
@@ -4770,7 +4764,7 @@
     "defaultMessage": "使用 {modelName}"
   },
   "skinkLocalModels.useOtariInstead": {
-    "defaultMessage": "改用 Otari"
+    "defaultMessage": "改用線上"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "檢查聊天輸入中的拼字。需重新啟動才會生效。"
@@ -5125,6 +5119,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Goose 想要呼叫 {toolName}。要允許嗎？"
+  },
+  "tryThese.news": {
+    "defaultMessage": "打開今天的頭條新聞，用三行概括。"
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "找一個簡單的平日晚餐義大利麵食譜並打開它。"
+  },
+  "tryThese.tale": {
+    "defaultMessage": "打開 tale.fyi，幫我找點今晚值得讀的東西。"
+  },
+  "tryThese.title": {
+    "defaultMessage": "試試這些"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "Goose 會在背景下載更新，並於您下次結束或重新啟動時安裝。"
@@ -5621,7 +5627,16 @@
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"
   },
+  "webPane.handBack": {
+    "defaultMessage": "交還"
+  },
+  "webPane.handBackTitle": {
+    "defaultMessage": "讓代理程式重新使用此頁面"
+  },
   "webPane.stop": {
     "defaultMessage": "Stop the agent"
+  },
+  "webPane.tookOver": {
+    "defaultMessage": "你已接手"
   }
 }

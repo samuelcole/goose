@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "예"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "예, 이 도구는 다시 묻지 않기"
+  },
   "acting.yourTool": {
     "defaultMessage": "에이전트가 이 사이트용으로 만든 도구입니다. 에이전트의 설명:"
   },
@@ -407,6 +410,9 @@
   "costTracker.costUnavailable": {
     "defaultMessage": "{model}({inputTokens} 입력, {outputTokens} 출력 토큰)에 대한 비용 데이터는 제공되지 않습니다."
   },
+  "costTracker.includedInPlan": {
+    "defaultMessage": "사용 한도가 있는 {plan} 요금제에 포함되어 있습니다. API 가격으로는 이 채팅에 약 {cost}이(가) 듭니다."
+  },
   "costTracker.inputOutputTooltip": {
     "defaultMessage": "입력: {inputTokens} 토큰({inputCost}) | 출력: {outputTokens} 토큰({outputCost})"
   },
@@ -728,9 +734,6 @@
   "customProviderForm.apiUrlRequired": {
     "defaultMessage": "API URL은 필수입니다"
   },
-  "customProviderForm.attachments": {
-    "defaultMessage": "첨부파일"
-  },
   "customProviderForm.authHint": {
     "defaultMessage": "Ollama와 같은 로컬 LLM에는 일반적으로 API 키가 필요하지 않습니다."
   },
@@ -740,26 +743,11 @@
   "customProviderForm.availableModels": {
     "defaultMessage": "사용 가능한 모델(쉼표로 구분)"
   },
-  "customProviderForm.back": {
-    "defaultMessage": "← 뒤로"
-  },
   "customProviderForm.cancel": {
     "defaultMessage": "취소"
   },
   "customProviderForm.cannotDeleteActive": {
     "defaultMessage": "현재 사용 중인 동안에는 이 제공업체를 삭제할 수 없습니다. 먼저 다른 모델로 전환해 주세요."
-  },
-  "customProviderForm.chooseSetup": {
-    "defaultMessage": "제공업체 설정 방법을 선택하세요."
-  },
-  "customProviderForm.clear": {
-    "defaultMessage": "지우기"
-  },
-  "customProviderForm.configureManually": {
-    "defaultMessage": "수동으로 구성"
-  },
-  "customProviderForm.configureManuallyDesc": {
-    "defaultMessage": "모든 제공업체 세부정보를 직접 입력하세요."
   },
   "customProviderForm.confirmDelete": {
     "defaultMessage": "삭제 확인"
@@ -791,9 +779,6 @@
   "customProviderForm.displayNameRequired": {
     "defaultMessage": "표시 이름은 필수 항목입니다."
   },
-  "customProviderForm.docs": {
-    "defaultMessage": "문서"
-  },
   "customProviderForm.headerBothRequired": {
     "defaultMessage": "헤더 이름과 값을 모두 입력해야 합니다."
   },
@@ -821,17 +806,8 @@
   "customProviderForm.providerType": {
     "defaultMessage": "제공업체 유형"
   },
-  "customProviderForm.reasoning": {
-    "defaultMessage": "추론"
-  },
   "customProviderForm.requiresApiKey": {
     "defaultMessage": "이 제공업체에는 API 키가 필요합니다"
-  },
-  "customProviderForm.startFromTemplate": {
-    "defaultMessage": "제공업체 템플릿에서 시작"
-  },
-  "customProviderForm.startFromTemplateDesc": {
-    "defaultMessage": "알려진 제공업체를 선택하면 구성이 자동으로 채워집니다."
   },
   "customProviderForm.submitError": {
     "defaultMessage": "제공업체를 저장하지 못했습니다. 설정을 확인하고 다시 시도하세요."
@@ -839,14 +815,8 @@
   "customProviderForm.supportsStreaming": {
     "defaultMessage": "제공업체는 스트리밍 응답을 지원합니다."
   },
-  "customProviderForm.toolCalling": {
-    "defaultMessage": "도구 호출"
-  },
   "customProviderForm.updateProvider": {
     "defaultMessage": "제공업체 업데이트"
-  },
-  "customProviderForm.usingTemplate": {
-    "defaultMessage": "템플릿 사용: {name}"
   },
   "customProviderForm.valuePlaceholder": {
     "defaultMessage": "값"
@@ -894,7 +864,7 @@
     "defaultMessage": "{count} 옵션 표시"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "버그를 신고하는 경우 진단 보고서를 첨부해 보세요."
+    "defaultMessage": "버그 보고를 이메일로 보낼 때는 가능하면 진단 보고서를 첨부해 주세요."
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "취소"
@@ -903,7 +873,7 @@
     "defaultMessage": "구성 설정"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "JSON 진단 보고서를 다운로드하여 팀과 공유하거나 시스템 세부 정보가 미리 입력된 상태로 GitHub에 직접 버그를 신고할 수 있습니다. 진단 보고서에는 다음이 포함됩니다."
+    "defaultMessage": "진단 보고서를 다운로드하거나, 시스템 정보가 채워진 버그 보고를 Skink 팀에 이메일로 보내세요. 진단 보고서에는 다음이 포함됩니다:"
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "진단 보고서를 다운로드하지 못했습니다."
@@ -918,7 +888,7 @@
     "defaultMessage": "다운로드 중..."
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "GitHub에 버그 신고"
+    "defaultMessage": "버그 보고 이메일 보내기"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "최근 로그 파일"
@@ -1863,7 +1833,7 @@
     "defaultMessage": "Unmute microphone"
   },
   "liveVoiceSettings.description": {
-    "defaultMessage": "Goose와 실시간으로 음성 대화"
+    "defaultMessage": "Skink와 실시간으로 음성 대화"
   },
   "liveVoiceSettings.title": {
     "defaultMessage": "실시간 음성"
@@ -2090,6 +2060,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Picture-in-Picture 창 크기 조절"
   },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "이 사이트의 화면은 사이트가 창에 열려 있고 접근이 허용된 동안에만 표시됩니다."
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{#개 항목 발견} other{#개 항목 발견}}"
   },
@@ -2171,6 +2144,9 @@
   "messageQueue.waiting": {
     "defaultMessage": "대기 중"
   },
+  "messageUsageStats.apiPrices": {
+    "defaultMessage": "API 가격 기준"
+  },
   "messageUsageStats.cacheHitRate": {
     "defaultMessage": "(입력의 {percent}%)"
   },
@@ -2191,6 +2167,9 @@
   },
   "messageUsageStats.firstToken": {
     "defaultMessage": "첫 토큰"
+  },
+  "messageUsageStats.includedInPlan": {
+    "defaultMessage": "{plan} 요금제에 포함"
   },
   "messageUsageStats.input": {
     "defaultMessage": "입력"
@@ -2456,6 +2435,9 @@
   "modelsBottomBar.localModelSettingsTitle": {
     "defaultMessage": "로컬 모델 설정 — {modelName}"
   },
+  "modelsBottomBar.onThisComputer": {
+    "defaultMessage": "이 컴퓨터의 {modelName}"
+  },
   "modelsBottomBar.resolvedModel": {
     "defaultMessage": "확인된 모델"
   },
@@ -2531,11 +2513,23 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "제목 없는 세션"
   },
-  "onboarding.ceiling.always": {
-    "defaultMessage": "결제, 공개 게시, 전송, 삭제는 항상 확인을 요청합니다. 설정에서 변경할 수 있습니다."
+  "onboarding.ceiling.least": {
+    "defaultMessage": "방법을 알려줘요"
   },
-  "onboarding.ceiling.question": {
-    "defaultMessage": "웹사이트에서 에이전트가 안내만 하도록 할지, 대상을 가리키도록 할지, 승인 후 클릭하도록 할지, 바로 실행하도록 할지 선택하세요."
+  "onboarding.ceiling.most": {
+    "defaultMessage": "대신 해줘요"
+  },
+  "onboarding.ceiling.slider": {
+    "defaultMessage": "Skink가 웹사이트에서 얼마나 해야 할까요?"
+  },
+  "onboarding.chatgpt.failed": {
+    "defaultMessage": "로그인하지 못했습니다. 다시 시도하세요."
+  },
+  "onboarding.chatgpt.signIn": {
+    "defaultMessage": "ChatGPT로 로그인"
+  },
+  "onboarding.chatgpt.signingIn": {
+    "defaultMessage": "브라우저에서 로그인을 마치세요…"
   },
   "onboarding.memory.notNow": {
     "defaultMessage": "지금은 안 함"
@@ -2549,17 +2543,23 @@
   "onboarding.memory.yes": {
     "defaultMessage": "예, 기억하기 (약 1.3GB 다운로드)"
   },
+  "onboarding.moreOptions": {
+    "defaultMessage": "더 많은 옵션"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "서버가 시작 중이거나 일시적으로 사용할 수 없습니다."
   },
   "onboardingGuard.checkProviderErrorTitle": {
-    "defaultMessage": "goose 서버에 접속할 수 없습니다"
+    "defaultMessage": "Skink가 에이전트를 시작하지 못했습니다"
+  },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink는 실험적인 프로토타입입니다. 부족한 점이 있을 수 있습니다."
   },
   "onboardingGuard.retry": {
     "defaultMessage": "다시 시도"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "나만의 에이전트입니다. 시작하려면 모델을 선택하세요."
+    "defaultMessage": "나만의 에이전트. 실행 방식을 고르세요."
   },
   "onboardingGuard.welcomeTitle": {
     "defaultMessage": "Skink에 오신 것을 환영합니다"
@@ -2576,8 +2576,8 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "로컬 모델 준비됨"
   },
-  "otariConnect.advanced": {
-    "defaultMessage": "고급"
+  "onboardingSuccess.onThisComputer": {
+    "defaultMessage": "이 컴퓨터의 {modelName}"
   },
   "otariConnect.apiKey": {
     "defaultMessage": "API 키"
@@ -2604,10 +2604,10 @@
     "defaultMessage": "연결"
   },
   "otariConnect.foundLocal": {
-    "defaultMessage": "Otari가 이 컴퓨터에서 실행 중입니다."
+    "defaultMessage": "채팅은 이 컴퓨터에 남습니다."
   },
   "otariConnect.foundRemote": {
-    "defaultMessage": "이 Otari는 이 컴퓨터가 아니라 {host}에서 운영합니다. 채팅은 그 서버로 전송됩니다."
+    "defaultMessage": "채팅은 {host}(으)로 전송됩니다."
   },
   "otariConnect.insecure": {
     "defaultMessage": "https:// 주소를 사용하세요. 일반 http://는 이 컴퓨터에서만 작동합니다."
@@ -2659,9 +2659,6 @@
   },
   "otariConnect.useKey": {
     "defaultMessage": "키 사용"
-  },
-  "otariConnect.useKeyInstead": {
-    "defaultMessage": "대신 API 키 사용"
   },
   "otariConnect.useModel": {
     "defaultMessage": "이 모델 사용"
@@ -2873,6 +2870,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "모델 변경: {previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "이 컴퓨터의 {modelName}"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model} (요청됨)"
   },
@@ -2959,42 +2959,6 @@
   },
   "providerCard.unknownProvider": {
     "defaultMessage": "알 수 없는 제공업체"
-  },
-  "providerCatalogPicker.anthropicCompatible": {
-    "defaultMessage": "Anthropic 호환"
-  },
-  "providerCatalogPicker.apiFormat": {
-    "defaultMessage": "API 형식"
-  },
-  "providerCatalogPicker.chooseProvider": {
-    "defaultMessage": "제공업체 선택"
-  },
-  "providerCatalogPicker.errorPrefix": {
-    "defaultMessage": "오류: {error}"
-  },
-  "providerCatalogPicker.loadingProviders": {
-    "defaultMessage": "제공업체 로드 중..."
-  },
-  "providerCatalogPicker.modelsAvailable": {
-    "defaultMessage": "{count}개 모델 사용 가능"
-  },
-  "providerCatalogPicker.noProvidersAvailable": {
-    "defaultMessage": "이용 가능한 제공업체가 없습니다."
-  },
-  "providerCatalogPicker.noProvidersFound": {
-    "defaultMessage": "\"{query}\"에 대한 제공업체를 찾을 수 없습니다."
-  },
-  "providerCatalogPicker.openaiCompatible": {
-    "defaultMessage": "OpenAI 호환"
-  },
-  "providerCatalogPicker.requiresEnvVar": {
-    "defaultMessage": "• {envVar} 필요"
-  },
-  "providerCatalogPicker.searchProviders": {
-    "defaultMessage": "제공업체 검색..."
-  },
-  "providerCatalogPicker.selectFormatDescription": {
-    "defaultMessage": "API 형식과 제공업체를 선택하세요. 구성이 자동으로 채워집니다."
   },
   "providerConfigForm.browserWindowOpen": {
     "defaultMessage": "로그인을 완료할 수 있는 브라우저 창이 열립니다."
@@ -3098,9 +3062,6 @@
   "providerGrid.editProvider": {
     "defaultMessage": "제공업체 편집"
   },
-  "providerGrid.fromTemplateOrManual": {
-    "defaultMessage": "템플릿 또는 수동 설정으로 시작"
-  },
   "providerGrid.noMatch": {
     "defaultMessage": "\"{query}\"와 일치하는 제공업체가 없습니다"
   },
@@ -3116,26 +3077,38 @@
   "providerSelector.addCustomProviderTitle": {
     "defaultMessage": "사용자 지정 제공업체 추가"
   },
-  "providerSelector.connectProvider": {
-    "defaultMessage": "제공업체에 연결"
+  "providerSelector.onThisComputer": {
+    "defaultMessage": "이 컴퓨터에서"
   },
-  "providerSelector.connectProviderDescription": {
-    "defaultMessage": "OpenAI, Anthropic, Google 등을 연결합니다."
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "비공개. 이미 이 컴퓨터에 있습니다."
   },
-  "providerSelector.localModelDescription": {
-    "defaultMessage": "모델을 다운로드하여 이 기기에서 실행하세요. API 키나 계정이 필요하지 않습니다."
+  "providerSelector.onThisComputerDescription": {
+    "defaultMessage": "비공개. 한 번만 다운로드."
   },
-  "providerSelector.otariDescription": {
-    "defaultMessage": "이 컴퓨터나 신뢰하는 서버의 Otari 게이트웨이에 연결합니다."
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "비공개. {size} 다운로드."
+  },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "비공개. 더 큰 컴퓨터가 필요합니다."
+  },
+  "providerSelector.online": {
+    "defaultMessage": "온라인"
+  },
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "{operator}에서 운영합니다. 몇 초 만에 준비됩니다."
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "이 컴퓨터에서 실행할 수 있어서 선택했습니다."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "제공업체 선택"
   },
-  "providerSelector.useLocalModel": {
-    "defaultMessage": "로컬 모델 사용"
+  "providerSelector.yourAccount": {
+    "defaultMessage": "내 계정"
   },
-  "providerSelector.useOtari": {
-    "defaultMessage": "Otari 사용"
+  "providerSelector.yourAccountDescription": {
+    "defaultMessage": "ChatGPT 등."
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "제공업체 구성 설정"
@@ -4187,6 +4160,18 @@
   "settings.agentMaps.deleteKeptTitle": {
     "defaultMessage": "{site}에 대해 에이전트가 보관한 내용을 삭제할까요?"
   },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "다시 묻기"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "{name} 실행 전에 다시 묻기"
+  },
+  "settings.agentMaps.toolReadsOnly": {
+    "defaultMessage": "읽기만 하므로 묻지 않고 실행됩니다"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "묻지 않고 실행"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "에이전트 사용 가능"
   },
@@ -4248,7 +4233,7 @@
     "defaultMessage": "Dock 아이콘"
   },
   "settings.help.description": {
-    "defaultMessage": "문제를 신고하거나 새 기능을 요청하여 goose 개선에 도움을 주세요."
+    "defaultMessage": "문제가 된 점이나 원하는 기능을 Skink 팀에 이메일로 알려 주세요."
   },
   "settings.help.reportBug": {
     "defaultMessage": "버그 신고"
@@ -4451,6 +4436,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "(내가 실행함, 도구는 에이전트가 만듦)"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "(직접 실행함)"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4628,6 +4616,12 @@
   "siteToolsBench.failing": {
     "defaultMessage": "최근 실패함"
   },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "{site} 제공"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "{site} 제공. 사이트의 설명:"
+  },
   "siteToolsBench.heading": {
     "defaultMessage": "사이트용 내 도구"
   },
@@ -4743,7 +4737,7 @@
     "defaultMessage": "이 모델을 다운로드하려면 약 {gb}GB의 여유 공간이 필요합니다."
   },
   "skinkLocalModels.ollamaAlready": {
-    "defaultMessage": "이 컴퓨터의 Ollama에 이미 설치되어 있습니다."
+    "defaultMessage": "이미 이 컴퓨터에 있습니다."
   },
   "skinkLocalModels.orDownloadInstead": {
     "defaultMessage": "또는 이 컴퓨터에 맞는 모델을 다운로드하세요:"
@@ -4770,7 +4764,7 @@
     "defaultMessage": "{modelName} 사용"
   },
   "skinkLocalModels.useOtariInstead": {
-    "defaultMessage": "대신 Otari 사용"
+    "defaultMessage": "대신 온라인 사용"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "채팅 입력창의 맞춤법을 검사합니다. 적용하려면 다시 시작해야 합니다."
@@ -5125,6 +5119,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "goose가 {toolName}을 호출하려고 합니다. 허용하시겠습니까?"
+  },
+  "tryThese.news": {
+    "defaultMessage": "오늘의 주요 뉴스를 열고 세 줄로 요약해 줘."
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "평일 저녁에 만들 수 있는 간단한 파스타 레시피를 찾아서 열어 줘."
+  },
+  "tryThese.tale": {
+    "defaultMessage": "tale.fyi를 열고 오늘 밤 읽을 만한 좋은 글을 찾아 줘."
+  },
+  "tryThese.title": {
+    "defaultMessage": "이것부터 해 보세요"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "goose가 백그라운드에서 업데이트를 다운로드하며, 종료하거나 다시 시작할 때 설치합니다."
@@ -5621,7 +5627,16 @@
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"
   },
+  "webPane.handBack": {
+    "defaultMessage": "돌려주기"
+  },
+  "webPane.handBackTitle": {
+    "defaultMessage": "에이전트가 다시 페이지를 사용하도록 하기"
+  },
   "webPane.stop": {
     "defaultMessage": "Stop the agent"
+  },
+  "webPane.tookOver": {
+    "defaultMessage": "직접 조작 중입니다"
   }
 }

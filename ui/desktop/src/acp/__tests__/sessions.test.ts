@@ -1,7 +1,9 @@
 import { methods, type SessionInfo } from '@agentclientprotocol/sdk/unstable';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAcpClient } from '../acpConnection';
+import { SAVED_WEB_PANES_KEY } from '../savedWebPanes';
 import {
+  acpDeleteSession,
   acpGetSessionListItem,
   acpListSessions,
   acpLoadSession,
@@ -126,6 +128,81 @@ describe('ACP sessions', () => {
     );
   });
 
+  describe("a chat's pages server across restarts", () => {
+    const attach = vi.fn();
+
+    function loadClient(sessionType: string) {
+      const info = sessionInfo({
+        _meta: { createdAt: '2026-01-01T00:00:00Z', messageCount: 3, sessionType },
+      });
+      const client = {
+        connection: { agent: { request: vi.fn().mockResolvedValue({}) } },
+        goose: { sessionInfo_unstable: vi.fn().mockResolvedValue({ session: info }) },
+      };
+      vi.mocked(getAcpClient).mockResolvedValue(
+        client as unknown as Awaited<ReturnType<typeof getAcpClient>>
+      );
+      return client;
+    }
+
+    beforeEach(() => {
+      attach.mockReset();
+      Object.assign(window.electron, { pages: { attach } });
+    });
+
+    afterEach(() => {
+      Reflect.deleteProperty(window.electron, 'pages');
+    });
+
+    // goose replaces a saved extension with a same-named one sent on load,
+    // before it starts anything, so the last run's address is never tried.
+    it("sends this run's pages server when loading a chat", async () => {
+      attach.mockResolvedValue({ url: 'http://127.0.0.1:61000/pages/abc/mcp', token: 'tok' });
+      const client = loadClient('user');
+
+      await acpLoadSession('session-1');
+
+      expect(attach).toHaveBeenCalledWith('session-1');
+      expect(client.connection.agent.request).toHaveBeenCalledWith(methods.agent.session.load, {
+        sessionId: 'session-1',
+        cwd: '/tmp',
+        mcpServers: [
+          {
+            type: 'http',
+            name: 'pages',
+            url: 'http://127.0.0.1:61000/pages/abc/mcp',
+            headers: [{ name: 'Authorization', value: 'Bearer tok' }],
+          },
+        ],
+      });
+    });
+
+    it('gives a subagent chat no pages server, as the chat view gives it none', async () => {
+      const client = loadClient('sub_agent');
+
+      await acpLoadSession('session-1');
+
+      expect(attach).not.toHaveBeenCalled();
+      expect(client.connection.agent.request).toHaveBeenCalledWith(
+        methods.agent.session.load,
+        expect.objectContaining({ mcpServers: [] })
+      );
+    });
+
+    it('still loads the chat when the pages server cannot be reached', async () => {
+      attach.mockRejectedValue(new Error('no pages server'));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const client = loadClient('user');
+
+      await acpLoadSession('session-1');
+
+      expect(client.connection.agent.request).toHaveBeenCalledWith(
+        methods.agent.session.load,
+        expect.objectContaining({ mcpServers: [] })
+      );
+    });
+  });
+
   it('sends an explicitly empty extension set as an empty list', async () => {
     const client = newSessionClient();
 
@@ -220,6 +297,23 @@ describe('ACP sessions', () => {
       lastMessageAt: '2026-01-01T00:01:00Z',
       providerId: 'anthropic',
       modelId: 'claude-sonnet-4-5',
+    });
+  });
+
+  it('forgets a deleted chat’s web page, and only that chat’s', async () => {
+    const client = newSessionClient();
+    localStorage.setItem(
+      SAVED_WEB_PANES_KEY,
+      JSON.stringify({ 'session-1': 'https://tale.fyi/', 'session-2': 'https://example.com/' })
+    );
+
+    await acpDeleteSession('session-1');
+
+    expect(client.connection.agent.request).toHaveBeenCalledWith(methods.agent.session.delete, {
+      sessionId: 'session-1',
+    });
+    expect(JSON.parse(localStorage.getItem(SAVED_WEB_PANES_KEY)!)).toEqual({
+      'session-2': 'https://example.com/',
     });
   });
 });

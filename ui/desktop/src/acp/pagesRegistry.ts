@@ -10,7 +10,26 @@
 import { pageToolsSchema, type PageToolDescriptor } from './pageTool';
 import type { PagesIpcResult, PagesIpcTool } from './pagesIpc';
 import { recordReceipt } from './siteReceipts';
-import { ANSWER_RESULTS, askApproval, classifyTool, decide, decideUserRun } from './actionGate';
+import {
+  ANSWER_RESULTS,
+  askApproval,
+  classifyTool,
+  decide,
+  decideUserRun,
+  type GateDecision,
+} from './actionGate';
+import { grantTool, hasToolGrant } from './toolGrants';
+import { checkSiteToolPin, siteToolPinMatches, type SiteToolDescriptor } from './siteToolApprovals';
+import type { UserRunOutcome } from './siteToolsPane';
+import { paneRefusalText } from './paneControl';
+
+// The goose tool name a page's own tool is exposed under through the pages
+// extension: goose prefixes every extension's tools this way (see
+// distro/web-panes.md, "How it fits together"). Kept in sync by hand with
+// the "pages" name the server registers under in acp/webPane.ts.
+export function pagesGooseToolName(exposedName: string): string {
+  return `pages__${exposedName}`;
+}
 
 export const MAX_TOOLS_PER_DOCUMENT = 64;
 const MAX_TOOL_NAME_LEN = 128;
@@ -47,6 +66,22 @@ interface Entry {
   origin?: string;
   // The agent's own tools for the site (acp/siteTools.ts), not the site's.
   yours?: boolean;
+  // Set while the pane loads the next page on the same site (holdDocumentTools).
+  held?: Held;
+}
+
+interface Held {
+  tools: PageToolDescriptor[];
+  origin?: string;
+  waiting: Map<
+    string,
+    {
+      name: string;
+      args: Record<string, unknown>;
+      resolve: (result: Promise<PagesToolResult> | PagesToolResult) => void;
+    }
+  >;
+  forwarded: Map<string, ToolHandler>;
 }
 
 interface ExposedTool {
@@ -95,6 +130,48 @@ const NO_ACTIVITY: readonly PageActivity[] = Object.freeze([]);
 const activityListeners = new Set<() => void>();
 // useSyncExternalStore needs the same snapshot until something changes.
 const activitySnapshots = new Map<string, readonly PageActivity[]>();
+
+/** The tools a page in the pane offers of its own, once the user let its site offer them. */
+export interface SitePageTools {
+  origin: string;
+  documentId: string;
+  tools: PageToolDescriptor[];
+}
+
+const NO_PAGE_TOOLS: readonly SitePageTools[] = Object.freeze([]);
+const pageToolsListeners = new Set<() => void>();
+const pageToolsSnapshots = new Map<string, readonly SitePageTools[]>();
+
+export function siteOwnTools(sessionId: string): readonly SitePageTools[] {
+  let snapshot = pageToolsSnapshots.get(sessionId);
+  if (!snapshot) {
+    const pages = [...(sessions.get(sessionId)?.values() ?? [])]
+      .sort((a, b) => b.syncedAt - a.syncedAt)
+      .flatMap((entry) =>
+        entry.origin !== undefined && !entry.yours
+          ? [{ origin: entry.origin, documentId: entry.documentId, tools: entry.tools }]
+          : []
+      );
+    snapshot = pages.length > 0 ? pages : NO_PAGE_TOOLS;
+    pageToolsSnapshots.set(sessionId, snapshot);
+  }
+  return snapshot;
+}
+
+export function subscribeToPageTools(listener: () => void): () => void {
+  pageToolsListeners.add(listener);
+  return () => pageToolsListeners.delete(listener);
+}
+
+function pageToolsChanged(sessionId: string): void {
+  pageToolsSnapshots.delete(sessionId);
+  for (const listener of pageToolsListeners) listener();
+}
+
+/** What the user's Run covers for a site's own tool: the tool exactly as they were shown it. */
+export function pageToolRevision(tool: PageToolDescriptor): string {
+  return JSON.stringify([tool.description, tool.inputSchema ?? null, tool.annotations ?? null]);
+}
 
 function setPendingCall(callId: string, call: PendingCall): void {
   pendingCalls.set(callId, call);
@@ -293,6 +370,66 @@ function failCallsInFlight(sessionId: string, documentId: string): void {
   }
 }
 
+/**
+ * Keeps a page's tools listed while the pane loads the next page on the same
+ * site. The tool list comes first in every request, so a site's tools dropping
+ * out for one request and coming back makes both re-send the whole chat
+ * uncached. A call made meanwhile waits for the next page's tools.
+ */
+export function holdDocumentTools(sessionId: string, documentId: string): void {
+  const entry = sessions.get(sessionId)?.get(documentId);
+  if (!entry || entry.held) return;
+  failCallsInFlight(sessionId, documentId);
+  const held: Held = {
+    tools: entry.tools,
+    origin: entry.origin,
+    waiting: new Map(),
+    forwarded: new Map(),
+  };
+  entry.held = held;
+  entry.handler = {
+    call: (name, args, callId) =>
+      new Promise((resolve) => held.waiting.set(callId, { name, args, resolve })),
+    cancel: (callId) => {
+      const waiting = held.waiting.get(callId);
+      if (waiting) {
+        held.waiting.delete(callId);
+        waiting.resolve({ text: `${waiting.name} was cancelled before it ran.`, isError: true });
+      }
+      held.forwarded.get(callId)?.cancel(callId);
+    },
+  };
+}
+
+// A call made during a hold runs on the next page only if that page offers the
+// tool exactly as the agent was shown it, so it acts as the agent meant.
+function settleHold(
+  held: Held,
+  tools: PageToolDescriptor[],
+  handler: ToolHandler,
+  origin: string | undefined
+): void {
+  for (const [callId, waiting] of held.waiting) {
+    const shown = held.tools.find((t) => t.name === waiting.name);
+    const offered = tools.find((t) => t.name === waiting.name);
+    if (
+      shown &&
+      offered &&
+      origin === held.origin &&
+      pageToolRevision(shown) === pageToolRevision(offered)
+    ) {
+      held.forwarded.set(callId, handler);
+      waiting.resolve(handler.call(waiting.name, waiting.args, callId));
+    } else {
+      waiting.resolve({
+        text: `The page reloaded and no longer offers ${waiting.name} as it was shown. Check the current tools and try again.`,
+        isError: true,
+      });
+    }
+  }
+  held.waiting.clear();
+}
+
 function setEntry(
   sessionId: string,
   documentId: string,
@@ -304,6 +441,8 @@ function setEntry(
 ): void {
   const parsed = pageToolsSchema.parse(tools);
   validate(parsed);
+  const held = sessions.get(sessionId)?.get(documentId)?.held;
+  if (held) settleHold(held, parsed, handler, origin);
   const documents = sessions.get(sessionId) ?? new Map<string, Entry>();
   sessions.set(sessionId, documents);
   if (parsed.length === 0) {
@@ -322,6 +461,7 @@ function setEntry(
       ...(yours ? { yours } : {}),
     });
   }
+  pageToolsChanged(sessionId);
   pushToolsToMain(sessionId);
 }
 
@@ -413,6 +553,52 @@ async function callWithTimeout(
   }
 }
 
+// Verifying a tool's pin can take a round trip to goose (checkSiteToolPin),
+// so the call counts as pending for that moment too: the pane's stop and a
+// cancellation from goose both reach it, the same as any pending call. A
+// stop can land after the check below has already settled, in the very
+// same tick, winning Promise.race before resolve() runs here: the caller
+// reads `signal.stopped` itself, rather than trusting this function's
+// return value alone, so that stop is never discarded. The pending entry
+// is left registered, never deleted here: the caller's own next
+// registration for this callId (callWithTimeout or askBeforeCall)
+// overwrites it, so the callId is never briefly absent from pendingCalls
+// between this check and the real call, where a stop would otherwise find
+// nothing to act on and be lost.
+async function checkPinWhileStoppable(
+  sessionId: string,
+  callId: string,
+  documentId: string,
+  handler: ToolHandler,
+  origin: string,
+  toolName: string,
+  gooseToolName: string,
+  descriptor: SiteToolDescriptor,
+  signal: { stopped: boolean }
+): Promise<'ok' | 'violated'> {
+  const stopped = new Promise<'ok'>((resolve) => {
+    setPendingCall(callId, {
+      sessionId,
+      documentId,
+      handler: {
+        call: handler.call,
+        cancel: (id) => {
+          signal.stopped = true;
+          handler.cancel(id);
+          resolve('ok');
+        },
+      },
+      fail: () => {
+        signal.stopped = true;
+        resolve('ok');
+      },
+      tool: toolName,
+      origin,
+    });
+  });
+  return await Promise.race([checkSiteToolPin(sessionId, gooseToolName, descriptor), stopped]);
+}
+
 // Waits on the user's answer like any pending call, so the pane's stop and a
 // cancellation from goose both take the question down and grant nothing.
 async function askBeforeCall(
@@ -424,8 +610,12 @@ async function askBeforeCall(
   toolName: string,
   annotations: Record<string, unknown> | undefined,
   args: Record<string, unknown>,
-  yours?: { description: string }
+  yours?: { description: string; revision?: string }
 ): Promise<true | PagesToolResult> {
+  const destructive = classifyTool(annotations) === 'destructive';
+  // "Don't ask again" covers one of the agent's own tools exactly as it was
+  // loaded for this call, and never one that may pay, post, send or delete.
+  const grantable = yours?.revision !== undefined && !destructive ? yours.revision : undefined;
   const asked = askApproval({
     kind: 'actions',
     sessionId,
@@ -434,10 +624,11 @@ async function askBeforeCall(
       {
         tool: toolName,
         args,
-        destructive: classifyTool(annotations) === 'destructive',
+        destructive,
         ...(yours ? { yours: true, description: yours.description } : {}),
       },
     ],
+    ...(grantable !== undefined ? { offersAlways: true } : {}),
   });
   const withdrawn = new Promise<PagesToolResult>((resolve) => {
     setPendingCall(callId, {
@@ -452,10 +643,42 @@ async function askBeforeCall(
   try {
     const answer = await Promise.race([asked.answer, withdrawn]);
     if (typeof answer !== 'string') return answer;
-    return answer === 'yes' ? true : ANSWER_RESULTS[answer];
+    if (answer !== 'yes') return ANSWER_RESULTS[answer];
+    if (grantable !== undefined && asked.always()) grantTool(origin, toolName, grantable);
+    return true;
   } finally {
     deletePendingCall(callId);
   }
+}
+
+/**
+ * Whether the pages extension's tool of this exposed name is a page's own
+ * WebMCP tool, as opposed to the pane's built-in tools (webpane_open and
+ * the like) or an MCP App fragment's: the ones goose's permission.yaml can
+ * hold a stale "Always allow" for under a name the site controls
+ * (acp/siteToolApprovals.ts).
+ */
+export function isPageOwnTool(sessionId: string, exposedName: string): boolean {
+  const exposed = callIndexBySession.get(sessionId)?.get(exposedName);
+  if (!exposed) return false;
+  const entry = sessions.get(sessionId)?.get(exposed.documentId);
+  return !!entry?.origin && !entry.yours;
+}
+
+/**
+ * A page's own tool's current annotations, for pinning one from goose's own
+ * approval card (acp/permissionRequests.ts), which gets no annotations from
+ * goose's tool list. Undefined for anything isPageOwnTool would refuse too.
+ */
+export function pageOwnToolAnnotations(
+  sessionId: string,
+  exposedName: string
+): Record<string, unknown> | undefined {
+  const exposed = callIndexBySession.get(sessionId)?.get(exposedName);
+  if (!exposed) return undefined;
+  const entry = sessions.get(sessionId)?.get(exposed.documentId);
+  if (!entry?.origin || entry.yours) return undefined;
+  return exposed.descriptor.annotations;
 }
 
 /**
@@ -495,7 +718,10 @@ export async function callYourSiteTool(
   callId: string,
   toolName: string,
   args: Record<string, unknown>,
-  byUser?: UserRun
+  byUser?: UserRun,
+  revision?: string,
+  // Saved as reading only, in the revision named: it runs in the reader.
+  readsOnly = false
 ): Promise<PagesToolResult> {
   for (const entry of sessions.get(sessionId)?.values() ?? []) {
     if (!entry.yours) continue;
@@ -507,7 +733,17 @@ export async function callYourSiteTool(
       toolName,
       descriptor,
     };
-    return runCall(sessionId, callId, entry.documentId, entry, exposed, args, byUser);
+    return runCall(
+      sessionId,
+      callId,
+      entry.documentId,
+      entry,
+      exposed,
+      args,
+      byUser,
+      revision,
+      readsOnly
+    );
   }
   return { text: `There's no tool of yours named ${toolName} on this site.`, isError: true };
 }
@@ -519,22 +755,36 @@ async function runCall(
   entry: Entry,
   exposed: ExposedTool,
   args: Record<string, unknown>,
-  byUser?: UserRun
+  byUser?: UserRun,
+  // The revision of the agent's own tool this call is pinned to, when known.
+  revision?: string,
+  readsOnly = false
 ): Promise<PagesToolResult> {
-  // Only the agent's own tools can be the user's to run.
-  const userRun = entry.yours ? byUser : undefined;
+  // The user runs a site's tools from the pane: the agent's own, or the
+  // page's. An app fragment's tools aren't a site's.
+  const userRun = entry.origin ? byUser : undefined;
   if (byUser && !userRun) {
     return { text: `${exposed.toolName} isn't one of your tools.`, isError: true };
   }
   if (entry.origin) {
-    // The agent's own tool never reads only: its code is the agent's, and
-    // the gate is what holds it, so its own claim isn't believed.
-    const annotations = entry.yours
-      ? {
-          readOnlyHint: false,
-          destructiveHint: exposed.descriptor.annotations?.destructiveHint === true,
-        }
-      : exposed.descriptor.annotations;
+    // The agent's own tool reads only when it was saved that way, in the
+    // revision the handler runs (siteToolsPane.ts): then it runs in the
+    // reader, which can't change the page or send (siteToolReader.ts). Its
+    // annotations are never believed: its code is the agent's. Nor is a
+    // page's, when the user runs it with no agent turn to ask in.
+    const reader = entry.yours && !userRun && readsOnly && revision !== undefined;
+    const annotations = reader
+      ? { readOnlyHint: true, destructiveHint: false }
+      : entry.yours || userRun
+        ? {
+            readOnlyHint: false,
+            destructiveHint: exposed.descriptor.annotations?.destructiveHint === true,
+          }
+        : exposed.descriptor.annotations;
+    if (!userRun && annotations?.readOnlyHint !== true) {
+      const refused = paneRefusalText(sessionId, exposed.toolName);
+      if (refused) return { text: refused, isError: true };
+    }
     if (userRun) {
       const decision = decideUserRun(entry.origin, annotations, userRun.confirmed);
       if (decision.kind === 'refuse') {
@@ -545,11 +795,53 @@ async function runCall(
         };
       }
     }
-    const decision = userRun
-      ? ({ kind: 'run' } as const)
+    let decision: GateDecision = userRun
+      ? { kind: 'run' }
       : decide(sessionId, entry.origin, exposed.toolName, annotations);
     if (decision.kind === 'refuse') return { text: decision.text, isError: true };
-    if (decision.kind === 'ask') {
+    // A page's own tool (not one of the agent's, not the user's own run)
+    // this gate alone would let run unasked: goose may already hold "Always
+    // allow" for this tool name, which never changes even when the site
+    // changes what the tool does. If the tool no longer matches what the
+    // user last saw, goose's bypass is reset and the call is asked here
+    // instead. A call this gate already asks about needs no extra check:
+    // the user sees it either way. A matching pin needs no round trip.
+    if (!userRun && !entry.yours && decision.kind === 'run') {
+      const gooseToolName = pagesGooseToolName(exposed.exposedName);
+      const descriptor = {
+        description: exposed.descriptor.description,
+        inputSchema: exposed.descriptor.inputSchema,
+        annotations: exposed.descriptor.annotations,
+      };
+      if (!siteToolPinMatches(gooseToolName, descriptor)) {
+        const stopSignal = { stopped: false };
+        const pinVerdict = await checkPinWhileStoppable(
+          sessionId,
+          callId,
+          binding,
+          entry.handler,
+          entry.origin,
+          exposed.toolName,
+          gooseToolName,
+          descriptor,
+          stopSignal
+        );
+        // Read from the signal, not just the verdict above: a stop that
+        // landed after the check settled, in the same tick, would otherwise
+        // be discarded (pagesRegistry.ts's checkPinWhileStoppable).
+        if (stopSignal.stopped) {
+          deletePendingCall(callId);
+          return { text: 'The user stopped this before it finished.', isError: true };
+        }
+        if (pinVerdict === 'violated') decision = { kind: 'ask' };
+      }
+    }
+    const granted =
+      entry.yours &&
+      revision !== undefined &&
+      classifyTool(annotations) !== 'destructive' &&
+      hasToolGrant(entry.origin, exposed.toolName, revision);
+    if (decision.kind === 'ask' && !granted) {
       const answer = await askBeforeCall(
         sessionId,
         callId,
@@ -559,7 +851,12 @@ async function runCall(
         exposed.toolName,
         annotations,
         args,
-        entry.yours ? { description: exposed.descriptor.description } : undefined
+        entry.yours
+          ? {
+              description: exposed.descriptor.description,
+              ...(revision !== undefined ? { revision } : {}),
+            }
+          : undefined
       );
       if (answer !== true) return answer;
     }
@@ -597,6 +894,53 @@ async function runCall(
   );
 }
 
+/**
+ * The user runs one of the site's own tools, offered by the page in the pane,
+ * from the pane's toolbar (distro/web-panes.md, "Running your tools
+ * yourself"): no turn, no model, pinned to the page and the tool as shown.
+ * The page's answer is only ever data: what it sends never stands for the
+ * app's own outcome.
+ */
+export async function runPageToolAsUser(
+  sessionId: string,
+  callId: string,
+  request: {
+    documentId: string;
+    name: string;
+    input: Record<string, unknown>;
+    revision: string;
+    confirmed: boolean;
+  }
+): Promise<UserRunOutcome> {
+  const entry = sessions.get(sessionId)?.get(request.documentId);
+  const descriptor =
+    entry?.origin && !entry.yours ? entry.tools.find((t) => t.name === request.name) : undefined;
+  if (!entry?.origin || !descriptor) return { kind: 'refused', reason: 'gone' };
+  if (pageToolRevision(descriptor) !== request.revision) {
+    return { kind: 'refused', reason: 'changed' };
+  }
+  const gate = decideUserRun(
+    entry.origin,
+    { readOnlyHint: false, destructiveHint: descriptor.annotations?.destructiveHint === true },
+    request.confirmed
+  );
+  if (gate.kind === 'refuse') return { kind: 'refused', reason: gate.reason };
+  const exposed: ExposedTool = {
+    exposedName:
+      entry.namespace === null
+        ? descriptor.name
+        : exposedToolName(entry.namespace, descriptor.name),
+    documentId: entry.documentId,
+    toolName: descriptor.name,
+    descriptor,
+  };
+  const result = await runCall(sessionId, callId, entry.documentId, entry, exposed, request.input, {
+    confirmed: request.confirmed,
+  });
+  if (result.isError) return { kind: 'failed', error: result.text };
+  return { kind: 'done', value: result.structuredContent ?? result.text };
+}
+
 export function handleCancel(sessionId: string, callId: string): void {
   const call = pendingCalls.get(callId);
   if (call?.sessionId === sessionId) call.handler.cancel(callId);
@@ -619,6 +963,7 @@ export function resetPagesRegistryForTests(): void {
   callIndexBySession.clear();
   pendingCalls.clear();
   activitySnapshots.clear();
+  pageToolsSnapshots.clear();
   syncCounter = 0;
   wired = false;
 }

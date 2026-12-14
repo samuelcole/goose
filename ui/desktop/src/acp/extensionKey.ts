@@ -8,3 +8,9 @@ export function extensionKeyFor(name: string): string {
   }
   return result.toLowerCase();
 }
+
+// goose names a site server's tools by its extension key, so a host's dots
+// and port colon arrive as underscores: `site_127_0_0_1_8771__search`.
+export function siteServerToolPrefix(host: string): string {
+  return `${extensionKeyFor(`site_${host}`)}__`;
+}

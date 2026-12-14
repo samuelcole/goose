@@ -83,12 +83,13 @@ import {
   registerMemoryIpc,
   withPackagedDefault,
 } from './skink/memory/memoryHost';
+import { createWindowModel } from './skink/memory/memoryModelMain';
 import { createMemoryRuntime } from './skink/memory/memoryRuntime';
 import { registerMemoryAgentServer } from './skink/memory/memoryAgentServer';
 import { registerDisclosureIpc } from './skink/memory/disclosureGuard';
 import { recalledTexts } from './skink/memory/recalledLedger';
 import { registerSkinkOtari } from './skink/otari/otariElectron';
-import { registerLocalModelsIpc } from './skink/localModels/localModelsMain';
+import { machineStandIn, registerLocalModelsIpc } from './skink/localModels/localModelsMain';
 import { gooseConfigDir, installWebSearchSkill } from './skink/webSearchSkill';
 
 const windowIconPath = path.join(__dirname, '../images', getWindowIconFilename(process.platform));
@@ -1986,6 +1987,14 @@ const memoryHost = createMemoryHost({
   storageDir: memoryStorageDir,
   isPackaged: app.isPackaged,
   runtime: memoryRuntime,
+  // Memory thinks with the model goose is set to use, through a chat window.
+  complete: createWindowModel({
+    ipcMain,
+    pickWindow: () => {
+      const windows = getRegularWindows();
+      return windows.find((w) => w.isFocused()) ?? windows[0];
+    },
+  }),
 });
 registerMemoryIpc(ipcMain, memoryHost, memoryRuntime);
 // The agent's own recall-only endpoint (distro/memory/CONTRACT.md's "tools"
@@ -1995,7 +2004,7 @@ registerDisclosureIpc(ipcMain, recalledTexts);
 // Connecting to an Otari gateway (distro/otari.md).
 registerSkinkOtari(ipcMain);
 // Machine info and an Ollama check for onboarding's local model suggestion.
-registerLocalModelsIpc(ipcMain);
+registerLocalModelsIpc(ipcMain, machineStandIn(process.env, app.isPackaged));
 app.whenReady().then(() => {
   void memoryHost.start();
 });

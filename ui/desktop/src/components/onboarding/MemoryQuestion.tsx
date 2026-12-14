@@ -1,10 +1,11 @@
 // Asked only in a packaged app, where turning memory on starts an install
 // (ui/desktop/src/skink/memory/memoryRuntime.ts). Run from the repo there's
-// nothing to install, so getState().install is null and this renders nothing.
+// nothing to install (getState().install is null), so useMemoryQuestionNeeded
+// says no and onboarding doesn't show this.
 import { useEffect, useState } from 'react';
 import { defineMessages, useIntl } from '../../i18n';
 import { getMemoryBridge } from '../../skink/memory/memoryBridge';
-import type { MemorySettings, MemoryState } from '../../skink/memory/types';
+import type { MemorySettings } from '../../skink/memory/types';
 
 const i18n = defineMessages({
   question: {
@@ -32,26 +33,34 @@ async function setMemoryBackend(enabled: boolean): Promise<void> {
   });
 }
 
-export default function MemoryQuestion() {
-  const intl = useIntl();
-  const [state, setState] = useState<MemoryState | null>(null);
-  const [wantsMemory, setWantsMemory] = useState(false);
-
+/** Whether onboarding has a memory question to ask; null until known. */
+export function useMemoryQuestionNeeded(): boolean | null {
+  const [needed, setNeeded] = useState<boolean | null>(null);
   useEffect(() => {
     const bridge = getMemoryBridge();
-    if (!bridge) return;
+    if (!bridge) {
+      setNeeded(false);
+      return;
+    }
     let cancelled = false;
-    bridge.getState().then((next) => {
-      if (!cancelled) setState(next);
-    });
+    bridge.getState().then(
+      (state) => {
+        if (!cancelled) setNeeded(state.install !== null);
+      },
+      () => {
+        if (!cancelled) setNeeded(false);
+      }
+    );
     return () => {
       cancelled = true;
     };
   }, []);
+  return needed;
+}
 
-  if (!state || state.install === null) {
-    return null;
-  }
+export default function MemoryQuestion() {
+  const intl = useIntl();
+  const [wantsMemory, setWantsMemory] = useState(false);
 
   const handleChange = async (next: boolean) => {
     setWantsMemory(next);

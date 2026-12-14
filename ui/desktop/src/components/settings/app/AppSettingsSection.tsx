@@ -22,6 +22,7 @@ import BlockLogoWhite from './icons/block-lockup_white.png';
 import { trackSettingToggled } from '../../../utils/analytics';
 import type { LanguageSetting } from '../../../utils/settings';
 import { useDeveloperMode } from '../../../skink/developerMode';
+import { bugReportMailto, ideaMailto } from '../../../skink/feedback';
 
 const i18n = defineMessages({
   appearanceTitle: { id: 'settings.appearance.title', defaultMessage: 'Appearance' },
@@ -105,7 +106,7 @@ const i18n = defineMessages({
   helpTitle: { id: 'settings.help.title', defaultMessage: 'Help & feedback' },
   helpDesc: {
     id: 'settings.help.description',
-    defaultMessage: 'Help us improve goose by reporting issues or requesting new features',
+    defaultMessage: "Email Skink's team about what broke or what you'd like.",
   },
   reportBug: { id: 'settings.help.reportBug', defaultMessage: 'Report a Bug' },
   requestFeature: { id: 'settings.help.requestFeature', defaultMessage: 'Request a Feature' },
@@ -546,10 +547,7 @@ export default function AppSettingsSection({ scrollToSection }: AppSettingsSecti
           <div className="flex space-x-4">
             <Button
               onClick={() => {
-                window.open(
-                  'https://github.com/aaif-goose/goose/issues/new?template=bug_report.md',
-                  '_blank'
-                );
+                window.open(bugReportMailto(window.electron.getVersion()), '_blank');
               }}
               variant="secondary"
               size="sm"
@@ -558,10 +556,7 @@ export default function AppSettingsSection({ scrollToSection }: AppSettingsSecti
             </Button>
             <Button
               onClick={() => {
-                window.open(
-                  'https://github.com/aaif-goose/goose/issues/new?template=feature_request.md',
-                  '_blank'
-                );
+                window.open(ideaMailto(window.electron.getVersion()), '_blank');
               }}
               variant="secondary"
               size="sm"

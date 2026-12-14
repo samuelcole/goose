@@ -29,23 +29,6 @@ describe('MemoryQuestion', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders nothing when there is nothing to install (running from the repo)', async () => {
-    installBridge({ enabled: true, server: 'ready', install: null });
-    renderQuestion();
-
-    await waitFor(() => expect(screen.queryByTestId('onboarding-memory')).not.toBeInTheDocument());
-  });
-
-  it('renders nothing before the first state arrives', () => {
-    (window as unknown as { electron: { memory?: unknown } }).electron.memory = {
-      getState: vi.fn(() => new Promise(() => {})),
-      getSettings: vi.fn(() => new Promise(() => {})),
-    };
-    renderQuestion();
-
-    expect(screen.queryByTestId('onboarding-memory')).not.toBeInTheDocument();
-  });
-
   it('asks the question in a packaged app, defaulting to Not now', async () => {
     installBridge({ enabled: false, server: 'disabled', install: { state: 'not-installed' } });
     renderQuestion();

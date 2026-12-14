@@ -7,6 +7,14 @@ reranking stays off, so `cross_encoder_model` is never read and is left at
 its (irrelevant) HEAMS default rather than pointed at a bi-encoder id it was
 never built for.
 
+`--llm client` points every model id at `CLIENT_MODEL`: the engine asks the
+app's model over MCP sampling (`skink_memory.sampling`), and when none answers
+it behaves as without one (retain stores the message as typed).
+
+Every message the user typed is judged before it becomes a memory
+(`engine/keep.py`): by the client's model with `--llm client`, and by local
+rules when none answers or with `--llm none`.
+
 `--llm none` disables every feature that would otherwise call a model:
 retain-time dedup/reconciliation and consolidation stop needing one, and
 delete falls back to exact-text matching. Dedup is disabled outright rather
@@ -19,20 +27,26 @@ name a remote model by accident.
 
 from __future__ import annotations
 
-from heams_memory_milamem.design.delete.config import SelectionMode
-from heams_memory_milamem.milamem import MilaMemConfig
-from heams_memory_milamem.recall_strategies import RecallStrategyKind
+from skink_memory.engine.design.delete.config import SelectionMode
+from skink_memory.engine.keep import KeepJudgeConfig
+from skink_memory.engine.milamem import MilaMemConfig
+from skink_memory.engine.model_calls import CLIENT_MODEL
+from skink_memory.engine.recall_strategies import RecallStrategyKind
 
 NONE_LLM = "none"
+CLIENT_LLM = "client"
+LLM_CHOICES = (NONE_LLM, CLIENT_LLM)
 
 
 def override_milamem_models(config: MilaMemConfig, *, llm: str, embedding: str) -> MilaMemConfig:
+    if llm not in LLM_CHOICES:
+        raise ValueError(f"unknown --llm {llm!r}; choose one of {LLM_CHOICES}")
     recall_strategy = config.recall_strategy.model_copy(
         update={"kind": RecallStrategyKind.SEMANTIC, "embed_model": embedding}
     )
     dedup_strategy = config.dedup_strategy.model_copy(update={"embed_model": embedding})
 
-    llm_id = embedding if llm == NONE_LLM else llm
+    llm_id = embedding if llm == NONE_LLM else CLIENT_MODEL
     consolidation = config.consolidation.model_copy(
         update={"llm_model": llm_id, "enabled": llm != NONE_LLM}
     )
@@ -55,5 +69,8 @@ def override_milamem_models(config: MilaMemConfig, *, llm: str, embedding: str) 
             "dedup_strategy": dedup_strategy,
             "consolidation": consolidation,
             "delete_strategy": delete_strategy,
+            "keep_judge": KeepJudgeConfig(
+                enabled=True, llm_model=None if llm == NONE_LLM else CLIENT_MODEL
+            ),
         }
     )

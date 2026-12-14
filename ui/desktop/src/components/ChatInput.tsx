@@ -1,5 +1,7 @@
 import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import { ArrowUp, Bug } from 'lucide-react';
+import { AppEvents } from '../constants/events';
+import type { ChatDraft } from '../acp/siteFrames';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/Tooltip';
 import { Button } from './ui/button';
 import type { View } from '../utils/navigationUtils';
@@ -72,10 +74,7 @@ interface PastedImage {
   error?: string;
 }
 
-type ChatInputLiveVoice = Pick<
-  LiveVoiceController,
-  'phase' | 'muted' | 'stop' | 'toggleMute'
-> & {
+type ChatInputLiveVoice = Pick<LiveVoiceController, 'phase' | 'muted' | 'stop' | 'toggleMute'> & {
   availability: LiveVoiceAvailabilityResponse_unstable | null;
   activeInAnotherSession: boolean;
   start: () => Promise<void>;
@@ -268,6 +267,20 @@ export default function ChatInput({
     },
     [draftRef]
   );
+
+  // A site's MCP App frame can't send messages, only suggest them (acp/siteFrames.ts).
+  const displayValueRef = useRef(displayValue);
+  displayValueRef.current = displayValue;
+  useEffect(() => {
+    const onDraft = (event: Event) => {
+      const draft = (event as CustomEvent<ChatDraft>).detail;
+      if (!sessionId || draft.sessionId !== sessionId) return;
+      const current = displayValueRef.current;
+      applyInputValue(current.trim() ? `${current}\n\n${draft.text}` : draft.text);
+    };
+    window.addEventListener(AppEvents.CHAT_DRAFT, onDraft);
+    return () => window.removeEventListener(AppEvents.CHAT_DRAFT, onDraft);
+  }, [sessionId, applyInputValue]);
 
   // Derived state - chatState != Idle means we're in some form of loading state
   const isLoading = chatState !== ChatState.Idle;
@@ -512,33 +525,20 @@ export default function ChatInput({
     onTranscription: (text) => {
       trackVoiceDictation('transcribed');
 
-      let filteredText = text.replace(/\([^)]*\)/g, '').trim();
+      const transcript = text.trim();
+      if (!transcript) return;
 
-      if (!filteredText) {
+      const draft = displayValue.trim();
+      if (/^submit\.?$/i.test(transcript)) {
+        if (draft) {
+          trackVoiceDictation('auto_submit');
+          performSubmit(draft);
+        }
         return;
       }
 
-      const shouldAutoSubmit = /\bsubmit[.,!?;'"\s]*$/i.test(filteredText);
-
-      const cleanedText = shouldAutoSubmit
-        ? filteredText.replace(/\bsubmit[.,!?;'"\s]*$/i, '').trim()
-        : filteredText;
-
-      const newValue =
-        displayValue.trim() && cleanedText
-          ? `${displayValue.trim()} ${cleanedText}`
-          : displayValue.trim() || cleanedText;
-
-      applyInputValue(newValue);
-
-      if (shouldAutoSubmit && newValue.trim()) {
-        trackVoiceDictation('auto_submit');
-        setTimeout(() => {
-          performSubmit(newValue);
-        }, 100);
-      } else {
-        textAreaRef.current?.focus();
-      }
+      applyInputValue(draft ? `${draft} ${transcript}` : transcript);
+      textAreaRef.current?.focus();
     },
     onError: (message) => {
       const errorType = 'DictationError';
@@ -1855,7 +1855,7 @@ export default function ChatInput({
               {!isEnabled ? (
                 <p>Dictation not configured (Settings)</p>
               ) : (
-                <p>Voice dictation{isRecording ? '' : ' • Say "submit" to send'}</p>
+                <p>Voice dictation{isRecording ? '' : ' • Say "submit" on its own to send'}</p>
               )}
             </TooltipContent>
           </Tooltip>

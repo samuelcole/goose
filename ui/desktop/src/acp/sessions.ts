@@ -8,9 +8,12 @@ import {
 } from '@agentclientprotocol/sdk/unstable';
 import type { GooseExtension, SessionExportFormat } from '@aaif/goose-acp-client';
 import { getAcpClient } from './acpConnection';
+import { pagesServersForLoad } from './pagesServer';
+import { withoutLeftoverSiteServers } from './siteServers';
 import type { ExtensionLoadResult } from '../types/extensions';
 import type { Session } from '../types/session';
 import type { Recipe } from '../recipe';
+import { forgetWebPane } from './savedWebPanes';
 
 interface GooseSessionInfoMeta {
   messageCount?: number;
@@ -211,15 +214,17 @@ async function loadAcpSession(sessionId: string): Promise<AcpLoadSessionResult> 
   const response = await client.connection.agent.request(methods.agent.session.load, {
     sessionId,
     cwd: initialSessionInfo.cwd,
-    mcpServers: [],
+    mcpServers: await pagesServersForLoad(initialSessionInfo),
   });
   // Loading can populate missing provider/model metadata.
   const sessionInfoResponse = await client.goose.sessionInfo_unstable({ sessionId });
+  const meta = parseLoadMeta(response);
+  meta.extensionResults = await withoutLeftoverSiteServers(sessionId, meta.extensionResults);
 
   return {
     sessionInfo: sessionInfoResponse.session,
     response,
-    meta: parseLoadMeta(response),
+    meta,
   };
 }
 
@@ -277,6 +282,7 @@ export async function acpNewSession(
 export async function acpDeleteSession(sessionId: string): Promise<void> {
   const client = await getAcpClient();
   await client.connection.agent.request(methods.agent.session.delete, { sessionId });
+  forgetWebPane(sessionId);
 }
 
 export async function acpCloseSession(sessionId: string): Promise<void> {

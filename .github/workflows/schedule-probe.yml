@@ -1,0 +1,16 @@
+# Temporary: checks whether this fork receives scheduled events at all, since the Skink
+# nightly's cron has never fired. Remove once that's settled.
+name: Schedule probe
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+
+permissions: {}
+
+jobs:
+  probe:
+    if: github.repository == 'samuelcole/goose'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Scheduled event received at $(date -u +%FT%TZ) on ${GITHUB_REF}"

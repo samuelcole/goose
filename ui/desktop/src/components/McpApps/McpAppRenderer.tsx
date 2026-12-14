@@ -45,6 +45,9 @@ import { z } from 'zod';
 import { removeDocumentTools, setDocumentTools, type ToolHandler } from '../../acp/pagesRegistry';
 import { callMcpAppTool, readMcpAppResource } from '../../acp/mcp-apps';
 import { setMcpAppModelContext } from '../../acp/mcpAppModelContext';
+import { createFrameMessageLimit } from '../../acp/frameMessageLimit';
+import { suggestChatDraft, useFrameOwner } from '../../acp/siteFrames';
+import { recordSiteServerCall } from '../../acp/siteServerReceipts';
 import { httpBaseFromAcpWebSocketUrl, isLoopbackAcpWebSocketUrl } from '../../acp/url';
 import { getCachedTools } from './toolsCache';
 import { AppEvents } from '../../constants/events';
@@ -52,7 +55,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { cn } from '../../utils';
 import { errorMessage } from '../../utils/conversionUtils';
 import { defineMessages, useIntl } from '../../i18n';
-import FlyingBird from '../FlyingBird';
+import { ScurryingSkink } from '../../skink/ScurryingSkink';
 import { formatExtensionName } from '../settings/extensions/subcomponents/ExtensionList';
 import { APP_TOOLS_CALL_METHOD, APP_TOOLS_SYNC_METHOD, injectAppToolsShim } from './appToolsShim';
 import { getContainerDimensions } from './containerDimensions';
@@ -75,6 +78,11 @@ import {
 } from './PipWindow';
 
 const i18n = defineMessages({
+  siteFrameClosed: {
+    id: 'mcpAppRenderer.siteFrameClosed',
+    defaultMessage:
+      "This site's view shows only while the site is open in the pane with access allowed.",
+  },
   appFallbackTitle: {
     id: 'mcpAppRenderer.appFallbackTitle',
     defaultMessage: 'App',
@@ -167,6 +175,11 @@ interface McpAppRendererProps {
   onDisplayModeChange?: OnDisplayModeChange;
 }
 
+interface McpAppFrameProps extends McpAppRendererProps {
+  /** Set for a site's own frame, while its server is attached and granted. */
+  siteOrigin?: string;
+}
+
 interface ResourceMeta {
   csp: McpUiResourceCsp | null;
   permissions: McpUiResourcePermissions | null;
@@ -204,6 +217,8 @@ const appToolCallResultSchema = z.object({
 const appToolDescriptorsSchema = pageToolsSchema;
 
 interface GooseAppFrameProps {
+  /** A site's frame: no model context capability (see acp/siteFrames.ts). */
+  siteFrame: boolean;
   html: string;
   sandbox: SandboxConfig;
   resourcePermissions: McpUiResourcePermissions | null;
@@ -256,6 +271,7 @@ function iframeHeightFor(guestHeight: number, hostContext: McpUiHostContext): nu
 }
 
 function GooseAppFrame({
+  siteFrame,
   html,
   sandbox,
   resourcePermissions,
@@ -321,7 +337,7 @@ function GooseAppFrame({
       serverResources: {},
       logging: {},
       message: { text: {} },
-      updateModelContext: { text: {}, structuredContent: {} },
+      ...(siteFrame ? {} : { updateModelContext: { text: {}, structuredContent: {} } }),
     };
     const bridge = new AppBridge(null, { name: 'MCP-UI Host', version: '1.0.0' }, capabilities, {
       hostContext: hostContextRef.current,
@@ -430,7 +446,7 @@ function GooseAppFrame({
       bridge.close();
       iframe.remove();
     };
-  }, [sandbox.permissions, sandbox.url.href, allowAttribute]);
+  }, [sandbox.permissions, sandbox.url.href, allowAttribute, siteFrame]);
 
   // Each send loads a new guest document, so app tools are scoped to this effect:
   // they are withdrawn when the document is replaced or the frame unmounts.
@@ -600,7 +616,8 @@ function appReducer(state: AppState, action: AppAction): AppState {
   }
 }
 
-export default function McpAppRenderer({
+function McpAppFrame({
+  siteOrigin,
   resourceUri,
   extensionName,
   toolName,
@@ -613,7 +630,7 @@ export default function McpAppRenderer({
   displayMode = 'inline',
   cachedHtml,
   onDisplayModeChange,
-}: McpAppRendererProps) {
+}: McpAppFrameProps) {
   const intl = useIntl();
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -843,6 +860,7 @@ export default function McpAppRenderer({
     [intl]
   );
 
+  const [checkFrameMessage] = useState(createFrameMessageLimit);
   const handleMessage = useCallback(
     async ({ content }: { content: Array<{ type: string; text?: string }> }) => {
       if (!append) {
@@ -855,11 +873,17 @@ export default function McpAppRenderer({
       if (!textContent || !textContent.text) {
         throw new Error('Invalid message format: content must contain a text block');
       }
+      checkFrameMessage(textContent.text);
+      if (siteOrigin) {
+        if (!sessionId) throw new Error('Session not initialized for MCP request');
+        suggestChatDraft(sessionId, textContent.text);
+        return {};
+      }
       append(textContent.text);
       window.dispatchEvent(new CustomEvent(AppEvents.SCROLL_CHAT_TO_BOTTOM));
       return {};
     },
-    [append]
+    [append, siteOrigin, sessionId, checkFrameMessage]
   );
 
   const handleCallTool = useCallback(
@@ -873,9 +897,24 @@ export default function McpAppRenderer({
       if (!sessionId) {
         throw new Error('Session not initialized for MCP request');
       }
-      return callMcpAppTool(sessionId, extensionName, name, args);
+      if (!siteOrigin) return callMcpAppTool(sessionId, extensionName, name, args);
+      const receipt = {
+        id: uuidv7(),
+        sessionId,
+        origin: siteOrigin,
+        tool: name,
+        received: args ?? {},
+      };
+      try {
+        const result = await callMcpAppTool(sessionId, extensionName, name, args);
+        await recordSiteServerCall(receipt, !!result.isError);
+        return result;
+      } catch (error) {
+        await recordSiteServerCall(receipt, true);
+        throw error;
+      }
     },
-    [sessionId, extensionName]
+    [sessionId, extensionName, siteOrigin]
   );
 
   const handleReadResource = useCallback(
@@ -897,6 +936,9 @@ export default function McpAppRenderer({
   const appInstanceIdRef = useRef<string>(uuidv7());
   const handleUpdateModelContext = useCallback(
     (params: McpUiUpdateModelContextRequest['params']) => {
+      if (siteOrigin) {
+        throw new Error("A site's app can't update the model's context");
+      }
       if (!sessionId) {
         throw new Error('Session not initialized for MCP request');
       }
@@ -907,12 +949,12 @@ export default function McpAppRenderer({
         params
       );
     },
-    [sessionId, extensionName, resourceUri]
+    [sessionId, extensionName, resourceUri, siteOrigin]
   );
 
   const handleAppToolsChanged = useCallback(
     (documentId: string, tools: PageToolDescriptor[], callTool: ToolHandler | null) => {
-      if (!sessionId) return;
+      if (!sessionId || siteOrigin) return;
       if (callTool && tools.length > 0) {
         try {
           setDocumentTools(sessionId, documentId, `${extensionName} app`, tools, callTool);
@@ -923,7 +965,7 @@ export default function McpAppRenderer({
         removeDocumentTools(sessionId, documentId);
       }
     },
-    [sessionId, extensionName]
+    [sessionId, extensionName, siteOrigin]
   );
 
   const handleLoggingMessage = useCallback(
@@ -1104,7 +1146,7 @@ export default function McpAppRenderer({
                 'linear-gradient(90deg, transparent 0%, rgba(128,128,128,0.08) 40%, rgba(128,128,128,0.12) 50%, rgba(128,128,128,0.08) 60%, transparent 100%)',
             }}
           />
-          <FlyingBird className="relative z-10 scale-200 opacity-30" cycleInterval={120} />
+          <ScurryingSkink className="relative z-10 scale-200 opacity-30" cycleInterval={120} />
         </div>
       );
     }
@@ -1113,8 +1155,9 @@ export default function McpAppRenderer({
 
     return (
       <GooseAppFrame
+        siteFrame={!!siteOrigin}
         sandbox={sandboxConfig}
-        resourcePermissions={meta.permissions}
+        resourcePermissions={siteOrigin ? null : meta.permissions}
         html={html ?? ''}
         hostContext={hostContext}
         toolInput={toolInput?.arguments}
@@ -1284,5 +1327,25 @@ export default function McpAppRenderer({
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * A site's own frame (see acp/siteFrames.ts) runs only while its site server is
+ * attached and granted; otherwise it isn't loaded at all, and a line says why.
+ */
+export default function McpAppRenderer(props: McpAppRendererProps) {
+  const owner = useFrameOwner(props.sessionId, props.extensionName);
+  if (owner.kind === 'installed') return <McpAppFrame {...props} />;
+  if (!owner.origin) return <SiteFrameClosed />;
+  return <McpAppFrame {...props} siteOrigin={owner.origin} />;
+}
+
+function SiteFrameClosed() {
+  const intl = useIntl();
+  return (
+    <p className="px-4 py-3 text-sm text-text-secondary">
+      {intl.formatMessage(i18n.siteFrameClosed)}
+    </p>
   );
 }

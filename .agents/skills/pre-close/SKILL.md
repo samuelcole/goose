@@ -20,7 +20,7 @@ List this session's resources from its ledger: claimed SKK issues, workers, bran
 4. **Handoff test.** A fresh session knows only what `/start` and `/merge` find: SKK issues, their ledgers and comments, and the repo's docs. It never sees this chat, a PR thread, or this harness's memory. List everything this session leaves behind: remaining and promised work, worker threads, review findings, open decisions, the next step on each PR, and lessons learned. Then deal with each one before closing:
    - do it now, if it's small and inside the claimed scope;
    - record it in the open issue's ledger, with what's left and how to resume;
-   - file a Backlog issue for remaining work no issue covers. Recording known work doesn't need separate authorization; starting it does;
+   - file an issue for remaining work no issue covers, in its project, as the workflow's [filing rules](../../../distro/agent-workflow.md#work-streams-and-filing-issues) say. Recording known work doesn't need separate authorization; starting it does;
    - write a lesson into `distro/agent-workflow.md`, an area doc or the relevant skill, or into the ledger if that change can't land yet.
 
    An item counts as recorded only when you've written it there yourself, not when you've listed it in your report. If any item can't be recorded yet, for example because Linear is down or it needs an answer only the maintainer can give, the session isn't closed: ask, or report it as the open gap.

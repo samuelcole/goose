@@ -14,11 +14,15 @@ test.describe('Otari onboarding', () => {
     test.setTimeout(240_000);
     const page = goosePage;
 
-    await expect(page.getByText('Otari is running on this computer.')).toBeVisible();
+    // Choosing Online starts sign-in when the server offers it; cancelling
+    // it is the way to the key field.
+    await page.getByRole('button', { name: /^Online/ }).click();
+    await expect(page.getByText('Your chats stay on this computer.')).toBeVisible();
     if (await page.getByText("This Otari doesn't offer sign-in for apps", { exact: false }).count()) {
       await expect(page.getByRole('button', { name: 'Connect', exact: true })).toHaveCount(0);
     } else {
-      await page.getByRole('button', { name: 'Use an API key instead' }).click();
+      await page.getByRole('button', { name: 'Cancel' }).click();
+      await page.getByRole('button', { name: 'More options' }).click();
     }
     await page.getByLabel('API key').fill(key!);
     await page.getByRole('button', { name: 'Use key' }).click();

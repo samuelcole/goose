@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "Sí"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "Sí, no volver a preguntar por esta herramienta"
+  },
   "acting.yourTool": {
     "defaultMessage": "Una herramienta que tu agente creó para este sitio. En sus palabras:"
   },
@@ -407,6 +410,9 @@
   "costTracker.costUnavailable": {
     "defaultMessage": "Datos de costo no disponibles para {model} ({inputTokens} de entrada, {outputTokens} tokens de salida)"
   },
+  "costTracker.includedInPlan": {
+    "defaultMessage": "Incluido en tu plan de {plan}, que tiene límites de uso. A precios de API, este chat costaría unos {cost}."
+  },
   "costTracker.inputOutputTooltip": {
     "defaultMessage": "Entrada: {inputTokens} tokens ({inputCost}) | Salida: {outputTokens} tokens ({outputCost})"
   },
@@ -728,9 +734,6 @@
   "customProviderForm.apiUrlRequired": {
     "defaultMessage": "La URL de la API es obligatoria"
   },
-  "customProviderForm.attachments": {
-    "defaultMessage": "Adjuntos"
-  },
   "customProviderForm.authHint": {
     "defaultMessage": "Los LLM locales como Ollama normalmente no requieren una API key."
   },
@@ -740,26 +743,11 @@
   "customProviderForm.availableModels": {
     "defaultMessage": "Modelos disponibles (separados por comas)"
   },
-  "customProviderForm.back": {
-    "defaultMessage": "← Atrás"
-  },
   "customProviderForm.cancel": {
     "defaultMessage": "Cancelar"
   },
   "customProviderForm.cannotDeleteActive": {
     "defaultMessage": "No puedes eliminar este proveedor mientras está en uso. Cambia primero a un modelo diferente."
-  },
-  "customProviderForm.chooseSetup": {
-    "defaultMessage": "Elige cómo quieres configurar tu proveedor."
-  },
-  "customProviderForm.clear": {
-    "defaultMessage": "Limpiar"
-  },
-  "customProviderForm.configureManually": {
-    "defaultMessage": "Configurar manualmente"
-  },
-  "customProviderForm.configureManuallyDesc": {
-    "defaultMessage": "Ingresa tú mismo todos los datos del proveedor"
   },
   "customProviderForm.confirmDelete": {
     "defaultMessage": "Confirmar eliminación"
@@ -791,9 +779,6 @@
   "customProviderForm.displayNameRequired": {
     "defaultMessage": "El nombre visible es obligatorio"
   },
-  "customProviderForm.docs": {
-    "defaultMessage": "Documentación"
-  },
   "customProviderForm.headerBothRequired": {
     "defaultMessage": "Se deben ingresar el nombre y el valor del header"
   },
@@ -821,17 +806,8 @@
   "customProviderForm.providerType": {
     "defaultMessage": "Tipo de proveedor"
   },
-  "customProviderForm.reasoning": {
-    "defaultMessage": "Razonamiento"
-  },
   "customProviderForm.requiresApiKey": {
     "defaultMessage": "Este proveedor requiere una API key"
-  },
-  "customProviderForm.startFromTemplate": {
-    "defaultMessage": "Empezar desde una plantilla de proveedor"
-  },
-  "customProviderForm.startFromTemplateDesc": {
-    "defaultMessage": "Elige un proveedor conocido y completaremos la configuración automáticamente"
   },
   "customProviderForm.submitError": {
     "defaultMessage": "No se pudo guardar el proveedor. Revisa tu configuración e inténtalo de nuevo."
@@ -839,14 +815,8 @@
   "customProviderForm.supportsStreaming": {
     "defaultMessage": "El proveedor admite respuestas en streaming"
   },
-  "customProviderForm.toolCalling": {
-    "defaultMessage": "Llamada a herramientas"
-  },
   "customProviderForm.updateProvider": {
     "defaultMessage": "Actualizar proveedor"
-  },
-  "customProviderForm.usingTemplate": {
-    "defaultMessage": "Usando la plantilla: {name}"
   },
   "customProviderForm.valuePlaceholder": {
     "defaultMessage": "Valor"
@@ -894,7 +864,7 @@
     "defaultMessage": "Mostrar {count} opciones"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "Si reportas un error, considera adjuntarle el informe de diagnóstico."
+    "defaultMessage": "Si envías un informe de error por correo, adjunta el informe de diagnóstico si puedes."
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "Cancelar"
@@ -903,7 +873,7 @@
     "defaultMessage": "Ajustes de configuración"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "Puedes descargar un archivo zip de diagnóstico para compartir con el equipo, o reportar un error directamente en GitHub con los detalles de tu sistema ya rellenados. Un informe de diagnóstico contiene lo siguiente:"
+    "defaultMessage": "Descarga un informe de diagnóstico o envía por correo un informe de error al equipo de Skink con los datos de tu sistema ya incluidos. Un informe de diagnóstico contiene:"
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "No se pudo descargar el diagnóstico"
@@ -918,7 +888,7 @@
     "defaultMessage": "Descargando..."
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "Reportar error en GitHub"
+    "defaultMessage": "Enviar informe de error por correo"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "Archivos de registro recientes"
@@ -1863,7 +1833,7 @@
     "defaultMessage": "Unmute microphone"
   },
   "liveVoiceSettings.description": {
-    "defaultMessage": "Mantén una conversación de voz en tiempo real con Goose"
+    "defaultMessage": "Mantén una conversación de voz en tiempo real con Skink"
   },
   "liveVoiceSettings.title": {
     "defaultMessage": "Voz en directo"
@@ -2090,6 +2060,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Cambiar el tamaño de la ventana de imagen en imagen"
   },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "La vista de este sitio solo aparece mientras el sitio está abierto en el panel con acceso permitido."
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# elemento encontrado} other{# elementos encontrados}}"
   },
@@ -2171,6 +2144,9 @@
   "messageQueue.waiting": {
     "defaultMessage": "esperando"
   },
+  "messageUsageStats.apiPrices": {
+    "defaultMessage": "A precios de API"
+  },
   "messageUsageStats.cacheHitRate": {
     "defaultMessage": "({percent}% de la entrada)"
   },
@@ -2191,6 +2167,9 @@
   },
   "messageUsageStats.firstToken": {
     "defaultMessage": "Primer token"
+  },
+  "messageUsageStats.includedInPlan": {
+    "defaultMessage": "Incluido en tu plan de {plan}"
   },
   "messageUsageStats.input": {
     "defaultMessage": "Entrada"
@@ -2456,6 +2435,9 @@
   "modelsBottomBar.localModelSettingsTitle": {
     "defaultMessage": "Ajustes del modelo local — {modelName}"
   },
+  "modelsBottomBar.onThisComputer": {
+    "defaultMessage": "{modelName} en este ordenador"
+  },
   "modelsBottomBar.resolvedModel": {
     "defaultMessage": "Modelo resuelto"
   },
@@ -2531,11 +2513,23 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Sesión sin título"
   },
-  "onboarding.ceiling.always": {
-    "defaultMessage": "Pagar, publicar públicamente, enviar y eliminar siempre preguntan. Puedes cambiar esto en Configuración."
+  "onboarding.ceiling.least": {
+    "defaultMessage": "Me enseña cómo"
   },
-  "onboarding.ceiling.question": {
-    "defaultMessage": "En los sitios web, ¿tu agente debería solo guiarte, señalar cosas, hacer clic con tu aprobación o simplemente hacerlo?"
+  "onboarding.ceiling.most": {
+    "defaultMessage": "Lo hace por mí"
+  },
+  "onboarding.ceiling.slider": {
+    "defaultMessage": "¿Cuánto debería hacer Skink en los sitios web?"
+  },
+  "onboarding.chatgpt.failed": {
+    "defaultMessage": "No se pudo iniciar sesión. Inténtalo de nuevo."
+  },
+  "onboarding.chatgpt.signIn": {
+    "defaultMessage": "Iniciar sesión con ChatGPT"
+  },
+  "onboarding.chatgpt.signingIn": {
+    "defaultMessage": "Termina de iniciar sesión en tu navegador…"
   },
   "onboarding.memory.notNow": {
     "defaultMessage": "Ahora no"
@@ -2549,17 +2543,23 @@
   "onboarding.memory.yes": {
     "defaultMessage": "Sí, recordar (descarga unos 1,3 GB)"
   },
+  "onboarding.moreOptions": {
+    "defaultMessage": "Más opciones"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "Puede que el servidor se esté iniciando o no esté disponible temporalmente."
   },
   "onboardingGuard.checkProviderErrorTitle": {
-    "defaultMessage": "No se pudo conectar con el servidor de Goose"
+    "defaultMessage": "Skink no pudo iniciar su agente"
+  },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink es un prototipo exploratorio. Puede tener fallos."
   },
   "onboardingGuard.retry": {
     "defaultMessage": "Reintentar"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "Tu agente personal. Elige un modelo para empezar."
+    "defaultMessage": "Tu agente personal. Elige cómo funciona."
   },
   "onboardingGuard.welcomeTitle": {
     "defaultMessage": "Te damos la bienvenida a Skink"
@@ -2576,8 +2576,8 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "Modelo local listo"
   },
-  "otariConnect.advanced": {
-    "defaultMessage": "Avanzado"
+  "onboardingSuccess.onThisComputer": {
+    "defaultMessage": "{modelName} en este ordenador"
   },
   "otariConnect.apiKey": {
     "defaultMessage": "Clave de API"
@@ -2604,10 +2604,10 @@
     "defaultMessage": "Conectar"
   },
   "otariConnect.foundLocal": {
-    "defaultMessage": "Otari se está ejecutando en este ordenador."
+    "defaultMessage": "Tus chats se quedan en este ordenador."
   },
   "otariConnect.foundRemote": {
-    "defaultMessage": "Este Otari lo gestiona {host}, no está en este ordenador. Tus chats van a ese servidor."
+    "defaultMessage": "Tus chats van a {host}."
   },
   "otariConnect.insecure": {
     "defaultMessage": "Usa una dirección https://. http:// sin cifrar solo funciona para este ordenador."
@@ -2659,9 +2659,6 @@
   },
   "otariConnect.useKey": {
     "defaultMessage": "Usar clave"
-  },
-  "otariConnect.useKeyInstead": {
-    "defaultMessage": "Usar una clave de API"
   },
   "otariConnect.useModel": {
     "defaultMessage": "Usar este modelo"
@@ -2873,6 +2870,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "Modelo cambiado: {previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "{modelName} en este ordenador"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model} (solicitado)"
   },
@@ -2959,42 +2959,6 @@
   },
   "providerCard.unknownProvider": {
     "defaultMessage": "Proveedor desconocido"
-  },
-  "providerCatalogPicker.anthropicCompatible": {
-    "defaultMessage": "Compatible con Anthropic"
-  },
-  "providerCatalogPicker.apiFormat": {
-    "defaultMessage": "Formato de API"
-  },
-  "providerCatalogPicker.chooseProvider": {
-    "defaultMessage": "Elegir proveedor"
-  },
-  "providerCatalogPicker.errorPrefix": {
-    "defaultMessage": "Error: {error}"
-  },
-  "providerCatalogPicker.loadingProviders": {
-    "defaultMessage": "Cargando proveedores..."
-  },
-  "providerCatalogPicker.modelsAvailable": {
-    "defaultMessage": "{count} modelos disponibles"
-  },
-  "providerCatalogPicker.noProvidersAvailable": {
-    "defaultMessage": "No hay proveedores disponibles"
-  },
-  "providerCatalogPicker.noProvidersFound": {
-    "defaultMessage": "No se encontraron proveedores para \"{query}\""
-  },
-  "providerCatalogPicker.openaiCompatible": {
-    "defaultMessage": "Compatible con OpenAI"
-  },
-  "providerCatalogPicker.requiresEnvVar": {
-    "defaultMessage": "• Requiere {envVar}"
-  },
-  "providerCatalogPicker.searchProviders": {
-    "defaultMessage": "Buscar proveedores..."
-  },
-  "providerCatalogPicker.selectFormatDescription": {
-    "defaultMessage": "Selecciona un formato de API y un proveedor. Rellenaremos la configuración por ti automáticamente."
   },
   "providerConfigForm.browserWindowOpen": {
     "defaultMessage": "Se abrirá una ventana del navegador para que completes el inicio de sesión."
@@ -3098,9 +3062,6 @@
   "providerGrid.editProvider": {
     "defaultMessage": "Editar proveedor"
   },
-  "providerGrid.fromTemplateOrManual": {
-    "defaultMessage": "Desde plantilla o configuración manual"
-  },
   "providerGrid.noMatch": {
     "defaultMessage": "Ningún proveedor coincide con \"{query}\""
   },
@@ -3116,26 +3077,38 @@
   "providerSelector.addCustomProviderTitle": {
     "defaultMessage": "Añadir proveedor personalizado"
   },
-  "providerSelector.connectProvider": {
-    "defaultMessage": "Conectar a un proveedor"
+  "providerSelector.onThisComputer": {
+    "defaultMessage": "En este ordenador"
   },
-  "providerSelector.connectProviderDescription": {
-    "defaultMessage": "Conecta OpenAI, Anthropic, Google, etc."
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "Privado. Ya está en este ordenador."
   },
-  "providerSelector.localModelDescription": {
-    "defaultMessage": "Descarga un modelo y ejecútalo por completo en tu máquina. Sin API keys, sin cuentas."
+  "providerSelector.onThisComputerDescription": {
+    "defaultMessage": "Privado. Una descarga."
   },
-  "providerSelector.otariDescription": {
-    "defaultMessage": "Conéctate a un gateway de Otari, en este ordenador o en uno de confianza."
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "Privado. {size} de descarga."
+  },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "Privado. Necesita un ordenador más potente."
+  },
+  "providerSelector.online": {
+    "defaultMessage": "En línea"
+  },
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "Gestionado por {operator}. Listo en segundos."
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "Elegido porque este ordenador puede ejecutarlo."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Selecciona un proveedor"
   },
-  "providerSelector.useLocalModel": {
-    "defaultMessage": "Usar un modelo local"
+  "providerSelector.yourAccount": {
+    "defaultMessage": "Tu cuenta"
   },
-  "providerSelector.useOtari": {
-    "defaultMessage": "Usar Otari"
+  "providerSelector.yourAccountDescription": {
+    "defaultMessage": "ChatGPT y otros."
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "Ajustes de configuración del proveedor"
@@ -4187,6 +4160,18 @@
   "settings.agentMaps.deleteKeptTitle": {
     "defaultMessage": "¿Eliminar lo que tu agente guarda sobre {site}?"
   },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "Volver a preguntar"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "Volver a preguntar antes de ejecutar {name}"
+  },
+  "settings.agentMaps.toolReadsOnly": {
+    "defaultMessage": "Solo lee, así que se ejecuta sin preguntar"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "Se ejecuta sin preguntar"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "Puede usar tu agente"
   },
@@ -4248,7 +4233,7 @@
     "defaultMessage": "Icono del dock"
   },
   "settings.help.description": {
-    "defaultMessage": "Ayúdanos a mejorar goose reportando problemas o solicitando nuevas funciones"
+    "defaultMessage": "Escribe al equipo de Skink sobre lo que falló o lo que te gustaría."
   },
   "settings.help.reportBug": {
     "defaultMessage": "Reportar un error"
@@ -4451,6 +4436,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "(lo ejecutaste tú; tu agente creó la herramienta)"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "(lo ejecutaste tú)"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4628,6 +4616,12 @@
   "siteToolsBench.failing": {
     "defaultMessage": "Ha fallado últimamente"
   },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "De {site}"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "De {site}. En sus palabras:"
+  },
   "siteToolsBench.heading": {
     "defaultMessage": "Tus herramientas para sitios"
   },
@@ -4743,7 +4737,7 @@
     "defaultMessage": "Este modelo necesita unos {gb} GB libres para descargarse."
   },
   "skinkLocalModels.ollamaAlready": {
-    "defaultMessage": "Ya está instalado en Ollama en este equipo."
+    "defaultMessage": "Ya está en este ordenador."
   },
   "skinkLocalModels.orDownloadInstead": {
     "defaultMessage": "O descarga un modelo adecuado para este equipo:"
@@ -4770,7 +4764,7 @@
     "defaultMessage": "Usar {modelName}"
   },
   "skinkLocalModels.useOtariInstead": {
-    "defaultMessage": "Usar Otari en su lugar"
+    "defaultMessage": "Usar en línea"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Revisa la ortografía en la entrada del chat. Requiere reiniciar para que tenga efecto."
@@ -5125,6 +5119,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Goose quiere invocar {toolName}. ¿Permitir?"
+  },
+  "tryThese.news": {
+    "defaultMessage": "Abre la noticia principal de hoy y resúmela en tres líneas."
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "Busca una receta de pasta sencilla para entre semana y ábrela."
+  },
+  "tryThese.tale": {
+    "defaultMessage": "Abre tale.fyi y búscame algo bueno para leer esta noche."
+  },
+  "tryThese.title": {
+    "defaultMessage": "Prueba esto"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "La actualización se descargará automáticamente en segundo plano."
@@ -5621,7 +5627,16 @@
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"
   },
+  "webPane.handBack": {
+    "defaultMessage": "Devolver"
+  },
+  "webPane.handBackTitle": {
+    "defaultMessage": "Dejar que el agente vuelva a usar la página"
+  },
   "webPane.stop": {
     "defaultMessage": "Stop the agent"
+  },
+  "webPane.tookOver": {
+    "defaultMessage": "Tomaste el control"
   }
 }

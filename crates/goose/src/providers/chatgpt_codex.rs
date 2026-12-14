@@ -22,6 +22,7 @@ use oi_kit_providers::formats::openai_responses::{
     strip_reasoning_items,
 };
 use oi_kit_providers::model::ModelConfig;
+use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 use rmcp::model::{ContentBlock, Role, Tool};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -47,6 +48,7 @@ const OAUTH_TIMEOUT_SECS: u64 = 300;
 const HTML_AUTO_CLOSE_TIMEOUT_MS: u64 = 2000;
 
 const CHATGPT_CODEX_PROVIDER_NAME: &str = "chatgpt_codex";
+const CHATGPT_CODEX_CATALOG_PROVIDER_ID: &str = "openai";
 pub const CHATGPT_CODEX_DEFAULT_MODEL: &str = "gpt-5.5";
 
 #[derive(Debug)]
@@ -504,6 +506,14 @@ fn create_codex_request(
         payload_obj.insert("instructions".to_string(), json!(system));
     }
 
+    // Without a key the backend routes by a hash of the opening tokens, which every
+    // goose session shares, so a session's longer prefix rarely reaches a warm cache.
+    if let Some(session_id) =
+        crate::session_context::current_session_id().filter(|id| !id.is_empty())
+    {
+        payload_obj.insert("prompt_cache_key".to_string(), json!(session_id));
+    }
+
     if !tools.is_empty() {
         let tools_spec: Vec<Value> = tools
             .iter()
@@ -530,6 +540,27 @@ fn create_codex_request(
     }
 
     Ok(payload)
+}
+
+/// The backend reuses a cached prefix only when requests carry the session headers
+/// Codex CLI sends; `prompt_cache_key` alone measured no cache hits.
+fn codex_headers(account_id: Option<&str>, payload: &Value) -> Result<HeaderMap, ProviderError> {
+    let header_value = |value: &str| {
+        HeaderValue::from_str(value).map_err(|e| ProviderError::ExecutionError(e.to_string()))
+    };
+    let mut headers = HeaderMap::new();
+    if let Some(account_id) = account_id {
+        headers.insert(
+            HeaderName::from_static("chatgpt-account-id"),
+            header_value(account_id)?,
+        );
+    }
+    if let Some(cache_key) = payload.get("prompt_cache_key").and_then(Value::as_str) {
+        for name in ["session_id", "conversation_id"] {
+            headers.insert(HeaderName::from_static(name), header_value(cache_key)?);
+        }
+    }
+    Ok(headers)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1067,14 +1098,7 @@ impl ChatGptCodexProvider {
             .await
             .map_err(|e| ProviderError::Authentication(e.to_string()))?;
 
-        let mut headers = reqwest::header::HeaderMap::new();
-        if let Some(account_id) = &token_data.account_id {
-            headers.insert(
-                reqwest::header::HeaderName::from_static("chatgpt-account-id"),
-                reqwest::header::HeaderValue::from_str(account_id)
-                    .map_err(|e| ProviderError::ExecutionError(e.to_string()))?,
-            );
-        }
+        let headers = codex_headers(token_data.account_id.as_deref(), payload)?;
 
         let client = reqwest::Client::builder()
             .connect_timeout(std::time::Duration::from_secs(DEFAULT_CONNECT_TIMEOUT_SECS))
@@ -1122,6 +1146,7 @@ impl oi_kit_providers::base::ProviderDescriptor for ChatGptCodexProvider {
                 false,
             )],
         )
+        .with_catalog_provider_id(CHATGPT_CODEX_CATALOG_PROVIDER_ID)
         .with_setup(
             crate::providers::catalog::ProviderSetupMetadata::new(
                 crate::providers::catalog::ProviderSetupCategory::Model,
@@ -1150,6 +1175,10 @@ impl ProviderDef for ChatGptCodexProvider {
 impl Provider for ChatGptCodexProvider {
     fn get_name(&self) -> &str {
         &self.name
+    }
+
+    fn catalog_provider_id(&self) -> &str {
+        CHATGPT_CODEX_CATALOG_PROVIDER_ID
     }
 
     async fn stream(
@@ -2050,5 +2079,43 @@ mod tests {
         );
         assert_eq!(follow_up_input[2]["call_id"], "call-1");
         assert_eq!(follow_up_input[3]["call_id"], "call-1");
+    }
+
+    #[test]
+    fn test_cache_key_is_also_sent_as_session_headers() {
+        let payload = json!({ "prompt_cache_key": "session-42" });
+        let headers = codex_headers(Some("account-1"), &payload).unwrap();
+
+        assert_eq!(headers["chatgpt-account-id"], "account-1");
+        assert_eq!(headers["session_id"], "session-42");
+        assert_eq!(headers["conversation_id"], "session-42");
+    }
+
+    #[test]
+    fn test_no_session_headers_without_a_cache_key() {
+        let headers = codex_headers(None, &json!({})).unwrap();
+
+        assert!(headers.is_empty());
+    }
+
+    #[tokio::test]
+    async fn test_session_id_is_sent_as_prompt_cache_key() {
+        let model = ModelConfig::new("gpt-6.3-astra");
+        let messages = [Message::user().with_text("question")];
+        let payload = crate::session_context::with_session_id(Some("session-42".into()), async {
+            create_codex_request(&model, "system prompt", &messages, &[]).unwrap()
+        })
+        .await;
+
+        assert_eq!(payload["prompt_cache_key"], json!("session-42"));
+    }
+
+    #[test]
+    fn test_no_prompt_cache_key_outside_a_session() {
+        let model = ModelConfig::new("gpt-6.3-astra");
+        let messages = [Message::user().with_text("question")];
+        let payload = create_codex_request(&model, "system prompt", &messages, &[]).unwrap();
+
+        assert!(payload.get("prompt_cache_key").is_none());
     }
 }

@@ -47,6 +47,9 @@
   "acting.yes": {
     "defaultMessage": "हाँ"
   },
+  "acting.yesAlways": {
+    "defaultMessage": "हाँ, इस टूल के लिए फिर से न पूछें"
+  },
   "acting.yourTool": {
     "defaultMessage": "आपके एजेंट द्वारा इस साइट के लिए बनाया गया टूल। उसके शब्दों में:"
   },
@@ -407,6 +410,9 @@
   "costTracker.costUnavailable": {
     "defaultMessage": "{model} ({inputTokens} इनपुट, {outputTokens} आउटपुट टोकन) के लिए लागत डेटा उपलब्ध नहीं है"
   },
+  "costTracker.includedInPlan": {
+    "defaultMessage": "आपके {plan} प्लान में शामिल है, जिसकी उपयोग सीमाएँ हैं। API कीमतों पर इस चैट की लागत लगभग {cost} होती।"
+  },
   "costTracker.inputOutputTooltip": {
     "defaultMessage": "इनपुट: {inputTokens} टोकन ({inputCost}) | आउटपुट: {outputTokens} टोकन ({outputCost})"
   },
@@ -728,9 +734,6 @@
   "customProviderForm.apiUrlRequired": {
     "defaultMessage": "API URL आवश्यक है"
   },
-  "customProviderForm.attachments": {
-    "defaultMessage": "अनुलग्नक"
-  },
   "customProviderForm.authHint": {
     "defaultMessage": "Ollama जैसे स्थानीय एलएलएम को आमतौर पर API कुंजी की आवश्यकता नहीं होती है।"
   },
@@ -740,26 +743,11 @@
   "customProviderForm.availableModels": {
     "defaultMessage": "उपलब्ध मॉडल (अल्पविराम से अलग)"
   },
-  "customProviderForm.back": {
-    "defaultMessage": "← वापस"
-  },
   "customProviderForm.cancel": {
     "defaultMessage": "रद्द करें"
   },
   "customProviderForm.cannotDeleteActive": {
     "defaultMessage": "आप इस प्रदाता को तब तक नहीं हटा सकते जब तक यह वर्तमान में उपयोग में है। कृपया पहले किसी भिन्न मॉडल पर स्विच करें."
-  },
-  "customProviderForm.chooseSetup": {
-    "defaultMessage": "चुनें कि आप अपने प्रदाता को कैसे स्थापित करना चाहेंगे।"
-  },
-  "customProviderForm.clear": {
-    "defaultMessage": "स्पष्ट"
-  },
-  "customProviderForm.configureManually": {
-    "defaultMessage": "मैन्युअल रूप से कॉन्फ़िगर करें"
-  },
-  "customProviderForm.configureManuallyDesc": {
-    "defaultMessage": "सभी प्रदाता विवरण स्वयं दर्ज करें"
   },
   "customProviderForm.confirmDelete": {
     "defaultMessage": "हटाने की पुष्टि करें"
@@ -791,9 +779,6 @@
   "customProviderForm.displayNameRequired": {
     "defaultMessage": "प्रदर्शन नाम आवश्यक है"
   },
-  "customProviderForm.docs": {
-    "defaultMessage": "दस्तावेज़"
-  },
   "customProviderForm.headerBothRequired": {
     "defaultMessage": "हेडर नाम और मान दोनों दर्ज किए जाने चाहिए"
   },
@@ -821,17 +806,8 @@
   "customProviderForm.providerType": {
     "defaultMessage": "प्रदाता प्रकार"
   },
-  "customProviderForm.reasoning": {
-    "defaultMessage": "तर्क"
-  },
   "customProviderForm.requiresApiKey": {
     "defaultMessage": "इस प्रदाता को API कुंजी की आवश्यकता है"
-  },
-  "customProviderForm.startFromTemplate": {
-    "defaultMessage": "प्रदाता टेम्पलेट से प्रारंभ करें"
-  },
-  "customProviderForm.startFromTemplateDesc": {
-    "defaultMessage": "एक ज्ञात प्रदाता चुनें और हम कॉन्फ़िगरेशन को स्वतः भर देंगे"
   },
   "customProviderForm.submitError": {
     "defaultMessage": "प्रदाता को सहेजने में विफल. कृपया अपना कॉन्फ़िगरेशन जांचें और पुनः प्रयास करें।"
@@ -839,14 +815,8 @@
   "customProviderForm.supportsStreaming": {
     "defaultMessage": "प्रदाता स्ट्रीमिंग प्रतिक्रियाओं का समर्थन करता है"
   },
-  "customProviderForm.toolCalling": {
-    "defaultMessage": "टूल कॉलिंग"
-  },
   "customProviderForm.updateProvider": {
     "defaultMessage": "अद्यतन प्रदाता"
-  },
-  "customProviderForm.usingTemplate": {
-    "defaultMessage": "टेम्पलेट का उपयोग करना: {name}"
   },
   "customProviderForm.valuePlaceholder": {
     "defaultMessage": "मूल्य"
@@ -894,7 +864,7 @@
     "defaultMessage": "{count} विकल्प दिखाएँ"
   },
   "diagnosticsModal.attachHint": {
-    "defaultMessage": "यदि आप कोई बग दर्ज करते हैं, तो उसके साथ निदान रिपोर्ट संलग्न करने पर विचार करें।"
+    "defaultMessage": "अगर आप बग रिपोर्ट ईमेल करते हैं, तो हो सके तो डायग्नोस्टिक्स रिपोर्ट भी जोड़ें।"
   },
   "diagnosticsModal.cancel": {
     "defaultMessage": "रद्द करें"
@@ -903,7 +873,7 @@
     "defaultMessage": "कॉन्फ़िगरेशन सेटिंग्स"
   },
   "diagnosticsModal.description": {
-    "defaultMessage": "आप टीम के साथ साझा करने के लिए डायग्नोस्टिक्स ज़िप फ़ाइल डाउनलोड कर सकते हैं, या अपने सिस्टम विवरण पहले से भरे हुए सीधे GitHub पर बग दर्ज कर सकते हैं। डायग्नोस्टिक्स रिपोर्ट में निम्नलिखित शामिल हैं:"
+    "defaultMessage": "डायग्नोस्टिक्स रिपोर्ट डाउनलोड करें, या अपने सिस्टम की जानकारी के साथ Skink की टीम को बग रिपोर्ट ईमेल करें। डायग्नोस्टिक्स रिपोर्ट में शामिल है:"
   },
   "diagnosticsModal.diagnosticsErrorMsg": {
     "defaultMessage": "निदान डाउनलोड करने में विफल"
@@ -918,7 +888,7 @@
     "defaultMessage": "डाउनलोड हो रहा है..."
   },
   "diagnosticsModal.fileBug": {
-    "defaultMessage": "GitHub पर बग फ़ाइल करें"
+    "defaultMessage": "बग रिपोर्ट ईमेल करें"
   },
   "diagnosticsModal.logFiles": {
     "defaultMessage": "हाल की लॉग फ़ाइलें"
@@ -1863,7 +1833,7 @@
     "defaultMessage": "Unmute microphone"
   },
   "liveVoiceSettings.description": {
-    "defaultMessage": "Goose के साथ रीयल-टाइम वॉइस बातचीत करें"
+    "defaultMessage": "Skink के साथ रीयल-टाइम वॉइस बातचीत करें"
   },
   "liveVoiceSettings.title": {
     "defaultMessage": "लाइव वॉइस"
@@ -2090,6 +2060,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "पिक्चर-इन-पिक्चर विंडो का आकार बदलें"
   },
+  "mcpAppRenderer.siteFrameClosed": {
+    "defaultMessage": "इस साइट का दृश्य तभी दिखता है जब साइट पैनल में खुली हो और उसे पहुँच की अनुमति हो।"
+  },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# आइटम मिला} other{# आइटम मिले}}"
   },
@@ -2171,6 +2144,9 @@
   "messageQueue.waiting": {
     "defaultMessage": "इंतज़ार कर रहा हूँ"
   },
+  "messageUsageStats.apiPrices": {
+    "defaultMessage": "API कीमतों पर"
+  },
   "messageUsageStats.cacheHitRate": {
     "defaultMessage": "(इनपुट का {percent}%)"
   },
@@ -2191,6 +2167,9 @@
   },
   "messageUsageStats.firstToken": {
     "defaultMessage": "पहला टोकन"
+  },
+  "messageUsageStats.includedInPlan": {
+    "defaultMessage": "आपके {plan} प्लान में शामिल"
   },
   "messageUsageStats.input": {
     "defaultMessage": "इनपुट"
@@ -2456,6 +2435,9 @@
   "modelsBottomBar.localModelSettingsTitle": {
     "defaultMessage": "स्थानीय मॉडल Settings — {modelName}"
   },
+  "modelsBottomBar.onThisComputer": {
+    "defaultMessage": "इस कंप्यूटर पर {modelName}"
+  },
   "modelsBottomBar.resolvedModel": {
     "defaultMessage": "हल किया गया मॉडल"
   },
@@ -2531,11 +2513,23 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "शीर्षकहीन सत्र"
   },
-  "onboarding.ceiling.always": {
-    "defaultMessage": "भुगतान करना, सार्वजनिक रूप से पोस्ट करना, भेजना और हटाना हमेशा पूछते हैं। आप इसे सेटिंग्स में बदल सकते हैं।"
+  "onboarding.ceiling.least": {
+    "defaultMessage": "मुझे तरीका दिखाए"
   },
-  "onboarding.ceiling.question": {
-    "defaultMessage": "वेबसाइटों पर, क्या आपका एजेंट केवल मार्गदर्शन करे, चीज़ों की ओर इशारा करे, आपकी सहमति से क्लिक करे, या बस कर दे?"
+  "onboarding.ceiling.most": {
+    "defaultMessage": "मेरे लिए कर दे"
+  },
+  "onboarding.ceiling.slider": {
+    "defaultMessage": "वेबसाइटों पर Skink को कितना करना चाहिए?"
+  },
+  "onboarding.chatgpt.failed": {
+    "defaultMessage": "साइन इन नहीं हो पाया। फिर से कोशिश करें।"
+  },
+  "onboarding.chatgpt.signIn": {
+    "defaultMessage": "ChatGPT से साइन इन करें"
+  },
+  "onboarding.chatgpt.signingIn": {
+    "defaultMessage": "अपने ब्राउज़र में साइन इन पूरा करें…"
   },
   "onboarding.memory.notNow": {
     "defaultMessage": "अभी नहीं"
@@ -2549,17 +2543,23 @@
   "onboarding.memory.yes": {
     "defaultMessage": "हां, याद रखें (लगभग 1.3 GB डाउनलोड होगा)"
   },
+  "onboarding.moreOptions": {
+    "defaultMessage": "और विकल्प"
+  },
   "onboardingGuard.checkProviderErrorDescription": {
     "defaultMessage": "सर्वर चालू हो सकता है या अस्थायी रूप से अनुपलब्ध हो सकता है।"
   },
   "onboardingGuard.checkProviderErrorTitle": {
-    "defaultMessage": "Goose सर्वर से कनेक्ट करने में असमर्थ"
+    "defaultMessage": "Skink अपना एजेंट शुरू नहीं कर सका"
+  },
+  "onboardingGuard.prototypeNote": {
+    "defaultMessage": "Skink एक प्रयोगात्मक प्रोटोटाइप है। इसमें कुछ कमियाँ हो सकती हैं।"
   },
   "onboardingGuard.retry": {
     "defaultMessage": "पुनः प्रयास करें"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "आपका निजी एजेंट। शुरू करने के लिए एक मॉडल चुनें।"
+    "defaultMessage": "आपका निजी एजेंट। चुनें कि यह कैसे चले।"
   },
   "onboardingGuard.welcomeTitle": {
     "defaultMessage": "Skink में आपका स्वागत है"
@@ -2576,8 +2576,8 @@
   "onboardingSuccess.localModelReady": {
     "defaultMessage": "स्थानीय मॉडल तैयार"
   },
-  "otariConnect.advanced": {
-    "defaultMessage": "उन्नत"
+  "onboardingSuccess.onThisComputer": {
+    "defaultMessage": "इस कंप्यूटर पर {modelName}"
   },
   "otariConnect.apiKey": {
     "defaultMessage": "API कुंजी"
@@ -2604,10 +2604,10 @@
     "defaultMessage": "कनेक्ट करें"
   },
   "otariConnect.foundLocal": {
-    "defaultMessage": "Otari इस कंप्यूटर पर चल रहा है।"
+    "defaultMessage": "आपकी चैट इसी कंप्यूटर पर रहती हैं।"
   },
   "otariConnect.foundRemote": {
-    "defaultMessage": "यह Otari {host} चलाता है, यह इस कंप्यूटर पर नहीं है। आपकी चैट उस सर्वर पर जाती हैं।"
+    "defaultMessage": "आपकी चैट {host} पर जाती हैं।"
   },
   "otariConnect.insecure": {
     "defaultMessage": "https:// पता इस्तेमाल करें। सादा http:// केवल इस कंप्यूटर के लिए काम करता है।"
@@ -2659,9 +2659,6 @@
   },
   "otariConnect.useKey": {
     "defaultMessage": "कुंजी इस्तेमाल करें"
-  },
-  "otariConnect.useKeyInstead": {
-    "defaultMessage": "इसके बजाय API कुंजी इस्तेमाल करें"
   },
   "otariConnect.useModel": {
     "defaultMessage": "यह मॉडल इस्तेमाल करें"
@@ -2873,6 +2870,9 @@
   "messageList.modelChanged": {
     "defaultMessage": "मॉडल बदला गया: {previousModel} → {currentModel}"
   },
+  "messageList.onThisComputer": {
+    "defaultMessage": "इस कंप्यूटर पर {modelName}"
+  },
   "messageList.requestedModel": {
     "defaultMessage": "{model} (अनुरोधित)"
   },
@@ -2959,42 +2959,6 @@
   },
   "providerCard.unknownProvider": {
     "defaultMessage": "अज्ञात प्रदाता"
-  },
-  "providerCatalogPicker.anthropicCompatible": {
-    "defaultMessage": "Anthropic संगत"
-  },
-  "providerCatalogPicker.apiFormat": {
-    "defaultMessage": "API प्रारूप"
-  },
-  "providerCatalogPicker.chooseProvider": {
-    "defaultMessage": "प्रदाता चुनें"
-  },
-  "providerCatalogPicker.errorPrefix": {
-    "defaultMessage": "त्रुटि: {error}"
-  },
-  "providerCatalogPicker.loadingProviders": {
-    "defaultMessage": "प्रदाता लोड हो रहे हैं..."
-  },
-  "providerCatalogPicker.modelsAvailable": {
-    "defaultMessage": "{count} मॉडल उपलब्ध हैं"
-  },
-  "providerCatalogPicker.noProvidersAvailable": {
-    "defaultMessage": "कोई प्रदाता उपलब्ध नहीं है"
-  },
-  "providerCatalogPicker.noProvidersFound": {
-    "defaultMessage": "\"{query}\" के लिए कोई प्रदाता नहीं मिला"
-  },
-  "providerCatalogPicker.openaiCompatible": {
-    "defaultMessage": "OpenAI संगत"
-  },
-  "providerCatalogPicker.requiresEnvVar": {
-    "defaultMessage": "• {envVar} की आवश्यकता है"
-  },
-  "providerCatalogPicker.searchProviders": {
-    "defaultMessage": "प्रदाता खोजें..."
-  },
-  "providerCatalogPicker.selectFormatDescription": {
-    "defaultMessage": "एक API प्रारूप और प्रदाता चुनें। हम आपके लिए कॉन्फ़िगरेशन स्वतः भर देंगे."
   },
   "providerConfigForm.browserWindowOpen": {
     "defaultMessage": "लॉगिन पूरा करने के लिए आपके लिए एक ब्राउज़र विंडो खुलेगी।"
@@ -3098,9 +3062,6 @@
   "providerGrid.editProvider": {
     "defaultMessage": "प्रदाता संपादित करें"
   },
-  "providerGrid.fromTemplateOrManual": {
-    "defaultMessage": "टेम्प्लेट या मैन्युअल सेटअप से"
-  },
   "providerGrid.noMatch": {
     "defaultMessage": "\"{query}\" से मेल खाने वाला कोई प्रदाता नहीं"
   },
@@ -3116,26 +3077,38 @@
   "providerSelector.addCustomProviderTitle": {
     "defaultMessage": "कस्टम प्रदाता जोड़ें"
   },
-  "providerSelector.connectProvider": {
-    "defaultMessage": "किसी प्रदाता से कनेक्ट करें"
+  "providerSelector.onThisComputer": {
+    "defaultMessage": "इस कंप्यूटर पर"
   },
-  "providerSelector.connectProviderDescription": {
-    "defaultMessage": "OpenAI, Anthropic, Google, आदि से कनेक्ट करें"
+  "providerSelector.onThisComputerAlreadyHere": {
+    "defaultMessage": "निजी। पहले से इस कंप्यूटर पर है।"
   },
-  "providerSelector.localModelDescription": {
-    "defaultMessage": "एक मॉडल डाउनलोड करें और पूरी तरह से अपनी मशीन पर चलाएं। कोई API कुंजी नहीं, कोई खाता नहीं।"
+  "providerSelector.onThisComputerDescription": {
+    "defaultMessage": "निजी। एक डाउनलोड।"
   },
-  "providerSelector.otariDescription": {
-    "defaultMessage": "किसी Otari गेटवे से कनेक्ट करें, इस कंप्यूटर पर या किसी भरोसेमंद सर्वर पर।"
+  "providerSelector.onThisComputerDownloadSize": {
+    "defaultMessage": "निजी। {size} डाउनलोड।"
+  },
+  "providerSelector.onThisComputerTooSmall": {
+    "defaultMessage": "निजी। बड़े कंप्यूटर की ज़रूरत है।"
+  },
+  "providerSelector.online": {
+    "defaultMessage": "ऑनलाइन"
+  },
+  "providerSelector.onlineRunBy": {
+    "defaultMessage": "{operator} द्वारा चलाया जाता है। कुछ ही सेकंड में तैयार।"
+  },
+  "providerSelector.pickedLocal": {
+    "defaultMessage": "चुना गया क्योंकि यह कंप्यूटर इसे चला सकता है।"
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "एक प्रदाता चुनें"
   },
-  "providerSelector.useLocalModel": {
-    "defaultMessage": "स्थानीय मॉडल का प्रयोग करें"
+  "providerSelector.yourAccount": {
+    "defaultMessage": "आपका खाता"
   },
-  "providerSelector.useOtari": {
-    "defaultMessage": "Otari इस्तेमाल करें"
+  "providerSelector.yourAccountDescription": {
+    "defaultMessage": "ChatGPT और अन्य।"
   },
   "providerSettings.configurationSettings": {
     "defaultMessage": "प्रदाता कॉन्फ़िगरेशन Settings"
@@ -4187,6 +4160,18 @@
   "settings.agentMaps.deleteKeptTitle": {
     "defaultMessage": "{site} के बारे में आपका एजेंट जो रखता है उसे हटाएँ?"
   },
+  "settings.agentMaps.toolAskAgain": {
+    "defaultMessage": "फिर से पूछें"
+  },
+  "settings.agentMaps.toolAskAgainLabel": {
+    "defaultMessage": "{name} चलाने से पहले फिर से पूछें"
+  },
+  "settings.agentMaps.toolReadsOnly": {
+    "defaultMessage": "केवल पढ़ता है, इसलिए बिना पूछे चलता है"
+  },
+  "settings.agentMaps.toolRunsWithoutAsking": {
+    "defaultMessage": "बिना पूछे चलता है"
+  },
   "settings.agentSites.allowed": {
     "defaultMessage": "आपका एजेंट इस्तेमाल कर सकती है"
   },
@@ -4248,7 +4233,7 @@
     "defaultMessage": "डॉक आइकन"
   },
   "settings.help.description": {
-    "defaultMessage": "समस्याओं की रिपोर्ट करके या नई सुविधाओं का अनुरोध करके goose को बेहतर बनाने में हमारी सहायता करें"
+    "defaultMessage": "Skink की टीम को ईमेल करें कि क्या खराब हुआ या आप क्या चाहते हैं।"
   },
   "settings.help.reportBug": {
     "defaultMessage": "बग की रिपोर्ट करें"
@@ -4451,6 +4436,9 @@
   "settings.siteHistory.ranByUser": {
     "defaultMessage": "(आपने इसे चलाया; टूल आपके एजेंट ने बनाया)"
   },
+  "settings.siteHistory.ranSiteTool": {
+    "defaultMessage": "(आपने इसे चलाया)"
+  },
   "settings.siteHistory.visit": {
     "defaultMessage": "A visit to {url}"
   },
@@ -4628,6 +4616,12 @@
   "siteToolsBench.failing": {
     "defaultMessage": "हाल में विफल रहा"
   },
+  "siteToolsBench.fromSite": {
+    "defaultMessage": "{site} से"
+  },
+  "siteToolsBench.fromSiteWords": {
+    "defaultMessage": "{site} से। उसके अपने शब्दों में:"
+  },
   "siteToolsBench.heading": {
     "defaultMessage": "साइटों के लिए आपके टूल"
   },
@@ -4743,7 +4737,7 @@
     "defaultMessage": "इस मॉडल को डाउनलोड करने के लिए लगभग {gb} GB खाली जगह चाहिए।"
   },
   "skinkLocalModels.ollamaAlready": {
-    "defaultMessage": "इस कंप्यूटर पर Ollama में पहले से इंस्टॉल है।"
+    "defaultMessage": "पहले से इस कंप्यूटर पर है।"
   },
   "skinkLocalModels.orDownloadInstead": {
     "defaultMessage": "या, इस कंप्यूटर के लिए उपयुक्त मॉडल डाउनलोड करें:"
@@ -4770,7 +4764,7 @@
     "defaultMessage": "{modelName} का उपयोग करें"
   },
   "skinkLocalModels.useOtariInstead": {
-    "defaultMessage": "इसके बजाय Otari का उपयोग करें"
+    "defaultMessage": "इसके बजाय ऑनलाइन चलाएँ"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "चैट इनपुट में वर्तनी जांचें. प्रभावी होने के लिए पुनरारंभ की आवश्यकता है।"
@@ -5125,6 +5119,18 @@
   },
   "toolConfirmation.gooseWouldLikeToCallWithName": {
     "defaultMessage": "Goose {toolName} को कॉल करना चाहेंगे। अनुमति दें?"
+  },
+  "tryThese.news": {
+    "defaultMessage": "आज की सबसे बड़ी खबर खोलें और उसे तीन पंक्तियों में बताएँ।"
+  },
+  "tryThese.recipe": {
+    "defaultMessage": "एक आसान पास्ता रेसिपी ढूँढें और उसे खोलें।"
+  },
+  "tryThese.tale": {
+    "defaultMessage": "tale.fyi खोलें और आज रात पढ़ने के लिए कुछ अच्छा ढूँढें।"
+  },
+  "tryThese.title": {
+    "defaultMessage": "इन्हें आज़माएँ"
   },
   "updateSection.autoDownload": {
     "defaultMessage": "अपडेट बैकग्राउंड में अपने आप डाउनलोड हो जाएगा."
@@ -5621,7 +5627,16 @@
   "webPane.activityMore": {
     "defaultMessage": "Agent: {tool} and {count} more"
   },
+  "webPane.handBack": {
+    "defaultMessage": "वापस सौंपें"
+  },
+  "webPane.handBackTitle": {
+    "defaultMessage": "एजेंट को फिर से पेज इस्तेमाल करने दें"
+  },
   "webPane.stop": {
     "defaultMessage": "Stop the agent"
+  },
+  "webPane.tookOver": {
+    "defaultMessage": "आपने नियंत्रण ले लिया"
   }
 }

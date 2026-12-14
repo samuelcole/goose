@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+// goose answers that it isn't always allowing these tools, so a page tool's
+// pin check (acp/siteToolApprovals.ts) passes without asking.
+vi.mock(import('../permissions'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  listTools: vi.fn().mockResolvedValue([]),
+}));
+
 const setTools = vi.fn().mockResolvedValue(undefined);
 let onCallHandler: (
   sessionId: string,
@@ -335,13 +342,18 @@ describe('pagesRegistry', () => {
   describe('page activity', () => {
     it("lists a call in flight by the page's own tool name and site, until it settles", async () => {
       let finish: (value: { text: string }) => void = () => {};
+      let started = false;
       registry.setDocumentTools(
         's1',
         'doc-1',
         'tale.fyi page',
         [tool('point_at')],
         {
-          call: () => new Promise<{ text: string }>((resolve) => (finish = resolve)),
+          call: () =>
+            new Promise<{ text: string }>((resolve) => {
+              started = true;
+              finish = resolve;
+            }),
           cancel: () => {},
         },
         'https://tale.fyi'
@@ -349,11 +361,17 @@ describe('pagesRegistry', () => {
       expect(registry.getPageActivity('s1')).toEqual([]);
 
       const pending = registry.handleCall('s1', 'call-1', 'tale_fyi_page__point_at', {}, 'doc-1');
-      expect(registry.getPageActivity('s1')).toEqual([
-        { callId: 'call-1', tool: 'point_at', origin: 'https://tale.fyi' },
-      ]);
+      // Shown while the pin check and the page's own call are both in
+      // flight: checking the pin (acp/siteToolApprovals.ts) can take a round
+      // trip to goose before the page's own tool is called at all.
+      await vi.waitFor(() =>
+        expect(registry.getPageActivity('s1')).toEqual([
+          { callId: 'call-1', tool: 'point_at', origin: 'https://tale.fyi' },
+        ])
+      );
       expect(registry.getPageActivity('s2')).toEqual([]);
 
+      await vi.waitFor(() => expect(started).toBe(true));
       finish({ text: 'done' });
       await pending;
       expect(registry.getPageActivity('s1')).toEqual([]);
@@ -399,6 +417,9 @@ describe('pagesRegistry', () => {
       const paneCall = registry.handleCall('s1', 'call-2', 'webpane_open', {}, '__pane__:s1');
       void registry.handleCall('s2', 'call-3', 'tale__slow', {}, 'doc-2');
 
+      // 'call-1' is pending during its pin check before stopping; wait for
+      // it, so stop reaches it whichever phase it's in.
+      await vi.waitFor(() => expect(registry.getPageActivity('s1')).toHaveLength(2));
       registry.stopPageCalls('s1');
 
       await expect(pageCall).resolves.toMatchObject({ isError: true });
@@ -421,5 +442,102 @@ describe('pagesRegistry', () => {
       registry.stopPageCalls('s1');
       expect(cancelled).toEqual([]);
     });
+  });
+});
+
+const paneControl = await import('../paneControl');
+
+async function settledSoon<T>(promise: Promise<T>): Promise<T | 'still waiting'> {
+  return Promise.race([
+    promise,
+    new Promise<'still waiting'>((resolve) => setTimeout(() => resolve('still waiting'), 200)),
+  ]);
+}
+
+describe("a site's own page tools while the user holds the pane", () => {
+  beforeEach(() => {
+    registry.resetPagesRegistryForTests();
+    receipts.resetSiteReceiptsForTests();
+    paneControl.resetPaneControlForTests();
+    setTools.mockClear();
+  });
+
+  it('refuses a page tool that may change the page, and says what the user did', async () => {
+    const page = echoHandler('page');
+    const call = vi.spyOn(page.handler, 'call');
+    registry.setDocumentTools(
+      's1',
+      'doc-1',
+      'shop.example page',
+      [tool('add_to_cart', { annotations: {} })],
+      page.handler,
+      'https://shop.example'
+    );
+    paneControl.takePaneFromAgent('s1', {
+      kind: 'click',
+      url: 'https://shop.example/cart',
+      at: Date.now(),
+    });
+
+    const result = await settledSoon(
+      registry.handleCall('s1', 'mcp-1', 'shop_example_page__add_to_cart', {}, 'doc-1')
+    );
+
+    expect(result).toMatchObject({ isError: true });
+    const text = (result as { text: string }).text;
+    expect(text).toContain('add_to_cart');
+    expect(text).toMatch(/the user clicked/i);
+    expect(text).toContain('https://shop.example/cart');
+    expect(call).not.toHaveBeenCalled();
+    expect(receipts.receiptsForOrigin('https://shop.example')).toEqual([]);
+  });
+
+  it('still runs a page tool that only reads', async () => {
+    const page = echoHandler('page');
+    registry.setDocumentTools(
+      's1',
+      'doc-1',
+      'shop.example page',
+      [tool('list_items')],
+      page.handler,
+      'https://shop.example'
+    );
+    paneControl.takePaneFromAgent('s1', {
+      kind: 'scroll',
+      url: 'https://shop.example/',
+      at: Date.now(),
+    });
+
+    const result = await registry.handleCall(
+      's1',
+      'mcp-1',
+      'shop_example_page__list_items',
+      {},
+      'doc-1'
+    );
+
+    expect(result).not.toMatchObject({ isError: true });
+  });
+
+  it("leaves an app's tools alone: they don't touch the pane", async () => {
+    const app = echoHandler('app');
+    registry.setDocumentTools(
+      's1',
+      'frag-1',
+      'notes app',
+      [tool('save', { annotations: {} })],
+      app.handler
+    );
+    paneControl.takePaneFromAgent('s1', {
+      kind: 'click',
+      url: 'https://shop.example/',
+      at: Date.now(),
+    });
+
+    const result = await settledSoon(
+      registry.handleCall('s1', 'mcp-1', 'notes_app__save', {}, 'frag-1')
+    );
+
+    expect(result).not.toMatchObject({ isError: true });
   });
 });

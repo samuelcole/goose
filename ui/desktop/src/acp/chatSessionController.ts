@@ -28,6 +28,7 @@ import { acpCancelPrompt, acpPromptHiddenTurn, acpPromptSession } from './prompt
 import { discardPendingTurn, retainAfterSuccessfulTurn } from '../skink/memory/turnMemory';
 import { discardMapTurn, learnMapsAfterTurn, startMapTurn } from './mapInduction';
 import { distillAfterTurn } from './distill';
+import { endAgentTurnOnPane, letAgentDrivePane } from './paneControl';
 import {
   acpForkSession,
   acpLoadSession,
@@ -192,9 +193,11 @@ async function submitMessage(
 
   const promptAttemptId = uuidv7();
   acpChatSessionActions.startPromptAttempt(sessionId, promptAttemptId);
-  startMapTurn(sessionId, userMessage);
 
   try {
+    // Inside the try, so the finally turns the switch off however the turn ends.
+    letAgentDrivePane(sessionId, 'turn');
+    startMapTurn(sessionId, userMessage);
     await acpPromptSession(sessionId, userMessage);
     if (acpChatSessionActions.clearPromptCancellation(sessionId, promptAttemptId)) {
       return;
@@ -237,6 +240,7 @@ async function submitMessage(
     // is what actually clears it, on every exit (success, cancel, failure).
     discardPendingTurn(sessionId, userMessage);
     discardMapTurn(sessionId);
+    endAgentTurnOnPane(sessionId);
   }
 }
 
@@ -287,6 +291,10 @@ async function submitHiddenTurn(
       acpChatSessionActions.finishPromptAttemptIfCurrent(sessionId, promptAttemptId);
     }
     return { status: 'failed' };
+  } finally {
+    // A hidden turn never turns the switch on, but a Yes on a card it asked
+    // can; that ends with the turn too.
+    endAgentTurnOnPane(sessionId);
   }
 }
 

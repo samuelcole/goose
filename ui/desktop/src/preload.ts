@@ -14,14 +14,19 @@ import type {
   ActResult,
   DescribedTarget,
 } from './webPaneMain';
-import type { GateAnswer, GateRequest } from './siteRelay';
+import type { GateAnswer, GateRequest, RelayToolInfo } from './siteRelay';
 import type { SiteToolOutcome, SiteToolRunRequest } from './siteToolsMain';
 import type { SiteRequestRecord } from './siteToolsNet';
 import type { PagesIpcResult, PagesIpcTool } from './acp/pagesIpc';
 import type { Settings, SettingKey } from './utils/settings';
 import { defaultSettings } from './utils/settings';
 import type { OpenExternalUrlResult } from './utils/urlSecurity';
-import type { MapChangeSource, MemoryBridge, SiteToolRecord } from './skink/memory/types';
+import type {
+  MapChangeSource,
+  MemoryBridge,
+  MemoryModelRequest,
+  SiteToolRecord,
+} from './skink/memory/types';
 import type { DisclosureIpcBridge } from './skink/memory/disclosureGuard';
 import type { OtariIpcBridge } from './skink/otari/otariMain';
 import type { LocalModelsMachineInfo } from './skink/localModels/localModelsMain';
@@ -163,16 +168,10 @@ type ElectronAPI = {
   openNotificationsSettings: () => Promise<boolean>;
   isAnyWindowFocused: () => Promise<boolean>;
   getIsFullScreen: () => Promise<boolean>;
-  onMouseBackButtonClicked: (callback: () => void) => void;
-  offMouseBackButtonClicked: (callback: () => void) => void;
   on: (
     channel: string,
     callback: (event: Electron.IpcRendererEvent, ...args: unknown[]) => void
-  ) => void;
-  off: (
-    channel: string,
-    callback: (event: Electron.IpcRendererEvent, ...args: unknown[]) => void
-  ) => void;
+  ) => () => void;
   emit: (channel: string, ...args: unknown[]) => void;
   broadcastThemeChange: (themeData: {
     mode: string;
@@ -185,7 +184,8 @@ type ElectronAPI = {
     open: (
       sessionId: string,
       guestId: number,
-      url: string
+      url: string,
+      options?: { by: 'app' }
     ) => Promise<{ url: string; title: string; status?: number; shown?: false }>;
     go: (
       sessionId: string,
@@ -240,9 +240,14 @@ type ElectronAPI = {
       tools?: string[] | null
     ) => Promise<{ url: string; token: string }>;
     close: (sessionId: string) => Promise<void>;
+    // Whether a saved site server's address is a relay open in this run, in any window.
+    isOpen: (url: string) => Promise<boolean>;
     // The level gate for a site server's calls (acp/siteServerGate.ts).
     onGate: (handler: (request: GateRequest) => Promise<GateAnswer>) => () => void;
     onGateWithdraw: (handler: (requestId: string) => void) => () => void;
+    // A site server tool's last-remembered info, for pinning one at "Always
+    // allow" outside a call (acp/permissionRequests.ts, acp/siteToolApprovals.ts).
+    getToolInfo: (sessionId: string, toolName: string) => Promise<RelayToolInfo | undefined>;
   };
   // The "pages" MCP server goose attaches to a session (see src/pagesMcpServer.ts):
   // the renderer is the source of truth for a session's tool list and runs its
@@ -396,26 +401,15 @@ const electronAPI: ElectronAPI = {
   openNotificationsSettings: () => ipcRenderer.invoke('open-notifications-settings'),
   isAnyWindowFocused: () => ipcRenderer.invoke('is-any-window-focused'),
   getIsFullScreen: () => ipcRenderer.invoke('get-is-fullscreen'),
-  onMouseBackButtonClicked: (callback: () => void) => {
-    // Wrapper that ignores the event parameter.
-    const wrappedCallback = (_event: Electron.IpcRendererEvent) => callback();
-    ipcRenderer.on('mouse-back-button-clicked', wrappedCallback);
-    return wrappedCallback;
-  },
-  offMouseBackButtonClicked: (callback: () => void) => {
-    ipcRenderer.removeListener('mouse-back-button-clicked', callback);
-  },
   on: (
     channel: string,
     callback: (event: Electron.IpcRendererEvent, ...args: unknown[]) => void
   ) => {
-    ipcRenderer.on(channel, callback);
-  },
-  off: (
-    channel: string,
-    callback: (event: Electron.IpcRendererEvent, ...args: unknown[]) => void
-  ) => {
-    ipcRenderer.off(channel, callback);
+    const listener: typeof callback = (event, ...args) => callback(event, ...args);
+    ipcRenderer.on(channel, listener);
+    return () => {
+      ipcRenderer.removeListener(channel, listener);
+    };
   },
   emit: (channel: string, ...args: unknown[]) => {
     ipcRenderer.emit(channel, ...args);
@@ -432,7 +426,8 @@ const electronAPI: ElectronAPI = {
     return ipcRenderer.invoke('open-external', url);
   },
   webPane: {
-    open: (sessionId, guestId, url) => ipcRenderer.invoke('web-pane:open', sessionId, guestId, url),
+    open: (sessionId, guestId, url, options) =>
+      ipcRenderer.invoke('web-pane:open', sessionId, guestId, url, options),
     go: (sessionId, guestId, url) => ipcRenderer.invoke('web-pane:go', sessionId, guestId, url),
     close: (sessionId) => ipcRenderer.invoke('web-pane:close', sessionId),
     read: (sessionId, limit) => ipcRenderer.invoke('web-pane:read', sessionId, limit),
@@ -484,6 +479,7 @@ const electronAPI: ElectronAPI = {
     open: (sessionId, url, tools) =>
       ipcRenderer.invoke('site-relay:open', sessionId, url, tools ?? null),
     close: (sessionId) => ipcRenderer.invoke('site-relay:close', sessionId),
+    isOpen: (url) => ipcRenderer.invoke('site-relay:is-open', url),
     onGate: (handler) => {
       const listener = (_event: Electron.IpcRendererEvent, request: GateRequest) => {
         void handler(request).then((answer) =>
@@ -502,6 +498,8 @@ const electronAPI: ElectronAPI = {
         ipcRenderer.removeListener('site-relay:gate-withdraw', listener);
       };
     },
+    getToolInfo: (sessionId, toolName) =>
+      ipcRenderer.invoke('site-relay:tool-info', sessionId, toolName),
   },
   pages: {
     attach: (sessionId) => ipcRenderer.invoke('pages:attach', sessionId),
@@ -569,6 +567,24 @@ const electronAPI: ElectronAPI = {
       ipcRenderer.invoke('skink-memory:put-site-tool', sessionId, origin, name, body),
     deleteSiteTool: (origin: string, name: string) =>
       ipcRenderer.invoke('skink-memory:delete-site-tool', origin, name),
+    onModelRequest: (handler) => {
+      const listener = (
+        _event: Electron.IpcRendererEvent,
+        payload: { id: string; request: MemoryModelRequest }
+      ) => {
+        handler(payload.request).then(
+          (text) => ipcRenderer.send('skink-memory:model-result', payload.id, { text }),
+          (error: unknown) =>
+            ipcRenderer.send('skink-memory:model-result', payload.id, {
+              error: error instanceof Error ? error.message : 'The model could not answer.',
+            })
+        );
+      };
+      ipcRenderer.on('skink-memory:model-request', listener);
+      return () => {
+        ipcRenderer.removeListener('skink-memory:model-request', listener);
+      };
+    },
   },
   memoryAgent: {
     attach: (sessionId: string) => ipcRenderer.invoke('memory-agent:attach', sessionId),

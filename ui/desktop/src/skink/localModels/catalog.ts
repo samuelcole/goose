@@ -34,11 +34,23 @@ export const OLLAMA_ALLOWLIST: Record<string, string> = { 'gemma4:e4b': 'Gemma 4
 // model's own working files.
 const DOWNLOAD_HEADROOM_BYTES = 10 * GiB;
 
+export const formatGB = (bytes: number): string => `${(bytes / GiB).toFixed(1)} GB`;
+
 export function plainModelName(
   modelId: string,
   catalog: SuggestedModel[] = SUGGESTED_LOCAL_MODELS
 ): string {
   return catalog.find((model) => model.spec === modelId)?.name ?? modelId;
+}
+
+/** The plain name of a model Skink suggests, downloaded or from Ollama; null for any other. */
+export function suggestedModelName(providerId: string, modelId: string | null): string | null {
+  if (!modelId) return null;
+  if (providerId === 'local') {
+    return SUGGESTED_LOCAL_MODELS.find((model) => model.spec === modelId)?.name ?? null;
+  }
+  if (providerId === 'ollama') return OLLAMA_ALLOWLIST[modelId] ?? null;
+  return null;
 }
 
 export type SuggestionResult =

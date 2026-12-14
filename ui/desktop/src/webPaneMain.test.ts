@@ -19,6 +19,9 @@ type HeadersListener = (
   callback: (response: { cancel?: boolean }) => void
 ) => void;
 let onHeadersReceived: HeadersListener | null = null;
+const ELECTRON_USER_AGENT =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Skink/1.63.0 Chrome/156.0.8078.100 Electron/45.4.1 Safari/537.36';
+let paneUserAgent: string | undefined;
 // What each address answers; anything not listed answers 200.
 const statusFor = new Map<string, number>();
 // A load of an address listed here waits for its headers until released.
@@ -36,7 +39,26 @@ class FakeContents extends EventEmitter {
   title = '';
   hostWebContents: FakeContents | null = null;
   sent: Array<{ channel: string; payload: unknown }> = [];
-  navigationHistory = { canGoBack: () => false, goBack: vi.fn(), goForward: vi.fn() };
+  // Mirrors Electron's real back-forward list, starting with the <webview>'s
+  // own initial about:blank, so a test can see whether a fix actually drops
+  // an entry rather than just stubbing canGoBack to whatever it expects.
+  historyEntries: string[] = ['about:blank'];
+  historyActiveIndex = 0;
+  navigationHistory = {
+    length: () => this.historyEntries.length,
+    getActiveIndex: () => this.historyActiveIndex,
+    getEntryAtIndex: (i: number) =>
+      this.historyEntries[i] === undefined ? null : { url: this.historyEntries[i] },
+    canGoBack: () => this.historyActiveIndex > 0,
+    goBack: vi.fn(),
+    goForward: vi.fn(),
+    removeEntryAtIndex: (i: number) => {
+      if (i === this.historyActiveIndex || this.historyEntries[i] === undefined) return false;
+      this.historyEntries.splice(i, 1);
+      if (i < this.historyActiveIndex) this.historyActiveIndex--;
+      return true;
+    },
+  };
 
   constructor() {
     super();
@@ -78,10 +100,24 @@ class FakeContents extends EventEmitter {
     }
     this.url = url;
     this.title = new URL(url).hostname;
+    this.historyEntries = [...this.historyEntries.slice(0, this.historyActiveIndex + 1), url];
+    this.historyActiveIndex = this.historyEntries.length - 1;
     this.emit('did-navigate', {}, url, statusCode);
     this.emit('did-stop-loading');
   }
 }
+
+// The agent's act dispatches real input through the page's debugger; here it
+// only does what a test tells it to, in the middle of the act.
+let duringAct: (page: FakeContents) => void = () => {};
+vi.mock('./webPaneAct', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./webPaneAct')>()),
+  asActRequest: (request: unknown) => request,
+  actOn: vi.fn(async (page: FakeContents) => {
+    duringAct(page);
+    return { ok: true };
+  }),
+}));
 
 vi.mock('electron', () => ({
   app: {
@@ -93,6 +129,8 @@ vi.mock('electron', () => ({
   },
   session: {
     fromPartition: () => ({
+      getUserAgent: () => ELECTRON_USER_AGENT,
+      setUserAgent: (userAgent: string) => (paneUserAgent = userAgent),
       setPermissionRequestHandler: () => {},
       setPermissionCheckHandler: () => {},
       protocol: { handle: () => {} },
@@ -162,6 +200,21 @@ describe('web pane main', () => {
     expect(observedBy(owner)).toEqual(['agent']);
   });
 
+  it("records nothing for a page the app opens itself, neither the agent's nor the user's", async () => {
+    const { owner, guest } = await setUp();
+
+    await handlers.get('web-pane:open')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/', {
+      by: 'app',
+    });
+
+    expect(guest.url).toBe('https://tale.fyi/');
+    expect(observedBy(owner)).toEqual([]);
+    // Past the grace window, the user's own browsing is recorded again.
+    await new Promise((resolve) => setTimeout(resolve, 1600));
+    await handlers.get('web-pane:go')!({ sender: owner }, 's1', guest.id, 'https://example.com/');
+    expect(observedBy(owner)).toEqual(['user']);
+  });
+
   it('goes to an address in a pane that is already open, as the user', async () => {
     const { owner, guest } = await setUp();
     await handlers.get('web-pane:open')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/');
@@ -173,6 +226,37 @@ describe('web pane main', () => {
 
     expect(guest.url).toBe('https://example.com/');
     expect(observedBy(owner)).toEqual(['user']);
+  });
+
+  it('disables Back on the first real page a pane shows, not counting its initial about:blank', async () => {
+    const { owner, guest } = await setUp();
+
+    await handlers.get('web-pane:open')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/');
+
+    expect(guest.navigationHistory.canGoBack()).toBe(false);
+    const navigated = owner.sent
+      .map(({ payload }) => payload as WebPaneEvent)
+      .filter((event) => event.type === 'navigated');
+    expect(navigated.at(-1)).toMatchObject({ url: 'https://tale.fyi/', canGoBack: false });
+  });
+
+  it('leaves only real pages to go back to after a non-pane address is forced to about:blank', async () => {
+    const { owner, guest } = await setUp();
+    await handlers.get('web-pane:open')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/');
+
+    // A load main's guards didn't stop commits a non-pane address; main then
+    // forces the guest to about:blank (guardNavigation's did-navigate).
+    await guest.loadURL('file:///etc/passwd');
+    await vi.waitFor(() => expect(guest.url).toBe('about:blank'));
+
+    // The pane moves on to a second real page.
+    await handlers.get('web-pane:open')!({ sender: owner }, 's1', guest.id, 'https://example.com/');
+
+    const entries = Array.from(
+      { length: guest.navigationHistory.length() },
+      (_, i) => guest.navigationHistory.getEntryAtIndex(i)?.url
+    );
+    expect(entries).toEqual(['https://tale.fyi/', 'https://example.com/']);
   });
 
   it.each(['javascript:alert(1)', 'file:///etc/passwd', 'about:blank', 'not a url'])(
@@ -226,6 +310,98 @@ describe('web pane main', () => {
       .filter((event) => event.type === 'loading')
       .map((event) => (event.type === 'loading' ? event.loading : null));
     expect(loading).toEqual([true, false]);
+  });
+
+  describe('a page that crashes', () => {
+    async function crashedPage() {
+      const { owner, guest } = await setUp();
+      await handlers.get('web-pane:go')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/');
+      handlers.get('web-pane-page:document')!({ sender: guest }, 'doc-1', 'tale.fyi');
+      owner.sent = [];
+      guest.sent = [];
+      guest.emit('render-process-gone', {}, { reason: 'crashed' });
+      return { owner, guest };
+    }
+
+    it('tells the window its document is gone, so its tools are withdrawn', async () => {
+      const { owner } = await crashedPage();
+
+      const gone = owner.sent
+        .map(({ payload }) => payload as WebPaneEvent)
+        .filter((event) => event.type === 'documentGone');
+      expect(gone).toEqual([{ type: 'documentGone', sessionId: 's1', documentId: 'doc-1' }]);
+    });
+
+    it('fails a call that was waiting on the page when it crashed', async () => {
+      const { owner, guest } = await setUp();
+      await handlers.get('web-pane:go')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/');
+      handlers.get('web-pane-page:document')!({ sender: guest }, 'doc-1', 'tale.fyi');
+      const waiting = handlers.get('web-pane:call-tool')!(
+        { sender: owner },
+        's1',
+        'doc-1',
+        'call-1',
+        'go_to',
+        {}
+      );
+
+      guest.emit('render-process-gone', {}, { reason: 'crashed' });
+
+      await expect(waiting).resolves.toEqual({ text: 'The page crashed.', isError: true });
+    });
+
+    it('fails a later call to its tools at once, without sending it to the dead page', async () => {
+      const { owner, guest } = await crashedPage();
+
+      const result = await handlers.get('web-pane:call-tool')!(
+        { sender: owner },
+        's1',
+        'doc-1',
+        'call-1',
+        'go_to',
+        {}
+      );
+
+      expect(result).toMatchObject({ isError: true });
+      expect(guest.sent.filter(({ channel }) => channel === 'web-pane-page:call')).toEqual([]);
+    });
+
+    it("ignores the crashed document's late messages, and takes the next document's tools", async () => {
+      const { owner, guest } = await crashedPage();
+
+      handlers.get('web-pane-page:sync')!({ sender: guest }, 'doc-1', [{ name: 'go_to' }]);
+      handlers.get('web-pane-page:document')!({ sender: guest }, 'doc-2', 'tale.fyi');
+      handlers.get('web-pane-page:sync')!({ sender: guest }, 'doc-2', [{ name: 'go_to' }]);
+
+      const tools = owner.sent
+        .map(({ payload }) => payload as WebPaneEvent)
+        .filter((event) => event.type === 'tools')
+        .map((event) => (event.type === 'tools' ? event.documentId : ''));
+      expect(tools).toEqual(['doc-2']);
+    });
+
+    it("reports the current document's load, and ignores a crashed document's", async () => {
+      const { owner, guest } = await crashedPage();
+
+      handlers.get('web-pane-page:loaded')!({ sender: guest }, 'doc-1');
+      handlers.get('web-pane-page:document')!({ sender: guest }, 'doc-2', 'tale.fyi');
+      handlers.get('web-pane-page:loaded')!({ sender: guest }, 'doc-2');
+
+      const loaded = owner.sent
+        .map(({ payload }) => payload as WebPaneEvent)
+        .filter((event) => event.type === 'loaded');
+      expect(loaded).toEqual([{ type: 'loaded', sessionId: 's1', documentId: 'doc-2' }]);
+    });
+
+    it('says nothing about a document when the page crashes before it had one', async () => {
+      const { owner, guest } = await setUp();
+      await handlers.get('web-pane:go')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/');
+
+      guest.emit('render-process-gone', {}, { reason: 'crashed' });
+
+      const types = owner.sent.map(({ payload }) => (payload as WebPaneEvent).type);
+      expect(types).not.toContain('documentGone');
+    });
   });
 
   describe('an address the agent got wrong', () => {
@@ -383,5 +559,156 @@ describe('web pane main', () => {
       expect(respond).toHaveBeenCalledWith({});
       expect(guest.stop).not.toHaveBeenCalled();
     });
+  });
+});
+
+function userActed(owner: FakeContents) {
+  return owner.sent
+    .map(({ payload }) => payload as WebPaneEvent)
+    .filter((event) => (event.type as string) === 'userActed') as unknown as Array<{
+    sessionId: string;
+    kind: string;
+    url?: string;
+    at: number;
+  }>;
+}
+
+async function openAsAgent() {
+  const { owner, guest } = await setUp();
+  await handlers.get('web-pane:open')!(
+    { sender: owner },
+    's1',
+    guest.id,
+    'https://shop.example/books?q=secret'
+  );
+  owner.sent = [];
+  return { owner, guest };
+}
+
+describe("the web pane's user agent", () => {
+  // Some sites refuse a browser that names Electron: Target's sign-in answered
+  // 401 at the email step until the token was gone.
+  it('leaves out Electron and keeps naming Skink', async () => {
+    paneUserAgent = undefined;
+    await setUp();
+
+    expect(paneUserAgent).toBe(
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Skink/1.63.0 Chrome/156.0.8078.100 Safari/537.36'
+    );
+  });
+});
+
+describe("the user's own input in the web pane", () => {
+  beforeEach(() => {
+    contentsById.clear();
+    statusFor.clear();
+    heldHeaders.clear();
+    onHeadersReceived = null;
+    duringAct = () => {};
+  });
+
+  it.each([
+    ['mouseDown', 'click'],
+    ['rawKeyDown', 'type'],
+    ['keyDown', 'type'],
+    ['char', 'type'],
+    ['mouseWheel', 'scroll'],
+    ['gestureScrollBegin', 'scroll'],
+    ['touchStart', 'touch'],
+  ])('reports %s on the page as the user acting (%s)', async (type, kind) => {
+    const { owner, guest } = await openAsAgent();
+
+    // Right after the agent's open: inside the old grace window, still the user's.
+    guest.emit('input-event', {}, { type });
+
+    expect(userActed(owner)).toEqual([
+      {
+        type: 'userActed',
+        sessionId: 's1',
+        kind,
+        url: 'https://shop.example/books',
+        at: expect.any(Number),
+      },
+    ]);
+  });
+
+  it('ignores input that is only the pointer passing over', async () => {
+    const { owner, guest } = await openAsAgent();
+
+    for (const type of ['mouseMove', 'mouseEnter', 'mouseLeave', 'mouseUp', 'keyUp']) {
+      guest.emit('input-event', {}, { type });
+    }
+
+    expect(userActed(owner)).toEqual([]);
+  });
+
+  it("doesn't count the input the agent's own act sends", async () => {
+    const { owner, guest } = await openAsAgent();
+    duringAct = (page) => {
+      page.emit('input-event', {}, { type: 'mouseDown' });
+      page.emit('input-event', {}, { type: 'char' });
+    };
+
+    await handlers.get('web-pane:act')!({ sender: owner }, 's1', 'https://shop.example', {
+      do: 'click',
+      ref: 'e1',
+    });
+    expect(userActed(owner)).toEqual([]);
+
+    guest.emit('input-event', {}, { type: 'mouseDown' });
+    expect(userActed(owner)).toHaveLength(1);
+  });
+
+  it('counts the address field, back, forward and reload as the user acting', async () => {
+    const { owner, guest } = await openAsAgent();
+
+    await handlers.get('web-pane:go')!({ sender: owner }, 's1', guest.id, 'https://amtrak.com/');
+    await handlers.get('web-pane:navigate')!({ sender: owner }, 's1', 'back');
+    await handlers.get('web-pane:navigate')!({ sender: owner }, 's1', 'forward');
+    await handlers.get('web-pane:navigate')!({ sender: owner }, 's1', 'reload');
+
+    // The address is where the user is going; back, forward and reload name the page they left.
+    expect(userActed(owner).map(({ kind, url }) => [kind, url])).toEqual([
+      ['address', 'https://amtrak.com/'],
+      ['back', 'https://amtrak.com/'],
+      ['forward', 'https://amtrak.com/'],
+      ['reload', 'https://amtrak.com/'],
+    ]);
+  });
+
+  it('keeps a query out of the address the user went to', async () => {
+    const { owner, guest } = await openAsAgent();
+
+    await handlers.get('web-pane:go')!(
+      { sender: owner },
+      's1',
+      guest.id,
+      'https://amtrak.com/search?from=NYP&to=WAS#top'
+    );
+
+    expect(userActed(owner).map((event) => event.url)).toEqual(['https://amtrak.com/search']);
+  });
+
+  it('reports a burst of input once, then again after a pause', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const { owner, guest } = await openAsAgent();
+      for (let i = 0; i < 30; i++) guest.emit('input-event', {}, { type: 'mouseWheel' });
+      expect(userActed(owner)).toHaveLength(1);
+
+      vi.setSystemTime(Date.now() + 1500);
+      guest.emit('input-event', {}, { type: 'mouseDown' });
+      expect(userActed(owner).map((event) => event.kind)).toEqual(['scroll', 'click']);
+
+      guest.url = 'https://shop.example/cart';
+      guest.emit('input-event', {}, { type: 'mouseDown' });
+      expect(userActed(owner).map((event) => [event.kind, event.url])).toEqual([
+        ['scroll', 'https://shop.example/books'],
+        ['click', 'https://shop.example/books'],
+        ['click', 'https://shop.example/cart'],
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

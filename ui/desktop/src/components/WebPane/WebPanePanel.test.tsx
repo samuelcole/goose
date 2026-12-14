@@ -19,8 +19,10 @@ const paneStore = vi.hoisted(() => {
       if (ids.join() !== [...panes.keys()].join()) ids = [...panes.keys()];
       return ids;
     },
-    set(next: 'open' | 'blank' | 'loading' | 'closed', sessionId = 's1') {
+    set(next: 'open' | 'blank' | 'loading' | 'closed' | 'elsewhere', sessionId = 's1') {
       if (next === 'open') panes.set(sessionId, open);
+      else if (next === 'elsewhere')
+        panes.set(sessionId, { ...open, url: 'https://elsewhere.example/', title: 'Elsewhere' });
       else if (next === 'loading') panes.set(sessionId, { ...open, loading: true });
       else if (next === 'blank') panes.set(sessionId, { url: '', title: '', canGoBack: false });
       else panes.delete(sessionId);
@@ -45,6 +47,8 @@ vi.mock('../../acp/webPane', () => ({
   closeWebPane: vi.fn(),
   openWebPaneByUser: vi.fn(async () => true),
 }));
+
+vi.mock('../../acp/handPaneBack', () => ({ handPaneBackToAgent: vi.fn(async () => {}) }));
 
 // jsdom has no layout: the panel's body reports a fixed box, and an element
 // inside a display:none chat reports none, as in Chromium.
@@ -76,6 +80,8 @@ Object.defineProperty(window, 'electron', {
 });
 
 const registry = await import('../../acp/pagesRegistry');
+const paneControl = await import('../../acp/paneControl');
+const { handPaneBackToAgent } = await import('../../acp/handPaneBack');
 const { openWebPaneByUser } = await import('../../acp/webPane');
 const { default: WebPanePanel, resetSidebarFoldForTests } = await import('./WebPanePanel');
 const { default: WebPaneHost } = await import('./WebPaneHost');
@@ -124,6 +130,9 @@ describe('WebPanePanel', () => {
     localStorage.clear();
     vi.mocked(openWebPaneByUser).mockClear();
     act(() => paneStore.set('open'));
+    paneControl.resetPaneControlForTests();
+    // These calls stand for the agent's, in a turn the user started.
+    paneControl.letAgentDrivePane('s1', 'turn');
   });
 
   it('shows no agent activity or stop control while the agent is not working in the page', () => {
@@ -531,4 +540,172 @@ describe('a question waiting in the chat', () => {
     expect(scrolled).toEqual([mine]);
     expect(mine).toContainElement(document.activeElement as HTMLElement);
   });
+});
+
+describe('the frame that shows the agent may drive the pane', () => {
+  const frame = () => screen.getByTestId('web-pane-frame');
+
+  beforeEach(async () => {
+    const levels = await import('../../acp/siteLevels');
+    levels.resetSiteLevelsForTests();
+    paneControl.resetPaneControlForTests();
+    paneStore.reset();
+    localStorage.clear();
+    act(() => paneStore.set('open'));
+  });
+
+  it('is off while no turn the user started is running', () => {
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    expect(frame()).toHaveAttribute('data-agent-driving', 'false');
+  });
+
+  it('shows while the agent may drive the pane, and goes when the user takes it', () => {
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+    expect(frame()).toHaveAttribute('data-agent-driving', 'true');
+
+    act(() =>
+      paneControl.takePaneFromAgent('s1', { kind: 'click', url: 'https://tale.fyi/read/1', at: 0 })
+    );
+    expect(frame()).toHaveAttribute('data-agent-driving', 'false');
+  });
+
+  it('goes when the turn ends', () => {
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+    act(() => paneControl.endAgentTurnOnPane('s1'));
+    expect(frame()).toHaveAttribute('data-agent-driving', 'false');
+  });
+
+  it.each([1, 2] as const)(
+    "doesn't show at level %i, where the agent only shows or points",
+    async (ceiling) => {
+      const levels = await import('../../acp/siteLevels');
+      levels.setOriginPrefs('https://tale.fyi', { ceiling, askBeforeRaising: true });
+      render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, {
+        wrapper: IntlTestWrapper,
+      });
+      act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+      expect(frame()).toHaveAttribute('data-agent-driving', 'false');
+    }
+  );
+
+  it('follows the level as the user changes it', async () => {
+    const levels = await import('../../acp/siteLevels');
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+    act(() => levels.setOriginPrefs('https://tale.fyi', { ceiling: 1, askBeforeRaising: true }));
+    expect(frame()).toHaveAttribute('data-agent-driving', 'false');
+  });
+
+  it("doesn't show on a blank pane", () => {
+    act(() => paneStore.set('blank'));
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+    expect(frame()).toHaveAttribute('data-agent-driving', 'false');
+  });
+
+  it('follows the pane to a site where the agent only shows the way', async () => {
+    const levels = await import('../../acp/siteLevels');
+    levels.setOriginPrefs('https://elsewhere.example', { ceiling: 1, askBeforeRaising: true });
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+    act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+    expect(frame()).toHaveAttribute('data-agent-driving', 'true');
+
+    act(() => paneStore.set('elsewhere'));
+    expect(frame()).toHaveAttribute('data-agent-driving', 'false');
+  });
+});
+
+describe('handing the pane back after the user took it', () => {
+  const scroll = { kind: 'scroll' as const, url: 'https://tale.fyi/read/1', at: 0 };
+  const pill = () => screen.queryByTestId('web-pane-hand-back');
+
+  beforeEach(async () => {
+    const levels = await import('../../acp/siteLevels');
+    levels.resetSiteLevelsForTests();
+    paneControl.resetPaneControlForTests();
+    paneStore.reset();
+    localStorage.clear();
+    vi.mocked(handPaneBackToAgent).mockClear();
+    act(() => paneStore.set('open'));
+  });
+
+  function renderPanel() {
+    render(<WebPanePanel sessionId="s1" isActive onStop={vi.fn()} />, { wrapper: IntlTestWrapper });
+  }
+
+  it('offers it quietly in the toolbar once the user takes the pane mid-turn', () => {
+    renderPanel();
+    act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+    expect(pill()).not.toBeInTheDocument();
+
+    act(() => paneControl.takePaneFromAgent('s1', scroll));
+    expect(pill()).toBeInTheDocument();
+    expect(pill()).toHaveTextContent(/you took over/i);
+    expect(screen.getByRole('button', { name: /hand back/i })).toBeInTheDocument();
+  });
+
+  it('hands the pane back when the user asks', () => {
+    renderPanel();
+    act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+    act(() => paneControl.takePaneFromAgent('s1', scroll));
+
+    fireEvent.click(screen.getByRole('button', { name: /hand back/i }));
+    expect(handPaneBackToAgent).toHaveBeenCalledWith('s1');
+  });
+
+  it('fades out when the turn ends, and can no longer be pressed while it does', () => {
+    vi.useFakeTimers();
+    try {
+      renderPanel();
+      act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+      act(() => paneControl.takePaneFromAgent('s1', scroll));
+      act(() => paneControl.endAgentTurnOnPane('s1'));
+
+      expect(pill()).toHaveClass('animate-out', 'fade-out', 'fill-mode-forwards');
+      expect(pill()).toHaveAttribute('aria-hidden', 'true');
+      expect(pill()?.querySelector('button')).toBeDisabled();
+
+      act(() => vi.advanceTimersByTime(500));
+      expect(pill()).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('fades out after the user hands the pane back', () => {
+    vi.useFakeTimers();
+    try {
+      renderPanel();
+      act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+      act(() => paneControl.takePaneFromAgent('s1', scroll));
+      expect(pill()).toHaveClass('animate-in', 'fade-in', 'duration-500');
+
+      act(() => paneControl.letAgentDrivePane('s1', 'handBack'));
+      expect(pill()).toHaveClass('animate-out', 'fade-out', 'fill-mode-forwards');
+      act(() => vi.advanceTimersByTime(500));
+      expect(pill()).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("isn't offered when the user browses between turns", () => {
+    renderPanel();
+    act(() => paneControl.takePaneFromAgent('s1', scroll));
+    expect(pill()).not.toBeInTheDocument();
+  });
+
+  it.each([1, 2] as const)(
+    "isn't offered at level %i, where the agent doesn't drive",
+    async (ceiling) => {
+      const levels = await import('../../acp/siteLevels');
+      levels.setOriginPrefs('https://tale.fyi', { ceiling, askBeforeRaising: true });
+      renderPanel();
+      act(() => paneControl.letAgentDrivePane('s1', 'turn'));
+      act(() => paneControl.takePaneFromAgent('s1', scroll));
+      expect(pill()).not.toBeInTheDocument();
+    }
+  );
 });

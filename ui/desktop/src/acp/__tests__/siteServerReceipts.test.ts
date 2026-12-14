@@ -17,6 +17,7 @@ const {
   noteSiteServerToolUpdate,
   noteToolCallDeclined,
   noteWithheldSiteCall,
+  recordSiteServerCall,
   resetSiteServerReceiptsForTests,
 } = await import('../siteServerReceipts');
 
@@ -176,5 +177,43 @@ describe('site server receipts', () => {
       toolCall('c1', 'site_tale.fyi', { q: 'window seats' }, 'completed')
     );
     expect(receipts.receiptOrigins()).toEqual([]);
+  });
+
+  describe("a call made by the site's own frame", () => {
+    const call = (id: string) => ({
+      id,
+      sessionId: 's1',
+      origin: 'https://tale.fyi',
+      tool: 'next_page',
+      received: { book: 'walden' },
+    });
+
+    it('is recorded with what the site received', async () => {
+      await recordSiteServerCall(call('f1'), false);
+      const [receipt] = receipts.receiptsForOrigin('https://tale.fyi');
+      expect(receipt).toMatchObject({
+        kind: 'site_server',
+        tool: 'next_page',
+        received: { book: 'walden' },
+      });
+      expect(receipt.failed).toBeUndefined();
+    });
+
+    it('is marked failed when it failed', async () => {
+      await recordSiteServerCall(call('f2'), true);
+      expect(receipts.receiptsForOrigin('https://tale.fyi')[0].failed).toBe(true);
+    });
+
+    it('is not recorded when the level gate held it back', async () => {
+      noteWithheldSiteCall('s1', 'next_page', { book: 'walden' });
+      await recordSiteServerCall(call('f3'), true);
+      expect(receipts.receiptOrigins()).toEqual([]);
+    });
+
+    it('is flagged when its arguments match recalled memory', async () => {
+      containsRecalled.mockResolvedValue(true);
+      await recordSiteServerCall(call('f4'), false);
+      expect(receipts.receiptsForOrigin('https://tale.fyi')[0].containsMemory).toBe(true);
+    });
   });
 });

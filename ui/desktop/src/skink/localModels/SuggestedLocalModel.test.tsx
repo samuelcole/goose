@@ -68,7 +68,7 @@ describe('SuggestedLocalModel', () => {
     const { user, onChooseOtari } = renderPicker();
 
     expect(await screen.findByText(/slow and unreliable on this computer/i)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Use Otari instead/i }));
+    await user.click(screen.getByRole('button', { name: /Go online instead/i }));
     expect(onChooseOtari).toHaveBeenCalled();
   });
 
@@ -80,7 +80,7 @@ describe('SuggestedLocalModel', () => {
     if (suggestion.kind !== 'low-disk') throw new Error('expected a low-disk result');
     const neededGb = Math.round(suggestion.neededBytes / GiB);
     expect(await screen.findByText(new RegExp(`${neededGb}\\s*GB`))).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Use Otari instead/i }));
+    await user.click(screen.getByRole('button', { name: /Go online instead/i }));
     expect(onChooseOtari).toHaveBeenCalled();
   });
 
@@ -91,6 +91,8 @@ describe('SuggestedLocalModel', () => {
 
     const button = await screen.findByRole('button', { name: `Use ${plainName}` });
     expect(screen.queryByText(allowed, { exact: false })).not.toBeInTheDocument();
+    expect(screen.getByText('Already on this computer.')).toBeInTheDocument();
+    expect(screen.queryByText(/Ollama/)).not.toBeInTheDocument();
     await user.click(button);
     expect(onConfigured).toHaveBeenCalledWith('ollama', allowed);
   });
@@ -236,5 +238,25 @@ describe('SuggestedLocalModel', () => {
 
     await user.click(await screen.findByRole('button', { name: /Cancel Download/i }));
     expect(await screen.findByRole('button', { name: /Download and use/i })).toBeInTheDocument();
+  });
+
+  it('uses a check it was handed instead of checking this computer again', async () => {
+    const suggestion = chooseSuggestion(FITS_LARGEST);
+    if (suggestion.kind !== 'suggest') throw new Error('expected a fitting suggestion');
+    const onChooseOtari = vi.fn();
+    render(
+      <SuggestedLocalModel
+        onConfigured={vi.fn()}
+        onChooseOtari={onChooseOtari}
+        initialCheck={{ downloaded: null, activeDownloadId: null, ollamaModel: null, suggestion }}
+      />,
+      { wrapper: IntlTestWrapper }
+    );
+
+    expect(screen.getByText(suggestion.model.name)).toBeInTheDocument();
+    expect(screen.queryByText(/Checking this computer/)).not.toBeInTheDocument();
+    expect(localModels.machineInfo).not.toHaveBeenCalled();
+    expect(localModels.ollamaModels).not.toHaveBeenCalled();
+    expect(localInference.listLocalModels).not.toHaveBeenCalled();
   });
 });

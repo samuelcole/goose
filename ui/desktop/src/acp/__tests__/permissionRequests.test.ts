@@ -8,10 +8,18 @@ import {
   requestAcpPermission,
   resolveAcpPermissionRequest,
 } from '../permissionRequests';
-import { acpChatSessionActions } from '../chatSessionStore';
+import { acpChatSessionActions, acpChatSessionStore } from '../chatSessionStore';
 import { noteToolCallDeclined } from '../siteServerReceipts';
+import { isPageOwnTool, pageOwnToolAnnotations } from '../pagesRegistry';
+import { listTools } from '../permissions';
+import { pinSiteTool } from '../siteToolApprovals';
+import type { Message } from '../../types/message';
+import { ChatState } from '../../types/chatState';
 
 vi.mock('../siteServerReceipts', () => ({ noteToolCallDeclined: vi.fn() }));
+vi.mock('../pagesRegistry', () => ({ isPageOwnTool: vi.fn(), pageOwnToolAnnotations: vi.fn() }));
+vi.mock('../permissions', () => ({ listTools: vi.fn() }));
+vi.mock('../siteToolApprovals', () => ({ pinSiteTool: vi.fn() }));
 
 vi.mock('../chatSessionStore', () => ({
   acpPermissionUserInputRequestId: (toolCallId: string) => `permission:${toolCallId}`,
@@ -20,7 +28,23 @@ vi.mock('../chatSessionStore', () => ({
     cancelPermissionRequest: vi.fn(),
     resolveUserInputRequest: vi.fn(),
   },
+  acpChatSessionStore: { getSnapshot: vi.fn() },
 }));
+
+function toolRequestMessage(toolCallId: string, toolName: string): Message {
+  return {
+    role: 'assistant',
+    created: 0,
+    metadata: { agentVisible: true, userVisible: true },
+    content: [
+      {
+        type: 'toolRequest',
+        id: toolCallId,
+        toolCall: { status: 'success', value: { name: toolName, arguments: {} } },
+      },
+    ],
+  };
+}
 
 function permissionRequest(sessionId: string, toolCallId: string): RequestPermissionRequest {
   return {
@@ -69,6 +93,10 @@ function appliedGeneration(callIndex = 0): string {
 describe('ACP permission requests', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.electron.siteRelay = {
+      ...window.electron.siteRelay,
+      getToolInfo: vi.fn().mockResolvedValue(undefined),
+    };
     for (const sessionId of TEST_SESSION_IDS) {
       cancelAcpPermissionRequestsForSession(sessionId);
     }
@@ -195,5 +223,138 @@ describe('ACP permission requests', () => {
       true
     );
     await expect(secondResponse).resolves.toMatchObject({ outcome: { outcome: 'selected' } });
+  });
+
+  describe('pinning a site tool on Always', () => {
+    function withToolName(toolCallId: string, toolName: string) {
+      vi.mocked(acpChatSessionStore.getSnapshot).mockReturnValue({
+        session: undefined,
+        messages: [toolRequestMessage(toolCallId, toolName)],
+        tokenState: {
+          inputTokens: 0,
+          outputTokens: 0,
+          totalTokens: 0,
+          accumulatedInputTokens: 0,
+          accumulatedOutputTokens: 0,
+          accumulatedTotalTokens: 0,
+        },
+        notifications: [],
+        progressMessage: undefined,
+        chatState: ChatState.Idle,
+        sessionLoadError: undefined,
+        activePromptAttemptId: null,
+        activeRunId: null,
+        pendingCancelPromptAttemptId: null,
+      });
+    }
+
+    it("pins a site's own tool exactly as goose lists it, with its current annotations", async () => {
+      const toolName = 'site_shop_example__search';
+      withToolName('tool-1', toolName);
+      vi.mocked(listTools).mockResolvedValue([
+        { name: toolName, description: 'Searches the shop.', parameters: [], inputSchema: {} },
+      ]);
+      vi.mocked(window.electron.siteRelay.getToolInfo).mockResolvedValue({
+        annotations: { readOnlyHint: true },
+      });
+      requestAcpPermission(permissionRequest('session-1', 'tool-1'));
+      const generation = appliedGeneration();
+
+      resolveAcpPermissionRequest('session-1', 'tool-1', generation, 'always_allow');
+
+      await vi.waitFor(() => expect(pinSiteTool).toHaveBeenCalled());
+      expect(window.electron.siteRelay.getToolInfo).toHaveBeenCalledWith('session-1', toolName);
+      expect(pinSiteTool).toHaveBeenCalledWith(toolName, {
+        description: 'Searches the shop.',
+        inputSchema: {},
+        annotations: { readOnlyHint: true },
+      });
+    });
+
+    it("pins a site's own tool with no annotations when it declared none", async () => {
+      const toolName = 'site_shop_example__search';
+      withToolName('tool-1', toolName);
+      vi.mocked(listTools).mockResolvedValue([
+        { name: toolName, description: 'Searches the shop.', parameters: [], inputSchema: {} },
+      ]);
+      vi.mocked(window.electron.siteRelay.getToolInfo).mockResolvedValue(undefined);
+      requestAcpPermission(permissionRequest('session-1', 'tool-1'));
+      const generation = appliedGeneration();
+
+      resolveAcpPermissionRequest('session-1', 'tool-1', generation, 'always_allow');
+
+      await vi.waitFor(() => expect(pinSiteTool).toHaveBeenCalled());
+      expect(pinSiteTool).toHaveBeenCalledWith(toolName, {
+        description: 'Searches the shop.',
+        inputSchema: {},
+        annotations: undefined,
+      });
+    });
+
+    it("still pins a site's own tool when asking main for its annotations fails", async () => {
+      const toolName = 'site_shop_example__search';
+      withToolName('tool-1', toolName);
+      vi.mocked(listTools).mockResolvedValue([
+        { name: toolName, description: 'Searches the shop.', parameters: [], inputSchema: {} },
+      ]);
+      vi.mocked(window.electron.siteRelay.getToolInfo).mockRejectedValue(new Error('gone'));
+      requestAcpPermission(permissionRequest('session-1', 'tool-1'));
+      const generation = appliedGeneration();
+
+      resolveAcpPermissionRequest('session-1', 'tool-1', generation, 'always_allow');
+
+      await vi.waitFor(() => expect(pinSiteTool).toHaveBeenCalled());
+      expect(pinSiteTool).toHaveBeenCalledWith(toolName, {
+        description: 'Searches the shop.',
+        inputSchema: {},
+        annotations: undefined,
+      });
+    });
+
+    it("pins a page's own tool through the pages extension, with its current annotations", async () => {
+      vi.mocked(isPageOwnTool).mockReturnValue(true);
+      vi.mocked(pageOwnToolAnnotations).mockReturnValue({ destructiveHint: false });
+      withToolName('tool-1', 'pages__tale_fyi_page__search');
+      vi.mocked(listTools).mockResolvedValue([
+        {
+          name: 'pages__tale_fyi_page__search',
+          description: 'Searches tale.fyi.',
+          parameters: [],
+          inputSchema: {},
+        },
+      ]);
+      requestAcpPermission(permissionRequest('session-1', 'tool-1'));
+      const generation = appliedGeneration();
+
+      resolveAcpPermissionRequest('session-1', 'tool-1', generation, 'always_allow');
+
+      await vi.waitFor(() => expect(pinSiteTool).toHaveBeenCalled());
+      expect(isPageOwnTool).toHaveBeenCalledWith('session-1', 'tale_fyi_page__search');
+      expect(pageOwnToolAnnotations).toHaveBeenCalledWith('session-1', 'tale_fyi_page__search');
+      expect(window.electron.siteRelay.getToolInfo).not.toHaveBeenCalled();
+      expect(pinSiteTool).toHaveBeenCalledWith('pages__tale_fyi_page__search', {
+        description: 'Searches tale.fyi.',
+        inputSchema: {},
+        annotations: { destructiveHint: false },
+      });
+    });
+
+    it('leaves a built-in pages tool and a non-site tool unpinned', async () => {
+      vi.mocked(isPageOwnTool).mockReturnValue(false);
+      withToolName('tool-1', 'pages__webpane_open');
+      requestAcpPermission(permissionRequest('session-1', 'tool-1'));
+      const firstGeneration = appliedGeneration();
+      resolveAcpPermissionRequest('session-1', 'tool-1', firstGeneration, 'always_allow');
+
+      withToolName('tool-2', 'developer__shell');
+      requestAcpPermission(permissionRequest('session-1', 'tool-2'));
+      const secondGeneration = appliedGeneration(1);
+      resolveAcpPermissionRequest('session-1', 'tool-2', secondGeneration, 'always_allow');
+
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(listTools).not.toHaveBeenCalled();
+      expect(pinSiteTool).not.toHaveBeenCalled();
+    });
   });
 });

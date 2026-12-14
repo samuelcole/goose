@@ -20,12 +20,21 @@ vi.mock('../acpConnection', () => ({
 }));
 
 let emit: (event: WebPaneEvent) => void = () => {};
+let pagesLoaded = 0;
+// A page loaded in the pane reports its document, then syncs its tool list, as
+// the preload and model-context shim do for a page that registers tools. A page
+// that never syncs makes every open wait out webPane.ts's tools grace.
+function loadPage(sessionId: string, url: string): void {
+  const { host, origin } = new URL(url);
+  const documentId = `page-${++pagesLoaded}`;
+  emit({ type: 'document', sessionId, documentId, host, origin });
+  emit({ type: 'tools', sessionId, documentId, tools: [] });
+}
 const electronWebPane = {
-  open: vi.fn(async (_sessionId: string, _guestId: number, url: string) => ({
-    url,
-    title: 'Shop',
-    status: 200,
-  })),
+  open: vi.fn(async (sessionId: string, _guestId: number, url: string) => {
+    loadPage(sessionId, url);
+    return { url, title: 'Shop', status: 200 };
+  }),
   close: vi.fn(),
   callTool: vi.fn(),
   cancelTool: vi.fn(),
@@ -76,6 +85,7 @@ webPane.subscribeToWebPanes(() => {
 const grants = await import('../pageGrants');
 const levels = await import('../siteLevels');
 const gate = await import('../actionGate');
+const paneControl = await import('../paneControl');
 const receipts = await import('../siteReceipts');
 const maps = await import('../agentMaps');
 const induction = await import('../mapInduction');
@@ -111,6 +121,8 @@ describe('agent maps in the web pane', () => {
     await maps.loadMaps();
     induction.resetMapInductionForTests();
     webPane.resetWebPaneForTests();
+    // These calls stand for the agent's, in a turn the user started.
+    for (const id of ['s1', 's2']) paneControl.letAgentDrivePane(id, 'turn');
     hostAttaches = true;
     vi.clearAllMocks();
     fetchGuide.mockResolvedValue(null);
