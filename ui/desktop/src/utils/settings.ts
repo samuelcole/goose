@@ -73,6 +73,10 @@ export interface Settings {
   // ui/desktop/src/skink/memory/memoryHost.ts and distro/memory/CONTRACT.md.
   skinkMemory: MemorySettings;
 
+  // Skink: whether Skink follows the user's conversations from their
+  // Solstone journal. See ui/desktop/src/skink/ambient/meetingStore.ts.
+  skinkFollowConversations: boolean;
+
   // Skink: where the agent's own site tools run, 'page' (the default) or
   // 'sandbox'. Read by main only. See ui/desktop/src/siteToolsMain.ts.
   siteToolRunner?: 'sandbox' | 'page';
@@ -119,6 +123,7 @@ export const defaultSettings: Settings = {
   recentModels: [],
   showThinking: 'collapsed',
   skinkMemory: { backend: DEFAULT_MEMORY_BACKEND, mode: DEFAULT_MEMORY_MODE },
+  skinkFollowConversations: false,
 };
 
 export function getKeyboardShortcuts(settings: Settings): KeyboardShortcuts {

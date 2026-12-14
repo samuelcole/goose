@@ -31,7 +31,12 @@ const fredSaid = {
   },
 };
 
+const settings: Record<string, unknown> = {};
 const bridge = {
+  getSetting: vi.fn(async (key: string) => settings[key]),
+  setSetting: vi.fn(async (key: string, value: unknown) => {
+    settings[key] = value;
+  }),
   memory: {
     recallForTurn: vi.fn(async () => [fredSaid]),
     retainConversation: vi.fn(async () => undefined),
@@ -53,35 +58,69 @@ describe('meetingStore', () => {
     journalCall.mockReset();
     journalCall.mockResolvedValue(page([esc('[14:00:05] Dana: a livestream for the grant?')]));
     openSolstoneJournal.mockClear();
+    bridge.memory.retainConversation.mockClear();
+    for (const key of Object.keys(settings)) delete settings[key];
   });
   afterEach(() => vi.useRealTimers());
 
-  it('connects, listens, polls on a timer, collects sourced notes, and stops', async () => {
+  it('follows once switched on, polls on a timer, collects sourced notes, and remembers the switch', async () => {
     const store = createMeetingStore({ pollMs: 20_000 });
     const seen: string[] = [];
     store.subscribe(() => seen.push(store.get().phase));
 
-    await store.start();
+    await store.follow();
     expect(openSolstoneJournal).toHaveBeenCalledWith('/tmp/work');
-    expect(store.get()).toMatchObject({ phase: 'listening', title: 'Meeting at 2:00 PM' });
+    expect(settings.skinkFollowConversations).toBe(true);
+    expect(store.get().phase).toBe('listening');
     expect(seen).toEqual(['connecting', 'listening']);
 
     await vi.advanceTimersByTimeAsync(20_000);
     expect(journalCall).toHaveBeenCalledTimes(1);
+    expect(store.get().conversation).toBe('Conversation at 2:00 PM');
     expect(store.get().notes).toEqual([
       expect.objectContaining({
         kind: 'recollection',
-        meeting: 'Meeting at 2:00 PM',
+        meeting: 'Conversation at 2:00 PM',
         note: 'Fred said the grant only funds real users.',
         sources: [{ title: 'Call with Fred', lines: [3, 5], at: '2026-12-03T15:00:00.000Z' }],
       }),
     ]);
+  });
 
-    await store.stop();
-    expect(store.get().phase).toBe('idle');
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(journalCall).toHaveBeenCalledTimes(2); // the last read on stop, then nothing
+  it('ends and keeps a conversation by itself once the talk goes quiet', async () => {
+    const store = createMeetingStore({ pollMs: 20_000 });
+    await store.follow();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(bridge.memory.retainConversation).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(13 * 60_000);
     expect(bridge.memory.retainConversation).toHaveBeenCalledTimes(1);
+    expect(store.get()).toMatchObject({ phase: 'listening', conversation: undefined });
+  });
+
+  it('pauses: ends the conversation going on, stops reading, and remembers the switch is off', async () => {
+    const store = createMeetingStore({ pollMs: 20_000 });
+    await store.follow();
+    await vi.advanceTimersByTimeAsync(20_000);
+    await store.pause();
+    expect(store.get().phase).toBe('off');
+    expect(settings.skinkFollowConversations).toBe(false);
+    expect(bridge.memory.retainConversation).toHaveBeenCalledTimes(1);
+    const reads = journalCall.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(journalCall).toHaveBeenCalledTimes(reads);
+  });
+
+  it('picks up where the user left it when the app starts', async () => {
+    const off = createMeetingStore({ pollMs: 20_000 });
+    await off.resume();
+    expect(off.get().phase).toBe('off');
+    expect(openSolstoneJournal).not.toHaveBeenCalled();
+
+    settings.skinkFollowConversations = true;
+    const on = createMeetingStore({ pollMs: 20_000 });
+    await Promise.all([on.resume(), on.resume()]); // StrictMode runs effects twice
+    expect(on.get().phase).toBe('listening');
+    expect(openSolstoneJournal).toHaveBeenCalledTimes(1);
   });
 
   it('shows why it could not connect, and stays off', async () => {
@@ -89,7 +128,7 @@ describe('meetingStore', () => {
       new Error("Couldn't connect to your Solstone journal")
     );
     const store = createMeetingStore({ pollMs: 20_000 });
-    await store.start();
+    await store.follow();
     expect(store.get()).toMatchObject({
       phase: 'error',
       error: "Couldn't connect to your Solstone journal",
@@ -103,16 +142,16 @@ describe('meetingStore', () => {
       Object.assign(new Error('pairing timed out'), { reason: 'pairing' })
     );
     const store = createMeetingStore({ pollMs: 20_000 });
-    await store.start();
+    await store.follow();
     expect(store.get()).toMatchObject({ phase: 'error', errorReason: 'pairing' });
     openSolstoneJournal.mockRejectedValueOnce(new Error('something else'));
-    await store.start();
+    await store.follow();
     expect(store.get().errorReason).toBeUndefined();
   });
 
   it('dismisses a note', async () => {
     const store = createMeetingStore({ pollMs: 20_000 });
-    await store.start();
+    await store.follow();
     await vi.advanceTimersByTimeAsync(20_000);
     const [note] = store.get().notes;
     store.dismiss(note.id);

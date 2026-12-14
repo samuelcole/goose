@@ -2186,20 +2186,23 @@
   "meeting.errorUnreachable": {
     "defaultMessage": "Je Solstone-journaal is niet bereikbaar. Draait Solstone?"
   },
-  "meeting.listen": {
-    "defaultMessage": "Naar een vergadering luisteren"
+  "meeting.follow": {
+    "defaultMessage": "Luister naar mijn gesprekken"
+  },
+  "meeting.inConversation": {
+    "defaultMessage": "Luistert · in een gesprek"
   },
   "meeting.listening": {
     "defaultMessage": "Luistert"
+  },
+  "meeting.pause": {
+    "defaultMessage": "Luisteren pauzeren"
   },
   "meeting.recollection": {
     "defaultMessage": "Van eerder"
   },
   "meeting.reflection": {
     "defaultMessage": "Na {meeting}"
-  },
-  "meeting.stop": {
-    "defaultMessage": "Stoppen met luisteren"
   },
   "meeting.stopping": {
     "defaultMessage": "Even nadenken…"

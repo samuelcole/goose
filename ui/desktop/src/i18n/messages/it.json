@@ -2108,20 +2108,23 @@
   "meeting.errorUnreachable": {
     "defaultMessage": "Impossibile raggiungere il tuo diario Solstone. Solstone è in esecuzione?"
   },
-  "meeting.listen": {
-    "defaultMessage": "Ascolta una riunione"
+  "meeting.follow": {
+    "defaultMessage": "Ascolta le mie conversazioni"
+  },
+  "meeting.inConversation": {
+    "defaultMessage": "In ascolto · conversazione in corso"
   },
   "meeting.listening": {
     "defaultMessage": "In ascolto"
+  },
+  "meeting.pause": {
+    "defaultMessage": "Metti in pausa l’ascolto"
   },
   "meeting.recollection": {
     "defaultMessage": "Da prima"
   },
   "meeting.reflection": {
     "defaultMessage": "Dopo {meeting}"
-  },
-  "meeting.stop": {
-    "defaultMessage": "Interrompi l’ascolto"
   },
   "meeting.stopping": {
     "defaultMessage": "Ci sto pensando…"

@@ -2108,20 +2108,23 @@
   "meeting.errorUnreachable": {
     "defaultMessage": "Impossible de joindre votre journal Solstone. Solstone est-il lancé ?"
   },
-  "meeting.listen": {
-    "defaultMessage": "Écouter une réunion"
+  "meeting.follow": {
+    "defaultMessage": "Écouter mes conversations"
+  },
+  "meeting.inConversation": {
+    "defaultMessage": "À l’écoute · conversation en cours"
   },
   "meeting.listening": {
     "defaultMessage": "Écoute en cours"
+  },
+  "meeting.pause": {
+    "defaultMessage": "Mettre l’écoute en pause"
   },
   "meeting.recollection": {
     "defaultMessage": "Avant"
   },
   "meeting.reflection": {
     "defaultMessage": "Après {meeting}"
-  },
-  "meeting.stop": {
-    "defaultMessage": "Arrêter l’écoute"
   },
   "meeting.stopping": {
     "defaultMessage": "Réflexion en cours…"

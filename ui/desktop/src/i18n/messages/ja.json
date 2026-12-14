@@ -2108,20 +2108,23 @@
   "meeting.errorUnreachable": {
     "defaultMessage": "Solstone のジャーナルに接続できません。Solstone は起動していますか？"
   },
-  "meeting.listen": {
-    "defaultMessage": "会議を聞き取る"
+  "meeting.follow": {
+    "defaultMessage": "会話を聞き取る"
+  },
+  "meeting.inConversation": {
+    "defaultMessage": "聞き取り中 · 会話中"
   },
   "meeting.listening": {
     "defaultMessage": "聞き取り中"
+  },
+  "meeting.pause": {
+    "defaultMessage": "聞き取りを一時停止"
   },
   "meeting.recollection": {
     "defaultMessage": "以前の内容から"
   },
   "meeting.reflection": {
     "defaultMessage": "{meeting} の後"
-  },
-  "meeting.stop": {
-    "defaultMessage": "聞き取りを停止"
   },
   "meeting.stopping": {
     "defaultMessage": "考えています…"

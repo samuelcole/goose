@@ -2108,20 +2108,23 @@
   "meeting.errorUnreachable": {
     "defaultMessage": "Không thể kết nối với nhật ký Solstone của bạn. Solstone có đang chạy không?"
   },
-  "meeting.listen": {
-    "defaultMessage": "Nghe một cuộc họp"
+  "meeting.follow": {
+    "defaultMessage": "Nghe các cuộc trò chuyện của tôi"
+  },
+  "meeting.inConversation": {
+    "defaultMessage": "Đang nghe · trong một cuộc trò chuyện"
   },
   "meeting.listening": {
     "defaultMessage": "Đang nghe"
+  },
+  "meeting.pause": {
+    "defaultMessage": "Tạm dừng nghe"
   },
   "meeting.recollection": {
     "defaultMessage": "Từ trước đây"
   },
   "meeting.reflection": {
     "defaultMessage": "Sau {meeting}"
-  },
-  "meeting.stop": {
-    "defaultMessage": "Dừng nghe"
   },
   "meeting.stopping": {
     "defaultMessage": "Đang suy nghĩ…"

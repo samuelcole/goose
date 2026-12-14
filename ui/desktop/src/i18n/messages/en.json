@@ -2186,20 +2186,23 @@
   "meeting.errorUnreachable": {
     "defaultMessage": "Couldn’t reach your Solstone journal. Is Solstone running?"
   },
-  "meeting.listen": {
-    "defaultMessage": "Listen to a meeting"
+  "meeting.follow": {
+    "defaultMessage": "Listen to my conversations"
+  },
+  "meeting.inConversation": {
+    "defaultMessage": "Listening · in a conversation"
   },
   "meeting.listening": {
     "defaultMessage": "Listening"
+  },
+  "meeting.pause": {
+    "defaultMessage": "Pause listening"
   },
   "meeting.recollection": {
     "defaultMessage": "From before"
   },
   "meeting.reflection": {
     "defaultMessage": "After {meeting}"
-  },
-  "meeting.stop": {
-    "defaultMessage": "Stop listening"
   },
   "meeting.stopping": {
     "defaultMessage": "Thinking it over…"

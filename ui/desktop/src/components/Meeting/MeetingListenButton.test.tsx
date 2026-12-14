@@ -5,7 +5,7 @@ import { IntlTestWrapper } from '../../i18n/test-utils';
 import type { MeetingSnapshot } from '../../skink/ambient/meetingStore';
 
 const { store, startNewSession } = vi.hoisted(() => {
-  let snapshot: MeetingSnapshot = { phase: 'idle', notes: [] };
+  let snapshot: MeetingSnapshot = { phase: 'off', notes: [] };
   const listeners = new Set<() => void>();
   return {
     startNewSession: vi.fn(),
@@ -19,8 +19,9 @@ const { store, startNewSession } = vi.hoisted(() => {
         snapshot = next;
         listeners.forEach((l) => l());
       },
-      start: vi.fn(),
-      stop: vi.fn(),
+      follow: vi.fn(),
+      pause: vi.fn(),
+      resume: vi.fn(),
       dismiss: vi.fn(),
     },
   };
@@ -36,27 +37,25 @@ const renderWithIntl = (ui: React.ReactElement) => render(ui, { wrapper: IntlTes
 
 describe('MeetingListenButton', () => {
   beforeEach(() => {
-    store.set({ phase: 'idle', notes: [] });
+    store.set({ phase: 'off', notes: [] });
     vi.clearAllMocks();
   });
 
-  it('starts listening when asked, and shows a stop control while listening', async () => {
+  it('picks up the saved switch on mount, follows when switched on, and pauses', async () => {
     const user = userEvent.setup({ delay: null });
     renderWithIntl(<MeetingListenButton />);
-    await user.click(screen.getByRole('button', { name: 'Listen to a meeting' }));
-    expect(store.start).toHaveBeenCalledTimes(1);
+    expect(store.resume).toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Listen to my conversations' }));
+    expect(store.follow).toHaveBeenCalledTimes(1);
 
-    act(() =>
-      store.set({
-        phase: 'listening',
-        title: 'Meeting at 2:00 PM',
-        since: new Date().toISOString(),
-        notes: [],
-      })
-    );
+    act(() => store.set({ phase: 'listening', notes: [] }));
     expect(screen.getByText('Listening')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Stop listening' }));
-    expect(store.stop).toHaveBeenCalledTimes(1);
+    act(() =>
+      store.set({ phase: 'listening', conversation: 'Conversation at 2:00 PM', notes: [] })
+    );
+    expect(screen.getByText('Listening · in a conversation')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Pause listening' }));
+    expect(store.pause).toHaveBeenCalledTimes(1);
   });
 
   it('says how to pair while connecting, and why it could not listen', () => {
@@ -81,19 +80,19 @@ describe('MeetingListenButton', () => {
     renderWithIntl(<MeetingListenButton />);
     act(() =>
       store.set({
-        phase: 'idle',
+        phase: 'off',
         notes: [
           {
             id: 'note-0',
             kind: 'recollection',
-            meeting: 'Meeting at 2:00 PM',
+            meeting: 'Conversation at 2:00 PM',
             note: 'Fred said the grant only funds real users.',
             sources: [{ title: 'Call with Fred', lines: [3, 5], at: '2026-12-03T15:00:00.000Z' }],
           },
           {
             id: 'note-1',
             kind: 'reflection',
-            meeting: 'Meeting at 2:00 PM',
+            meeting: 'Conversation at 2:00 PM',
             note: 'This connects to what Fred said.',
             sources: [{ title: 'Call with Fred', lines: [3, 5], at: '2026-12-03T15:00:00.000Z' }],
           },

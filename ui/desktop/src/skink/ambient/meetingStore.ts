@@ -1,5 +1,7 @@
-// App-wide state for listening to a meeting (SKK-166), shared by every
-// window view so the indicator and notes survive moving between chats.
+// App-wide state for following the user's conversations (SKK-166), shared
+// by every window view so the indicator and notes survive moving between
+// chats. The switch is a setting, so it stays on across restarts until the
+// user pauses it.
 
 import { getInitialWorkingDir } from '../../utils/workingDir';
 import { createMeetingController } from './meetingController';
@@ -21,16 +23,20 @@ export interface MeetingNote {
 }
 
 export interface MeetingSnapshot {
-  phase: 'idle' | 'connecting' | 'listening' | 'stopping' | 'error';
-  title?: string;
-  since?: string;
+  phase: 'off' | 'connecting' | 'listening' | 'pausing' | 'error';
+  /** The conversation going on now, if Skink hears one. */
+  conversation?: string;
   error?: string;
   /** Set when the journal said why it couldn't connect (solstoneJournal.ts). */
   errorReason?: 'pairing' | 'unreachable';
   notes: MeetingNote[];
 }
 
+const SETTING = 'skinkFollowConversations';
+
 interface MeetingBridge {
+  getSetting: (key: typeof SETTING) => Promise<boolean | undefined>;
+  setSetting: (key: typeof SETTING, value: boolean) => Promise<void>;
   memory: {
     recallForTurn: (sessionId: string, text: string) => Promise<RecalledMemory[]>;
     retainConversation: (
@@ -58,12 +64,9 @@ function sourceOf(memory: RecalledMemory): NoteSource {
   };
 }
 
-function defaultTitle(at: Date): string {
-  return `Meeting at ${at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
-}
-
 export function createMeetingStore({ pollMs = 20_000 }: { pollMs?: number } = {}) {
-  let snapshot: MeetingSnapshot = { phase: 'idle', notes: [] };
+  let snapshot: MeetingSnapshot = { phase: 'off', notes: [] };
+  let resumed: Promise<void> | null = null;
   const listeners = new Set<() => void>();
   let timer: ReturnType<typeof setInterval> | null = null;
   let nextNote = 0;
@@ -94,6 +97,30 @@ export function createMeetingStore({ pollMs = 20_000 }: { pollMs?: number } = {}
       }),
   });
 
+  function poll(): void {
+    void controller.poll().then(() => {
+      if (snapshot.phase === 'listening') set({ conversation: controller.state().title });
+    });
+  }
+
+  async function follow(since?: Date): Promise<void> {
+    if (snapshot.phase !== 'off' && snapshot.phase !== 'error') return;
+    set({ phase: 'connecting', error: undefined, errorReason: undefined });
+    try {
+      await controller.follow(since);
+    } catch (error) {
+      const reason = (error as { reason?: unknown } | null)?.reason;
+      set({
+        phase: 'error',
+        error: error instanceof Error ? error.message : String(error),
+        errorReason: reason === 'pairing' || reason === 'unreachable' ? reason : undefined,
+      });
+      return;
+    }
+    set({ phase: 'listening', conversation: undefined });
+    timer = setInterval(poll, pollMs);
+  }
+
   return {
     get: () => snapshot,
     subscribe(listener: () => void): () => void {
@@ -101,32 +128,33 @@ export function createMeetingStore({ pollMs = 20_000 }: { pollMs?: number } = {}
       return () => listeners.delete(listener);
     },
 
-    async start(title?: string): Promise<void> {
-      if (snapshot.phase !== 'idle' && snapshot.phase !== 'error') return;
-      set({ phase: 'connecting', error: undefined, errorReason: undefined });
-      try {
-        await controller.start(title?.trim() || defaultTitle(new Date()));
-      } catch (error) {
-        const reason = (error as { reason?: unknown } | null)?.reason;
-        set({
-          phase: 'error',
-          error: error instanceof Error ? error.message : String(error),
-          errorReason: reason === 'pairing' || reason === 'unreachable' ? reason : undefined,
-        });
-        return;
-      }
-      const state = controller.state();
-      set({ phase: 'listening', title: state.title, since: state.since });
-      timer = setInterval(() => void controller.poll(), pollMs);
+    /** Turns the switch on, and follows from now (or `since`, to catch up on today). */
+    async follow(since?: Date): Promise<void> {
+      await bridge().setSetting(SETTING, true);
+      await follow(since);
     },
 
-    async stop(): Promise<void> {
+    /** Follows if the user left the switch on; once per app start. */
+    resume(): Promise<void> {
+      resumed ??= bridge()
+        .getSetting(SETTING)
+        .then((on) => (on ? follow() : undefined));
+      return resumed;
+    },
+
+    /** Turns the switch off: ends the conversation going on, if any, and stops reading. */
+    async pause(): Promise<void> {
+      await bridge().setSetting(SETTING, false);
+      if (snapshot.phase === 'error') {
+        set({ phase: 'off', error: undefined, errorReason: undefined });
+        return;
+      }
       if (snapshot.phase !== 'listening') return;
       if (timer) clearInterval(timer);
       timer = null;
-      set({ phase: 'stopping' });
-      await controller.stop();
-      set({ phase: 'idle', title: undefined, since: undefined });
+      set({ phase: 'pausing' });
+      await controller.pause();
+      set({ phase: 'off', conversation: undefined });
     },
 
     dismiss(id: string): void {

@@ -2108,20 +2108,23 @@
   "meeting.errorUnreachable": {
     "defaultMessage": "आपके Solstone जर्नल तक नहीं पहुँच सका। क्या Solstone चल रहा है?"
   },
-  "meeting.listen": {
-    "defaultMessage": "किसी मीटिंग को सुनें"
+  "meeting.follow": {
+    "defaultMessage": "मेरी बातचीत सुनें"
+  },
+  "meeting.inConversation": {
+    "defaultMessage": "सुन रहा है · बातचीत जारी है"
   },
   "meeting.listening": {
     "defaultMessage": "सुन रहा है"
+  },
+  "meeting.pause": {
+    "defaultMessage": "सुनना रोकें"
   },
   "meeting.recollection": {
     "defaultMessage": "पहले से"
   },
   "meeting.reflection": {
     "defaultMessage": "{meeting} के बाद"
-  },
-  "meeting.stop": {
-    "defaultMessage": "सुनना बंद करें"
   },
   "meeting.stopping": {
     "defaultMessage": "विचार किया जा रहा है…"

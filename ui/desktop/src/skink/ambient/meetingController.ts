@@ -1,11 +1,11 @@
-// Listening to a meeting in the app (SKK-166): the user starts and stops it;
-// meanwhile, what Solstone transcribes passes through the attention
-// pipeline, and what Skink has to say comes back as notes with sources.
-// When it ends, what was said is offered to memory, which keeps it only when
-// memory is on.
+// Following the user's conversations in the app (SKK-166): while the user
+// has it on, what Solstone transcribes passes through the attention
+// pipeline, split into conversations by gaps in speech, and what Skink has
+// to say comes back as notes with sources. When a conversation ends, what
+// was said is offered to memory, which keeps it only when memory is on.
 
 import { createAttention } from './attention';
-import { createMeetingListener } from './listener';
+import { createConversationFollower } from './follower';
 import { judgePrompt, reflectionPrompt } from './prompts';
 import { conversationMemories } from './replay';
 import { readSolstoneDay, type SolstoneCall } from './solstone';
@@ -22,12 +22,14 @@ export interface MeetingControllerDeps {
   onNote: (intervention: Intervention, title: string) => void;
   now?: () => Date;
   newId?: () => string;
+  gapMs?: number;
+  lagMs?: number;
 }
 
 export interface MeetingState {
-  listening: boolean;
+  following: boolean;
+  /** The conversation going on now, if any. */
   title?: string;
-  since?: string;
 }
 
 export function createMeetingController(deps: MeetingControllerDeps) {
@@ -58,41 +60,41 @@ export function createMeetingController(deps: MeetingControllerDeps) {
   // Events reach attention one at a time, in the order they happened.
   let handling: Promise<void> = Promise.resolve();
   function dispatch(event: ConversationEvent): void {
+    if (event.type === 'conversation.started')
+      titles.set(event.conversation.id, event.conversation.title);
     handling = handling.then(() => attention.handle(event)).catch(() => undefined);
   }
 
-  const listener = createMeetingListener({
-    readDay: (day) => {
-      if (!journal) return Promise.resolve([]);
-      return readSolstoneDay(journal, day);
-    },
+  const follower = createConversationFollower({
+    readDay: (day) => (journal ? readSolstoneDay(journal, day) : Promise.resolve([])),
     onEvent: dispatch,
     now: deps.now,
     newId: deps.newId,
+    gapMs: deps.gapMs,
+    lagMs: deps.lagMs,
   });
 
   return {
     state(): MeetingState {
-      const conversation = listener.conversation();
-      return conversation
-        ? { listening: true, title: conversation.title, since: conversation.startedAt }
-        : { listening: false };
+      const conversation = follower.current();
+      return { following: follower.following(), title: conversation?.title };
     },
 
-    async start(title: string): Promise<void> {
-      if (listener.listening()) return;
+    /** Follows from `since` (now, by default), connecting to the journal the first time. */
+    async follow(since?: Date): Promise<void> {
+      if (follower.following()) return;
       journal ??= await deps.openJournal();
-      const conversation = listener.start(title);
-      titles.set(conversation.id, title);
+      follower.start(since);
     },
 
     async poll(): Promise<void> {
-      await listener.poll();
+      await follower.poll();
       await handling;
     },
 
-    async stop(): Promise<void> {
-      await listener.stop();
+    /** Ends the conversation going on now, if any, and stops reading. */
+    async pause(): Promise<void> {
+      await follower.pause();
       await handling;
     },
   };

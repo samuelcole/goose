@@ -2108,20 +2108,23 @@
   "meeting.errorUnreachable": {
     "defaultMessage": "Не удалось подключиться к журналу Solstone. Solstone запущен?"
   },
-  "meeting.listen": {
-    "defaultMessage": "Слушать встречу"
+  "meeting.follow": {
+    "defaultMessage": "Слушать мои разговоры"
+  },
+  "meeting.inConversation": {
+    "defaultMessage": "Слушает · идёт разговор"
   },
   "meeting.listening": {
     "defaultMessage": "Слушаю"
+  },
+  "meeting.pause": {
+    "defaultMessage": "Приостановить прослушивание"
   },
   "meeting.recollection": {
     "defaultMessage": "Из прошлого"
   },
   "meeting.reflection": {
     "defaultMessage": "После «{meeting}»"
-  },
-  "meeting.stop": {
-    "defaultMessage": "Перестать слушать"
   },
   "meeting.stopping": {
     "defaultMessage": "Обдумываю…"

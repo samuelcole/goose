@@ -2108,20 +2108,23 @@
   "meeting.errorUnreachable": {
     "defaultMessage": "无法连接到你的 Solstone 日志。Solstone 是否正在运行？"
   },
-  "meeting.listen": {
-    "defaultMessage": "收听会议"
+  "meeting.follow": {
+    "defaultMessage": "收听我的对话"
+  },
+  "meeting.inConversation": {
+    "defaultMessage": "正在收听 · 对话中"
   },
   "meeting.listening": {
     "defaultMessage": "正在收听"
+  },
+  "meeting.pause": {
+    "defaultMessage": "暂停收听"
   },
   "meeting.recollection": {
     "defaultMessage": "来自之前"
   },
   "meeting.reflection": {
     "defaultMessage": "{meeting} 之后"
-  },
-  "meeting.stop": {
-    "defaultMessage": "停止收听"
   },
   "meeting.stopping": {
     "defaultMessage": "正在思考…"
