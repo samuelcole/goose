@@ -26,8 +26,17 @@ export function isSearchResultsPage(url: string): boolean {
   }
 }
 
-export const SEARCH_RESULTS_NOTE =
-  "This is a page of search results, not an answer. Google's AI Overview is left out of your copy: it can be wrong, and it doesn't show the user where the answer came from. Unless the user only asked to search, open the result that best answers the question with webpane_open, read it, and answer from that page.";
+// What the note says about the overview depends on what happened to it: a
+// page may have none, or one whose end the read didn't reach, which stays in.
+export function searchResultsNote(overview: 'left out' | 'kept' | 'none'): string {
+  const about = {
+    'left out':
+      " Google's AI Overview is left out of your copy: it can be wrong, and it doesn't show the user where the answer came from.",
+    kept: " Its AI Overview is Google's own summary: it can be wrong, and it doesn't show the user where the answer came from, so don't answer from it.",
+    none: '',
+  }[overview];
+  return `This is a page of search results, not an answer.${about} Unless the user only asked to search, open the result that best answers the question with webpane_open, read it, and answer from that page.`;
+}
 
 // Section headings that follow the overview on a results page, as lines of
 // page text.

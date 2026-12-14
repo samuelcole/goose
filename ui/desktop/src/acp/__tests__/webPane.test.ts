@@ -1394,6 +1394,32 @@ describe('web pane', () => {
       expect(snap.text).toMatch(/search results.*open the result/is);
     });
 
+    it('says an overview was left out only when one was, and to open a result either way', async () => {
+      await webPane.attachPagesSession('s1');
+      electronWebPane.read.mockResolvedValueOnce({
+        url: google,
+        title: 'pasta - Google Search',
+        text: 'Search Results\nWeb results\nEasy Pasta Recipes',
+        selection: '',
+      });
+      const plain = (await callPaneTool('webpane_read')) as { text: string };
+      expect(plain.text).toMatch(/search results.*open the result/is);
+      expect(plain.text).not.toMatch(/left out/);
+
+      // An overview whose end the read doesn't reach stays in, so the agent is
+      // told not to answer from it rather than that it's gone.
+      electronWebPane.read.mockResolvedValueOnce({
+        url: google,
+        title: 'pasta - Google Search',
+        text: 'Search Results\nAI Overview\nMake garlic pasta in 20 minutes.',
+        selection: '',
+      });
+      const unended = (await callPaneTool('webpane_read')) as { text: string };
+      expect(unended.text).toContain('garlic pasta');
+      expect(unended.text).not.toMatch(/left out/);
+      expect(unended.text).toMatch(/don't answer from (it|the AI Overview)/i);
+    });
+
     it('reads any other page whole, whatever its headings say', async () => {
       await webPane.attachPagesSession('s1');
       electronWebPane.read.mockResolvedValueOnce({
