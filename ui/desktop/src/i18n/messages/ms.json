@@ -2090,6 +2090,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Ubah saiz tetingkap Gambar-dalam-Gambar"
   },
+  "meeting.ask": {
+    "defaultMessage": "Tanya tentang ini"
+  },
   "meeting.connecting": {
     "defaultMessage": "Menyambung ke Solstone…"
   },
@@ -2117,6 +2120,12 @@
   "meeting.listening": {
     "defaultMessage": "Mendengar"
   },
+  "meeting.loadingSummary": {
+    "defaultMessage": "Mencari ringkasan…"
+  },
+  "meeting.noSummary": {
+    "defaultMessage": "Tiada ringkasan perbualan ini."
+  },
   "meeting.pause": {
     "defaultMessage": "Jeda mendengar"
   },
@@ -2126,11 +2135,14 @@
   "meeting.reflection": {
     "defaultMessage": "Selepas {meeting}"
   },
+  "meeting.said": {
+    "defaultMessage": "Apa yang dikatakan"
+  },
   "meeting.stopping": {
     "defaultMessage": "Sedang difikirkan…"
   },
-  "meeting.talk": {
-    "defaultMessage": "Bincangkan"
+  "meeting.summary": {
+    "defaultMessage": "Ringkasan"
   },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# item dijumpai} other{# item dijumpai}}"

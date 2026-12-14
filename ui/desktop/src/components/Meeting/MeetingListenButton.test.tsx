@@ -23,6 +23,7 @@ const { store, startNewSession } = vi.hoisted(() => {
       pause: vi.fn(),
       resume: vi.fn(),
       dismiss: vi.fn(),
+      summaryFor: vi.fn(async (_source: unknown) => undefined as string | undefined),
     },
   };
 });
@@ -75,9 +76,21 @@ describe('MeetingListenButton', () => {
     expect(screen.getByText(/Is Solstone running/)).toBeInTheDocument();
   });
 
-  it('shows each note with its sources, and opens a chat about a reflection only when asked', async () => {
+  it('shows each note with its sources; opening one shows the summary and what was said', async () => {
     const user = userEvent.setup({ delay: null });
+    store.summaryFor.mockImplementation(async (source: unknown) =>
+      (source as { conversationId?: string }).conversationId === 'meeting-fred'
+        ? 'Fred explained the grant rules.'
+        : undefined
+    );
     renderWithIntl(<MeetingListenButton />);
+    const fred = {
+      title: 'Call with Fred',
+      lines: [3, 5] as [number, number],
+      at: '2026-12-03T15:00:00.000Z',
+      conversationId: 'meeting-fred',
+      content: 'In "Call with Fred" on 2026-12-03:\nFred: the grant only funds real users.',
+    };
     act(() =>
       store.set({
         phase: 'off',
@@ -87,30 +100,44 @@ describe('MeetingListenButton', () => {
             kind: 'recollection',
             meeting: 'Conversation at 2:00 PM',
             note: 'Fred said the grant only funds real users.',
-            sources: [{ title: 'Call with Fred', lines: [3, 5], at: '2026-12-03T15:00:00.000Z' }],
+            sources: [fred],
           },
           {
             id: 'note-1',
             kind: 'reflection',
             meeting: 'Conversation at 2:00 PM',
             note: 'This connects to what Fred said.',
-            sources: [{ title: 'Call with Fred', lines: [3, 5], at: '2026-12-03T15:00:00.000Z' }],
+            sources: [{ ...fred, conversationId: 'unsummarized' }],
           },
         ],
       })
     );
 
-    expect(screen.getByText('Fred said the grant only funds real users.')).toBeInTheDocument();
     expect(screen.getAllByText(/Call with Fred/)).toHaveLength(2);
-    expect(screen.getAllByRole('button', { name: 'Talk it through' })).toHaveLength(1);
+    expect(screen.queryByText('Fred: the grant only funds real users.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ask about this' })).not.toBeInTheDocument();
+
+    const open = screen.getByRole('button', { name: /Fred said the grant only funds real users/ });
+    expect(open).toHaveAttribute('aria-expanded', 'false');
+    await user.click(open);
+    expect(open).toHaveAttribute('aria-expanded', 'true');
+    expect(await screen.findByText('Fred explained the grant rules.')).toBeInTheDocument();
+    expect(screen.getByText('Fred: the grant only funds real users.')).toBeInTheDocument();
+    expect(store.summaryFor).toHaveBeenCalledWith(fred);
+
+    await user.click(screen.getByRole('button', { name: /This connects to what Fred said/ }));
+    expect(await screen.findByText('No summary of this conversation.')).toBeInTheDocument();
     expect(startNewSession).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole('button', { name: 'Talk it through' }));
+    await user.click(screen.getAllByRole('button', { name: 'Ask about this' })[0]);
     expect(startNewSession).toHaveBeenCalledTimes(1);
-    expect(startNewSession.mock.calls[0][0]).toContain('This connects to what Fred said.');
-    expect(store.dismiss).toHaveBeenCalledWith('note-1');
-
-    await user.click(screen.getAllByRole('button', { name: 'Dismiss' })[0]);
+    const message = startNewSession.mock.calls[0][0] as string;
+    expect(message).toContain('Fred said the grant only funds real users.');
+    expect(message).toContain('Fred: the grant only funds real users.');
+    expect(message).toContain('Fred explained the grant rules.');
     expect(store.dismiss).toHaveBeenCalledWith('note-0');
+
+    await user.click(screen.getAllByRole('button', { name: 'Dismiss' })[1]);
+    expect(store.dismiss).toHaveBeenCalledWith('note-1');
   });
 });

@@ -4,7 +4,7 @@
 // user pauses it.
 
 import { getInitialWorkingDir } from '../../utils/workingDir';
-import { createMeetingController } from './meetingController';
+import { createMeetingController, summaryFrom, summaryMemory } from './meetingController';
 import { openSolstoneJournal } from './solstoneJournal';
 import type { Intervention, RecalledMemory } from './types';
 
@@ -12,6 +12,10 @@ export interface NoteSource {
   title: string;
   lines?: [number, number];
   at: string;
+  /** The conversation the memory came from, if it came from one. */
+  conversationId?: string;
+  /** What the memory says. */
+  content?: string;
 }
 
 export interface MeetingNote {
@@ -54,7 +58,9 @@ interface MeetingBridge {
       text: string
     ) => Promise<void>;
   };
-  ambient: { complete: (task: 'judge' | 'reflect' | 'summarize', prompt: string) => Promise<string> };
+  ambient: {
+    complete: (task: 'judge' | 'reflect' | 'summarize', prompt: string) => Promise<string>;
+  };
 }
 
 function bridge(): MeetingBridge {
@@ -65,11 +71,18 @@ function sourceOf(memory: RecalledMemory): NoteSource {
   const provenance = memory.provenance;
   const conversation = provenance?.conversation;
   if (conversation) {
-    return { title: conversation.title, lines: conversation.lines, at: provenance.at };
+    return {
+      title: conversation.title,
+      lines: conversation.lines,
+      at: provenance.at,
+      conversationId: conversation.id,
+      content: memory.content,
+    };
   }
   return {
     title: provenance?.source === 'user_turn' ? 'A chat' : 'Memory',
     at: provenance?.at ?? '',
+    content: memory.content,
   };
 }
 
@@ -85,7 +98,10 @@ export function createMeetingStore({ pollMs = 20_000 }: { pollMs?: number } = {}
     listeners.forEach((listener) => listener());
   }
 
+  const summaries = new Map<string, string>();
+
   const controller = createMeetingController({
+    onSummary: (conversationId, summary) => summaries.set(conversationId, summary),
     openJournal: () => openSolstoneJournal(getInitialWorkingDir()),
     recall: (query) => bridge().memory.recallForTurn('ambient-meeting', query),
     complete: (task, prompt) => bridge().ambient.complete(task, prompt),
@@ -183,6 +199,27 @@ export function createMeetingStore({ pollMs = 20_000 }: { pollMs?: number } = {}
       savedFrom = undefined;
       await bridge().setSetting(RESUME_FROM, undefined);
       set({ phase: 'off', conversation: undefined });
+    },
+
+    /** The summary kept of the conversation a source came from, if there is one. */
+    async summaryFor(source: NoteSource): Promise<string | undefined> {
+      const id = source.conversationId;
+      if (!id) return undefined;
+      const known = summaries.get(id);
+      if (known) return known;
+      const query = summaryMemory(source.title, '').replace(/: $/, '');
+      const recalled = await bridge()
+        .memory.recallForTurn('ambient-meeting', query)
+        .catch(() => []);
+      for (const memory of recalled) {
+        if (memory.provenance?.conversation?.id !== id) continue;
+        const summary = summaryFrom(memory.content, source.title);
+        if (summary) {
+          summaries.set(id, summary);
+          return summary;
+        }
+      }
+      return undefined;
     },
 
     dismiss(id: string): void {

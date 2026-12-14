@@ -2090,6 +2090,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "पिक्चर-इन-पिक्चर विंडो का आकार बदलें"
   },
+  "meeting.ask": {
+    "defaultMessage": "इसके बारे में पूछें"
+  },
   "meeting.connecting": {
     "defaultMessage": "Solstone से कनेक्ट हो रहा है…"
   },
@@ -2117,6 +2120,12 @@
   "meeting.listening": {
     "defaultMessage": "सुन रहा है"
   },
+  "meeting.loadingSummary": {
+    "defaultMessage": "सारांश खोजा जा रहा है…"
+  },
+  "meeting.noSummary": {
+    "defaultMessage": "इस बातचीत का कोई सारांश नहीं है।"
+  },
   "meeting.pause": {
     "defaultMessage": "सुनना रोकें"
   },
@@ -2126,11 +2135,14 @@
   "meeting.reflection": {
     "defaultMessage": "{meeting} के बाद"
   },
+  "meeting.said": {
+    "defaultMessage": "क्या कहा गया"
+  },
   "meeting.stopping": {
     "defaultMessage": "विचार किया जा रहा है…"
   },
-  "meeting.talk": {
-    "defaultMessage": "इस पर बात करें"
+  "meeting.summary": {
+    "defaultMessage": "सारांश"
   },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# आइटम मिला} other{# आइटम मिले}}"

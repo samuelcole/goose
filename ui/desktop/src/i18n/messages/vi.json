@@ -2090,6 +2090,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Thay đổi kích cỡ cửa sổ Hình-trong-hình"
   },
+  "meeting.ask": {
+    "defaultMessage": "Hỏi về điều này"
+  },
   "meeting.connecting": {
     "defaultMessage": "Đang kết nối với Solstone…"
   },
@@ -2117,6 +2120,12 @@
   "meeting.listening": {
     "defaultMessage": "Đang nghe"
   },
+  "meeting.loadingSummary": {
+    "defaultMessage": "Đang tìm bản tóm tắt…"
+  },
+  "meeting.noSummary": {
+    "defaultMessage": "Không có bản tóm tắt cho cuộc trò chuyện này."
+  },
   "meeting.pause": {
     "defaultMessage": "Tạm dừng nghe"
   },
@@ -2126,11 +2135,14 @@
   "meeting.reflection": {
     "defaultMessage": "Sau {meeting}"
   },
+  "meeting.said": {
+    "defaultMessage": "Những gì đã nói"
+  },
   "meeting.stopping": {
     "defaultMessage": "Đang suy nghĩ…"
   },
-  "meeting.talk": {
-    "defaultMessage": "Trao đổi thêm"
+  "meeting.summary": {
+    "defaultMessage": "Tóm tắt"
   },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# mục được tìm thấy} other{# mục được tìm thấy}}"

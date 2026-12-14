@@ -2090,6 +2090,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Изменить размер окна «картинка в картинке»"
   },
+  "meeting.ask": {
+    "defaultMessage": "Спросить об этом"
+  },
   "meeting.connecting": {
     "defaultMessage": "Подключение к Solstone…"
   },
@@ -2117,6 +2120,12 @@
   "meeting.listening": {
     "defaultMessage": "Слушаю"
   },
+  "meeting.loadingSummary": {
+    "defaultMessage": "Ищем краткое содержание…"
+  },
+  "meeting.noSummary": {
+    "defaultMessage": "Краткого содержания этого разговора нет."
+  },
   "meeting.pause": {
     "defaultMessage": "Приостановить прослушивание"
   },
@@ -2126,11 +2135,14 @@
   "meeting.reflection": {
     "defaultMessage": "После «{meeting}»"
   },
+  "meeting.said": {
+    "defaultMessage": "Что было сказано"
+  },
   "meeting.stopping": {
     "defaultMessage": "Обдумываю…"
   },
-  "meeting.talk": {
-    "defaultMessage": "Обсудить"
+  "meeting.summary": {
+    "defaultMessage": "Краткое содержание"
   },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count, plural, one {Найден # элемент} few {Найдено # элемента} many {Найдено # элементов} other {Найдено # элемента}}"

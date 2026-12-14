@@ -38,11 +38,15 @@ const bridge = {
     settings[key] = value;
   }),
   memory: {
-    recallForTurn: vi.fn(async () => [fredSaid]),
-    retainConversation: vi.fn(async () => undefined),
+    recallForTurn: vi.fn(async (_sessionId: string, _text: string): Promise<unknown[]> => [
+      fredSaid,
+    ]),
+    retainConversation: vi.fn(
+      async (_at: string, _conversation: { id: string }, _text: string) => undefined
+    ),
   },
   ambient: {
-    complete: vi.fn(async (task: string) =>
+    complete: vi.fn(async (task: string): Promise<string> =>
       task === 'judge'
         ? '{"action":"surface","memory":0,"note":"Fred said the grant only funds real users."}'
         : '{"action":"none"}'
@@ -59,6 +63,11 @@ describe('meetingStore', () => {
     journalCall.mockResolvedValue(page([esc('[14:00:05] Dana: a livestream for the grant?')]));
     openSolstoneJournal.mockClear();
     bridge.memory.retainConversation.mockClear();
+    bridge.ambient.complete.mockImplementation(async (task: string) =>
+      task === 'judge'
+        ? '{"action":"surface","memory":0,"note":"Fred said the grant only funds real users."}'
+        : '{"action":"none"}'
+    );
     for (const key of Object.keys(settings)) delete settings[key];
   });
   afterEach(() => vi.useRealTimers());
@@ -82,7 +91,15 @@ describe('meetingStore', () => {
         kind: 'recollection',
         meeting: 'Conversation at 2:00 PM',
         note: 'Fred said the grant only funds real users.',
-        sources: [{ title: 'Call with Fred', lines: [3, 5], at: '2026-12-03T15:00:00.000Z' }],
+        sources: [
+          {
+            title: 'Call with Fred',
+            lines: [3, 5],
+            at: '2026-12-03T15:00:00.000Z',
+            conversationId: 'meeting-fred',
+            content: fredSaid.content,
+          },
+        ],
       }),
     ]);
   });
@@ -168,6 +185,49 @@ describe('meetingStore', () => {
       expect.objectContaining({ title: 'Conversation at 12:30 PM', lines: [0, 0] }),
       expect.any(String),
     ]);
+  });
+
+  it('has the summary of a conversation it just kept, without asking memory', async () => {
+    bridge.ambient.complete.mockImplementation(async (task: string) =>
+      task === 'summarize' ? '{"summary":"Dana asked about a livestream."}' : '{"action":"none"}'
+    );
+    const store = createMeetingStore({ pollMs: 20_000 });
+    await store.follow();
+    await vi.advanceTimersByTimeAsync(20_000);
+    await store.pause();
+    const id = vi.mocked(bridge.memory.retainConversation).mock.calls[0][1].id;
+    bridge.memory.recallForTurn.mockClear();
+    expect(
+      await store.summaryFor({ title: 'Conversation at 2:00 PM', at: '', conversationId: id })
+    ).toBe('Dana asked about a livestream.');
+    expect(bridge.memory.recallForTurn).not.toHaveBeenCalled();
+  });
+
+  it('finds an earlier conversation’s summary in memory, only from that conversation', async () => {
+    const summary = (id: string, text: string) => ({
+      content: `Summary of "Call with Fred": ${text}`,
+      provenance: {
+        ...fredSaid.provenance,
+        conversation: { id, title: 'Call with Fred', lines: [0, 9] },
+      },
+    });
+    bridge.memory.recallForTurn.mockResolvedValueOnce([
+      fredSaid,
+      summary('another-call', 'Not this one.'),
+      summary('meeting-fred', 'Fred explained the grant rules.'),
+    ]);
+    const store = createMeetingStore({ pollMs: 20_000 });
+    const source = { title: 'Call with Fred', at: '', conversationId: 'meeting-fred' };
+    expect(await store.summaryFor(source)).toBe('Fred explained the grant rules.');
+    expect(bridge.memory.recallForTurn).toHaveBeenCalledWith(
+      'ambient-meeting',
+      'Summary of "Call with Fred"'
+    );
+    bridge.memory.recallForTurn.mockResolvedValueOnce([]);
+    expect(
+      await store.summaryFor({ ...source, conversationId: 'never-summarized' })
+    ).toBeUndefined();
+    expect(await store.summaryFor({ title: 'A chat', at: '' })).toBeUndefined();
   });
 
   it('shows why it could not connect, and stays off', async () => {

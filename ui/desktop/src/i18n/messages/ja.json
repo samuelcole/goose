@@ -2090,6 +2090,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "ピクチャ・イン・ピクチャウィンドウのサイズを変更"
   },
+  "meeting.ask": {
+    "defaultMessage": "これについて質問する"
+  },
   "meeting.connecting": {
     "defaultMessage": "Solstone に接続しています…"
   },
@@ -2117,6 +2120,12 @@
   "meeting.listening": {
     "defaultMessage": "聞き取り中"
   },
+  "meeting.loadingSummary": {
+    "defaultMessage": "要約を探しています…"
+  },
+  "meeting.noSummary": {
+    "defaultMessage": "この会話の要約はありません。"
+  },
   "meeting.pause": {
     "defaultMessage": "聞き取りを一時停止"
   },
@@ -2126,11 +2135,14 @@
   "meeting.reflection": {
     "defaultMessage": "{meeting} の後"
   },
+  "meeting.said": {
+    "defaultMessage": "話された内容"
+  },
   "meeting.stopping": {
     "defaultMessage": "考えています…"
   },
-  "meeting.talk": {
-    "defaultMessage": "話し合う"
+  "meeting.summary": {
+    "defaultMessage": "要約"
   },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# 件見つかりました} other{# 件見つかりました}}"

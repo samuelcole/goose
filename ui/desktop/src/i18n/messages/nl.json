@@ -2168,6 +2168,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Grootte van beeld-in-beeldvenster aanpassen"
   },
+  "meeting.ask": {
+    "defaultMessage": "Hierover vragen"
+  },
   "meeting.connecting": {
     "defaultMessage": "Verbinden met Solstone…"
   },
@@ -2195,6 +2198,12 @@
   "meeting.listening": {
     "defaultMessage": "Luistert"
   },
+  "meeting.loadingSummary": {
+    "defaultMessage": "Samenvatting zoeken…"
+  },
+  "meeting.noSummary": {
+    "defaultMessage": "Geen samenvatting van dit gesprek."
+  },
   "meeting.pause": {
     "defaultMessage": "Luisteren pauzeren"
   },
@@ -2204,11 +2213,14 @@
   "meeting.reflection": {
     "defaultMessage": "Na {meeting}"
   },
+  "meeting.said": {
+    "defaultMessage": "Wat er gezegd is"
+  },
   "meeting.stopping": {
     "defaultMessage": "Even nadenken…"
   },
-  "meeting.talk": {
-    "defaultMessage": "Erover praten"
+  "meeting.summary": {
+    "defaultMessage": "Samenvatting"
   },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# resultaat gevonden} other{# resultaten gevonden}}"

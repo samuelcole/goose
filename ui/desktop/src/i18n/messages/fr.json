@@ -2090,6 +2090,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Redimensionner la fenêtre Picture-in-Picture"
   },
+  "meeting.ask": {
+    "defaultMessage": "Poser une question à ce sujet"
+  },
   "meeting.connecting": {
     "defaultMessage": "Connexion à Solstone…"
   },
@@ -2117,6 +2120,12 @@
   "meeting.listening": {
     "defaultMessage": "Écoute en cours"
   },
+  "meeting.loadingSummary": {
+    "defaultMessage": "Recherche d’un résumé…"
+  },
+  "meeting.noSummary": {
+    "defaultMessage": "Aucun résumé de cette conversation."
+  },
   "meeting.pause": {
     "defaultMessage": "Mettre l’écoute en pause"
   },
@@ -2126,11 +2135,14 @@
   "meeting.reflection": {
     "defaultMessage": "Après {meeting}"
   },
+  "meeting.said": {
+    "defaultMessage": "Ce qui a été dit"
+  },
   "meeting.stopping": {
     "defaultMessage": "Réflexion en cours…"
   },
-  "meeting.talk": {
-    "defaultMessage": "En discuter"
+  "meeting.summary": {
+    "defaultMessage": "Résumé"
   },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# élément trouvé} other{# éléments trouvés}}"

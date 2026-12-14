@@ -2090,6 +2090,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "Resim İçinde Resim penceresini yeniden boyutlandırın"
   },
+  "meeting.ask": {
+    "defaultMessage": "Bununla ilgili sor"
+  },
   "meeting.connecting": {
     "defaultMessage": "Solstone'a bağlanılıyor…"
   },
@@ -2117,6 +2120,12 @@
   "meeting.listening": {
     "defaultMessage": "Dinleniyor"
   },
+  "meeting.loadingSummary": {
+    "defaultMessage": "Özet aranıyor…"
+  },
+  "meeting.noSummary": {
+    "defaultMessage": "Bu konuşmanın özeti yok."
+  },
   "meeting.pause": {
     "defaultMessage": "Dinlemeyi duraklat"
   },
@@ -2126,11 +2135,14 @@
   "meeting.reflection": {
     "defaultMessage": "{meeting} sonrası"
   },
+  "meeting.said": {
+    "defaultMessage": "Söylenenler"
+  },
   "meeting.stopping": {
     "defaultMessage": "Düşünülüyor…"
   },
-  "meeting.talk": {
-    "defaultMessage": "Konuş"
+  "meeting.summary": {
+    "defaultMessage": "Özet"
   },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{# öğe bulundu} other{# öğe bulundu}}"

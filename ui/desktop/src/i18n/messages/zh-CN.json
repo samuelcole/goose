@@ -2090,6 +2090,9 @@
   "mcpAppRenderer.resizePipWindow": {
     "defaultMessage": "调整画中画窗口大小"
   },
+  "meeting.ask": {
+    "defaultMessage": "就此提问"
+  },
   "meeting.connecting": {
     "defaultMessage": "正在连接 Solstone…"
   },
@@ -2117,6 +2120,12 @@
   "meeting.listening": {
     "defaultMessage": "正在收听"
   },
+  "meeting.loadingSummary": {
+    "defaultMessage": "正在查找摘要…"
+  },
+  "meeting.noSummary": {
+    "defaultMessage": "此对话没有摘要。"
+  },
   "meeting.pause": {
     "defaultMessage": "暂停收听"
   },
@@ -2126,11 +2135,14 @@
   "meeting.reflection": {
     "defaultMessage": "{meeting} 之后"
   },
+  "meeting.said": {
+    "defaultMessage": "说过的内容"
+  },
   "meeting.stopping": {
     "defaultMessage": "正在思考…"
   },
-  "meeting.talk": {
-    "defaultMessage": "聊聊这个"
+  "meeting.summary": {
+    "defaultMessage": "摘要"
   },
   "mentionPopover.itemsFound": {
     "defaultMessage": "{count,plural,one{找到 # 项} other{找到 # 项}}"

@@ -1,9 +1,9 @@
 import { Mic, Pause, X } from 'lucide-react';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useNavigation } from '../../hooks/useNavigation';
 import { defineMessages, useIntl } from '../../i18n';
 import { startNewSession } from '../../sessions';
-import { meetingStore, type MeetingNote } from '../../skink/ambient/meetingStore';
+import { meetingStore, type MeetingNote, type NoteSource } from '../../skink/ambient/meetingStore';
 import { getInitialWorkingDir } from '../../utils/workingDir';
 
 const i18n = defineMessages({
@@ -30,18 +30,57 @@ const i18n = defineMessages({
   },
   recollection: { id: 'meeting.recollection', defaultMessage: 'From before' },
   reflection: { id: 'meeting.reflection', defaultMessage: 'After {meeting}' },
-  talk: { id: 'meeting.talk', defaultMessage: 'Talk it through' },
+  ask: { id: 'meeting.ask', defaultMessage: 'Ask about this' },
+  summary: { id: 'meeting.summary', defaultMessage: 'Summary' },
+  noSummary: { id: 'meeting.noSummary', defaultMessage: 'No summary of this conversation.' },
+  loadingSummary: { id: 'meeting.loadingSummary', defaultMessage: 'Looking for a summary…' },
+  said: { id: 'meeting.said', defaultMessage: 'What was said' },
   dismiss: { id: 'meeting.dismiss', defaultMessage: 'Dismiss' },
 });
 
-function chatAbout(note: MeetingNote): string {
-  const sources = note.sources.map((s) => `- ${s.title}, ${s.at.slice(0, 10)}`).join('\n');
-  return `After "${note.meeting}", Skink noted:\n\n${note.note}\n\nSources:\n${sources}`;
+/** What was said, without the "In <title> on <date>:" line a memory starts with. */
+function saidIn(source: NoteSource): string | undefined {
+  const content = source.content?.trim();
+  if (!content) return undefined;
+  return content.startsWith('In "') ? content.slice(content.indexOf('\n') + 1).trim() : content;
 }
+
+function chatAbout(note: MeetingNote, summaries: (string | undefined)[]): string {
+  const sources = note.sources
+    .map((source, i) => {
+      const parts = [`From ${source.title}, ${source.at.slice(0, 10)}:`];
+      if (summaries[i]) parts.push(`Summary: ${summaries[i]}`);
+      const said = saidIn(source);
+      if (said) parts.push(`What was said:\n${said}`);
+      return parts.join('\n');
+    })
+    .join('\n\n');
+  return `During "${note.meeting}", Skink noted:\n\n${note.note}\n\n${sources}`;
+}
+
+type Summary = { state: 'loading' } | { state: 'done'; text?: string };
 
 function NoteCard({ note }: { note: MeetingNote }) {
   const intl = useIntl();
   const setView = useNavigation();
+  const [open, setOpen] = useState(false);
+  const [summaries, setSummaries] = useState<Summary[]>([]);
+
+  function toggle() {
+    const opening = !open;
+    setOpen(opening);
+    if (!opening || summaries.length > 0) return;
+    setSummaries(note.sources.map(() => ({ state: 'loading' })));
+    note.sources.forEach((source, i) => {
+      void meetingStore
+        .summaryFor(source)
+        .catch(() => undefined)
+        .then((text) =>
+          setSummaries((all) => all.map((s, j) => (j === i ? { state: 'done', text } : s)))
+        );
+    });
+  }
+
   return (
     <div className="rounded-lg border border-border-primary bg-background-primary p-3 text-sm shadow-md">
       <div className="mb-1 flex items-start justify-between gap-2">
@@ -60,26 +99,74 @@ function NoteCard({ note }: { note: MeetingNote }) {
           <X size={14} />
         </button>
       </div>
-      <p className="text-text-primary">{note.note}</p>
-      <ul className="mt-2 text-xs text-text-secondary">
-        {note.sources.map((source, i) => (
-          <li key={i}>
-            {source.title}
-            {source.at ? `, ${intl.formatDate(source.at, { month: 'short', day: 'numeric' })}` : ''}
-          </li>
-        ))}
-      </ul>
-      {note.kind === 'reflection' && (
-        <button
-          type="button"
-          className="no-drag mt-2 rounded-md bg-background-secondary px-2 py-1 text-xs text-text-primary hover:bg-black/10 dark:hover:bg-white/10"
-          onClick={() => {
-            meetingStore.dismiss(note.id);
-            void startNewSession(chatAbout(note), setView, getInitialWorkingDir());
-          }}
-        >
-          {intl.formatMessage(i18n.talk)}
-        </button>
+      <button
+        type="button"
+        className="no-drag block w-full text-left"
+        aria-expanded={open}
+        onClick={toggle}
+      >
+        <p className="text-text-primary">{note.note}</p>
+        {!open && (
+          <ul className="mt-2 text-xs text-text-secondary">
+            {note.sources.map((source, i) => (
+              <li key={i}>
+                {source.title}
+                {source.at
+                  ? `, ${intl.formatDate(source.at, { month: 'short', day: 'numeric' })}`
+                  : ''}
+              </li>
+            ))}
+          </ul>
+        )}
+      </button>
+      {open && (
+        <div className="mt-2 max-h-80 space-y-3 overflow-y-auto">
+          {note.sources.map((source, i) => {
+            const summary = summaries[i];
+            const said = saidIn(source);
+            return (
+              <div key={i} className="border-t border-border-primary pt-2">
+                <div className="text-xs text-text-secondary">
+                  {source.title}
+                  {source.at
+                    ? `, ${intl.formatDate(source.at, { month: 'short', day: 'numeric' })}`
+                    : ''}
+                </div>
+                {source.conversationId && (
+                  <div className="mt-1">
+                    <div className="text-xs font-medium text-text-secondary">
+                      {intl.formatMessage(i18n.summary)}
+                    </div>
+                    <p className="text-text-primary">
+                      {summary?.state === 'done'
+                        ? (summary.text ?? intl.formatMessage(i18n.noSummary))
+                        : intl.formatMessage(i18n.loadingSummary)}
+                    </p>
+                  </div>
+                )}
+                {said && (
+                  <div className="mt-1">
+                    <div className="text-xs font-medium text-text-secondary">
+                      {intl.formatMessage(i18n.said)}
+                    </div>
+                    <p className="whitespace-pre-line text-text-primary">{said}</p>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          <button
+            type="button"
+            className="no-drag rounded-md bg-background-secondary px-2 py-1 text-xs text-text-primary hover:bg-black/10 dark:hover:bg-white/10"
+            onClick={() => {
+              meetingStore.dismiss(note.id);
+              const texts = summaries.map((s) => (s.state === 'done' ? s.text : undefined));
+              void startNewSession(chatAbout(note, texts), setView, getInitialWorkingDir());
+            }}
+          >
+            {intl.formatMessage(i18n.ask)}
+          </button>
+        </div>
       )}
     </div>
   );
