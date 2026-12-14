@@ -281,6 +281,10 @@ interface Pane {
   // real repeat visit later still counts (see NAVIGATE_DEDUPE_MS).
   lastObservedNavigateUrl: string | null;
   lastObservedNavigateAt: number | null;
+  // Until then, navigations are the app's own (a chat's page restored after a
+  // restart, a tool's site for the user's run) and aren't recorded as anyone's
+  // browsing.
+  appLoadingUntil: number;
   observedWindowStart: number;
   observedWindowCount: number;
   // Page tool calls whose agent-acting attribution hasn't ended yet, keyed by
@@ -368,6 +372,19 @@ function configureSession(): void {
 
 const isPaneUrl = (url: string) => url === 'about:blank' || isWebUrl(url);
 
+// Only web pages are stops on Back and Forward. The <webview> starts on
+// about:blank, and a non-web address that commits anyway keeps its own entry
+// before main forces the guest to about:blank; going back to any of them
+// shows an empty pane. Electron won't remove the active entry, so one being
+// shown stays until something else becomes active, and is dropped then.
+function pruneNonWebHistory(page: WebContents): void {
+  const history = page.navigationHistory;
+  for (let i = history.length() - 1; i >= 0; i--) {
+    if (i === history.getActiveIndex()) continue;
+    if (!isWebUrl(history.getEntryAtIndex(i)?.url ?? '')) history.removeEntryAtIndex(i);
+  }
+}
+
 function emit(pane: Pane, event: WebPaneEvent): void {
   if (!pane.owner.isDestroyed()) {
     pane.owner.send('web-pane:event', event);
@@ -416,6 +433,16 @@ function isAgentActing(pane: Pane): boolean {
 
 function observedBy(pane: Pane): 'user' | 'agent' {
   return isAgentActing(pane) ? 'agent' : 'user';
+}
+
+// Not the agent's, so the user's own input meanwhile is still theirs.
+async function asAppLoading<T>(pane: Pane, run: () => Promise<T>): Promise<T> {
+  pane.appLoadingUntil = Infinity;
+  try {
+    return await run();
+  } finally {
+    pane.appLoadingUntil = Date.now() + AGENT_GRACE_MS;
+  }
 }
 
 async function withAgentActing<T>(pane: Pane, run: () => Promise<T>): Promise<T> {
@@ -561,6 +588,7 @@ function titleWithoutAddressSecrets(title: string, url: string): string {
 const NAVIGATE_DEDUPE_MS = 1000;
 
 function emitObservedNavigate(pane: Pane): void {
+  if (Date.now() < pane.appLoadingUntil) return;
   const page = pane.page;
   const url = page.getURL();
   const now = Date.now();
@@ -639,6 +667,7 @@ function guardNavigation(guest: WebContents): void {
     setTimeout(() => guest.isDestroyed() || guest.stop());
   });
   guest.on('did-navigate', (_event, url) => {
+    pruneNonWebHistory(guest);
     if (!isPaneUrl(url)) void guest.loadURL('about:blank');
   });
 }
@@ -749,6 +778,7 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
     agentActingGraceTimer: null,
     lastObservedNavigateUrl: null,
     lastObservedNavigateAt: null,
+    appLoadingUntil: 0,
     observedWindowStart: 0,
     observedWindowCount: 0,
     pageToolActingEnders: new Map(),
@@ -854,12 +884,13 @@ export function registerWebPaneIpc(): void {
 
   ipcMain.handle(
     'web-pane:open',
-    async (event, sessionId: string, guestId: number, url: string) => {
+    async (event, sessionId: string, guestId: number, url: string, options?: { by?: unknown }) => {
       const pane = await paneToLoad(event, sessionId, guestId, url);
       const open: { status?: number; url?: string } = {};
       agentOpens.set(pane.page.id, open);
+      const load = () => loadPage(pane.page, url);
       try {
-        await withAgentActing(pane, () => loadPage(pane.page, url));
+        await (options?.by === 'app' ? asAppLoading(pane, load) : withAgentActing(pane, load));
       } catch (error) {
         if (open.status === undefined) throw error;
       } finally {

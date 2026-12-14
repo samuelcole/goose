@@ -36,7 +36,7 @@ import SessionActionsHeader from './SessionActionsHeader';
 import { isAcpRecovering, subscribeToAcpRecovery } from '../acp/acpConnection';
 import type { LiveVoiceAvailabilityResponse_unstable } from '@aaif/goose-acp-client';
 import { acpGetLiveVoiceAvailability } from '../acp/liveVoice';
-import { attachPagesSession, whenPagesAttached } from '../acp/webPane';
+import { attachPagesSession, restoreWebPane, whenPagesAttached } from '../acp/webPane';
 import WebPanePanel, { useWebPane } from './WebPane/WebPanePanel';
 import { PendingQuestions } from './PendingQuestions/PendingQuestions';
 import OpenWebPaneButton from './WebPane/OpenWebPaneButton';
@@ -205,6 +205,7 @@ export default function BaseChat({
     attachPagesSession(sessionId).catch((error: unknown) => {
       console.error('Failed to attach the pages MCP server for this chat:', error);
     });
+    void restoreWebPane(sessionId);
   }, [sessionId, sessionLoaded, isSubagentSession]);
 
   useEffect(() => {

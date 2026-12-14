@@ -1,7 +1,9 @@
 import { methods, type SessionInfo } from '@agentclientprotocol/sdk/unstable';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAcpClient } from '../acpConnection';
+import { SAVED_WEB_PANES_KEY } from '../savedWebPanes';
 import {
+  acpDeleteSession,
   acpGetSessionListItem,
   acpListSessions,
   acpLoadSession,
@@ -295,6 +297,23 @@ describe('ACP sessions', () => {
       lastMessageAt: '2026-01-01T00:01:00Z',
       providerId: 'anthropic',
       modelId: 'claude-sonnet-4-5',
+    });
+  });
+
+  it('forgets a deleted chat’s web page, and only that chat’s', async () => {
+    const client = newSessionClient();
+    localStorage.setItem(
+      SAVED_WEB_PANES_KEY,
+      JSON.stringify({ 'session-1': 'https://tale.fyi/', 'session-2': 'https://example.com/' })
+    );
+
+    await acpDeleteSession('session-1');
+
+    expect(client.connection.agent.request).toHaveBeenCalledWith(methods.agent.session.delete, {
+      sessionId: 'session-1',
+    });
+    expect(JSON.parse(localStorage.getItem(SAVED_WEB_PANES_KEY)!)).toEqual({
+      'session-2': 'https://example.com/',
     });
   });
 });

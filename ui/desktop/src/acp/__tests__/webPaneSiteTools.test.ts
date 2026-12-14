@@ -696,7 +696,9 @@ describe("the agent's own site tools in the web pane", () => {
         confirmed: false,
       });
       expect(outcome).toEqual({ kind: 'done', value: { orders: [] } });
-      expect(electronWebPane.open).toHaveBeenCalledWith('s2', expect.any(Number), `${SHOP}/`);
+      expect(electronWebPane.open).toHaveBeenCalledWith('s2', expect.any(Number), `${SHOP}/`, {
+        by: 'app',
+      });
       expect(run).toHaveBeenCalledWith('s2', expect.stringMatching(/^user:/), {
         origin: SHOP,
         code: TOOL.code,
