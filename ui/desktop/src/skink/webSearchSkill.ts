@@ -20,7 +20,7 @@ metadata:
 
 Open the search in the web pane, so the user sees it, instead of fetching it out of sight.
 
-1. Call \`pages__webpane_open\` with \`https://www.google.com/search?q=<query>\`, percent-encoded (spaces as \`+\`).
+1. Call \`pages__webpane_open\` with \`https://www.google.com/search?udm=14&q=<query>\`, percent-encoded (spaces as \`+\`).
 2. Open the result that answers the question. Never answer from the results page itself, or its AI-generated summary: open the source.
 3. Read that page and answer from it, pointing at the passage.
 
