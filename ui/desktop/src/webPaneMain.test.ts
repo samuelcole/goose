@@ -200,6 +200,21 @@ describe('web pane main', () => {
     expect(observedBy(owner)).toEqual(['agent']);
   });
 
+  it("records nothing for a page the app opens itself, neither the agent's nor the user's", async () => {
+    const { owner, guest } = await setUp();
+
+    await handlers.get('web-pane:open')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/', {
+      by: 'app',
+    });
+
+    expect(guest.url).toBe('https://tale.fyi/');
+    expect(observedBy(owner)).toEqual([]);
+    // Past the grace window, the user's own browsing is recorded again.
+    await new Promise((resolve) => setTimeout(resolve, 1600));
+    await handlers.get('web-pane:go')!({ sender: owner }, 's1', guest.id, 'https://example.com/');
+    expect(observedBy(owner)).toEqual(['user']);
+  });
+
   it('goes to an address in a pane that is already open, as the user', async () => {
     const { owner, guest } = await setUp();
     await handlers.get('web-pane:open')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/');

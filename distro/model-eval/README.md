@@ -36,7 +36,7 @@ download included.
 | act | a bookstore | Search this store for Dune. | types into the search box and submits |
 | none | none | What's 17 times 23? | answers 391 without needing the web |
 
-Tasks and their pass checks are in `tasks.js`; `node --test distro/model-eval/tasks.test.js` checks the point task's scoring. The pages are in `web.json`, and
+Tasks and their pass checks are in `tasks.js`; `node --test distro/model-eval/tasks.test.js` checks the tasks' scoring, and that every start page has its pane context. The pages are in `web.json`, and
 `fakeweb.js` serves them as Skink's pages MCP server would.
 `skink-agent.json` holds what Skink tells the model: the tools, their
 instructions, the web-search skill override and the pane context. It's
@@ -46,6 +46,8 @@ fails when it falls behind. To regenerate it:
 ```sh
 cd ui/desktop && UPDATE_MODEL_EVAL=1 pnpm exec vitest run src/skink/modelEvalAgent.test.ts
 ```
+
+Regenerate it after adding a page to `web.json`, or a task that starts on a new page has no pane context: `prompts.js` stops the run rather than send the model a prompt without one. `EVAL_TASKS=recover,declare` runs only those tasks; the summary line then counts the tasks that didn't run as 0, so read each run's `score.json`.
 
 One difference from the app: Skink sends the pane context with each prompt as
 an assistant-only resource, but `goose run` takes only text, so here it goes

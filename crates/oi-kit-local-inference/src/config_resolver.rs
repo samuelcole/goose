@@ -5,11 +5,13 @@ use crate::model::ModelSettings;
 
 pub type StringParamResolver = fn(&'static str) -> Result<Option<String>>;
 pub type BoolParamResolver = fn(&'static str) -> Result<Option<bool>>;
+pub type U32ParamResolver = fn(&'static str) -> Result<Option<u32>>;
 pub type ModelSettingsResolver = fn(&str) -> Result<Option<ModelSettings>>;
 pub type ModelSettingsWriter = fn(&str, &ModelSettings) -> Result<()>;
 
 static STRING_PARAM_RESOLVER: OnceLock<StringParamResolver> = OnceLock::new();
 static BOOL_PARAM_RESOLVER: OnceLock<BoolParamResolver> = OnceLock::new();
+static U32_PARAM_RESOLVER: OnceLock<U32ParamResolver> = OnceLock::new();
 static MODEL_SETTINGS_RESOLVER: OnceLock<ModelSettingsResolver> = OnceLock::new();
 static MODEL_SETTINGS_WRITER: OnceLock<ModelSettingsWriter> = OnceLock::new();
 
@@ -19,6 +21,10 @@ pub fn set_string_param_resolver(resolve_param: StringParamResolver) {
 
 pub fn set_bool_param_resolver(resolve_param: BoolParamResolver) {
     let _ = BOOL_PARAM_RESOLVER.set(resolve_param);
+}
+
+pub fn set_u32_param_resolver(resolve_param: U32ParamResolver) {
+    let _ = U32_PARAM_RESOLVER.set(resolve_param);
 }
 
 pub fn set_model_settings_resolver(resolve_settings: ModelSettingsResolver) {
@@ -38,6 +44,13 @@ pub fn string_param(key: &'static str) -> Result<Option<String>> {
 
 pub fn bool_param(key: &'static str) -> Result<Option<bool>> {
     match BOOL_PARAM_RESOLVER.get() {
+        Some(resolve_param) => resolve_param(key),
+        None => Ok(None),
+    }
+}
+
+pub fn u32_param(key: &'static str) -> Result<Option<u32>> {
+    match U32_PARAM_RESOLVER.get() {
         Some(resolve_param) => resolve_param(key),
         None => Ok(None),
     }

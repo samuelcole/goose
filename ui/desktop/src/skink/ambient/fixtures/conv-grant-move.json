@@ -1,0 +1,40 @@
+{
+  "id": "conv-grant-move-2026-12-12",
+  "title": "Call with Ari about Grant's move",
+  "startedAt": "2026-12-12T18:00:00Z",
+  "lines": [
+    {
+      "at": "2026-12-12T18:00:02Z",
+      "speaker": "Ari",
+      "text": "Hey, are you free Saturday? Grant's moving into his new place."
+    },
+    {
+      "at": "2026-12-12T18:00:09Z",
+      "speaker": "You",
+      "user": true,
+      "text": "I think so. What time?"
+    },
+    {
+      "at": "2026-12-12T18:00:16Z",
+      "speaker": "Ari",
+      "text": "We're picking up the van at nine. He's bribing everyone with pizza."
+    },
+    {
+      "at": "2026-12-12T18:00:23Z",
+      "speaker": "You",
+      "user": true,
+      "text": "Ha, I'll be there by nine thirty. Should I bring my dolly?"
+    },
+    {
+      "at": "2026-12-12T18:00:30Z",
+      "speaker": "Ari",
+      "text": "Yes please, the couch is enormous."
+    },
+    {
+      "at": "2026-12-12T18:00:37Z",
+      "speaker": "You",
+      "user": true,
+      "text": "Okay. Text me the address."
+    }
+  ]
+}

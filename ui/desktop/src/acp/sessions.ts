@@ -13,6 +13,7 @@ import { withoutLeftoverSiteServers } from './siteServers';
 import type { ExtensionLoadResult } from '../types/extensions';
 import type { Session } from '../types/session';
 import type { Recipe } from '../recipe';
+import { forgetWebPane } from './savedWebPanes';
 
 interface GooseSessionInfoMeta {
   messageCount?: number;
@@ -281,6 +282,7 @@ export async function acpNewSession(
 export async function acpDeleteSession(sessionId: string): Promise<void> {
   const client = await getAcpClient();
   await client.connection.agent.request(methods.agent.session.delete, { sessionId });
+  forgetWebPane(sessionId);
 }
 
 export async function acpCloseSession(sessionId: string): Promise<void> {

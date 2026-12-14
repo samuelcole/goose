@@ -292,6 +292,10 @@ interface Pane {
   // real repeat visit later still counts (see NAVIGATE_DEDUPE_MS).
   lastObservedNavigateUrl: string | null;
   lastObservedNavigateAt: number | null;
+  // Until then, navigations are the app's own (a chat's page restored after a
+  // restart, a tool's site for the user's run) and aren't recorded as anyone's
+  // browsing.
+  appLoadingUntil: number;
   observedWindowStart: number;
   observedWindowCount: number;
   // Page tool calls whose agent-acting attribution hasn't ended yet, keyed by
@@ -442,6 +446,16 @@ function observedBy(pane: Pane): 'user' | 'agent' {
   return isAgentActing(pane) ? 'agent' : 'user';
 }
 
+// Not the agent's, so the user's own input meanwhile is still theirs.
+async function asAppLoading<T>(pane: Pane, run: () => Promise<T>): Promise<T> {
+  pane.appLoadingUntil = Infinity;
+  try {
+    return await run();
+  } finally {
+    pane.appLoadingUntil = Date.now() + AGENT_GRACE_MS;
+  }
+}
+
 async function withAgentActing<T>(pane: Pane, run: () => Promise<T>): Promise<T> {
   beginAgentActing(pane);
   try {
@@ -585,6 +599,7 @@ function titleWithoutAddressSecrets(title: string, url: string): string {
 const NAVIGATE_DEDUPE_MS = 1000;
 
 function emitObservedNavigate(pane: Pane): void {
+  if (Date.now() < pane.appLoadingUntil) return;
   const page = pane.page;
   const url = page.getURL();
   const now = Date.now();
@@ -774,6 +789,7 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
     agentActingGraceTimer: null,
     lastObservedNavigateUrl: null,
     lastObservedNavigateAt: null,
+    appLoadingUntil: 0,
     observedWindowStart: 0,
     observedWindowCount: 0,
     pageToolActingEnders: new Map(),
@@ -886,12 +902,13 @@ export function registerWebPaneIpc(): void {
 
   ipcMain.handle(
     'web-pane:open',
-    async (event, sessionId: string, guestId: number, url: string) => {
+    async (event, sessionId: string, guestId: number, url: string, options?: { by?: unknown }) => {
       const pane = await paneToLoad(event, sessionId, guestId, url);
       const open: { status?: number; url?: string } = {};
       agentOpens.set(pane.page.id, open);
+      const load = () => loadPage(pane.page, url);
       try {
-        await withAgentActing(pane, () => loadPage(pane.page, url));
+        await (options?.by === 'app' ? asAppLoading(pane, load) : withAgentActing(pane, load));
       } catch (error) {
         if (open.status === undefined) throw error;
       } finally {

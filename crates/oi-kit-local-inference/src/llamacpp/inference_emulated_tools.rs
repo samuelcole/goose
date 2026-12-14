@@ -23,7 +23,10 @@
 use oi_kit_provider_types::conversation::message::Message;
 use oi_kit_provider_types::errors::ProviderError;
 
-use super::super::{finalize_usage, thinking_output::ThinkingOutputFilter, StreamSender};
+use super::super::{
+    finalize_usage, thinking_budget::ThinkingBudgetTracker, thinking_output::ThinkingOutputFilter,
+    StreamSender,
+};
 use super::inference_engine::{
     generation_loop, keep_context_for_next_turn, prepare_generation, GenerationContext,
     StopSuffixTrimmer, TokenAction,
@@ -60,6 +63,10 @@ pub(super) fn generate_with_emulated_tools(
         ctx.settings.enable_thinking,
         &template_result.generation_prompt,
     );
+    let mut thinking_budget = ThinkingBudgetTracker::new(
+        ctx.settings.thinking_budget,
+        &template_result.generation_prompt,
+    );
     let mut stop_trimmer = StopSuffixTrimmer::new(&template_result.additional_stops);
     let mut generated_text = String::new();
     let mut tool_call_emitted = false;
@@ -72,6 +79,7 @@ pub(super) fn generate_with_emulated_tools(
         ctx.settings,
         prompt_token_count,
         effective_ctx,
+        &mut thinking_budget,
         |piece| {
             generated_text.push_str(piece);
             let filtered = output_filter.push_text(piece);

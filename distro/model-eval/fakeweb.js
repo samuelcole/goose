@@ -88,6 +88,12 @@ function call(name, args) {
       if (!Array.isArray(args.actions) || args.actions.length === 0) return text('actions must be a non-empty array.', true);
       const problems = actProblems(args.actions);
       if (problems.length) return text(`Nothing was done: ${problems.join('; ')}.`, true);
+      // A page that re-renders under the model: the first act finds stale refs.
+      if (currentPage.changesOnFirstAct && PAGES[currentPage.changesOnFirstAct]) {
+        current = currentPage.changesOnFirstAct;
+        currentPage = PAGES[current];
+        return text('Nothing was done: the page changed since your last snapshot. Take a fresh snapshot.', true);
+      }
       const lines = [];
       for (const [i, a] of args.actions.entries()) {
         lines.push(`${i + 1}. ${a.do} ${a.ref}: done`);

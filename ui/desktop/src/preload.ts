@@ -184,7 +184,8 @@ type ElectronAPI = {
     open: (
       sessionId: string,
       guestId: number,
-      url: string
+      url: string,
+      options?: { by: 'app' }
     ) => Promise<{ url: string; title: string; status?: number; shown?: false }>;
     go: (
       sessionId: string,
@@ -429,7 +430,8 @@ const electronAPI: ElectronAPI = {
     return ipcRenderer.invoke('open-external', url);
   },
   webPane: {
-    open: (sessionId, guestId, url) => ipcRenderer.invoke('web-pane:open', sessionId, guestId, url),
+    open: (sessionId, guestId, url, options) =>
+      ipcRenderer.invoke('web-pane:open', sessionId, guestId, url, options),
     go: (sessionId, guestId, url) => ipcRenderer.invoke('web-pane:go', sessionId, guestId, url),
     close: (sessionId) => ipcRenderer.invoke('web-pane:close', sessionId),
     read: (sessionId, limit) => ipcRenderer.invoke('web-pane:read', sessionId, limit),
