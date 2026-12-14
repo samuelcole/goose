@@ -25,6 +25,9 @@ export interface InspectState {
   generation: number;
   nextRef: number;
   highlighted: boolean;
+  // Bumped whenever the highlight is taken down, so a highlight still being
+  // drawn when the user moved on is never left up.
+  clears: number;
 }
 
 export interface WebPaneSnapshot {
@@ -88,7 +91,7 @@ const PASSAGE_HIGHLIGHT = {
 const PASSAGE_WORLD = 'skink-point';
 
 export function newInspectState(): InspectState {
-  return { refs: new Map(), url: null, generation: 0, nextRef: 1, highlighted: false };
+  return { refs: new Map(), url: null, generation: 0, nextRef: 1, highlighted: false, clears: 0 };
 }
 
 export function forgetRefs(state: InspectState): void {
@@ -104,6 +107,7 @@ export function disposeInspect(state: InspectState): void {
 
 /** Takes down the agent's highlight, if one is up. */
 export async function clearHighlight(target: InspectTarget, state: InspectState): Promise<void> {
+  state.clears += 1;
   if (!state.highlighted) return;
   state.highlighted = false;
   if (target.isDestroyed() || !target.debugger.isAttached()) return;
@@ -161,16 +165,19 @@ export async function highlight(
   backendNodeId: number,
   config: Record<string, unknown> = HIGHLIGHT
 ): Promise<void> {
+  const clears = state.clears;
   ensureAttached(target);
   await target.debugger.sendCommand('DOM.scrollIntoViewIfNeeded', { backendNodeId });
   // Chromium's order: the overlay needs the DOM agent on first.
   await target.debugger.sendCommand('DOM.enable');
   await target.debugger.sendCommand('Overlay.enable');
+  if (state.clears !== clears) return;
   await target.debugger.sendCommand('Overlay.highlightNode', {
     highlightConfig: config,
     backendNodeId,
   });
   state.highlighted = true;
+  if (state.clears !== clears) await clearHighlight(target, state);
 }
 
 export async function pointAt(

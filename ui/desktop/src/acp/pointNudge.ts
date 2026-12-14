@@ -13,6 +13,15 @@ const READS = new Set([
 ]);
 
 const turns = new Map<string, { unpointedRead: boolean }>();
+const nudging = new Set<string>();
+// The nudge asks only for a point, so while it runs the agent may not open,
+// act on, close or run tools in the pane, though its turn still lets it drive.
+const MOVES_BESIDES_POINTING = new Set([
+  'webpane_open',
+  'webpane_act',
+  'webpane_close',
+  'webpane_tool_run',
+]);
 
 export function startPointTurn(sessionId: string): void {
   turns.set(sessionId, { unpointedRead: false });
@@ -43,10 +52,25 @@ const NUDGE = [
   "Don't repeat your answer. Say nothing more unless pointing fails; then say in one short line where on the page to look.",
 ].join('\n');
 
+export function startPointNudge(sessionId: string): void {
+  nudging.add(sessionId);
+}
+
+export function endPointNudge(sessionId: string): void {
+  nudging.delete(sessionId);
+}
+
+/** Why `toolName` may not run during the nudge, or null when it may. */
+export function nudgeRefusal(sessionId: string, toolName: string): string | null {
+  if (!nudging.has(sessionId) || !MOVES_BESIDES_POINTING.has(toolName)) return null;
+  return `Not done: this extra step may only point at the passage your answer came from, so ${toolName} isn't available now. Call pages__webpane_point with a short exact passage, or say where on the page to look.`;
+}
+
 export function pointNudgeBlocks(): ContentBlock[] {
   return [{ type: 'text', text: NUDGE, annotations: { audience: ['assistant'] } }];
 }
 
 export function resetPointNudgeForTests(): void {
   turns.clear();
+  nudging.clear();
 }

@@ -29,7 +29,14 @@ import { discardPendingTurn, retainAfterSuccessfulTurn } from '../skink/memory/t
 import { discardMapTurn, learnMapsAfterTurn, startMapTurn } from './mapInduction';
 import { distillAfterTurn } from './distill';
 import { agentMayDrivePane, endAgentTurnOnPane, letAgentDrivePane } from './paneControl';
-import { endPointTurn, pointNudgeBlocks, pointNudgeNeeded, startPointTurn } from './pointNudge';
+import {
+  endPointNudge,
+  endPointTurn,
+  pointNudgeBlocks,
+  pointNudgeNeeded,
+  startPointNudge,
+  startPointTurn,
+} from './pointNudge';
 import {
   acpForkSession,
   acpLoadSession,
@@ -256,10 +263,13 @@ async function submitMessage(
 async function nudgedToPoint(sessionId: string, promptAttemptId: string): Promise<boolean> {
   if (!pointNudgeNeeded(sessionId) || !agentMayDrivePane(sessionId)) return false;
   endPointTurn(sessionId);
+  startPointNudge(sessionId);
   try {
     await acpPromptHiddenTurn(sessionId, pointNudgeBlocks());
   } catch (error) {
     console.warn('The nudge to point at the answer failed:', error);
+  } finally {
+    endPointNudge(sessionId);
   }
   return Boolean(acpChatSessionActions.clearPromptCancellation(sessionId, promptAttemptId));
 }

@@ -61,7 +61,7 @@ import {
   type ProposedAction,
 } from './actionGate';
 import { asksBeforeRaising, ceilingFor, currentLevel } from './siteLevels';
-import { notePaneTool } from './pointNudge';
+import { notePaneTool, nudgeRefusal } from './pointNudge';
 import { wireSiteServerGate } from './siteServerGate';
 import {
   offerSiteTools,
@@ -1769,9 +1769,13 @@ async function openWebPaneTool(
       .point(sessionId, { text: show }, landedOn)
       .catch(() => null);
     result.shown = shown?.ok === true;
-    if (!result.shown) {
+    if (shown && !shown.ok && shown.reason === 'notFound') {
       notes.push(
         "The passage in show isn't on the page as written, so the page opened at its top. Point at the part the user needs with webpane_point, using a shorter exact passage copied from webpane_read."
+      );
+    } else if (!result.shown) {
+      notes.push(
+        'The page changed before the passage in show could be pointed at. Read it with webpane_read, then point with webpane_point.'
       );
     }
   }
@@ -2174,7 +2178,7 @@ async function runPaneTool(
   calls: PaneCalls
 ): Promise<PagesToolResult> {
   if (PANE_MOVING_TOOLS.has(name)) {
-    const refused = paneRefusalText(sessionId, name);
+    const refused = paneRefusalText(sessionId, name) ?? nudgeRefusal(sessionId, name);
     if (refused) return { text: refused, isError: true };
   }
   if (name === 'webpane_open') return await openWebPaneTool(sessionId, args, callId, calls);
