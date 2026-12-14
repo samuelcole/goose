@@ -284,3 +284,31 @@ describe('answering an approval card while the user holds the web pane', () => {
     expect(paneControl.agentMayDrivePane('s1')).toBe(false);
   });
 });
+
+describe('one level for guiding and pointing', () => {
+  it('reads a saved "point at things" as guiding, overall and per site', () => {
+    localStorage.setItem(
+      'skink.acting',
+      JSON.stringify({
+        ceiling: 2,
+        askBeforeRaising: false,
+        origins: { 'https://bank.example': { ceiling: 2, askBeforeRaising: true } },
+      })
+    );
+    levels.reloadSiteLevelsForTests();
+    expect(levels.getActingPrefs()).toMatchObject({
+      ceiling: 1,
+      askBeforeRaising: false,
+      origins: { 'https://bank.example': { ceiling: 1, askBeforeRaising: true } },
+    });
+    localStorage.removeItem('skink.acting');
+    levels.reloadSiteLevelsForTests();
+  });
+
+  it('offers the agent three levels, and still understands "point" as guiding', () => {
+    expect(Object.values(gate.LEVEL_NAMES)).toEqual(['guide', 'act_with_ok', 'act_on_own']);
+    expect(gate.levelFromName('point')).toBe(1);
+    expect(gate.levelWords(1)).toMatch(/point/);
+    expect(levels.isActingLevel(2)).toBe(false);
+  });
+});

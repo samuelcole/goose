@@ -2828,3 +2828,13 @@ describe('the user holds the web pane', () => {
     expect(result.text).toMatch(/the user ran search_books/i);
   });
 });
+
+describe('set_site_level', () => {
+  it('offers three levels, describing guiding as telling and showing where', () => {
+    const tool = webPane.PANE_TOOLS.find((t) => t.name === 'set_site_level')!;
+    const level = (tool.inputSchema.properties as Record<string, { enum?: string[] }>).level;
+    expect(level.enum).toEqual(['guide', 'act_with_ok', 'act_on_own']);
+    expect(tool.description).not.toMatch(/point \(/);
+    expect(tool.description).toMatch(/guide \([^)]*show/);
+  });
+});

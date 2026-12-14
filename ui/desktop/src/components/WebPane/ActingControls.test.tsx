@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IntlTestWrapper } from '../../i18n/test-utils';
 import * as gate from '../../acp/actionGate';
@@ -110,9 +110,18 @@ describe('acting controls', () => {
       { wrapper: IntlTestWrapper }
     );
     expect(screen.getByTestId('acting-level')).toHaveTextContent('Act with my OK');
-    await user.selectOptions(screen.getByLabelText('Most this site may use'), '2');
-    expect(levels.ceilingFor(ORIGIN)).toBe(2);
-    expect(screen.getByTestId('acting-level')).toHaveTextContent('Point at things');
+    const ceiling = screen.getByLabelText('Most this site may use');
+    expect(within(ceiling).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Same as overall (Act with my OK)',
+      'Only guide me',
+      'Act with my OK',
+      'Just do it',
+    ]);
+    expect(screen.queryByText('Point at things')).not.toBeInTheDocument();
+    await user.selectOptions(ceiling, '1');
+    expect(levels.ceilingFor(ORIGIN)).toBe(1);
+    expect(screen.getByTestId('acting-level')).toHaveTextContent('Only guide me');
+    await user.selectOptions(ceiling, '4');
     await user.selectOptions(screen.getByLabelText('Here, right now'), '1');
     expect(levels.currentLevel('s1', ORIGIN)).toBe(1);
   });
@@ -183,6 +192,11 @@ describe('acting controls', () => {
     const user = userEvent.setup();
     levels.setOriginPrefs('https://bank.example', { ceiling: 1, askBeforeRaising: true });
     render(<ActingLevelsCard />, { wrapper: IntlTestWrapper });
+    expect(
+      within(screen.getByLabelText('Most your agent may do'))
+        .getAllByRole('option')
+        .map((option) => option.textContent)
+    ).toEqual(['Only guide me', 'Act with my OK', 'Just do it']);
     await user.selectOptions(screen.getByLabelText('Most your agent may do'), '4');
     expect(levels.getActingPrefs()).toMatchObject({ ceiling: 4 });
     await user.click(screen.getByRole('switch', { name: 'Ask before moving up' }));

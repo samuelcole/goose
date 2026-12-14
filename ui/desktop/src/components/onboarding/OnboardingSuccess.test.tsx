@@ -76,13 +76,14 @@ describe('OnboardingSuccess', () => {
     expect(screen.getByRole('heading', { name: 'Connected to ChatGPT Codex' })).toBeInTheDocument();
   });
 
-  it('asks how far the agent acts with a slider over the four levels, without small print', async () => {
+  it('asks how far the agent acts with a slider over the three levels, without small print', async () => {
     const { user } = renderSuccess();
 
     const slider = screen.getByRole('slider');
     expect(slider).toHaveAttribute('aria-valuemin', '1');
-    expect(slider).toHaveAttribute('aria-valuemax', '4');
-    expect(slider).toHaveAttribute('aria-valuenow', '3');
+    expect(slider).toHaveAttribute('aria-valuemax', '3');
+    expect(slider).toHaveAttribute('aria-valuenow', '2');
+    expect(slider).toHaveAttribute('aria-valuetext', 'Act with my OK');
     expect(screen.getByText('Shows me how')).toBeInTheDocument();
     expect(screen.getByText('Does it for me')).toBeInTheDocument();
     expect(screen.queryByText(/always ask/)).not.toBeInTheDocument();
@@ -91,8 +92,13 @@ describe('OnboardingSuccess', () => {
     slider.focus();
     await user.keyboard('{ArrowRight}');
     expect(getActingPrefs().ceiling).toBe(4);
-    expect(slider).toHaveAttribute('aria-valuenow', '4');
+    expect(slider).toHaveAttribute('aria-valuenow', '3');
     expect(slider).toHaveAttribute('aria-valuetext', 'Just do it');
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(getActingPrefs().ceiling).toBe(1);
+    expect(slider).toHaveAttribute('aria-valuetext', 'Only guide me');
+    await user.keyboard('{ArrowRight}');
+    expect(getActingPrefs().ceiling).toBe(3);
   });
 
   it('moves the slider to the nearest level where it is clicked or dragged', () => {
@@ -114,6 +120,8 @@ describe('OnboardingSuccess', () => {
     fireEvent.pointerDown(slider, { clientX: 110, pointerId: 1 });
     expect(getActingPrefs().ceiling).toBe(1);
 
+    fireEvent.pointerMove(slider, { clientX: 200, pointerId: 1, buttons: 1 });
+    expect(getActingPrefs().ceiling).toBe(3);
     fireEvent.pointerMove(slider, { clientX: 290, pointerId: 1, buttons: 1 });
     expect(getActingPrefs().ceiling).toBe(3);
 
