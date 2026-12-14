@@ -15,10 +15,21 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createAttention } from './attention';
-import { judgePrompt, reflectionPrompt } from './prompts';
+import {
+  connectionCheckPrompt,
+  groundedReflectionPrompt,
+  judgePrompt,
+  reflectionPrompt,
+} from './prompts';
 import { conversationMemories, replayEvents, type TranscriptFixture } from './replay';
-import { parseJudgeVerdict, parseReflectionVerdict } from './verdicts';
-import type { Intervention, RecalledMemory } from './types';
+import {
+  type GroundedReflectionVerdict,
+  parseConnectionCheck,
+  parseGroundedReflectionVerdict,
+  parseJudgeVerdict,
+  parseReflectionVerdict,
+} from './verdicts';
+import type { Intervention, RecalledMemory, ReflectionVerdict } from './types';
 import fred from './fixtures/conv-fred.json';
 import dentist from './fixtures/conv-dentist.json';
 import livestream from './fixtures/conv-livestream.json';
@@ -41,14 +52,25 @@ function arg(name: string, fallback: string): string {
 // --think on|off sets the chat template's enable_thinking for the judge.
 const api = arg('api', 'ollama');
 const endpoint = arg('endpoint', OLLAMA);
+// --reflect-endpoint lets the reflection model run on its own loopback server.
+// --reflect-prompt v2 asks for a grounded link (verdicts.ts checks its quotes),
+// and --reflect-check on asks the judge model whether the link is real.
+const reflectEndpoint = arg('reflect-endpoint', endpoint);
+const reflectPromptVersion = arg('reflect-prompt', 'v1');
+const reflectCheck = arg('reflect-check', 'off');
+if (!['v1', 'v2'].includes(reflectPromptVersion)) throw new Error(`unknown --reflect-prompt`);
+if (!['on', 'off'].includes(reflectCheck)) throw new Error(`unknown --reflect-check`);
+if (reflectCheck === 'on' && reflectPromptVersion !== 'v2')
+  throw new Error('--reflect-check needs --reflect-prompt v2');
 const think = arg('think', 'default');
 // --fixtures extended adds six unrelated calls, four of them near-misses that
 // share words with what memory holds (a Grant, a bakery, developer tools).
 const fixtures = arg('fixtures', 'pr83');
 if (fixtures !== 'pr83' && fixtures !== 'extended')
   throw new Error(`unknown fixtures: ${fixtures}`);
-if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(endpoint))
-  throw new Error(`endpoint must be loopback: ${endpoint}`);
+for (const url of [endpoint, reflectEndpoint])
+  if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url))
+    throw new Error(`endpoint must be loopback: ${url}`);
 const judgeModel = arg('judge', 'gemma4:e4b');
 const reflectModel = arg('reflect', 'qwen3.6:35b');
 const gooseBinary = arg('goose', '/opt/homebrew/bin/goose');
@@ -201,8 +223,8 @@ class GooseAcp {
     writeFileSync(
       path.join(gooseRoot, 'config', 'config.yaml'),
       api === 'openai'
-        ? `GOOSE_PROVIDER: openai\nGOOSE_MODEL: ${reflectModel}\nOPENAI_HOST: ${endpoint}\nOPENAI_BASE_PATH: v1/chat/completions\nextensions: {}\n`
-        : `GOOSE_PROVIDER: ollama\nGOOSE_MODEL: ${reflectModel}\nOLLAMA_HOST: ${endpoint}\nextensions: {}\n`
+        ? `GOOSE_PROVIDER: openai\nGOOSE_MODEL: ${reflectModel}\nOPENAI_HOST: ${reflectEndpoint}\nOPENAI_BASE_PATH: v1/chat/completions\nextensions: {}\n`
+        : `GOOSE_PROVIDER: ollama\nGOOSE_MODEL: ${reflectModel}\nOLLAMA_HOST: ${reflectEndpoint}\nextensions: {}\n`
     );
     this.child = spawn(binary, ['acp'], {
       env: {
@@ -312,8 +334,11 @@ async function main() {
     gooseBinary,
     api,
     endpoint,
+    reflectEndpoint,
+    reflectPrompt: reflectPromptVersion,
+    reflectCheck,
     think,
-    inference: `local only: ${endpoint}`,
+    inference: `local only: ${[...new Set([endpoint, reflectEndpoint])].join(', ')}`,
   });
   const memory = await startMemory();
   const goose = new GooseAcp(gooseBinary, path.join(root, 'goose'));
@@ -346,10 +371,29 @@ async function main() {
     reflect: async ({ conversation, lines, related }) => {
       reflectCalls += 1;
       const started = Date.now();
-      const { sessionId, reply } = await goose.hiddenTurn(
-        reflectionPrompt(conversation, lines, related)
-      );
-      const verdict = parseReflectionVerdict(reply);
+      const prompt = reflectPromptVersion === 'v2' ? groundedReflectionPrompt : reflectionPrompt;
+      const { sessionId, reply } = await goose.hiddenTurn(prompt(conversation, lines, related));
+      const claim: GroundedReflectionVerdict | undefined =
+        reflectPromptVersion === 'v2'
+          ? parseGroundedReflectionVerdict(reply, lines, related)
+          : undefined;
+      const grounded: ReflectionVerdict = claim ?? parseReflectionVerdict(reply);
+      let verdict: ReflectionVerdict =
+        grounded.action === 'surface'
+          ? { action: 'surface', memories: grounded.memories, note: grounded.note }
+          : { action: 'none' };
+      let check: Record<string, unknown> | undefined;
+      if (reflectCheck === 'on' && claim?.action === 'surface') {
+        const checkStarted = Date.now();
+        const { about, now, before, note: claimNote } = claim;
+        const checkReply = await ollamaJson(
+          judgeModel,
+          connectionCheckPrompt(conversation, { about, now, before, note: claimNote })
+        );
+        const same = parseConnectionCheck(checkReply);
+        check = { same, ms: Date.now() - checkStarted, reply: checkReply };
+        if (!same) verdict = { action: 'none' };
+      }
       note({
         step: 'reflect',
         conversation: conversation.id,
@@ -359,6 +403,9 @@ async function main() {
         ms: Date.now() - started,
         verdict,
         reply,
+        prompt: reflectPromptVersion,
+        grounded: grounded.action,
+        check,
       });
       return verdict;
     },
@@ -429,6 +476,8 @@ async function main() {
 
   const report = {
     fixtures,
+    reflectPrompt: reflectPromptVersion,
+    reflectCheck,
     judgeModel,
     reflectModel,
     judgeCalls,

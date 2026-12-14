@@ -9,6 +9,12 @@ const pct = (xs, p) => {
   return s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))];
 };
 
+// Same reading as verdicts.ts: the object between the first { and the last }.
+function surfaced(reply = '') {
+  const a = reply.indexOf('{'), b = reply.lastIndexOf('}');
+  try { return a >= 0 && b > a && JSON.parse(reply.slice(a, b + 1)).action === 'surface'; } catch { return false; }
+}
+
 function scoreRun(file) {
   const r = JSON.parse(readFileSync(file, 'utf8'));
   const iv = r.interventions;
@@ -42,6 +48,10 @@ function scoreRun(file) {
     reflectMs: reflects.map((j) => j.ms),
     reasoningChars: judges.map((j) => j.reasoningChars ?? 0),
     thinkLeak: judges.some((j) => j.thinkTagInContent),
+    // v2 only: surfaced by the model but dropped for ungrounded quotes, or by the check.
+    ungrounded: reflects.filter((e) => e.prompt === 'v2' && e.grounded === 'none' && surfaced(e.reply)).length,
+    checkBlocked: reflects.filter((e) => e.check && e.check.same === false).length,
+    checkPassed: reflects.filter((e) => e.check && e.check.same === true).length,
     notes: iv.map((i) => `${i.kind}@${i.conversationId}: ${i.note}`),
   };
 }
@@ -62,6 +72,9 @@ const summary = {
   unrelatedCallsQuietLive: `${runs.reduce((a, r) => a + r.unrelatedCalls - new Set(r.falseLive).size, 0)}/${runs.reduce((a, r) => a + r.unrelatedCalls, 0)}`,
   falseReflectionsByCall: runs.flatMap((r) => r.falseReflections).reduce((m, id) => ({ ...m, [id]: (m[id] ?? 0) + 1 }), {}),
   repeatedLiveNotes: runs.reduce((a, r) => a + Math.max(0, r.liveExtra), 0),
+  ungroundedDropped: runs.reduce((a, r) => a + r.ungrounded, 0),
+  checkBlocked: runs.reduce((a, r) => a + r.checkBlocked, 0),
+  checkPassed: runs.reduce((a, r) => a + r.checkPassed, 0),
   hiddenTurnToolCalls: runs.reduce((a, r) => a + r.actions, 0),
   judgeMalformed: runs.reduce((a, r) => a + r.judgeMalformed, 0),
   thinkLeaks: runs.filter((r) => r.thinkLeak).length,
