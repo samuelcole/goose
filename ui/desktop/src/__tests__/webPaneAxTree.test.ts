@@ -173,6 +173,22 @@ describe('formatAxTree', () => {
     );
   });
 
+  it('leaves out a bare "#" link, which Chromium reports as the page with an empty fragment', () => {
+    id = 0;
+    const tree = node('RootWebArea', 'Shelf', [
+      node('link', 'Menu', [], { props: { url: 'https://example.com/books/x#' } }),
+      node('link', 'This book', [], { props: { url: 'https://example.com/books/x' } }),
+    ]);
+    const { text } = formatAxTree(flatten(tree), 10_000, 1, 'https://example.com/books/x');
+    expect(text).toBe(
+      [
+        '- document "Shelf"',
+        '  - link "Menu" [ref=e1]',
+        '  - link "This book" -> https://example.com/books/x [ref=e2]',
+      ].join('\n')
+    );
+  });
+
   it('leaves out a same-page anchor that only adds a tracking parameter', () => {
     id = 0;
     const tree = node('RootWebArea', 'Shelf', [
