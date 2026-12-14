@@ -23,7 +23,7 @@ Coordinators pass no model override: the table is the budget. In Claude Code, bu
 
 ## Linear access
 
-The scout lists Linear candidates for a bare **start**. Its preset allows read-only tools from an MCP server named `linear-server-mozilla` (`list_issues`, `get_issue`, `list_comments`). The server is defined in the repo's [`.mcp.json`](../.mcp.json), and each person signs in with their Mozilla account on first use. Only members of Mozilla's Linear workspace can sign in. Without access, skip the Linear steps and keep the ledger in the PR description.
+The scout reads Backlog for **start** when Todo is empty or the maintainer asks; **start** lists Todo itself. Its preset allows read-only tools from an MCP server named `linear-server-mozilla` (`list_issues`, `get_issue`, `list_comments`). The server is defined in the repo's [`.mcp.json`](../.mcp.json), and each person signs in with their Mozilla account on first use. Only members of Mozilla's Linear workspace can sign in. Without access, skip the Linear steps and keep the ledger in the PR description.
 
 ## Claude Code
 
