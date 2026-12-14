@@ -29,7 +29,18 @@ class FakeContents extends EventEmitter {
   url = 'about:blank';
   destroyed = false;
   hostWebContents: FakeContents | null = null;
-  navigationHistory = { canGoBack: () => false, goBack: vi.fn(), goForward: vi.fn() };
+  // This suite doesn't assert on back/forward state; the fixed shape just
+  // has to satisfy webPaneMain's own pruneBlankHistory, which runs on every
+  // did-navigate (see webPaneMain.test.ts for the real history tracking).
+  navigationHistory = {
+    length: () => 1,
+    getActiveIndex: () => 0,
+    getEntryAtIndex: () => null,
+    canGoBack: () => false,
+    goBack: vi.fn(),
+    goForward: vi.fn(),
+    removeEntryAtIndex: vi.fn(() => false),
+  };
   stop = vi.fn();
   loadURL = vi.fn(async (url: string) => {
     this.url = url;

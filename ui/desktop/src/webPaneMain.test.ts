@@ -39,7 +39,26 @@ class FakeContents extends EventEmitter {
   title = '';
   hostWebContents: FakeContents | null = null;
   sent: Array<{ channel: string; payload: unknown }> = [];
-  navigationHistory = { canGoBack: () => false, goBack: vi.fn(), goForward: vi.fn() };
+  // Mirrors Electron's real back-forward list, starting with the <webview>'s
+  // own initial about:blank, so a test can see whether a fix actually drops
+  // an entry rather than just stubbing canGoBack to whatever it expects.
+  historyEntries: string[] = ['about:blank'];
+  historyActiveIndex = 0;
+  navigationHistory = {
+    length: () => this.historyEntries.length,
+    getActiveIndex: () => this.historyActiveIndex,
+    getEntryAtIndex: (i: number) =>
+      this.historyEntries[i] === undefined ? null : { url: this.historyEntries[i] },
+    canGoBack: () => this.historyActiveIndex > 0,
+    goBack: vi.fn(),
+    goForward: vi.fn(),
+    removeEntryAtIndex: (i: number) => {
+      if (i === this.historyActiveIndex || this.historyEntries[i] === undefined) return false;
+      this.historyEntries.splice(i, 1);
+      if (i < this.historyActiveIndex) this.historyActiveIndex--;
+      return true;
+    },
+  };
 
   constructor() {
     super();
@@ -81,6 +100,8 @@ class FakeContents extends EventEmitter {
     }
     this.url = url;
     this.title = new URL(url).hostname;
+    this.historyEntries = [...this.historyEntries.slice(0, this.historyActiveIndex + 1), url];
+    this.historyActiveIndex = this.historyEntries.length - 1;
     this.emit('did-navigate', {}, url, statusCode);
     this.emit('did-stop-loading');
   }
@@ -190,6 +211,33 @@ describe('web pane main', () => {
 
     expect(guest.url).toBe('https://example.com/');
     expect(observedBy(owner)).toEqual(['user']);
+  });
+
+  it('disables Back on the first real page a pane shows, not counting its initial about:blank', async () => {
+    const { owner, guest } = await setUp();
+
+    await handlers.get('web-pane:open')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/');
+
+    expect(guest.navigationHistory.canGoBack()).toBe(false);
+  });
+
+  it('keeps the about:blank a non-pane address is forced back to off the back-forward list', async () => {
+    const { owner, guest } = await setUp();
+    await handlers.get('web-pane:open')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/');
+
+    // Some navigation will-navigate didn't catch reaches a non-pane address;
+    // main forces the guest back to about:blank (guardNavigation's did-navigate).
+    guest.emit('did-navigate', {}, 'file:///etc/passwd', 200);
+    await vi.waitFor(() => expect(guest.url).toBe('about:blank'));
+
+    // The pane moves on to a second real page.
+    await handlers.get('web-pane:open')!({ sender: owner }, 's1', guest.id, 'https://example.com/');
+
+    const entries = Array.from(
+      { length: guest.navigationHistory.length() },
+      (_, i) => guest.navigationHistory.getEntryAtIndex(i)?.url
+    );
+    expect(entries).not.toContain('about:blank');
   });
 
   it.each(['javascript:alert(1)', 'file:///etc/passwd', 'about:blank', 'not a url'])(

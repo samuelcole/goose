@@ -56,11 +56,18 @@ const { FakeWebContents, guests, appHooks } = vi.hoisted(() => {
     url = 'about:blank';
     title = '';
     destroyed = false;
+    // This suite doesn't assert on back/forward state; the fixed shape just
+    // has to satisfy webPaneMain's own pruneBlankHistory, which runs on every
+    // did-navigate (see webPaneMain.test.ts for the real history tracking).
     navigationHistory = {
+      length: () => 1,
+      getActiveIndex: () => 0,
+      getEntryAtIndex: () => null,
       canGoBack: () => false,
       canGoForward: () => false,
       goBack: vi.fn(),
       goForward: vi.fn(),
+      removeEntryAtIndex: vi.fn(() => false),
     };
     send = vi.fn();
     setWindowOpenHandler = vi.fn();
