@@ -704,7 +704,9 @@ fn apply_thinking_overrides(
         settings.enable_thinking = false;
     }
 
-    if settings.thinking_budget.is_none() {
+    if !settings.enable_thinking {
+        settings.thinking_budget = None;
+    } else if settings.thinking_budget.is_none() {
         settings.thinking_budget = config_thinking_budget;
     }
 
@@ -1109,6 +1111,17 @@ mod tests {
     fn no_config_budget_leaves_an_unset_model_setting_unlimited() {
         let config = ModelConfig::new("test-model");
         let settings = apply_thinking_overrides(model::ModelSettings::default(), &config, None);
+        assert_eq!(settings.thinking_budget, None);
+    }
+
+    #[test]
+    fn thinking_off_leaves_no_budget() {
+        let config = ModelConfig::new("test-model").with_thinking_effort(ThinkingEffort::Off);
+        let model_settings = model::ModelSettings {
+            thinking_budget: Some(64),
+            ..model::ModelSettings::default()
+        };
+        let settings = apply_thinking_overrides(model_settings, &config, Some(256));
         assert_eq!(settings.thinking_budget, None);
     }
 

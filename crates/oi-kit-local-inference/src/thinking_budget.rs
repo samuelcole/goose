@@ -43,7 +43,7 @@ const TAIL_WINDOW: usize = 32;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum State {
-    /// Not inside a thinking block; watching for a start tag.
+    /// Nothing but whitespace or part of a start tag generated yet.
     Idle,
     /// Inside a thinking block; watching for a natural end tag or the budget
     /// running out.
@@ -101,12 +101,18 @@ impl ThinkingBudgetTracker {
     pub(crate) fn observe(&mut self, piece: &str) {
         match self.state {
             State::Done => {}
+            // A thinking block opens at the very start of a reply. A tag
+            // anywhere later is the model writing about tags, not thinking.
             State::Idle => {
                 self.tail.push_str(piece);
-                if let Some(pair) = TAG_PAIRS.iter().find(|pair| self.tail.contains(pair.start)) {
+                let lead = self.tail.trim_start();
+                if let Some(pair) = TAG_PAIRS.iter().find(|pair| lead.starts_with(pair.start)) {
                     self.enter_counting(pair);
-                } else {
-                    truncate_tail(&mut self.tail);
+                } else if !lead.is_empty()
+                    && !TAG_PAIRS.iter().any(|pair| pair.start.starts_with(lead))
+                {
+                    self.state = State::Done;
+                    self.tail.clear();
                 }
             }
             State::Counting => {
@@ -194,9 +200,9 @@ mod tests {
     }
 
     #[test]
-    fn start_tag_in_output_begins_counting() {
+    fn start_tag_at_the_start_of_output_begins_counting() {
         let mut tracker = ThinkingBudgetTracker::new(Some(2), "<|im_start|>assistant\n");
-        tracker.observe("Sure, ");
+        tracker.observe("\n");
         assert!(!tracker.should_force());
         tracker.observe("<think>");
         assert!(!tracker.should_force());
@@ -204,6 +210,28 @@ mod tests {
         assert!(!tracker.should_force());
         tracker.observe("two");
         assert!(tracker.should_force());
+    }
+
+    #[test]
+    fn a_tag_written_inside_an_answer_never_counts() {
+        let mut tracker = ThinkingBudgetTracker::new(Some(2), "<|im_start|>assistant\n");
+        tracker.observe("HTML-like reasoning tags look like ");
+        tracker.observe("<think>");
+        for _ in 0..20 {
+            tracker.observe("word ");
+        }
+        assert!(!tracker.should_force());
+    }
+
+    #[test]
+    fn a_tag_after_a_partial_tag_prefix_that_turns_into_text_never_counts() {
+        let mut tracker = ThinkingBudgetTracker::new(Some(2), "");
+        tracker.observe("<");
+        tracker.observe("b>bold</b> and <think>");
+        for _ in 0..20 {
+            tracker.observe("word ");
+        }
+        assert!(!tracker.should_force());
     }
 
     #[test]
