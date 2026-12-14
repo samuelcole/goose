@@ -29,12 +29,15 @@ function titleFor(at: Date): string {
   return `Conversation at ${at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
 }
 
+/** Silence longer than this ends a conversation. */
+export const CONVERSATION_GAP_MS = 5 * 60_000;
+
 export function createConversationFollower({
   readDay,
   onEvent,
   now = () => new Date(),
   newId = () => `conversation-${globalThis.crypto.randomUUID()}`,
-  gapMs = 5 * 60_000,
+  gapMs = CONVERSATION_GAP_MS,
   lagMs = 7 * 60_000,
 }: ConversationFollowerDeps) {
   let since: Date | null = null;

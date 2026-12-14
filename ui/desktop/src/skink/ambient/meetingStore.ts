@@ -101,6 +101,7 @@ export function createMeetingStore({ pollMs = 20_000 }: { pollMs?: number } = {}
   }
 
   const summaries = new Map<string, string>();
+  const writing = new Map<string, Promise<string | undefined>>();
 
   const controller = createMeetingController({
     onSummary: (conversationId, summary) => summaries.set(conversationId, summary),
@@ -204,7 +205,7 @@ export function createMeetingStore({ pollMs = 20_000 }: { pollMs?: number } = {}
       set({ phase: 'off', conversation: undefined });
     },
 
-    /** The summary kept of the conversation a source came from, if there is one. */
+    /** The summary of the conversation a source came from, written from the journal if it has none yet. */
     async summaryFor(source: NoteSource): Promise<string | undefined> {
       const id = source.conversationId;
       if (!id) return undefined;
@@ -222,7 +223,18 @@ export function createMeetingStore({ pollMs = 20_000 }: { pollMs?: number } = {}
           return summary;
         }
       }
-      return undefined;
+      // Kept before summaries were: write one now, once, from the journal.
+      let written = writing.get(id);
+      if (!written) {
+        written = controller
+          .summarizeFromJournal({ id, title: source.title, at: source.at })
+          .catch(() => undefined);
+        writing.set(id, written);
+        void written.then((summary) => {
+          if (!summary) writing.delete(id);
+        });
+      }
+      return written;
     },
 
     dismiss(id: string): void {

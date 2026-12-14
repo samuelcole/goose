@@ -5,10 +5,10 @@
 // was said is offered to memory, which keeps it only when memory is on.
 
 import { createAttention } from './attention';
-import { createConversationFollower } from './follower';
+import { CONVERSATION_GAP_MS, createConversationFollower } from './follower';
 import { judgePrompt, reflectionPrompt, summaryPrompt } from './prompts';
 import { conversationMemories } from './replay';
-import { readSolstoneDay, type SolstoneCall } from './solstone';
+import { parseEntry, readSolstoneDay, solstoneDay, type SolstoneCall } from './solstone';
 import type {
   ConversationEvent,
   ConversationInfo,
@@ -58,12 +58,15 @@ export function createMeetingController(deps: MeetingControllerDeps) {
   let journal: SolstoneCall | null = null;
   const titles = new Map<string, string>();
 
-  async function summarize(conversation: ConversationInfo, lines: TranscriptLine[]) {
-    if (lines.length === 0) return;
+  async function summarize(
+    conversation: ConversationInfo,
+    lines: TranscriptLine[]
+  ): Promise<string | undefined> {
+    if (lines.length === 0) return undefined;
     const summary = parseSummary(
       await deps.complete('summarize', summaryPrompt(conversation, lines)).catch(() => '')
     );
-    if (!summary) return;
+    if (!summary) return undefined;
     const reference = {
       id: conversation.id,
       title: conversation.title,
@@ -75,6 +78,30 @@ export function createMeetingController(deps: MeetingControllerDeps) {
       summaryMemory(conversation.title, summary)
     );
     deps.onSummary?.(conversation.id, summary);
+    return summary;
+  }
+
+  /** The lines of the journal's conversation going on at `at`: speech with no gap longer than the follower's. */
+  async function conversationAround(at: number): Promise<TranscriptLine[]> {
+    journal ??= await deps.openJournal();
+    const day = solstoneDay(new Date(at));
+    const spoken = (await readSolstoneDay(journal, day))
+      .map((entry) => parseEntry(entry, day))
+      .filter((line) => line !== null)
+      .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    const gapMs = deps.gapMs ?? CONVERSATION_GAP_MS;
+    const distance = (i: number) => Math.abs(Date.parse(spoken[i].at) - at);
+    let nearest = -1;
+    spoken.forEach((_, i) => {
+      if (nearest < 0 || distance(i) < distance(nearest)) nearest = i;
+    });
+    if (nearest < 0 || distance(nearest) > gapMs) return [];
+    const gapBefore = (i: number) => Date.parse(spoken[i].at) - Date.parse(spoken[i - 1].at);
+    let first = nearest;
+    while (first > 0 && gapBefore(first) <= gapMs) first--;
+    let last = nearest;
+    while (last < spoken.length - 1 && gapBefore(last + 1) <= gapMs) last++;
+    return spoken.slice(first, last + 1).map((line, index) => ({ ...line, index }));
   }
 
   const attention = createAttention({
@@ -123,6 +150,22 @@ export function createMeetingController(deps: MeetingControllerDeps) {
     },
 
     resumeFrom: () => follower.resumeFrom(),
+
+    /**
+     * Writes and keeps the summary of a conversation kept before summaries
+     * were, reading what was said again from the journal around `at`.
+     */
+    async summarizeFromJournal(source: {
+      id: string;
+      title: string;
+      at: string;
+    }): Promise<string | undefined> {
+      const at = Date.parse(source.at);
+      if (Number.isNaN(at)) return undefined;
+      const lines = await conversationAround(at);
+      if (lines.length === 0) return undefined;
+      return summarize({ id: source.id, title: source.title, startedAt: lines[0].at }, lines);
+    },
 
     /** Follows from `since` (now, by default), connecting to the journal the first time. */
     async follow(since?: Date): Promise<void> {

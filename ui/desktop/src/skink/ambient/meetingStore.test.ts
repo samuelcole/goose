@@ -63,6 +63,8 @@ describe('meetingStore', () => {
     journalCall.mockResolvedValue(page([esc('[14:00:05] Dana: a livestream for the grant?')]));
     openSolstoneJournal.mockClear();
     bridge.memory.retainConversation.mockClear();
+    bridge.memory.recallForTurn.mockImplementation(async () => [fredSaid]);
+    bridge.ambient.complete.mockClear();
     bridge.ambient.complete.mockImplementation(async (task: string) =>
       task === 'judge'
         ? '{"action":"surface","memory":0,"note":"Fred said the grant only funds real users."}'
@@ -229,6 +231,37 @@ describe('meetingStore', () => {
       await store.summaryFor({ ...source, conversationId: 'never-summarized' })
     ).toBeUndefined();
     expect(await store.summaryFor({ title: 'A chat', at: '' })).toBeUndefined();
+  });
+
+  it('writes a summary from the journal when an earlier conversation has none, once', async () => {
+    bridge.memory.recallForTurn.mockResolvedValue([]);
+    journalCall.mockResolvedValue(
+      page([
+        esc('[10:07:00] Dana: should we do a livestream for the grant?'),
+        esc('[10:07:30] Sam (owner): only if it shows real people using it.'),
+      ])
+    );
+    bridge.ambient.complete.mockImplementation(async (task: string) =>
+      task === 'summarize' ? '{"summary":"Dana asked about a livestream."}' : '{"action":"none"}'
+    );
+    const store = createMeetingStore({ pollMs: 20_000 });
+    const source = {
+      title: 'Conversation at 10:07 AM',
+      at: new Date(2026, 11, 11, 10, 7, 30).toISOString(),
+      conversationId: 'morning',
+    };
+
+    const [first, second] = await Promise.all([store.summaryFor(source), store.summaryFor(source)]);
+    expect(first).toBe('Dana asked about a livestream.');
+    expect(second).toBe('Dana asked about a livestream.');
+    expect(await store.summaryFor(source)).toBe('Dana asked about a livestream.');
+    const summarized = bridge.ambient.complete.mock.calls.filter(([task]) => task === 'summarize');
+    expect(summarized).toHaveLength(1);
+    expect(bridge.memory.retainConversation).toHaveBeenCalledWith(
+      new Date(2026, 11, 11, 10, 7, 30).toISOString(),
+      { id: 'morning', title: 'Conversation at 10:07 AM', lines: [0, 1] },
+      'Summary of "Conversation at 10:07 AM": Dana asked about a livestream.'
+    );
   });
 
   it('shows why it could not connect, and stays off', async () => {

@@ -113,6 +113,57 @@ describe('createMeetingController', () => {
     );
   });
 
+  it('writes a missing summary later from the journal, only from that conversation', async () => {
+    const callTool = journal([
+      [
+        esc('[13:00:00] Dana: an earlier chat.'),
+        esc('[14:00:05] Dana: should we do a livestream for the grant?'),
+        esc('[14:00:20] Sam (owner): only if it shows real people using it.'),
+        esc('[14:04:00] Dana: fine, real users first.'),
+        esc('[14:20:00] Dana: a later chat.'),
+      ],
+    ]);
+    const { controller, deps } = setup({ openJournal: vi.fn(async () => callTool) });
+
+    const summary = await controller.summarizeFromJournal({
+      id: 'meeting-0',
+      title: 'Conversation at 2:00 PM',
+      at: new Date(2026, 11, 11, 14, 0, 20).toISOString(),
+    });
+
+    expect(summary).toBe('Dana asked about a livestream; you said only with real users.');
+    expect(callTool).toHaveBeenCalledWith('get_transcript', { day: '2026-12-11' });
+    const prompt = vi.mocked(deps.complete).mock.calls.find(([task]) => task === 'summarize')?.[1];
+    expect(prompt).toContain('should we do a livestream');
+    expect(prompt).toContain('fine, real users first.');
+    expect(prompt).not.toContain('an earlier chat.');
+    expect(prompt).not.toContain('a later chat.');
+    expect(deps.retainConversation).toHaveBeenCalledWith(
+      new Date(2026, 11, 11, 14, 4, 0).toISOString(),
+      { id: 'meeting-0', title: 'Conversation at 2:00 PM', lines: [0, 2] },
+      'Summary of "Conversation at 2:00 PM": Dana asked about a livestream; you said only with real users.'
+    );
+    expect(deps.onSummary).toHaveBeenCalledWith(
+      'meeting-0',
+      'Dana asked about a livestream; you said only with real users.'
+    );
+  });
+
+  it('writes no summary later when the journal has nothing near that time', async () => {
+    const { controller, deps } = setup({
+      openJournal: vi.fn(async () => journal([[esc('[09:00:00] Dana: a morning chat.')]])),
+    });
+    expect(
+      await controller.summarizeFromJournal({
+        id: 'meeting-0',
+        title: 'Conversation at 2:00 PM',
+        at: new Date(2026, 11, 11, 14, 0, 20).toISOString(),
+      })
+    ).toBeUndefined();
+    expect(deps.complete).not.toHaveBeenCalled();
+    expect(deps.retainConversation).not.toHaveBeenCalled();
+  });
+
   it('keeps no summary when the model gives none', async () => {
     const { controller, deps } = setup({
       complete: vi.fn(async (task: 'judge' | 'reflect' | 'summarize') =>
