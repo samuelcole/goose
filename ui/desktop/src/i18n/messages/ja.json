@@ -2117,6 +2117,9 @@
   "meeting.inConversation": {
     "defaultMessage": "聞き取り中 · 会話中"
   },
+  "meeting.justNow": {
+    "defaultMessage": "たった今"
+  },
   "meeting.listening": {
     "defaultMessage": "聞き取り中"
   },
@@ -2128,9 +2131,6 @@
   },
   "meeting.pause": {
     "defaultMessage": "聞き取りを一時停止"
-  },
-  "meeting.recollection": {
-    "defaultMessage": "以前の内容から"
   },
   "meeting.reflection": {
     "defaultMessage": "{meeting} の後"

@@ -2117,6 +2117,9 @@
   "meeting.inConversation": {
     "defaultMessage": "正在收聽 · 對話中"
   },
+  "meeting.justNow": {
+    "defaultMessage": "剛剛"
+  },
   "meeting.listening": {
     "defaultMessage": "正在收聽"
   },
@@ -2128,9 +2131,6 @@
   },
   "meeting.pause": {
     "defaultMessage": "暫停收聽"
-  },
-  "meeting.recollection": {
-    "defaultMessage": "來自之前"
   },
   "meeting.reflection": {
     "defaultMessage": "{meeting} 之後"

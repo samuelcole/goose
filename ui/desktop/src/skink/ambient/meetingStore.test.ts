@@ -88,6 +88,7 @@ describe('meetingStore', () => {
     expect(store.get().conversation).toBe('Conversation at 2:00 PM');
     expect(store.get().notes).toEqual([
       expect.objectContaining({
+        at: new Date().toISOString(),
         kind: 'recollection',
         meeting: 'Conversation at 2:00 PM',
         note: 'Fred said the grant only funds real users.',

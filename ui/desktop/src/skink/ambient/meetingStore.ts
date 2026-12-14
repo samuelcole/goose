@@ -20,6 +20,8 @@ export interface NoteSource {
 
 export interface MeetingNote {
   id: string;
+  /** When the note came up. */
+  at: string;
   kind: Intervention['kind'];
   meeting: string;
   note: string;
@@ -113,6 +115,7 @@ export function createMeetingStore({ pollMs = 20_000 }: { pollMs?: number } = {}
           ...snapshot.notes,
           {
             id: `note-${nextNote++}`,
+            at: new Date().toISOString(),
             kind: intervention.kind,
             meeting,
             note: intervention.note,

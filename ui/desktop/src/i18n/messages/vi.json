@@ -2117,6 +2117,9 @@
   "meeting.inConversation": {
     "defaultMessage": "Đang nghe · trong một cuộc trò chuyện"
   },
+  "meeting.justNow": {
+    "defaultMessage": "Vừa xong"
+  },
   "meeting.listening": {
     "defaultMessage": "Đang nghe"
   },
@@ -2128,9 +2131,6 @@
   },
   "meeting.pause": {
     "defaultMessage": "Tạm dừng nghe"
-  },
-  "meeting.recollection": {
-    "defaultMessage": "Từ trước đây"
   },
   "meeting.reflection": {
     "defaultMessage": "Sau {meeting}"

@@ -2117,6 +2117,9 @@
   "meeting.inConversation": {
     "defaultMessage": "Слушает · идёт разговор"
   },
+  "meeting.justNow": {
+    "defaultMessage": "Только что"
+  },
   "meeting.listening": {
     "defaultMessage": "Слушаю"
   },
@@ -2128,9 +2131,6 @@
   },
   "meeting.pause": {
     "defaultMessage": "Приостановить прослушивание"
-  },
-  "meeting.recollection": {
-    "defaultMessage": "Из прошлого"
   },
   "meeting.reflection": {
     "defaultMessage": "После «{meeting}»"

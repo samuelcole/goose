@@ -2117,6 +2117,9 @@
   "meeting.inConversation": {
     "defaultMessage": "Mendengar · dalam perbualan"
   },
+  "meeting.justNow": {
+    "defaultMessage": "Baru sahaja"
+  },
   "meeting.listening": {
     "defaultMessage": "Mendengar"
   },
@@ -2128,9 +2131,6 @@
   },
   "meeting.pause": {
     "defaultMessage": "Jeda mendengar"
-  },
-  "meeting.recollection": {
-    "defaultMessage": "Dari sebelumnya"
   },
   "meeting.reflection": {
     "defaultMessage": "Selepas {meeting}"

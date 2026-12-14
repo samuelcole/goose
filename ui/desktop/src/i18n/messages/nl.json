@@ -2195,6 +2195,9 @@
   "meeting.inConversation": {
     "defaultMessage": "Luistert · in een gesprek"
   },
+  "meeting.justNow": {
+    "defaultMessage": "Zojuist"
+  },
   "meeting.listening": {
     "defaultMessage": "Luistert"
   },
@@ -2206,9 +2209,6 @@
   },
   "meeting.pause": {
     "defaultMessage": "Luisteren pauzeren"
-  },
-  "meeting.recollection": {
-    "defaultMessage": "Van eerder"
   },
   "meeting.reflection": {
     "defaultMessage": "Na {meeting}"

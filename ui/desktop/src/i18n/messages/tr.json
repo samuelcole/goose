@@ -2117,6 +2117,9 @@
   "meeting.inConversation": {
     "defaultMessage": "Dinliyor · bir konuşmada"
   },
+  "meeting.justNow": {
+    "defaultMessage": "Az önce"
+  },
   "meeting.listening": {
     "defaultMessage": "Dinleniyor"
   },
@@ -2128,9 +2131,6 @@
   },
   "meeting.pause": {
     "defaultMessage": "Dinlemeyi duraklat"
-  },
-  "meeting.recollection": {
-    "defaultMessage": "Önceden"
   },
   "meeting.reflection": {
     "defaultMessage": "{meeting} sonrası"

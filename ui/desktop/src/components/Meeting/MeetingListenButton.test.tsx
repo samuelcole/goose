@@ -97,6 +97,7 @@ describe('MeetingListenButton', () => {
         notes: [
           {
             id: 'note-0',
+            at: '2026-12-14T14:00:00.000Z',
             kind: 'recollection',
             meeting: 'Conversation at 2:00 PM',
             note: 'Fred said the grant only funds real users.',
@@ -104,6 +105,7 @@ describe('MeetingListenButton', () => {
           },
           {
             id: 'note-1',
+            at: '2026-12-14T14:00:00.000Z',
             kind: 'reflection',
             meeting: 'Conversation at 2:00 PM',
             note: 'This connects to what Fred said.',
@@ -139,5 +141,38 @@ describe('MeetingListenButton', () => {
 
     await user.click(screen.getAllByRole('button', { name: 'Dismiss' })[1]);
     expect(store.dismiss).toHaveBeenCalledWith('note-1');
+  });
+
+  it('says how long ago a note from before came up, and keeps it current', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-14T14:23:00.000Z'));
+      renderWithIntl(<MeetingListenButton />);
+      act(() =>
+        store.set({
+          phase: 'off',
+          notes: [
+            {
+              id: 'note-0',
+              at: '2026-12-14T14:00:00.000Z',
+              kind: 'recollection',
+              meeting: 'Conversation at 2:00 PM',
+              note: 'Fred said the grant only funds real users.',
+              sources: [],
+            },
+          ],
+        })
+      );
+      expect(screen.getByText('23 minutes ago')).toBeInTheDocument();
+      expect(screen.queryByText('From before')).not.toBeInTheDocument();
+
+      act(() => {
+        vi.setSystemTime(new Date('2026-12-14T17:05:00.000Z'));
+        vi.advanceTimersByTime(60_000);
+      });
+      expect(screen.getByText('3 hours ago')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

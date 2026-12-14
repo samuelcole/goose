@@ -28,7 +28,7 @@ const i18n = defineMessages({
     id: 'meeting.errorUnreachable',
     defaultMessage: 'Couldn’t reach your Solstone journal. Is Solstone running?',
   },
-  recollection: { id: 'meeting.recollection', defaultMessage: 'From before' },
+  justNow: { id: 'meeting.justNow', defaultMessage: 'Just now' },
   reflection: { id: 'meeting.reflection', defaultMessage: 'After {meeting}' },
   ask: { id: 'meeting.ask', defaultMessage: 'Ask about this' },
   summary: { id: 'meeting.summary', defaultMessage: 'Summary' },
@@ -58,6 +58,28 @@ function chatAbout(note: MeetingNote, summaries: (string | undefined)[]): string
   return `During "${note.meeting}", Skink noted:\n\n${note.note}\n\n${sources}`;
 }
 
+const MINUTE = 60_000;
+
+function useMinuteClock(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), MINUTE);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
+
+function useAge(at: string): string {
+  const intl = useIntl();
+  const now = useMinuteClock();
+  const minutes = Math.floor((now - Date.parse(at)) / MINUTE);
+  if (minutes < 1) return intl.formatMessage(i18n.justNow);
+  if (minutes < 60) return intl.formatRelativeTime(-minutes, 'minute', { numeric: 'always' });
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return intl.formatRelativeTime(-hours, 'hour', { numeric: 'always' });
+  return intl.formatRelativeTime(-Math.floor(hours / 24), 'day', { numeric: 'auto' });
+}
+
 type Summary = { state: 'loading' } | { state: 'done'; text?: string };
 
 function NoteCard({ note }: { note: MeetingNote }) {
@@ -65,6 +87,7 @@ function NoteCard({ note }: { note: MeetingNote }) {
   const setView = useNavigation();
   const [open, setOpen] = useState(false);
   const [summaries, setSummaries] = useState<Summary[]>([]);
+  const age = useAge(note.at);
 
   function toggle() {
     const opening = !open;
@@ -87,7 +110,7 @@ function NoteCard({ note }: { note: MeetingNote }) {
         <span className="text-xs text-text-secondary">
           {note.kind === 'reflection'
             ? intl.formatMessage(i18n.reflection, { meeting: note.meeting })
-            : intl.formatMessage(i18n.recollection)}
+            : age}
         </span>
         <button
           type="button"

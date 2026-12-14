@@ -2117,6 +2117,9 @@
   "meeting.inConversation": {
     "defaultMessage": "सुन रहा है · बातचीत जारी है"
   },
+  "meeting.justNow": {
+    "defaultMessage": "अभी-अभी"
+  },
   "meeting.listening": {
     "defaultMessage": "सुन रहा है"
   },
@@ -2128,9 +2131,6 @@
   },
   "meeting.pause": {
     "defaultMessage": "सुनना रोकें"
-  },
-  "meeting.recollection": {
-    "defaultMessage": "पहले से"
   },
   "meeting.reflection": {
     "defaultMessage": "{meeting} के बाद"

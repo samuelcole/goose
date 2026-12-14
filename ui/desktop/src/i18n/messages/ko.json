@@ -2117,6 +2117,9 @@
   "meeting.inConversation": {
     "defaultMessage": "듣는 중 · 대화 중"
   },
+  "meeting.justNow": {
+    "defaultMessage": "방금"
+  },
   "meeting.listening": {
     "defaultMessage": "듣는 중"
   },
@@ -2128,9 +2131,6 @@
   },
   "meeting.pause": {
     "defaultMessage": "듣기 일시 중지"
-  },
-  "meeting.recollection": {
-    "defaultMessage": "이전 내용에서"
   },
   "meeting.reflection": {
     "defaultMessage": "{meeting} 이후"

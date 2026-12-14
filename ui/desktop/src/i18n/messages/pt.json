@@ -2117,6 +2117,9 @@
   "meeting.inConversation": {
     "defaultMessage": "Ouvindo · em uma conversa"
   },
+  "meeting.justNow": {
+    "defaultMessage": "Agora mesmo"
+  },
   "meeting.listening": {
     "defaultMessage": "Ouvindo"
   },
@@ -2128,9 +2131,6 @@
   },
   "meeting.pause": {
     "defaultMessage": "Pausar a escuta"
-  },
-  "meeting.recollection": {
-    "defaultMessage": "De antes"
   },
   "meeting.reflection": {
     "defaultMessage": "Depois de {meeting}"
