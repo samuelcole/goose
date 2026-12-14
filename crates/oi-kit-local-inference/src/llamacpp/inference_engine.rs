@@ -706,6 +706,12 @@ pub(super) enum TokenAction {
     Stop,
 }
 
+// Forcing past the output limit would decode beyond the context window and
+// fail with a raw decode error instead of ContextLengthExceeded.
+fn forced_close_fits(forced_len: usize, room: usize) -> bool {
+    forced_len <= room
+}
+
 /// Tokenizes and decodes the thinking budget's forced close into the
 /// context, passing each forced piece through `on_piece` and accepting its
 /// tokens into `sampler`, exactly as a normally sampled token would be.
@@ -716,12 +722,13 @@ fn force_thinking_budget(
     sampler: &mut LlamaSampler,
     decoder: &mut encoding_rs::Decoder,
     forced_text: &str,
+    room: usize,
     on_piece: &mut impl FnMut(&str) -> Result<TokenAction, ProviderError>,
 ) -> Result<(i32, TokenAction), ProviderError> {
     let tokens = model
         .str_to_token(forced_text, AddBos::Never)
         .map_err(|e| ProviderError::ExecutionError(e.to_string()))?;
-    if tokens.is_empty() {
+    if tokens.is_empty() || !forced_close_fits(tokens.len(), room) {
         return Ok((0, TokenAction::Continue));
     }
 
@@ -795,9 +802,11 @@ pub(super) fn generation_loop(
                 &mut sampler,
                 &mut decoder,
                 &forced_text,
+                max_output - sampled,
                 &mut on_piece,
             )?;
             output_token_count += forced_count;
+            sampled += forced_count as usize;
             thinking_budget.mark_forced();
             if matches!(action, TokenAction::Stop) {
                 exhausted_loop = false;
@@ -857,6 +866,18 @@ mod tests {
 
     fn default_settings() -> ModelSettings {
         ModelSettings::default()
+    }
+
+    #[test]
+    fn forced_close_fits_within_the_output_limit() {
+        assert!(forced_close_fits(20, 20));
+        assert!(forced_close_fits(25, 4096));
+    }
+
+    #[test]
+    fn forced_close_is_skipped_when_it_would_pass_the_output_limit() {
+        assert!(!forced_close_fits(21, 20));
+        assert!(!forced_close_fits(25, 6));
     }
 
     #[test]
