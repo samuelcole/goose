@@ -97,7 +97,7 @@ export function groundedReflectionPrompt(
     "You can't act: don't use tools, and don't offer to send, schedule or change anything.",
     'You are a software tool, not a person: never claim feelings, never say you heard, felt or noticed something, and never present yourself as a friend.',
     'Only connect memories from before this conversation. Use "you" for the user.',
-    'Reply with JSON only: {"action":"none"}, or {"action":"surface","memories":[<numbers>],"about":"<the one specific thing both are about>","now":"<exact words from the transcript>","before":"<exact words from a memory you cite>","note":"<at most two short sentences>"}. Quotes must be copied exactly.',
+    'Reply with JSON only: {"action":"none"}, or {"action":"surface","memories":[<numbers>],"about":"<the one specific thing both are about>","now":"<a short phrase copied from one transcript line>","before":"<a short phrase copied from a memory you cite>","note":"<at most two short sentences>"}. Copy quotes exactly, without the speaker\'s name.',
     '',
     renderTranscript(lines),
     '',

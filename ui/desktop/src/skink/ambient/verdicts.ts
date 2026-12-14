@@ -61,10 +61,21 @@ function normalize(text: string): string {
     .trim();
 }
 
+// A model often quotes several lines at once, each with its speaker's name
+// ("Dana: … The user: …"). Each piece must be in one source; at least one
+// must be long enough to mean something.
+const SPEAKER_LABEL = /(?:^|\s)[\p{L}][\p{L} .'\u2019()-]{0,40}:\s+/u;
+
 function quoted(quote: unknown, sources: string[]): quote is string {
   if (typeof quote !== 'string') return false;
-  const q = normalize(quote);
-  return q.length >= MIN_QUOTE_CHARS && sources.some((s) => normalize(s).includes(q));
+  const pieces = quote
+    .split(new RegExp(SPEAKER_LABEL.source, 'gu'))
+    .map(normalize)
+    .filter((p) => p.length > 0);
+  const found = (p: string) => sources.some((s) => normalize(s).includes(p));
+  return (
+    pieces.length > 0 && pieces.some((p) => p.length >= MIN_QUOTE_CHARS) && pieces.every(found)
+  );
 }
 
 /**

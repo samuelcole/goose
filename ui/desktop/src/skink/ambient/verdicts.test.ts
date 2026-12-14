@@ -111,6 +111,29 @@ describe('a grounded reflection', () => {
     expect(v.action).toBe('surface');
   });
 
+  // A real reply that was dropped: two lines joined, each with its speaker's name.
+  it('accepts a quote that joins whole lines with their speakers', () => {
+    const v = parseGroundedReflectionVerdict(
+      reply({
+        now: "Dana: Maybe the grant Fred runs could fund it? The user: Let's sketch the first three episodes.",
+      }),
+      lines,
+      related
+    );
+    expect(v.action).toBe('surface');
+  });
+
+  it('is silent when one joined piece was never said', () => {
+    const v = parseGroundedReflectionVerdict(
+      reply({
+        now: 'Dana: Maybe the grant Fred runs could fund it? You: Fred already said yes to us.',
+      }),
+      lines,
+      related
+    );
+    expect(v).toEqual({ action: 'none' });
+  });
+
   it('stays silent when the model says none', () => {
     expect(parseGroundedReflectionVerdict('{"action":"none"}', lines, related)).toEqual({
       action: 'none',
