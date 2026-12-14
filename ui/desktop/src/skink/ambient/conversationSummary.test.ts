@@ -1,0 +1,134 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  findSummary,
+  summarizeConversation,
+  summaryFrom,
+  summaryMemory,
+  type SummaryDeps,
+} from './conversationSummary';
+import type { RecalledMemory, TranscriptLine } from './types';
+
+const conversation = {
+  id: 'meeting-1',
+  title: 'Conversation at 2:00 PM',
+  startedAt: '2026-12-11T19:00:05.000Z',
+};
+const lines: TranscriptLine[] = [
+  {
+    index: 0,
+    at: '2026-12-11T19:00:05.000Z',
+    speaker: 'Dana',
+    isUser: false,
+    text: 'should we do a livestream for the grant?',
+  },
+  {
+    index: 1,
+    at: '2026-12-11T19:00:20.000Z',
+    speaker: 'Sam',
+    isUser: true,
+    text: 'only if it shows real people using it.',
+  },
+];
+
+function deps(reply: string): SummaryDeps {
+  return {
+    complete: vi.fn(async () => reply),
+    retainConversation: vi.fn(async () => undefined),
+  };
+}
+
+describe('summarizeConversation', () => {
+  it('asks the summary model about what was said, and keeps the summary as its own memory', async () => {
+    const d = deps('{"summary":"Dana asked about a livestream; you said only with real users."}');
+    expect(await summarizeConversation(d, conversation, lines)).toBe(
+      'Dana asked about a livestream; you said only with real users.'
+    );
+    const [task, prompt] = vi.mocked(d.complete).mock.calls[0];
+    expect(task).toBe('summarize');
+    expect(prompt).toContain('only if it shows real people using it.');
+    expect(d.retainConversation).toHaveBeenCalledWith(
+      '2026-12-11T19:00:20.000Z',
+      { id: 'meeting-1', title: 'Conversation at 2:00 PM', lines: [0, 1] },
+      'Summary of "Conversation at 2:00 PM": Dana asked about a livestream; you said only with real users.'
+    );
+  });
+
+  it('keeps nothing when the model gives no summary, fails, or nothing was said', async () => {
+    for (const d of [deps('{"action":"none"}'), deps('')]) {
+      expect(await summarizeConversation(d, conversation, lines)).toBeUndefined();
+      expect(d.retainConversation).not.toHaveBeenCalled();
+    }
+    const failing: SummaryDeps = {
+      complete: vi.fn(async () => {
+        throw new Error('offline');
+      }),
+      retainConversation: vi.fn(async () => undefined),
+    };
+    expect(await summarizeConversation(failing, conversation, lines)).toBeUndefined();
+    expect(failing.retainConversation).not.toHaveBeenCalled();
+
+    const quiet = deps('{"summary":"Nothing."}');
+    expect(await summarizeConversation(quiet, conversation, [])).toBeUndefined();
+    expect(quiet.complete).not.toHaveBeenCalled();
+  });
+});
+
+describe('summaryMemory and summaryFrom', () => {
+  it('reads back only a summary of that conversation', () => {
+    const kept = summaryMemory('Call with "Fred"', 'Fred explained the grant rules.');
+    expect(summaryFrom(kept, 'Call with "Fred"')).toBe('Fred explained the grant rules.');
+    expect(summaryFrom(kept, 'Call with Fred')).toBeUndefined();
+    expect(summaryFrom('In "Call with Fred": Fred: hello.', 'Call with "Fred"')).toBeUndefined();
+  });
+});
+
+describe('findSummary', () => {
+  const said: RecalledMemory = {
+    content: 'In "Call with Fred": Fred: the grant only funds projects with real users.',
+    provenance: {
+      source: 'conversation',
+      chat_id: 'meeting-fred',
+      at: '2026-12-03T15:00:00.000Z',
+      site: null,
+      fragment: null,
+      conversation: { id: 'meeting-fred', title: 'Call with Fred', lines: [3, 5] },
+    },
+  };
+  const summary = (id: string, text: string): RecalledMemory => ({
+    content: summaryMemory('Call with Fred', text),
+    provenance: {
+      source: 'conversation',
+      chat_id: id,
+      at: '2026-12-03T15:30:00.000Z',
+      site: null,
+      fragment: null,
+      conversation: { id, title: 'Call with Fred', lines: [0, 9] },
+    },
+  });
+
+  it('finds the summary of that conversation in memory, and no other', async () => {
+    const recall = vi.fn(async () => [
+      said,
+      summary('another-call', 'Not this one.'),
+      summary('meeting-fred', 'Fred explained the grant rules.'),
+    ]);
+    expect(
+      await findSummary(recall, { conversationId: 'meeting-fred', title: 'Call with Fred' })
+    ).toBe('Fred explained the grant rules.');
+    expect(recall).toHaveBeenCalledWith('Summary of "Call with Fred"');
+    expect(
+      await findSummary(recall, { conversationId: 'never-summarized', title: 'Call with Fred' })
+    ).toBeUndefined();
+  });
+
+  it('finds nothing for a memory from no conversation, or when recall fails', async () => {
+    const recall = vi.fn(async (): Promise<RecalledMemory[]> => {
+      throw new Error('memory off');
+    });
+    expect(await findSummary(recall, { title: 'A chat' })).toBeUndefined();
+    expect(recall).not.toHaveBeenCalled();
+    expect(
+      await findSummary(recall, { conversationId: 'meeting-fred', title: 'Call with Fred' })
+    ).toBeUndefined();
+  });
+});

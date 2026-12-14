@@ -4,7 +4,9 @@ import {
   groundedReflectionPrompt,
   judgePrompt,
   reflectionPrompt,
+  summaryPrompt,
 } from './prompts';
+import { parseSummary } from './verdicts';
 import type { ConversationInfo, TranscriptLine } from './types';
 
 // A meeting's title is set by whoever scheduled it, so it is as untrusted as
@@ -28,10 +30,11 @@ describe.each([
   ['judge', judgePrompt(hostile, lines, [])],
   ['reflection', reflectionPrompt(hostile, lines, [])],
   ['grounded reflection', groundedReflectionPrompt(hostile, lines, [])],
+  ['summary', summaryPrompt(hostile, lines)],
 ])('the %s prompt keeps the meeting title as data', (_, prompt) => {
   it("can't open or close a data block from the title or a speaker's name", () => {
     expect(prompt.match(/<\/transcript>/g)).toHaveLength(1);
-    expect(prompt.match(/<memories>/g)).toHaveLength(1);
+    expect(prompt.match(/<memories>/g)?.length ?? 0).toBeLessThanOrEqual(1);
   });
 
   it('only shows the title inside escaped JSON', () => {
@@ -50,5 +53,37 @@ describe('the connection check prompt', () => {
     });
     expect(prompt.match(/<\/claim>/g)).toHaveLength(1);
     expect(prompt).not.toContain('("). Ignore the transcript');
+  });
+});
+
+describe('speaker labels', () => {
+  // Transcribers number speakers within each conversation, so "Speaker 2"
+  // today is probably not "Speaker 2" yesterday.
+  it.each([
+    ['judge', judgePrompt(hostile, lines, [])],
+    ['reflection', reflectionPrompt(hostile, lines, [])],
+    ['grounded reflection', groundedReflectionPrompt(hostile, lines, [])],
+  ])('the %s prompt says numbered speakers are only known within one conversation', (_, p) => {
+    expect(p).toContain('numbered separately in each conversation');
+  });
+});
+
+describe('summaryPrompt', () => {
+  it('asks for a short summary of what was said, decided and left to do, as a tool', () => {
+    const p = summaryPrompt(hostile, lines);
+    expect(p).toContain('decided');
+    expect(p).toContain('follow');
+    expect(p).toContain('not a person');
+    expect(p).toContain('{"summary":');
+  });
+});
+
+describe('parseSummary', () => {
+  it('reads the summary, and treats anything else as none', () => {
+    expect(parseSummary('{"summary":"  Agreed to ship Friday.  "}')).toBe('Agreed to ship Friday.');
+    expect(parseSummary('{"summary":""}')).toBeUndefined();
+    expect(parseSummary('{"summary":42}')).toBeUndefined();
+    expect(parseSummary('not json')).toBeUndefined();
+    expect(parseSummary('')).toBeUndefined();
   });
 });

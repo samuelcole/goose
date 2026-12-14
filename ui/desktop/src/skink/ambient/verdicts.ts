@@ -108,3 +108,8 @@ export function parseGroundedReflectionVerdict(
 export function parseConnectionCheck(text: string): boolean {
   return parseObject(text)?.same === true;
 }
+
+export function parseSummary(text: string): string | undefined {
+  const summary = parseObject(text)?.summary;
+  return typeof summary === 'string' && summary.trim() ? summary.trim() : undefined;
+}
