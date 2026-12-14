@@ -85,7 +85,7 @@ A later spike followed real conversations from a local Solstone journal, in the 
 | Part | Where | What it does |
 |---|---|---|
 | Local model calls | `skink/ambient/ambientMain.ts`, `window.electron.ambient.complete` | The judge, reflection and summary run on Ollama from the main process, with no tools. Summaries run without thinking, capped at 600 tokens, with five minutes to answer: with thinking on and no cap, `gemma4:e4b` ran for minutes on an hour-long meeting, or never finished. |
-| Keeping a conversation | `memoryHost.retainConversation`, `window.electron.skinkMemory.retainConversation` | Keeps what was said with `conversation` provenance (id, title, lines) when memory is on. Main refuses a malformed reference before it reaches the memory server. |
+| Keeping a conversation | `memoryHost.retainConversation`, `window.electron.memory.retainConversation` | Keeps what was said with `conversation` provenance (id, title, lines) when memory is on. Main refuses a malformed reference before it reaches the memory server. |
 | Summaries | `skink/ambient/conversationSummary.ts`, `summaryPrompt` | Summarizes a finished conversation on the local model and keeps the summary as its own memory, found again by its conversation id. |
 | Splitting speech | `skink/ambient/conversationSplitter.ts` | Turns timestamped lines into the conversation events above: five minutes of silence ends a conversation. A transcriber can fall far behind, so a conversation ended for quiet is picked back up when later lines show no real gap. |
 | Note cards | `components/Notes/NoteCard.tsx` | A short note with its sources and age. Opening it shows each source's summary and what was said; Ask about this starts a chat with all of it. |
