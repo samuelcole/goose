@@ -406,6 +406,23 @@ describe('a reading-only site tool', () => {
     expect(h.netRequests[0].headers).toEqual({ accept: 'application/json' });
   });
 
+  it("doesn't let the tool claim another address or sender", async () => {
+    h.tool = async (call) =>
+      call('fetch', {
+        url: '/api/orders',
+        headers: {
+          'X-Forwarded-For': '127.0.0.1',
+          'X-Forwarded-Host': 'admin.shop.example',
+          'X-Real-IP': '10.0.0.1',
+          Forwarded: 'for=10.0.0.1',
+          From: 'someone@example.com',
+          Accept: 'application/json',
+        },
+      });
+    expect((await run()).ok).toBe(true);
+    expect(h.netRequests[0].headers).toEqual({ accept: 'application/json' });
+  });
+
   it('opens no reader, even two at once, before its proxy is in place', async () => {
     resetSiteToolReaderForTests();
     h.permissions.clear();
