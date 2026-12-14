@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { applySkinkGooseData } from './gooseData';
+import { applySkinkGooseData, SKINK_LOCAL_THINKING_BUDGET } from './gooseData';
 
 const userData = path.resolve('/Users/someone/Library/Application Support/Skink');
 
@@ -33,5 +33,17 @@ describe('applySkinkGooseData', () => {
     const env: Record<string, string | undefined> = { GOOSE_KEYRING_SERVICE: '  ' };
     applySkinkGooseData(env, userData);
     expect(env.GOOSE_KEYRING_SERVICE).toBe('Skink');
+  });
+
+  it('limits how long a local model may think', () => {
+    const env: Record<string, string | undefined> = {};
+    applySkinkGooseData(env, userData);
+    expect(env.GOOSE_LOCAL_THINKING_BUDGET).toBe(String(SKINK_LOCAL_THINKING_BUDGET));
+  });
+
+  it('keeps an explicit thinking budget, for checks and evals', () => {
+    const env: Record<string, string | undefined> = { GOOSE_LOCAL_THINKING_BUDGET: '512' };
+    applySkinkGooseData(env, userData);
+    expect(env.GOOSE_LOCAL_THINKING_BUDGET).toBe('512');
   });
 });

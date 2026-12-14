@@ -18,6 +18,7 @@ pub mod model;
 pub(crate) mod multimodal;
 #[cfg(feature = "mlx")]
 mod native_tool_parsing;
+pub(crate) mod thinking_budget;
 pub(crate) mod thinking_output;
 mod tool_emulation;
 mod tool_parsing;
@@ -679,6 +680,39 @@ fn extract_text_content(msg: &Message) -> String {
 }
 
 /// Build a `ProviderUsage` and write the request log entry.
+/// Resolves the thinking settings for one request: request- and config-level
+/// overrides of whether thinking is on, and how a configured budget fills a
+/// model setting that doesn't set its own.
+fn apply_thinking_overrides(
+    mut settings: model::ModelSettings,
+    model_config: &ModelConfig,
+    config_thinking_budget: Option<u32>,
+) -> model::ModelSettings {
+    if model_config.thinking_effort() == Some(oi_kit_provider_types::thinking::ThinkingEffort::Off)
+    {
+        settings.enable_thinking = false;
+    }
+
+    if let Some(false) = model_config
+        .request_param::<bool>("enable_thinking")
+        .or_else(|| {
+            config_resolver::bool_param("GOOSE_LOCAL_ENABLE_THINKING")
+                .ok()
+                .flatten()
+        })
+    {
+        settings.enable_thinking = false;
+    }
+
+    if !settings.enable_thinking {
+        settings.thinking_budget = None;
+    } else if settings.thinking_budget.is_none() {
+        settings.thinking_budget = config_thinking_budget;
+    }
+
+    settings
+}
+
 fn finalize_usage(
     log: &mut Option<Box<dyn RequestLogHandle>>,
     model_name: String,
@@ -799,18 +833,14 @@ impl Provider for LocalInferenceProvider {
         let backend = self.runtime.backend_for_model(&resolved)?;
         let model_context_limit = resolved.context_limit;
 
-        // Allow request_params to override thinking
-        let mut model_settings = resolved.settings.clone();
-        if let Some(false) = model_config
-            .request_param::<bool>("enable_thinking")
-            .or_else(|| {
-                config_resolver::bool_param("GOOSE_LOCAL_ENABLE_THINKING")
-                    .ok()
-                    .flatten()
-            })
-        {
-            model_settings.enable_thinking = false;
-        }
+        let config_thinking_budget = config_resolver::u32_param("GOOSE_LOCAL_THINKING_BUDGET")
+            .ok()
+            .flatten();
+        let model_settings = apply_thinking_overrides(
+            resolved.settings.clone(),
+            model_config,
+            config_thinking_budget,
+        );
 
         let cache_key = ModelCacheKey::new(
             backend.id(),
@@ -1042,6 +1072,68 @@ impl Provider for LocalInferenceProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use oi_kit_provider_types::thinking::ThinkingEffort;
+
+    #[test]
+    fn thinking_effort_off_turns_thinking_off() {
+        let config = ModelConfig::new("test-model").with_thinking_effort(ThinkingEffort::Off);
+        let settings = apply_thinking_overrides(model::ModelSettings::default(), &config, None);
+        assert!(!settings.enable_thinking);
+    }
+
+    #[test]
+    fn thinking_effort_on_leaves_thinking_enabled() {
+        let config = ModelConfig::new("test-model").with_thinking_effort(ThinkingEffort::High);
+        let settings = apply_thinking_overrides(model::ModelSettings::default(), &config, None);
+        assert!(settings.enable_thinking);
+    }
+
+    #[test]
+    fn config_budget_fills_an_unset_model_setting() {
+        let config = ModelConfig::new("test-model");
+        let settings =
+            apply_thinking_overrides(model::ModelSettings::default(), &config, Some(256));
+        assert_eq!(settings.thinking_budget, Some(256));
+    }
+
+    #[test]
+    fn config_budget_does_not_override_the_model_s_own_setting() {
+        let config = ModelConfig::new("test-model");
+        let model_settings = model::ModelSettings {
+            thinking_budget: Some(64),
+            ..model::ModelSettings::default()
+        };
+        let settings = apply_thinking_overrides(model_settings, &config, Some(256));
+        assert_eq!(settings.thinking_budget, Some(64));
+    }
+
+    #[test]
+    fn no_config_budget_leaves_an_unset_model_setting_unlimited() {
+        let config = ModelConfig::new("test-model");
+        let settings = apply_thinking_overrides(model::ModelSettings::default(), &config, None);
+        assert_eq!(settings.thinking_budget, None);
+    }
+
+    #[test]
+    fn thinking_off_leaves_no_budget() {
+        let config = ModelConfig::new("test-model").with_thinking_effort(ThinkingEffort::Off);
+        let model_settings = model::ModelSettings {
+            thinking_budget: Some(64),
+            ..model::ModelSettings::default()
+        };
+        let settings = apply_thinking_overrides(model_settings, &config, Some(256));
+        assert_eq!(settings.thinking_budget, None);
+    }
+
+    #[test]
+    fn request_param_disabling_thinking_still_works() {
+        let config = ModelConfig::new("test-model").with_merged_request_params(HashMap::from([(
+            "enable_thinking".to_string(),
+            json!(false),
+        )]));
+        let settings = apply_thinking_overrides(model::ModelSettings::default(), &config, None);
+        assert!(!settings.enable_thinking);
+    }
 
     #[test]
     fn converts_marker_in_string_content_to_media_marker_part() {
