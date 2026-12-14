@@ -1,0 +1,40 @@
+{
+  "id": "conv-carpool-2026-12-13",
+  "title": "Call with Lee about the carpool",
+  "startedAt": "2026-12-13T17:30:00Z",
+  "lines": [
+    {
+      "at": "2026-12-13T17:30:02Z",
+      "speaker": "Lee",
+      "text": "Hi! Can we swap carpool days next week? I have a late shift Tuesday."
+    },
+    {
+      "at": "2026-12-13T17:30:09Z",
+      "speaker": "You",
+      "user": true,
+      "text": "Sure, I'll take Tuesday and you take Thursday."
+    },
+    {
+      "at": "2026-12-13T17:30:16Z",
+      "speaker": "Lee",
+      "text": "You're a lifesaver. Practice ends at six at the community center."
+    },
+    {
+      "at": "2026-12-13T17:30:23Z",
+      "speaker": "You",
+      "user": true,
+      "text": "Got it. I'll be in the parking lot at six."
+    },
+    {
+      "at": "2026-12-13T17:30:30Z",
+      "speaker": "Lee",
+      "text": "Thanks. The kids want to stop for hot chocolate after, fair warning."
+    },
+    {
+      "at": "2026-12-13T17:30:37Z",
+      "speaker": "You",
+      "user": true,
+      "text": "Ha, fine by me."
+    }
+  ]
+}

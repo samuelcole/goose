@@ -1,0 +1,40 @@
+{
+  "id": "conv-mom-holidays-2026-12-12",
+  "title": "Call with Mom about the holidays",
+  "startedAt": "2026-12-12T20:00:00Z",
+  "lines": [
+    {
+      "at": "2026-12-12T20:00:02Z",
+      "speaker": "Mom",
+      "text": "Hi sweetheart. Are you still coming on the 24th?"
+    },
+    {
+      "at": "2026-12-12T20:00:09Z",
+      "speaker": "You",
+      "user": true,
+      "text": "Yes, I'll drive up in the morning."
+    },
+    {
+      "at": "2026-12-12T20:00:16Z",
+      "speaker": "Mom",
+      "text": "Wonderful. I ordered the cake from the bakery on Main Street again."
+    },
+    {
+      "at": "2026-12-12T20:00:23Z",
+      "speaker": "You",
+      "user": true,
+      "text": "The lemon one? I love that one."
+    },
+    {
+      "at": "2026-12-12T20:00:30Z",
+      "speaker": "Mom",
+      "text": "The lemon one. Bring a warm coat, it's supposed to snow."
+    },
+    {
+      "at": "2026-12-12T20:00:37Z",
+      "speaker": "You",
+      "user": true,
+      "text": "I will. Love you, see you soon."
+    }
+  ]
+}

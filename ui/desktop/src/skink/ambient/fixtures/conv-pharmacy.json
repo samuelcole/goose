@@ -1,0 +1,29 @@
+{
+  "id": "conv-pharmacy-2026-12-13",
+  "title": "Call from the pharmacy",
+  "startedAt": "2026-12-13T11:00:00Z",
+  "lines": [
+    {
+      "at": "2026-12-13T11:00:02Z",
+      "speaker": "Pharmacist",
+      "text": "Hello, this is the pharmacy at Oak and Fifth. Your refill is ready."
+    },
+    {
+      "at": "2026-12-13T11:00:09Z",
+      "speaker": "You",
+      "user": true,
+      "text": "Great, thanks. Can I pick it up this afternoon?"
+    },
+    {
+      "at": "2026-12-13T11:00:16Z",
+      "speaker": "Pharmacist",
+      "text": "We're open until seven. Bring your card."
+    },
+    {
+      "at": "2026-12-13T11:00:23Z",
+      "speaker": "You",
+      "user": true,
+      "text": "Perfect, I'll come by around five."
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "conv-standup-2026-12-10",
+  "title": "Team standup",
+  "startedAt": "2026-12-10T09:30:00Z",
+  "lines": [
+    {
+      "at": "2026-12-10T09:30:02Z",
+      "speaker": "Priya",
+      "text": "Morning. Quick one today. Release branch is cut for the CLI."
+    },
+    {
+      "at": "2026-12-10T09:30:09Z",
+      "speaker": "You",
+      "user": true,
+      "text": "I'm on the flaky test in the config loader. Should have a fix by lunch."
+    },
+    {
+      "at": "2026-12-10T09:30:16Z",
+      "speaker": "Priya",
+      "text": "Great. Jon, anything blocking the docs update?"
+    },
+    {
+      "at": "2026-12-10T09:30:23Z",
+      "speaker": "Jon",
+      "text": "Just waiting on review for the install page."
+    },
+    {
+      "at": "2026-12-10T09:30:30Z",
+      "speaker": "You",
+      "user": true,
+      "text": "I can review it after the test fix."
+    },
+    {
+      "at": "2026-12-10T09:30:37Z",
+      "speaker": "Priya",
+      "text": "Perfect. That's it, thanks everyone."
+    }
+  ]
+}

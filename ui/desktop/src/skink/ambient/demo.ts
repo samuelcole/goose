@@ -15,13 +15,30 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createAttention } from './attention';
-import { judgePrompt, reflectionPrompt } from './prompts';
+import {
+  connectionCheckPrompt,
+  groundedReflectionPrompt,
+  judgePrompt,
+  reflectionPrompt,
+} from './prompts';
 import { conversationMemories, replayEvents, type TranscriptFixture } from './replay';
-import { parseJudgeVerdict, parseReflectionVerdict } from './verdicts';
-import type { Intervention, RecalledMemory } from './types';
+import {
+  type GroundedReflectionVerdict,
+  parseConnectionCheck,
+  parseGroundedReflectionVerdict,
+  parseJudgeVerdict,
+  parseReflectionVerdict,
+} from './verdicts';
+import type { Intervention, RecalledMemory, ReflectionVerdict } from './types';
 import fred from './fixtures/conv-fred.json';
 import dentist from './fixtures/conv-dentist.json';
 import livestream from './fixtures/conv-livestream.json';
+import plumber from './fixtures/conv-plumber.json';
+import standup from './fixtures/conv-standup.json';
+import grantMove from './fixtures/conv-grant-move.json';
+import momHolidays from './fixtures/conv-mom-holidays.json';
+import pharmacy from './fixtures/conv-pharmacy.json';
+import carpool from './fixtures/conv-carpool.json';
 
 const OLLAMA = 'http://127.0.0.1:11434';
 
@@ -30,6 +47,30 @@ function arg(name: string, fallback: string): string {
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
 }
 
+// SKK-233: --api openai --endpoint http://127.0.0.1:<port> drives an
+// OpenAI-compatible server on loopback (llama-server) instead of Ollama, and
+// --think on|off sets the chat template's enable_thinking for the judge.
+const api = arg('api', 'ollama');
+const endpoint = arg('endpoint', OLLAMA);
+// --reflect-endpoint lets the reflection model run on its own loopback server.
+// --reflect-prompt v2 asks for a grounded link (verdicts.ts checks its quotes),
+// and --reflect-check on asks the judge model whether the link is real.
+const reflectEndpoint = arg('reflect-endpoint', endpoint);
+const reflectPromptVersion = arg('reflect-prompt', 'v1');
+const reflectCheck = arg('reflect-check', 'off');
+if (!['v1', 'v2'].includes(reflectPromptVersion)) throw new Error(`unknown --reflect-prompt`);
+if (!['on', 'off'].includes(reflectCheck)) throw new Error(`unknown --reflect-check`);
+if (reflectCheck === 'on' && reflectPromptVersion !== 'v2')
+  throw new Error('--reflect-check needs --reflect-prompt v2');
+const think = arg('think', 'default');
+// --fixtures extended adds six unrelated calls, four of them near-misses that
+// share words with what memory holds (a Grant, a bakery, developer tools).
+const fixtures = arg('fixtures', 'pr83');
+if (fixtures !== 'pr83' && fixtures !== 'extended')
+  throw new Error(`unknown fixtures: ${fixtures}`);
+for (const url of [endpoint, reflectEndpoint])
+  if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url))
+    throw new Error(`endpoint must be loopback: ${url}`);
 const judgeModel = arg('judge', 'gemma4:e4b');
 const reflectModel = arg('reflect', 'qwen3.6:35b');
 const gooseBinary = arg('goose', '/opt/homebrew/bin/goose');
@@ -93,8 +134,10 @@ async function recall(memory: Client, query: string): Promise<RecalledMemory[]> 
 }
 
 // --- the cheap judge: a small local model, one call per segment with candidates.
+let lastJudgeStats: Record<string, unknown> = {};
 async function ollamaJson(model: string, prompt: string): Promise<string> {
-  const response = await fetch(`${OLLAMA}/api/chat`, {
+  if (api === 'openai') return openaiJson(model, prompt);
+  const response = await fetch(`${endpoint}/api/chat`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -105,8 +148,65 @@ async function ollamaJson(model: string, prompt: string): Promise<string> {
       messages: [{ role: 'user', content: prompt }],
     }),
   });
-  const body = (await response.json()) as { message?: { content?: string } };
+  const body = (await response.json()) as {
+    message?: { content?: string; thinking?: string };
+    prompt_eval_count?: number;
+    eval_count?: number;
+    prompt_eval_duration?: number;
+    eval_duration?: number;
+    load_duration?: number;
+  };
+  lastJudgeStats = {
+    reply: body.message?.content ?? '',
+    reasoningChars: body.message?.thinking?.length ?? 0,
+    promptTokens: body.prompt_eval_count,
+    outputTokens: body.eval_count,
+    promptMs: body.prompt_eval_duration && body.prompt_eval_duration / 1e6,
+    genMs: body.eval_duration && body.eval_duration / 1e6,
+    loadMs: body.load_duration && body.load_duration / 1e6,
+  };
   return body.message?.content ?? '';
+}
+
+async function openaiJson(model: string, prompt: string): Promise<string> {
+  const request: Record<string, unknown> = {
+    model,
+    stream: false,
+    temperature: 0,
+    response_format: { type: 'json_object' },
+    messages: [{ role: 'user', content: prompt }],
+  };
+  if (think !== 'default') request.chat_template_kwargs = { enable_thinking: think === 'on' };
+  const response = await fetch(`${endpoint}/v1/chat/completions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(request),
+  });
+  const body = (await response.json()) as {
+    choices?: { message?: { content?: string; reasoning_content?: string } }[];
+    usage?: { prompt_tokens?: number; completion_tokens?: number };
+    timings?: {
+      prompt_ms?: number;
+      predicted_ms?: number;
+      prompt_per_second?: number;
+      predicted_per_second?: number;
+      cache_n?: number;
+    };
+  };
+  const message = body.choices?.[0]?.message;
+  lastJudgeStats = {
+    reply: message?.content ?? '',
+    reasoningChars: message?.reasoning_content?.length ?? 0,
+    thinkTagInContent: /<\/?think>/.test(message?.content ?? ''),
+    promptTokens: body.usage?.prompt_tokens,
+    outputTokens: body.usage?.completion_tokens,
+    promptMs: body.timings?.prompt_ms,
+    genMs: body.timings?.predicted_ms,
+    promptTps: body.timings?.prompt_per_second,
+    genTps: body.timings?.predicted_per_second,
+    cached: body.timings?.cache_n,
+  };
+  return message?.content ?? '';
 }
 
 // --- the deeper turn: goose over ACP, in a hidden session with no extensions.
@@ -122,7 +222,9 @@ class GooseAcp {
     mkdirSync(path.join(gooseRoot, 'config'), { recursive: true });
     writeFileSync(
       path.join(gooseRoot, 'config', 'config.yaml'),
-      `GOOSE_PROVIDER: ollama\nGOOSE_MODEL: ${reflectModel}\nOLLAMA_HOST: ${OLLAMA}\nextensions: {}\n`
+      api === 'openai'
+        ? `GOOSE_PROVIDER: openai\nGOOSE_MODEL: ${reflectModel}\nOPENAI_HOST: ${reflectEndpoint}\nOPENAI_BASE_PATH: v1/chat/completions\nextensions: {}\n`
+        : `GOOSE_PROVIDER: ollama\nGOOSE_MODEL: ${reflectModel}\nOLLAMA_HOST: ${reflectEndpoint}\nextensions: {}\n`
     );
     this.child = spawn(binary, ['acp'], {
       env: {
@@ -131,6 +233,7 @@ class GooseAcp {
         GOOSE_PATH_ROOT: gooseRoot,
         GOOSE_DISABLE_KEYRING: '1',
         XDG_CONFIG_HOME: path.join(root, 'xdg'),
+        ...(api === 'openai' ? { OPENAI_API_KEY: 'local-no-key' } : {}),
       },
     });
     this.child.stderr.resume();
@@ -229,7 +332,13 @@ async function main() {
     judgeModel,
     reflectModel,
     gooseBinary,
-    inference: 'local only: Ollama on 127.0.0.1',
+    api,
+    endpoint,
+    reflectEndpoint,
+    reflectPrompt: reflectPromptVersion,
+    reflectCheck,
+    think,
+    inference: `local only: ${[...new Set([endpoint, reflectEndpoint])].join(', ')}`,
   });
   const memory = await startMemory();
   const goose = new GooseAcp(gooseBinary, path.join(root, 'goose'));
@@ -255,16 +364,36 @@ async function main() {
         candidates: candidates.length,
         ms: Date.now() - started,
         verdict,
+        ...lastJudgeStats,
       });
       return verdict;
     },
     reflect: async ({ conversation, lines, related }) => {
       reflectCalls += 1;
       const started = Date.now();
-      const { sessionId, reply } = await goose.hiddenTurn(
-        reflectionPrompt(conversation, lines, related)
-      );
-      const verdict = parseReflectionVerdict(reply);
+      const prompt = reflectPromptVersion === 'v2' ? groundedReflectionPrompt : reflectionPrompt;
+      const { sessionId, reply } = await goose.hiddenTurn(prompt(conversation, lines, related));
+      const claim: GroundedReflectionVerdict | undefined =
+        reflectPromptVersion === 'v2'
+          ? parseGroundedReflectionVerdict(reply, lines, related)
+          : undefined;
+      const grounded: ReflectionVerdict = claim ?? parseReflectionVerdict(reply);
+      let verdict: ReflectionVerdict =
+        grounded.action === 'surface'
+          ? { action: 'surface', memories: grounded.memories, note: grounded.note }
+          : { action: 'none' };
+      let check: Record<string, unknown> | undefined;
+      if (reflectCheck === 'on' && claim?.action === 'surface') {
+        const checkStarted = Date.now();
+        const { about, now, before, note: claimNote } = claim;
+        const checkReply = await ollamaJson(
+          judgeModel,
+          connectionCheckPrompt(conversation, { about, now, before, note: claimNote })
+        );
+        const same = parseConnectionCheck(checkReply);
+        check = { same, ms: Date.now() - checkStarted, reply: checkReply };
+        if (!same) verdict = { action: 'none' };
+      }
       note({
         step: 'reflect',
         conversation: conversation.id,
@@ -273,6 +402,10 @@ async function main() {
         related: related.length,
         ms: Date.now() - started,
         verdict,
+        reply,
+        prompt: reflectPromptVersion,
+        grounded: grounded.action,
+        check,
       });
       return verdict;
     },
@@ -301,12 +434,21 @@ async function main() {
   });
 
   // Played in time order, so nothing is remembered before it happened.
-  const timeline: (TranscriptFixture | 'evening-chat')[] = [
-    fred,
-    dentist,
-    'evening-chat',
-    livestream,
-  ];
+  const timeline: (TranscriptFixture | 'evening-chat')[] =
+    fixtures === 'extended'
+      ? [
+          fred,
+          plumber,
+          dentist,
+          standup,
+          'evening-chat',
+          livestream,
+          grantMove,
+          momHolidays,
+          pharmacy,
+          carpool,
+        ]
+      : [fred, dentist, 'evening-chat', livestream];
   for (const step of timeline) {
     if (step === 'evening-chat') {
       // What the user told Skink in an ordinary chat the evening before the livestream call.
@@ -333,6 +475,9 @@ async function main() {
   await memory.close();
 
   const report = {
+    fixtures,
+    reflectPrompt: reflectPromptVersion,
+    reflectCheck,
     judgeModel,
     reflectModel,
     judgeCalls,
