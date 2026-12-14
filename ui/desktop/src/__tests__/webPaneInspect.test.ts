@@ -124,6 +124,25 @@ describe('reading the tree and pointing, in main', () => {
     expect(page.sent.filter((sent) => sent.method === 'Overlay.hideHighlight')).toHaveLength(1);
   });
 
+  it("doesn't leave a highlight up when the user moved on while it was being drawn", async () => {
+    const page = target(NODES);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    const original = page.debugger.sendCommand.getMockImplementation()!;
+    page.debugger.sendCommand.mockImplementation(async (method, params) => {
+      // The user scrolls while Chromium is still scrolling to the element.
+      if (method === 'DOM.scrollIntoViewIfNeeded') await clearHighlight(page, state);
+      return original(method, params);
+    });
+    await pointAt(page, state, 'e1');
+    const overlay = page.sent
+      .map((sent) => sent.method)
+      .filter((method) => method === 'Overlay.highlightNode' || method === 'Overlay.hideHighlight');
+    expect(overlay.at(-1) ?? 'Overlay.hideHighlight').toBe('Overlay.hideHighlight');
+    await clearHighlight(page, state);
+    expect(page.sent.filter((sent) => sent.method === 'Overlay.highlightNode')).toHaveLength(0);
+  });
+
   it('finds a quoted passage in a script world the page cannot see, then scrolls to it and highlights it', async () => {
     const page = target(NODES);
     const state = newInspectState();

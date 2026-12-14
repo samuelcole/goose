@@ -105,6 +105,7 @@ webPane.subscribeToWebPanes(() => {
 });
 const grants = await import('../pageGrants');
 const levels = await import('../siteLevels');
+const nudge = await import('../pointNudge');
 const gate = await import('../actionGate');
 const paneControl = await import('../paneControl');
 const receipts = await import('../siteReceipts');
@@ -1048,6 +1049,40 @@ describe('web pane', () => {
       'https://shop.example'
     );
     expect(JSON.parse(result.text).shown).toBe(true);
+  });
+
+  it('during the nudge to point, refuses anything that moves the pane but a point', async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    nudge.startPointNudge('s1');
+    try {
+      const opened = (await callPaneTool('webpane_open', { url: 'https://shop.example/x' })) as {
+        text: string;
+        isError?: boolean;
+      };
+      expect(opened.isError).toBe(true);
+      expect(opened.text).toMatch(/only point/);
+      electronWebPane.point.mockResolvedValueOnce({ ok: true });
+      const pointed = (await callPaneTool('webpane_point', { text: 'a passage here' })) as {
+        isError?: boolean;
+      };
+      expect(pointed.isError).toBeFalsy();
+    } finally {
+      nudge.endPointNudge('s1');
+    }
+  });
+
+  it('says the page changed, not that the quote was wrong, when it moved before show', async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.point.mockResolvedValueOnce({ ok: false, reason: 'stale' });
+    const result = (await callPaneTool('webpane_open', {
+      url: 'https://shop.example/guide',
+      show: 'Save at Obmuer Temple',
+    })) as { text: string };
+    const fields = JSON.parse(result.text);
+    expect(fields.shown).toBe(false);
+    expect(fields.note).toMatch(/changed/);
+    expect(fields.note).not.toMatch(/as written/);
   });
 
   it("opens the page anyway, and says so, when the passage to show isn't there", async () => {

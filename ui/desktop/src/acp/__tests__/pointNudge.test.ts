@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  endPointNudge,
   endPointTurn,
+  nudgeRefusal,
+  startPointNudge,
   notePaneTool,
   pointNudgeBlocks,
   pointNudgeNeeded,
@@ -78,5 +81,16 @@ describe('noticing a turn that read a page and never pointed', () => {
     expect(text).toMatch(/webpane_point/);
     expect(text).toMatch(/passage|quote/i);
     expect(text).toMatch(/don't repeat/i);
+  });
+
+  it('lets the nudge only point: no opening, acting, closing or running tools on the pane', () => {
+    startPointNudge(S);
+    expect(nudgeRefusal(S, 'webpane_point')).toBeNull();
+    expect(nudgeRefusal(S, 'webpane_read')).toBeNull();
+    for (const name of ['webpane_open', 'webpane_act', 'webpane_close', 'webpane_tool_run']) {
+      expect(nudgeRefusal(S, name)).toMatch(/only point/);
+    }
+    endPointNudge(S);
+    expect(nudgeRefusal(S, 'webpane_open')).toBeNull();
   });
 });

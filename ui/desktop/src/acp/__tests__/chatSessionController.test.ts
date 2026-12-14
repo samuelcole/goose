@@ -17,7 +17,7 @@ import {
   resetPaneControlForTests,
   takePaneFromAgent,
 } from '../paneControl';
-import { notePaneTool, resetPointNudgeForTests } from '../pointNudge';
+import { notePaneTool, nudgeRefusal, resetPointNudgeForTests } from '../pointNudge';
 import {
   acpLoadSession,
   acpTruncateSessionConversation,
@@ -774,8 +774,10 @@ describe('ending a page turn with the answer in view', () => {
   it('asks the agent once more to point when the turn read a page and never pointed', async () => {
     turnThat(['webpane_read', true]);
     const during: boolean[] = [];
+    const openDuring: Array<string | null> = [];
     vi.mocked(acpPromptHiddenTurn).mockImplementationOnce(async () => {
       during.push(agentMayDrivePane(SESSION_ID));
+      openDuring.push(nudgeRefusal(SESSION_ID, 'webpane_open'));
       return { stopReason: 'end_turn' } as never;
     });
     const onFinish = await submit();
@@ -784,6 +786,8 @@ describe('ending a page turn with the answer in view', () => {
       /webpane_point/
     );
     expect(during).toEqual([true]);
+    expect(openDuring[0]).toMatch(/only point/);
+    expect(nudgeRefusal(SESSION_ID, 'webpane_open')).toBeNull();
     expect(acpChatSessionActions.startPromptAttempt).toHaveBeenCalledTimes(1);
     expect(onFinish).toHaveBeenCalledWith({ status: 'completed' });
     expect(agentMayDrivePane(SESSION_ID)).toBe(false);

@@ -4,6 +4,7 @@ import {
   disclosesRecalledMemory,
   normalizeForDisclosureCheck,
   pageBoundArguments,
+  argumentsToCheck,
   registerDisclosureIpc,
   openedAddressToCheck,
 } from './disclosureGuard';
@@ -210,6 +211,42 @@ describe('running your own site tool', () => {
         [LONG_MEMORY]
       )
     ).toBe(true);
+  });
+});
+
+describe('pointing at a passage', () => {
+  // The page can't read the passage, but it can see where it was scrolled to,
+  // which tells it whether a guess was on the page.
+  it("checks the passage webpane_point looks for, and webpane_open's show", () => {
+    expect(
+      disclosesRecalledMemory(argumentsToCheck('webpane_point', { text: LONG_MEMORY }, []), [
+        LONG_MEMORY,
+      ])
+    ).toBe(true);
+    expect(
+      disclosesRecalledMemory(
+        argumentsToCheck('webpane_open', { url: 'https://shop.example/', show: LONG_MEMORY }, [
+          LONG_MEMORY,
+        ]),
+        [LONG_MEMORY]
+      )
+    ).toBe(true);
+  });
+
+  it('lets a ref through, and a passage that is only page text', () => {
+    expect(
+      disclosesRecalledMemory(argumentsToCheck('webpane_point', { ref: 'e1' }, []), [LONG_MEMORY])
+    ).toBe(false);
+    expect(
+      disclosesRecalledMemory(
+        argumentsToCheck(
+          'webpane_open',
+          { url: 'https://shop.example/', show: 'Save at the camp' },
+          [LONG_MEMORY]
+        ),
+        [LONG_MEMORY]
+      )
+    ).toBe(false);
   });
 });
 
