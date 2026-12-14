@@ -11,6 +11,9 @@ export interface TranscriptLine {
   text: string;
 }
 
+/** A transcript line before it is placed in a conversation. */
+export type SpokenLine = Omit<TranscriptLine, 'index'>;
+
 export interface ConversationInfo {
   id: string;
   title: string;
