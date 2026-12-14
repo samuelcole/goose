@@ -1,7 +1,9 @@
 // Following the user's conversations while they've switched listening on
 // (SKK-166). Solstone records and transcribes all along; Skink reads what it
 // wrote since following began and finds where conversations start and end:
-// a gap in speech ends one, and the next words start another.
+// a gap in speech ends one, and the next words start another. The journal
+// can fall far behind during a long meeting, so a conversation ended for
+// quiet is picked back up when later lines show there was no real gap.
 
 import { createTranscriptCursor, solstoneDay } from './solstone';
 import type { ConversationEvent, ConversationInfo, TranscriptLine } from './types';
@@ -39,6 +41,7 @@ export function createConversationFollower({
   let day = '';
   let cursor: ReturnType<typeof createTranscriptCursor> | null = null;
   let current: Current | null = null;
+  let last: Current | null = null;
   let reading: Promise<void> = Promise.resolve();
 
   function end(): void {
@@ -48,6 +51,7 @@ export function createConversationFollower({
       conversation: current.conversation,
       endedAt: new Date(current.lastAt).toISOString(),
     });
+    last = current;
     current = null;
   }
 
@@ -74,6 +78,10 @@ export function createConversationFollower({
       if (current && at - current.lastAt > gapMs) {
         flush();
         end();
+      }
+      if (!current && last && at - last.lastAt <= gapMs) {
+        onEvent({ type: 'conversation.started', conversation: last.conversation });
+        current = last;
       }
       current ??= begin(at);
       batch.push({ ...line, index: current.next++ });
@@ -123,6 +131,7 @@ export function createConversationFollower({
       since = null;
       cursor = null;
       end();
+      last = null;
     },
   };
 }

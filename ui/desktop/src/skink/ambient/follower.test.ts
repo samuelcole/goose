@@ -77,6 +77,35 @@ describe('createConversationFollower', () => {
     expect(t.types()).toEqual(['started:c0', 'segment:c0', 'ended:c0']);
   });
 
+  it('picks a conversation back up when the transcript was only running late', async () => {
+    const t = setup(at(11, 0));
+    t.say('[11:20:00] Speaker 1: meeting under way', '[11:24:00] Speaker 2: still going');
+    t.at(at(11, 36, 1)); // the journal has fallen past gap + lag behind
+    await t.follower.poll();
+    expect(t.types()).toEqual(['started:c0', 'segment:c0', 'ended:c0']);
+    t.say('[11:26:00] Speaker 1: no break at all', '[11:29:00] Speaker 3: wrapping up');
+    t.at(at(11, 40));
+    await t.follower.poll();
+    expect(t.types()).toEqual(['started:c0', 'segment:c0', 'ended:c0', 'started:c0', 'segment:c0']);
+    const resumed = t.events[3];
+    expect(resumed.type === 'conversation.started' && resumed.conversation.title).toBe(
+      'Conversation at 11:20 AM'
+    );
+    const more = t.events[4];
+    expect(more.type === 'conversation.segment' && more.lines.map((l) => l.index)).toEqual([2, 3]);
+  });
+
+  it('starts a new conversation after a real gap, even once the last one ended', async () => {
+    const t = setup(at(10, 0));
+    t.say('[10:05:00] Speaker 1: first');
+    t.at(at(10, 20));
+    await t.follower.poll();
+    t.say('[10:11:00] Speaker 1: later, after a break');
+    t.at(at(10, 22));
+    await t.follower.poll();
+    expect(t.types()).toEqual(['started:c0', 'segment:c0', 'ended:c0', 'started:c1', 'segment:c1']);
+  });
+
   it('ignores what was said before it started following', async () => {
     const t = setup(at(10, 30));
     t.say('[10:05:00] Speaker 1: before', '[10:31:00] Speaker 1: after');
