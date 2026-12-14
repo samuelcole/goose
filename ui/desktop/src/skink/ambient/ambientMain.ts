@@ -17,6 +17,11 @@ export const AMBIENT_IPC = {
 
 const COMPLETE_TIMEOUT_MS = 120_000;
 
+// A summary reads the whole conversation, so it gets longer to answer. Left
+// to think, the small model ran for minutes on an hour-long meeting, or
+// never stopped; without thinking, and capped, it answered in under a minute.
+const SUMMARY = { timeoutMs: 5 * 60_000, maxTokens: 600 };
+
 export type FetchInit = Parameters<typeof fetch>[1];
 type Fetch = (url: string, init: FetchInit) => Promise<Response>;
 
@@ -26,6 +31,7 @@ export async function completeLocally(
   prompt: string,
   fetchImpl: Fetch = fetch
 ): Promise<string> {
+  const summary = task === 'summarize';
   try {
     const response = await fetchImpl(`${OLLAMA_URL}/api/chat`, {
       method: 'POST',
@@ -35,9 +41,10 @@ export async function completeLocally(
         messages: [{ role: 'user', content: prompt }],
         format: 'json',
         stream: false,
-        options: { temperature: 0 },
+        ...(summary ? { think: false } : {}),
+        options: { temperature: 0, ...(summary ? { num_predict: SUMMARY.maxTokens } : {}) },
       }),
-      signal: AbortSignal.timeout(COMPLETE_TIMEOUT_MS),
+      signal: AbortSignal.timeout(summary ? SUMMARY.timeoutMs : COMPLETE_TIMEOUT_MS),
     });
     if (!response.ok) return '';
     const body = (await response.json()) as { message?: { content?: unknown } };

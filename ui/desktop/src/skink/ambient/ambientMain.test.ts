@@ -34,11 +34,27 @@ describe('completeLocally', () => {
     expect(JSON.parse(String(init?.body)).model).toBe(AMBIENT_MODELS.reflect);
   });
 
-  it('summarizes with the small model', async () => {
-    const fetchImpl = vi.fn(async () => ollamaReply('{}'));
-    await completeLocally('summarize', 'p', fetchImpl);
-    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, FetchInit];
-    expect(JSON.parse(String(init?.body)).model).toBe(AMBIENT_MODELS.judge);
+  it('summarizes with the small model, without thinking, with a cap on its length and more time for a long meeting', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    try {
+      const fetchImpl = vi.fn(async () => ollamaReply('{}'));
+      await completeLocally('summarize', 'p', fetchImpl);
+      const [, init] = fetchImpl.mock.calls[0] as unknown as [string, FetchInit];
+      expect(JSON.parse(String(init?.body))).toEqual({
+        model: AMBIENT_MODELS.judge,
+        messages: [{ role: 'user', content: 'p' }],
+        format: 'json',
+        stream: false,
+        think: false,
+        options: { temperature: 0, num_predict: 600 },
+      });
+      expect(timeout).toHaveBeenLastCalledWith(5 * 60_000);
+
+      await completeLocally('judge', 'p', fetchImpl);
+      expect(timeout).toHaveBeenLastCalledWith(120_000);
+    } finally {
+      timeout.mockRestore();
+    }
   });
 
   it('gives an empty reply, which means silence, when the model is unreachable or fails', async () => {
