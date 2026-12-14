@@ -222,7 +222,7 @@ export function pageBoundArguments(tool: string, args: Record<string, unknown>):
 
 /** An MCP tool error message for a refused call. Never includes the memory text itself. */
 export const DISCLOSURE_REFUSAL_MESSAGE =
-  'Refused: this call would send something from your memory to a page.';
+  'Refused: this call would send something from your memory to a page or a search service.';
 
 /**
  * The renderer's side of the `skink-memory:contains-recalled` IPC: lets the
