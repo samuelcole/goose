@@ -19,6 +19,8 @@ export interface OtariKeyStore {
   delete(api: string): void;
   /** Every Otari whose sign-in key is kept, with that key, the latest sign-in first. */
   keyed(): { api: string; key: string }[];
+  /** Every Otari Skink saved, whether or not its key is kept or can be read now. */
+  saved(): string[];
 }
 
 export interface OtariKeyCipher {
@@ -81,6 +83,9 @@ export function createOtariKeyStore(
       if (!(api in records)) return;
       delete records[api];
       write(records);
+    },
+    saved() {
+      return Object.keys(read()).reverse();
     },
     keyed() {
       return Object.keys(read())

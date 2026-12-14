@@ -30,5 +30,8 @@ export async function searchWithKeenable(
   } catch {
     return { ok: false, reason: 'failed', error: "Couldn't reach Keenable to search." };
   }
-  return searchResponse(response, 'Keenable', asked.maxResults, 'keenable');
+  return searchResponse(response, 'Keenable', asked.maxResults, {
+    searchTool: 'keenable',
+    dateField: 'published_at',
+  });
 }

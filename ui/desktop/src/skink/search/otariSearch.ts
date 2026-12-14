@@ -67,19 +67,15 @@ function clip(text: string, limit: number): string {
   return flat.length > limit ? `${flat.slice(0, limit).trimEnd()}…` : flat;
 }
 
-function toResults(raw: unknown, limit: number): WebSearchResult[] {
+function toResults(raw: unknown, limit: number, dateField: string): WebSearchResult[] {
   if (!Array.isArray(raw)) return [];
   const results: WebSearchResult[] = [];
   for (const item of raw) {
     if (results.length === limit) break;
     if (!item || typeof item !== 'object') continue;
-    // Keenable names a page's own date `published_at`; Otari calls it `date`.
-    const {
-      title,
-      url,
-      snippet,
-      date = (item as Record<string, unknown>).published_at,
-    } = item as Record<string, unknown>;
+    const fields = item as Record<string, unknown>;
+    const { title, url, snippet } = fields;
+    const date = fields[dateField];
     if (typeof url !== 'string' || !isSourcePage(url)) continue;
     const result: WebSearchResult = {
       rank: results.length + 1,
@@ -94,7 +90,7 @@ function toResults(raw: unknown, limit: number): WebSearchResult[] {
 }
 
 const UNAVAILABLE =
-  "Web search isn't set up: it needs Skink to be signed in to Otari (Settings, Models).";
+  "Web search isn't working: Skink needs to sign in to Otari again (Settings, Models).";
 
 /** The query and result count to send, or why the request can't be sent. */
 export function searchQuery(
@@ -117,7 +113,7 @@ export async function searchResponse(
   response: Response,
   provider: string,
   maxResults: number,
-  searchTool?: string
+  { searchTool, dateField = 'date' }: { searchTool?: string; dateField?: string } = {}
 ): Promise<WebSearchOutcome> {
   if (response.status === 429) {
     return { ok: false, reason: 'busy', error: 'Search is busy. Try again shortly.' };
@@ -146,7 +142,7 @@ export async function searchResponse(
       object: 'search',
       searchId: `s-${randomBytes(4).toString('hex')}`,
       ...(tool ? { search_tool: tool } : {}),
-      results: toResults(body.results, maxResults),
+      results: toResults(body.results, maxResults, dateField),
     },
   };
 }

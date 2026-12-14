@@ -1,5 +1,5 @@
 // The agent's web search goes through the main process, which holds the Otari
-// sign-in key; the renderer sends only the query. Signed in to Otari, every
+// sign-in key; the renderer sends only the query. With an Otari saved, every
 // query goes to Otari and nowhere else, even when it fails; otherwise to
 // Keenable, which needs no key.
 import type { IpcMain } from 'electron';
@@ -32,9 +32,11 @@ export function registerWebSearchIpc(
       query: typeof query === 'string' ? query : '',
       maxResults: typeof maxResults === 'number' ? maxResults : undefined,
     };
-    const otari = keys.keyed();
-    return otari.length > 0
-      ? searchWithOtari(asked, otari, fetch)
+    // A saved Otari whose key isn't kept (a pasted key) or can't be read now
+    // still means the user chose Otari: the search fails rather than going
+    // to Keenable.
+    return keys.saved().length > 0
+      ? searchWithOtari(asked, keys.keyed(), fetch)
       : searchWithKeenable(asked, fetch);
   });
 }

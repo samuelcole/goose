@@ -92,8 +92,8 @@ describe('createOtariKeyStore', () => {
       manageUrl: null,
     });
     expect(createOtariKeyStore(path, cipher(false)).saved()).toEqual([
-      'https://otari.ai/api/v1',
       'http://localhost:8000/api/v1',
+      'https://otari.ai/api/v1',
     ]);
     expect(createOtariKeyStore(file(), cipher()).saved()).toEqual([]);
   });
