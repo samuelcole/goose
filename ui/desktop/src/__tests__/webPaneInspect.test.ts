@@ -93,6 +93,43 @@ describe('reading the tree and pointing, in main', () => {
     });
   });
 
+  it("passes the page's own address to the outline, so a same-page anchor link is left bare", async () => {
+    const nodes = [
+      { ...NODES[0], childIds: ['2', '3'] },
+      {
+        nodeId: '2',
+        role: { type: 'role', value: 'link' },
+        name: { type: 'computedString', value: 'Reviews' },
+        properties: [
+          {
+            name: 'url',
+            value: { type: 'string', value: 'https://shop.example/books/ghost-squad#reviews' },
+          },
+        ],
+        backendDOMNodeId: 42,
+      },
+      {
+        nodeId: '3',
+        role: { type: 'role', value: 'link' },
+        name: { type: 'computedString', value: 'More by this author' },
+        properties: [
+          { name: 'url', value: { type: 'string', value: 'https://shop.example/authors/j-doe' } },
+        ],
+        backendDOMNodeId: 43,
+      },
+    ];
+    const page = target(nodes);
+    const state = newInspectState();
+    const snapshot = await snapshotPage(page, state, 10_000);
+    expect(snapshot.outline).toBe(
+      [
+        '- document "Ghost Squad"',
+        '  - link "Reviews" [ref=e1]',
+        '  - link "More by this author" -> https://shop.example/authors/j-doe [ref=e2]',
+      ].join('\n')
+    );
+  });
+
   it('scrolls to the element and highlights it with the overlay, and leaves the highlight up', async () => {
     const page = target(NODES);
     const state = newInspectState();

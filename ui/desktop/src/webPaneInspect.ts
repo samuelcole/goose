@@ -132,7 +132,7 @@ export async function snapshotPage(
   if (state.generation !== generation || target.getURL() !== url) {
     throw new Error('The page changed while reading it.');
   }
-  const { text, refs, truncated } = formatAxTree(result.nodes ?? [], limit, state.nextRef);
+  const { text, refs, truncated } = formatAxTree(result.nodes ?? [], limit, state.nextRef, url);
   state.nextRef += refs.size;
   state.refs = refs;
   state.url = url;
