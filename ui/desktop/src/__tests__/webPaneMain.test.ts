@@ -439,7 +439,7 @@ describe('webPaneMain observed events', () => {
     expect(vi.mocked(log.error).mock.calls.join(' ')).not.toMatch(/secret/);
   });
 
-  it("refuses a point that names neither a ref nor a passage", async () => {
+  it('refuses a point that names neither a ref nor a passage', async () => {
     await openPane(owner, sessionId, 'https://shop.example/');
     for (const target of [null, 'e1', {}, { ref: 1 }]) {
       const result = await invoke(

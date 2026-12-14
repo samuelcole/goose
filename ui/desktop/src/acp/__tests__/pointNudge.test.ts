@@ -26,49 +26,49 @@ describe('noticing a turn that read a page and never pointed', () => {
     ]) {
       resetPointNudgeForTests();
       startPointTurn(S);
-      notePaneTool(S, read, {}, true);
+      notePaneTool(S, read, true);
       expect(pointNudgeNeeded(S), read).toBe(true);
     }
   });
 
   it('needs none after a point, or an open that showed its passage', () => {
-    notePaneTool(S, 'webpane_read', {}, true);
-    notePaneTool(S, 'webpane_point', { text: 'the bridge' }, true);
+    notePaneTool(S, 'webpane_read', true);
+    notePaneTool(S, 'webpane_point', true);
     expect(pointNudgeNeeded(S)).toBe(false);
 
-    notePaneTool(S, 'webpane_read', {}, true);
-    notePaneTool(S, 'webpane_open', { url: 'https://a.example', show: 'x' }, true, true);
+    notePaneTool(S, 'webpane_read', true);
+    notePaneTool(S, 'webpane_open', true);
     expect(pointNudgeNeeded(S)).toBe(false);
   });
 
   it('needs one again when the page is read after the point', () => {
-    notePaneTool(S, 'webpane_point', { ref: 'e1' }, true);
-    notePaneTool(S, 'webpane_read', {}, true);
+    notePaneTool(S, 'webpane_point', true);
+    notePaneTool(S, 'webpane_read', true);
     expect(pointNudgeNeeded(S)).toBe(true);
   });
 
   it("doesn't count failed reads or failed points", () => {
-    notePaneTool(S, 'webpane_read', {}, false);
+    notePaneTool(S, 'webpane_read', false);
     expect(pointNudgeNeeded(S)).toBe(false);
-    notePaneTool(S, 'webpane_read', {}, true);
-    notePaneTool(S, 'webpane_point', { text: 'missing' }, false);
+    notePaneTool(S, 'webpane_read', true);
+    notePaneTool(S, 'webpane_point', false);
     expect(pointNudgeNeeded(S)).toBe(true);
   });
 
   it('needs none when a page was only opened, or nothing was read', () => {
-    notePaneTool(S, 'webpane_open', { url: 'https://a.example' }, true);
+    notePaneTool(S, 'webpane_open', true);
     expect(pointNudgeNeeded(S)).toBe(false);
   });
 
   it('opening another page after reading moves on from what was read', () => {
-    notePaneTool(S, 'webpane_read', {}, true);
-    notePaneTool(S, 'webpane_open', { url: 'https://b.example' }, true);
+    notePaneTool(S, 'webpane_read', true);
+    notePaneTool(S, 'webpane_open', true);
     expect(pointNudgeNeeded(S)).toBe(false);
   });
 
   it('records nothing outside a turn the user started', () => {
     endPointTurn(S);
-    notePaneTool(S, 'webpane_read', {}, true);
+    notePaneTool(S, 'webpane_read', true);
     expect(pointNudgeNeeded(S)).toBe(false);
   });
 

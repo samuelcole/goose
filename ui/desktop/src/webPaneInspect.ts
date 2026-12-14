@@ -4,6 +4,7 @@
 // Chromium's overlay, outside the page's DOM. Kept structural so tests don't
 // need Electron.
 import { formatAxTree, type AxNode, type AxRef } from './webPaneAxTree';
+import { findPassageScript } from './webPanePassage';
 
 export interface InspectTarget {
   debugger: {
@@ -23,7 +24,7 @@ export interface InspectState {
   // Bumped on every navigation, so a snapshot that spans one is dropped.
   generation: number;
   nextRef: number;
-  highlightTimer?: ReturnType<typeof setTimeout>;
+  highlighted: boolean;
 }
 
 export interface WebPaneSnapshot {
@@ -37,6 +38,7 @@ export interface WebPaneSnapshot {
 export type Unexpected =
   { ok: false; reason: 'stale' } | { ok: false; reason: 'failed'; error?: string };
 export type PointResult = { ok: true } | Unexpected;
+export type PassageResult = PointResult | { ok: false; reason: 'notFound' };
 
 // What Chromium's debugger, or Electron's, says when the element, its page's
 // script world or the page itself went away under a command. Anything else
@@ -66,7 +68,6 @@ export function staleOrFailed(error: unknown, pageMovedOn: boolean): Unexpected 
   return { ok: false, reason: 'failed', error: message };
 }
 
-const HIGHLIGHT_MS = 6_000;
 // Chromium paints each CSS box separately, so content, padding and border all
 // get the tint; most buttons are padding and no border.
 const TINT = { r: 255, g: 170, b: 0, a: 0.55 };
@@ -76,9 +77,18 @@ const HIGHLIGHT = {
   paddingColor: TINT,
   borderColor: { r: 230, g: 110, b: 0, a: 0.9 },
 };
+// A passage is text the user reads through the tint, so it's lighter.
+const PASSAGE_TINT = { r: 255, g: 190, b: 0, a: 0.28 };
+const PASSAGE_HIGHLIGHT = {
+  showInfo: false,
+  contentColor: PASSAGE_TINT,
+  paddingColor: PASSAGE_TINT,
+  borderColor: { r: 230, g: 110, b: 0, a: 0.9 },
+};
+const PASSAGE_WORLD = 'skink-point';
 
 export function newInspectState(): InspectState {
-  return { refs: new Map(), url: null, generation: 0, nextRef: 1 };
+  return { refs: new Map(), url: null, generation: 0, nextRef: 1, highlighted: false };
 }
 
 export function forgetRefs(state: InspectState): void {
@@ -89,8 +99,15 @@ export function forgetRefs(state: InspectState): void {
 
 export function disposeInspect(state: InspectState): void {
   forgetRefs(state);
-  if (state.highlightTimer) clearTimeout(state.highlightTimer);
-  state.highlightTimer = undefined;
+  state.highlighted = false;
+}
+
+/** Takes down the agent's highlight, if one is up. */
+export async function clearHighlight(target: InspectTarget, state: InspectState): Promise<void> {
+  if (!state.highlighted) return;
+  state.highlighted = false;
+  if (target.isDestroyed() || !target.debugger.isAttached()) return;
+  await target.debugger.sendCommand('Overlay.hideHighlight').catch(() => {});
 }
 
 export function ensureAttached(target: InspectTarget): void {
@@ -134,11 +151,15 @@ export function liveRef(
   return entry;
 }
 
-/** Scrolls to the element and draws Chromium's highlight over it for a few seconds. Throws if it's gone. */
+/**
+ * Scrolls to the element and draws Chromium's highlight over it. It stays up
+ * until clearHighlight, the next highlight or a navigation. Throws if it's gone.
+ */
 export async function highlight(
   target: InspectTarget,
   state: InspectState,
-  backendNodeId: number
+  backendNodeId: number,
+  config: Record<string, unknown> = HIGHLIGHT
 ): Promise<void> {
   ensureAttached(target);
   await target.debugger.sendCommand('DOM.scrollIntoViewIfNeeded', { backendNodeId });
@@ -146,15 +167,10 @@ export async function highlight(
   await target.debugger.sendCommand('DOM.enable');
   await target.debugger.sendCommand('Overlay.enable');
   await target.debugger.sendCommand('Overlay.highlightNode', {
-    highlightConfig: HIGHLIGHT,
+    highlightConfig: config,
     backendNodeId,
   });
-  if (state.highlightTimer) clearTimeout(state.highlightTimer);
-  state.highlightTimer = setTimeout(() => {
-    state.highlightTimer = undefined;
-    if (target.isDestroyed()) return;
-    target.debugger.sendCommand('Overlay.hideHighlight').catch(() => {});
-  }, HIGHLIGHT_MS);
+  state.highlighted = true;
 }
 
 export async function pointAt(
@@ -172,4 +188,59 @@ export async function pointAt(
     return staleOrFailed(error, state.generation !== generation || target.isDestroyed());
   }
   return { ok: true };
+}
+
+/**
+ * Finds a quoted passage on the page, scrolls to it and highlights it. The
+ * search runs in a script world of Skink's own, so the page can't see it or
+ * the passage, and it never runs on a page from a site other than `origin`.
+ */
+export async function pointAtPassage(
+  target: InspectTarget,
+  state: InspectState,
+  passage: string,
+  origin: string
+): Promise<PassageResult> {
+  if (originOf(target.getURL()) !== origin) return { ok: false, reason: 'stale' };
+  const generation = state.generation;
+  const moved = () => state.generation !== generation || target.isDestroyed();
+  try {
+    ensureAttached(target);
+    const { frameTree } = (await target.debugger.sendCommand('Page.getFrameTree')) as {
+      frameTree: { frame: { id: string } };
+    };
+    const { executionContextId } = (await target.debugger.sendCommand('Page.createIsolatedWorld', {
+      frameId: frameTree.frame.id,
+      worldName: PASSAGE_WORLD,
+    })) as { executionContextId: number };
+    const { result } = (await target.debugger.sendCommand('Runtime.evaluate', {
+      expression: findPassageScript(passage),
+      contextId: executionContextId,
+    })) as { result: { subtype?: string; objectId?: string } };
+    if (!result.objectId || result.subtype !== 'node') {
+      return moved() ? { ok: false, reason: 'stale' } : { ok: false, reason: 'notFound' };
+    }
+    try {
+      const { node } = (await target.debugger.sendCommand('DOM.describeNode', {
+        objectId: result.objectId,
+      })) as { node: { backendNodeId: number } };
+      if (moved()) return { ok: false, reason: 'stale' };
+      await highlight(target, state, node.backendNodeId, PASSAGE_HIGHLIGHT);
+    } finally {
+      await target.debugger
+        .sendCommand('Runtime.releaseObject', { objectId: result.objectId })
+        .catch(() => {});
+    }
+  } catch (error) {
+    return staleOrFailed(error, moved());
+  }
+  return { ok: true };
+}
+
+function originOf(url: string): string | null {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
 }

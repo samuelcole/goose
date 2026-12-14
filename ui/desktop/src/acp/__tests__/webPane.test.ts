@@ -966,11 +966,7 @@ describe('web pane', () => {
       text: string;
       isError?: boolean;
     };
-    expect(electronWebPane.point).toHaveBeenCalledWith(
-      's1',
-      { ref: 'e1' },
-      'https://shop.example'
-    );
+    expect(electronWebPane.point).toHaveBeenCalledWith('s1', { ref: 'e1' }, 'https://shop.example');
     expect(result.isError).toBeFalsy();
     expect(receipts.receiptsForOrigin('https://shop.example')).toHaveLength(before);
   });

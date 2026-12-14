@@ -8,7 +8,7 @@ import type {
   AgentReply,
   WebPaneEvent,
   WebPaneToolResult,
-  PointResult,
+  PassageResult,
   WebPaneSnapshot,
   ActRequest,
   ActResult,
@@ -196,7 +196,11 @@ type ElectronAPI = {
     snapshot: (sessionId: string, limit: number) => Promise<WebPaneSnapshot | null>;
     navigation: (sessionId: string) => Promise<{ url: string; text: string } | null>;
     signedIn: (origin: string) => Promise<boolean>;
-    point: (sessionId: string, ref: string, origin: string) => Promise<PointResult | null>;
+    point: (
+      sessionId: string,
+      target: { ref: string } | { text: string },
+      origin: string
+    ) => Promise<PassageResult | null>;
     targets: (sessionId: string, refs: string[]) => Promise<Array<DescribedTarget | null> | null>;
     act: (sessionId: string, origin: string, request: ActRequest) => Promise<ActResult | null>;
     navigate: (sessionId: string, action: 'back' | 'forward' | 'reload') => Promise<void>;
@@ -432,7 +436,8 @@ const electronAPI: ElectronAPI = {
     snapshot: (sessionId, limit) => ipcRenderer.invoke('web-pane:snapshot', sessionId, limit),
     navigation: (sessionId) => ipcRenderer.invoke('web-pane:navigation', sessionId),
     signedIn: (origin) => ipcRenderer.invoke('web-pane:signed-in', origin),
-    point: (sessionId, ref, origin) => ipcRenderer.invoke('web-pane:point', sessionId, ref, origin),
+    point: (sessionId, target, origin) =>
+      ipcRenderer.invoke('web-pane:point', sessionId, target, origin),
     targets: (sessionId, refs) => ipcRenderer.invoke('web-pane:targets', sessionId, refs),
     act: (sessionId, origin, request) =>
       ipcRenderer.invoke('web-pane:act', sessionId, origin, request),

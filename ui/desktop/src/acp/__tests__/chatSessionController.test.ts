@@ -755,9 +755,9 @@ describe('ending a page turn with the answer in view', () => {
     vi.mocked(acpChatSessionActions.finishPromptAttemptIfCurrent).mockReturnValue(true);
   });
 
-  function turnThat(...tools: Array<[string, Record<string, unknown>, boolean]>) {
+  function turnThat(...tools: Array<[string, boolean]>) {
     vi.mocked(acpPromptSession).mockImplementationOnce(async () => {
-      for (const [name, args, ok] of tools) notePaneTool(SESSION_ID, name, args, ok);
+      for (const [name, ok] of tools) notePaneTool(SESSION_ID, name, ok);
       return { stopReason: 'end_turn' } as never;
     });
   }
@@ -772,7 +772,7 @@ describe('ending a page turn with the answer in view', () => {
   }
 
   it('asks the agent once more to point when the turn read a page and never pointed', async () => {
-    turnThat(['webpane_read', {}, true]);
+    turnThat(['webpane_read', true]);
     const during: boolean[] = [];
     vi.mocked(acpPromptHiddenTurn).mockImplementationOnce(async () => {
       during.push(agentMayDrivePane(SESSION_ID));
@@ -790,7 +790,7 @@ describe('ending a page turn with the answer in view', () => {
   });
 
   it("doesn't ask when the turn pointed after its last read", async () => {
-    turnThat(['webpane_read', {}, true], ['webpane_point', { text: 'the bridge' }, true]);
+    turnThat(['webpane_read', true], ['webpane_point', true]);
     await submit();
     expect(acpPromptHiddenTurn).not.toHaveBeenCalled();
   });
@@ -802,9 +802,9 @@ describe('ending a page turn with the answer in view', () => {
   });
 
   it('asks only once, even if the nudge itself reads without pointing', async () => {
-    turnThat(['webpane_read', {}, true]);
+    turnThat(['webpane_read', true]);
     vi.mocked(acpPromptHiddenTurn).mockImplementationOnce(async () => {
-      notePaneTool(SESSION_ID, 'webpane_read', {}, true);
+      notePaneTool(SESSION_ID, 'webpane_read', true);
       return { stopReason: 'end_turn' } as never;
     });
     await submit();
@@ -813,7 +813,7 @@ describe('ending a page turn with the answer in view', () => {
 
   it("doesn't ask when the user took the pane during the turn", async () => {
     vi.mocked(acpPromptSession).mockImplementationOnce(async () => {
-      notePaneTool(SESSION_ID, 'webpane_read', {}, true);
+      notePaneTool(SESSION_ID, 'webpane_read', true);
       takePaneFromAgent(SESSION_ID, { kind: 'scroll', url: 'https://a.example/', at: Date.now() });
       return { stopReason: 'end_turn' } as never;
     });
@@ -822,21 +822,21 @@ describe('ending a page turn with the answer in view', () => {
   });
 
   it("doesn't ask when the user stopped the turn", async () => {
-    turnThat(['webpane_read', {}, true]);
+    turnThat(['webpane_read', true]);
     vi.mocked(acpChatSessionActions.clearPromptCancellation).mockReturnValueOnce(true as never);
     await submit();
     expect(acpPromptHiddenTurn).not.toHaveBeenCalled();
   });
 
   it('finishes the turn normally when the nudge fails', async () => {
-    turnThat(['webpane_read', {}, true]);
+    turnThat(['webpane_read', true]);
     vi.mocked(acpPromptHiddenTurn).mockRejectedValueOnce(new Error('boom'));
     const onFinish = await submit();
     expect(onFinish).toHaveBeenCalledWith({ status: 'completed' });
   });
 
   it('stops without finishing when the user stops the nudge', async () => {
-    turnThat(['webpane_read', {}, true]);
+    turnThat(['webpane_read', true]);
     vi.mocked(acpChatSessionActions.clearPromptCancellation)
       .mockReturnValueOnce(undefined)
       .mockReturnValueOnce(true as never);

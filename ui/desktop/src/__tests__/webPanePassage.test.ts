@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { findPassage, findPassageScript } from '../webPanePassage';
 
-function page(html: string): Document {
+function page(html: string): typeof document {
   document.body.innerHTML = html;
   return document;
 }
@@ -28,7 +28,9 @@ describe('finding a quoted passage on the page', () => {
   });
 
   it('finds the start of a passage the agent shortened with an ellipsis', () => {
-    const doc = page('<p id="p">Pull the skeletons away before jumping to the sinking platform.</p>');
+    const doc = page(
+      '<p id="p">Pull the skeletons away before jumping to the sinking platform.</p>'
+    );
     expect(findPassage(doc, 'Pull the skeletons away … sinking platform')?.id).toBe('p');
   });
 
@@ -61,10 +63,8 @@ describe('finding a quoted passage on the page', () => {
     const quote = 'Slate #4 on the low rock"); throw new Error("x';
     const script = findPassageScript(quote);
     expect(script).toContain(JSON.stringify(quote));
-    // eslint-disable-next-line no-new-func
     expect(new Function(`return ${script}`)()).toBeNull();
     expect(
-      // eslint-disable-next-line no-new-func
       (new Function(`return ${findPassageScript('Slate #4 on the low rock')}`)() as Element).id
     ).toBe('p');
   });

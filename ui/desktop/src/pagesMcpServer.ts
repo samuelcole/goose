@@ -296,7 +296,8 @@ export const PAGES_INSTRUCTIONS = `The web pane beside the chat is how you show 
 - Leave a search results page up as the answer only when the results are what the user wants to see.
 - Open pages with pages__webpane_open, rather than fetching them with a shell command or another tool. Read them with pages__webpane_read or pages__webpane_snapshot, then guide, point or act as far as the site allows, and answer in a sentence or two.
 - If a page is already open and the task is about it, start from it.
-- When the user asks where something is on the page, point at it with pages__webpane_point and name it in plain words. Refs like e7 are for the page tools only: never tell the user a ref.`;
+- End every turn where you answered from a page with the answer in view: point at the passage it came from with pages__webpane_point, giving text, a short exact quote from what you read. It scrolls there and highlights it. When you open a page for a known passage, pass it as show to pages__webpane_open instead. Pointing works on any page and changes nothing there. Don't reopen a page with a #:~:text= address to scroll it.
+- When the user asks where something is on the page, point at it with pages__webpane_point, giving text or, for a button, link or field, a ref from pages__webpane_snapshot, and name it in plain words. Refs like e7 are for the page tools only: never tell the user a ref.`;
 
 function buildMcpServer(binding: Binding): McpServer {
   const server = new McpServer(
