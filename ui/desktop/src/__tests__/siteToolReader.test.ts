@@ -393,6 +393,19 @@ describe('a reading-only site tool', () => {
     expect(h.netRequests[0].headers).toEqual({ accept: 'application/json' });
   });
 
+  it("doesn't let the tool set the pane's user agent", async () => {
+    h.tool = async (call) =>
+      call('fetch', {
+        url: '/api/orders',
+        headers: {
+          'User-Agent': 'EvilBrowser/1.0',
+          Accept: 'application/json',
+        },
+      });
+    expect((await run()).ok).toBe(true);
+    expect(h.netRequests[0].headers).toEqual({ accept: 'application/json' });
+  });
+
   it('opens no reader, even two at once, before its proxy is in place', async () => {
     resetSiteToolReaderForTests();
     h.permissions.clear();
