@@ -22,6 +22,12 @@ import type { Intervention, RecalledMemory } from './types';
 import fred from './fixtures/conv-fred.json';
 import dentist from './fixtures/conv-dentist.json';
 import livestream from './fixtures/conv-livestream.json';
+import plumber from './fixtures/conv-plumber.json';
+import standup from './fixtures/conv-standup.json';
+import grantMove from './fixtures/conv-grant-move.json';
+import momHolidays from './fixtures/conv-mom-holidays.json';
+import pharmacy from './fixtures/conv-pharmacy.json';
+import carpool from './fixtures/conv-carpool.json';
 
 const OLLAMA = 'http://127.0.0.1:11434';
 
@@ -36,6 +42,11 @@ function arg(name: string, fallback: string): string {
 const api = arg('api', 'ollama');
 const endpoint = arg('endpoint', OLLAMA);
 const think = arg('think', 'default');
+// --fixtures extended adds six unrelated calls, four of them near-misses that
+// share words with what memory holds (a Grant, a bakery, developer tools).
+const fixtures = arg('fixtures', 'pr83');
+if (fixtures !== 'pr83' && fixtures !== 'extended')
+  throw new Error(`unknown fixtures: ${fixtures}`);
 if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(endpoint))
   throw new Error(`endpoint must be loopback: ${endpoint}`);
 const judgeModel = arg('judge', 'gemma4:e4b');
@@ -152,7 +163,13 @@ async function openaiJson(model: string, prompt: string): Promise<string> {
   const body = (await response.json()) as {
     choices?: { message?: { content?: string; reasoning_content?: string } }[];
     usage?: { prompt_tokens?: number; completion_tokens?: number };
-    timings?: { prompt_ms?: number; predicted_ms?: number; prompt_per_second?: number; predicted_per_second?: number; cache_n?: number };
+    timings?: {
+      prompt_ms?: number;
+      predicted_ms?: number;
+      prompt_per_second?: number;
+      predicted_per_second?: number;
+      cache_n?: number;
+    };
   };
   const message = body.choices?.[0]?.message;
   lastJudgeStats = {
@@ -370,12 +387,21 @@ async function main() {
   });
 
   // Played in time order, so nothing is remembered before it happened.
-  const timeline: (TranscriptFixture | 'evening-chat')[] = [
-    fred,
-    dentist,
-    'evening-chat',
-    livestream,
-  ];
+  const timeline: (TranscriptFixture | 'evening-chat')[] =
+    fixtures === 'extended'
+      ? [
+          fred,
+          plumber,
+          dentist,
+          standup,
+          'evening-chat',
+          livestream,
+          grantMove,
+          momHolidays,
+          pharmacy,
+          carpool,
+        ]
+      : [fred, dentist, 'evening-chat', livestream];
   for (const step of timeline) {
     if (step === 'evening-chat') {
       // What the user told Skink in an ordinary chat the evening before the livestream call.
@@ -402,6 +428,7 @@ async function main() {
   await memory.close();
 
   const report = {
+    fixtures,
     judgeModel,
     reflectModel,
     judgeCalls,

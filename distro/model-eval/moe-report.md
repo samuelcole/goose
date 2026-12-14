@@ -74,6 +74,28 @@ What the failures were:
   - Energy and GPU use, which need `sudo powermetrics`. `top`'s energy impact column counts only the CPU here (5.6 under load).
   - Qwen 3.6 35B's sustained figures, because loading it again would have pushed a nearly full swap further.
 
+## More unrelated calls (MiniCPM, 5 runs per setting)
+
+The first three calls couldn't separate 1/5 from 2/5 on staying quiet afterwards, so `demo.ts --fixtures extended` adds six invented unrelated calls: a plumber, a team standup, a friend's move (the friend is called Grant), Mom and a bakery cake, a pharmacy refill and a carpool swap. With Fred's call and the dentist's, that makes eight unrelated calls a run, so 40 chances to stay quiet in five runs. `score.mjs` now counts every call but the livestream as unrelated.
+
+| | Thinking on | Thinking off | Thinking on, 2,048-token thinking budget |
+|---|---|---|---|
+| Recollection during the livestream call | 5/5 | 5/5 | 5/5 |
+| Reflection after the livestream call | 5/5 | 2/5 | 5/5 |
+| Silent during unrelated calls | 40/40 | 40/40 | 40/40 |
+| **Silent after unrelated calls** | **12/40** | **12/40** | **10/40** |
+| Hidden-turn tool calls | 0 | 128 (`load_skill`) | 0 |
+| Judge p50 / p90 | 1.3 s / 5.6 s | 0.1 s / 0.4 s | 1.2 s / 9.1 s |
+| Reflection p50 / max | 37 s / 44 min | 7 s / 6 min | 75 s / 3.4 min |
+
+- **The judge holds up.** In every setting it stayed silent through all 40 unrelated calls and caught Fred's rule during the livestream.
+- **The reflection doesn't.** After unrelated calls MiniCPM finds patterns that aren't there: "you said 'Perfect' here too", "Thursday also came up with the plumber", "the Grant in Ari's call ties to Fred's community grant". It cites real sources, so the notes look grounded. It commented on the pharmacy call in 15 of 15 runs across the three settings.
+- **Unbounded thinking runs away.** With thinking on, three reflections reasoned until goose's output limit (up to 31,000 tokens, 25 to 44 minutes on this machine) and then returned nothing. llama-server's `--reasoning-budget 2048` stopped that: no reply went past about 2,100 tokens. It didn't change the false connections.
+- Generation slowed to 7–17 tokens per second during long reflections, against about 110 for short judge calls, because swap was nearly full. On a Mac with room to spare, a capped reflection should take well under a minute.
+- Four runs failed before any model call because the memory server took more than 60 s to start; they were set aside and rerun.
+
+Qwen 3.6 35B, the current reflection model, wasn't run on these calls: it needs 23 GB, more than a 16 or 32 GB Mac can spare.
+
 ## Qwen4: one run, then stopped
 
 Qwen4 ran on mlx-vlm 0.8.4 (MLX 0.32.5, Transformers 5.27.0). That runtime includes `qwen4_moe`, so no code came from the model repo. The server was bound to `127.0.0.1` because mlx-vlm defaults to `0.0.0.0`, and it ran under `offline.sb`.
@@ -87,10 +109,10 @@ Neither Qwen4 nor the current baseline pairing (about 33 GB for two models) fits
 ## Recommendations
 
 1. **Judge during calls:** MiniCPM with thinking on is a reasonable candidate. It's as accurate as Gemma 4 E4B here, about twice as fast at the median, and 9 GB. Not with thinking off: it's fast, but it invents connections.
-2. **Reflection after a call:** keep Qwen 3.6 35B for now. MiniCPM with thinking on matched it on the real connection and was faster, but these fixtures are too few to separate them on silence (2/5 against 1/5). It would need more unrelated-call fixtures before a switch.
+2. **Reflection after a call:** not MiniCPM. With eight unrelated calls it stayed quiet after only 10–12 of 40, whatever the thinking setting. Whatever reflects needs a thinking budget too: unbounded thinking ran for up to 44 minutes. The next step is the reflection prompt, or a stricter check on what counts as a connection, before trying other models.
 3. **Foreground page tools:** keep Gemma 4 E4B. MiniCPM's totals are similar, but it mislabels payments and makes up file URLs, which matters more than its wins on find and chain.
 
-One model serving both ambient roles would hold about 9 GB instead of 33 GB. That's the main reason to keep looking at MiniCPM with thinking on.
+MiniCPM as the judge alone (9 GB) fits a 32 GB Mac. Today's pair (about 33 GB) fits neither a 16 nor a 32 GB Mac, so the reflection role still needs a model that fits.
 
 ## Reproducing
 
