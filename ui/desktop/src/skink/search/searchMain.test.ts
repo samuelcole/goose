@@ -14,7 +14,11 @@ function replies(status: number, body: unknown) {
   );
 }
 
-function handlerWith(keyed: OtariKeyStore['keyed'], fetch: Fetch) {
+function handlerWith(
+  keyed: OtariKeyStore['keyed'],
+  fetch: Fetch,
+  saved = keyed().map((k) => k.api)
+) {
   const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>();
   const ipcMain = {
     handle: (channel: string, fn: (event: unknown, ...args: unknown[]) => unknown) =>
@@ -22,7 +26,7 @@ function handlerWith(keyed: OtariKeyStore['keyed'], fetch: Fetch) {
   };
   registerWebSearchIpc(
     ipcMain as never,
-    { get: vi.fn(), set: vi.fn(), delete: vi.fn(), keyed },
+    { get: vi.fn(), set: vi.fn(), delete: vi.fn(), keyed, saved: () => saved },
     fetch
   );
   return handlers.get(WEB_SEARCH_IPC)!;
@@ -54,6 +58,14 @@ describe('the web search IPC', () => {
       expect(outcome).toMatchObject({ ok: false });
       expect(fetch.mock.calls.map(([url]) => url)).toEqual(['https://otari.example/api/v1/search']);
     }
+  });
+
+  it("never sends the query to Keenable when an Otari is saved but its key can't be used", async () => {
+    // A provider saved with a pasted key, or a sign-in the keychain can't decrypt right now.
+    const fetch = replies(200, EMPTY);
+    const outcome = await handlerWith(() => [], fetch, [OTARI.api])({}, { query: 'oscars' });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(outcome).toMatchObject({ ok: false, reason: 'unavailable' });
   });
 
   it("refuses a request that isn't a query, without searching", async () => {

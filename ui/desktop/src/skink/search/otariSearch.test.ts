@@ -177,3 +177,32 @@ describe('searching with Otari', () => {
     }
   });
 });
+
+describe("Otari's result dates", () => {
+  it("takes a date only from Otari's own date field", async () => {
+    const fetch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            object: 'search',
+            results: [
+              {
+                title: 'T',
+                url: 'https://example.com/a',
+                snippet: 's',
+                published_at: '1999-01-01',
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } }
+        )
+    );
+    const outcome = await searchWithOtari(
+      { query: 'q' },
+      [{ api: 'https://o.example/api/v1', key: 'k' }],
+      fetch
+    );
+    if (!outcome.ok) throw new Error(outcome.error);
+    expect(outcome.response.results[0]).not.toHaveProperty('date');
+  });
+});
