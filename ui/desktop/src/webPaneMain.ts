@@ -368,6 +368,19 @@ function configureSession(): void {
 
 const isPaneUrl = (url: string) => url === 'about:blank' || isWebUrl(url);
 
+// Only web pages are stops on Back and Forward. The <webview> starts on
+// about:blank, and a non-web address that commits anyway keeps its own entry
+// before main forces the guest to about:blank; going back to any of them
+// shows an empty pane. Electron won't remove the active entry, so one being
+// shown stays until something else becomes active, and is dropped then.
+function pruneNonWebHistory(page: WebContents): void {
+  const history = page.navigationHistory;
+  for (let i = history.length() - 1; i >= 0; i--) {
+    if (i === history.getActiveIndex()) continue;
+    if (!isWebUrl(history.getEntryAtIndex(i)?.url ?? '')) history.removeEntryAtIndex(i);
+  }
+}
+
 function emit(pane: Pane, event: WebPaneEvent): void {
   if (!pane.owner.isDestroyed()) {
     pane.owner.send('web-pane:event', event);
@@ -639,6 +652,7 @@ function guardNavigation(guest: WebContents): void {
     setTimeout(() => guest.isDestroyed() || guest.stop());
   });
   guest.on('did-navigate', (_event, url) => {
+    pruneNonWebHistory(guest);
     if (!isPaneUrl(url)) void guest.loadURL('about:blank');
   });
 }
