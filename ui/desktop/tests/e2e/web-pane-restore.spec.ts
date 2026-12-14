@@ -32,11 +32,17 @@ test.afterAll(async () => {
 });
 
 async function openChatWithPage(page: Page, path: string): Promise<string> {
+  // A chat already shown stays mounted, hidden, with its own open button: wait
+  // for it to hide, so the click lands on the Hub's.
+  const shownChatButton = page.url().includes('resumeSessionId')
+    ? await page.getByTestId('web-pane-open').filter({ visible: true }).elementHandle()
+    : null;
   await page.evaluate(() => {
     window.location.hash = '#/';
   });
-  await page.getByTestId('web-pane-open').click();
-  const address = page.getByTestId('web-pane-address');
+  await shownChatButton?.waitForElementState('hidden');
+  await page.getByTestId('web-pane-open').filter({ visible: true }).click();
+  const address = page.getByTestId('web-pane-address').filter({ visible: true });
   await expect(address).toBeVisible();
   await address.fill(`${origin}${path}`);
   await address.press('Enter');
