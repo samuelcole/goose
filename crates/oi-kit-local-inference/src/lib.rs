@@ -8,6 +8,7 @@ pub mod prompt_template;
 pub mod provider_utils;
 
 mod backend;
+pub(crate) mod dropped_tool_call;
 #[cfg(feature = "hf-hub")]
 pub mod hf_models;
 mod llamacpp;
