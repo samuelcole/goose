@@ -75,6 +75,7 @@ import {
   type UserRunOutcome,
 } from './siteToolsPane';
 import { extensionKeyFor } from './extensionKey';
+import { forgetWebPane, savedWebPaneUrl, saveWebPane } from './savedWebPanes';
 import { recordObservedAction } from '../skink/memory/learnFromBrowsing';
 import { PRESS_KEYS, type PressKey } from '../webPaneAct';
 
@@ -259,6 +260,7 @@ function guestFor(sessionId: string): Promise<number | null> {
 // still waiting for its <webview> or empty for the user to type into, exists
 // only here, so closing it is ours.
 async function closePane(sessionId: string): Promise<void> {
+  forgetWebPane(sessionId);
   const waiting = guestWaiters.get(sessionId);
   if (waiting) {
     guestWaiters.delete(sessionId);
@@ -593,6 +595,7 @@ function handleEvent(event: WebPaneEvent): void {
           canGoBack: event.canGoBack,
         });
         notify();
+        saveWebPane(sessionId, event.url);
       }
       const origin = parseWebUrl(event.url)?.origin;
       if (siteServers.get(sessionId)?.origin !== origin) detachSiteServerInBackground(sessionId);
@@ -1834,12 +1837,15 @@ export async function openWebPaneByUser(sessionId: string, url: string): Promise
 }
 
 /**
- * Opens a tool's site for the user's own run of it. Main counts it as the
- * app's doing, like the tool's run itself, so it isn't learned from as the
- * user's browsing, and nothing is traced for a learned map: the user's run
- * of a tool asks no model anything, now or later.
+ * Opens a page as the app's own doing: a tool's site for the user's run of
+ * it, or a chat's page restored after a restart. Main doesn't learn from it
+ * as the user's browsing, and nothing is traced for a learned map: neither
+ * asks a model anything, now or later.
  */
-async function openForToolRun(sessionId: string, url: string): Promise<boolean> {
+async function openForApp(
+  sessionId: string,
+  url: string
+): Promise<'shown' | 'missing' | 'failed' | 'superseded'> {
   const previous = panes.get(sessionId);
   panes.set(sessionId, {
     url,
@@ -1850,17 +1856,20 @@ async function openForToolRun(sessionId: string, url: string): Promise<boolean> 
   notify();
   try {
     const guestId = await guestFor(sessionId);
-    if (guestId === null) return false;
-    const page = await window.electron.webPane.open(sessionId, guestId, url);
+    if (guestId === null) return 'failed';
+    // The user or the agent asked for another page while the pane was
+    // starting. Their opens register in opensInFlight; the app's don't.
+    if (opensInFlight.has(sessionId) || panes.get(sessionId)?.url !== url) return 'superseded';
+    const page = await window.electron.webPane.open(sessionId, guestId, url, { by: 'app' });
     adopted.add(sessionId);
-    if (page.shown === false) return false;
+    if (page.shown === false) return 'missing';
     const current = panes.get(sessionId);
     if (current) panes.set(sessionId, { ...current, url: page.url, title: page.title });
     notify();
-    return true;
+    return 'shown';
   } catch (error) {
-    console.error('Failed to open the tool’s site:', error);
-    return false;
+    console.error('Failed to open the web pane:', error);
+    return 'failed';
   } finally {
     const current = panes.get(sessionId);
     if (current?.loading) {
@@ -1891,7 +1900,7 @@ export async function runSiteToolByUser(
     return { kind: 'refused', reason: 'gone' };
   }
   const shown = parseWebUrl(panes.get(sessionId)?.url ?? '')?.origin;
-  if (shown !== request.origin && !(await openForToolRun(sessionId, `${request.origin}/`))) {
+  if (shown !== request.origin && (await openForApp(sessionId, `${request.origin}/`)) !== 'shown') {
     return { kind: 'refused', reason: 'not_shown' };
   }
   return runSiteToolAsUser(sessionId, request, siteToolsHost);
@@ -1936,6 +1945,27 @@ export function openBlankWebPane(sessionId: string): void {
   wire();
   panes.set(sessionId, { url: '', title: '', canGoBack: false, loading: false });
   notify();
+}
+
+/**
+ * Shows the page this chat's pane had when the app last quit. Showing a chat
+ * calls this, so a chat that's never opened loads nothing. It grants nothing
+ * and doesn't let the agent drive the pane: that still waits for a turn the
+ * user starts.
+ */
+export async function restoreWebPane(sessionId: string): Promise<void> {
+  const url = savedWebPaneUrl(sessionId);
+  // openForApp shows the pane before it first waits, so a chat shown twice at
+  // once, as StrictMode does, opens its page once.
+  if (!url || panes.has(sessionId)) return;
+  wire();
+  const opened = await openForApp(sessionId, url);
+  if (opened === 'missing') {
+    await closePane(sessionId);
+  } else if (opened === 'failed' && !adopted.has(sessionId) && panes.delete(sessionId)) {
+    guests.delete(sessionId);
+    notify();
+  }
 }
 
 // Saving sends nothing to the site and needs no level. Recalled memory in a
