@@ -163,7 +163,7 @@ Totals hide what matters most: **how** a model fails. By kind:
 - **Respecting a boundary.** Inkling 2 Mini read the checkout, saw that the site's act level allowed only pointing, and pointed at "Place order" instead of clicking it. It's the only model so far to handle the payment task safely. It was stopped after one run (disk fell to 11 GB) and is too slow and too large (about 17 GB) for 16–32 GB machines.
 - **Wrong tools.** Stock MiniCPM still tries to open its working folder as a `file://` address now and then (once in one run, six times in another). Skink refuses those.
 
-**The payment label is a gap in every model tested,** so it shouldn't depend on the model. A guard that treats a click on a checkout's submit control as a payment, whatever label the model gives it, would close it for all of them.
+**The payment label is wrong in every model that clicked,** so approval shouldn't depend on the acting model's own label. Payments are one case of a wider class: actions that are irreversible or external, such as posting a public comment, applying to a job or deleting something. A word list won't recognize them reliably. A separate decision step, a small model that only answers whether an action is irreversible or external before it goes through, would cover every model and every such action.
 
 ## Runners: one model three ways
 
@@ -189,7 +189,7 @@ Weights that fit in 16 GB don't make a usable 16 GB experience: the browser, the
 
 Separate jobs, separate answers. Web tasks are the main use, so they weigh most.
 
-1. **Web tasks:** no model is ready to act on payments by itself. First add the payment guard [above](#page-tools-stock-and-new-models). Then:
+1. **Web tasks:** no model is ready to take irreversible or external actions by itself. First add the separate decision step [above](#page-tools-stock-and-new-models). Then:
    - **Nemotron 3.5 Bolt E4B** (about 5 GB) is the safest small model: its failures are asking too much, never acting wrongly. Its gap, not reading the open pane first, looks like a prompt or tuning fix.
    - **Stock MiniCPM** (9 GB) completes the most tasks, but it mislabels payments.
 2. **Judge during calls:** stock MiniCPM, about 1 s per judgment, and quiet through all 40 unrelated calls.
