@@ -65,6 +65,7 @@ describe('a duplicate submit of the same typed text', () => {
       retainUserTurn: vi.fn().mockResolvedValue(undefined),
       retainObserved: vi.fn().mockResolvedValue(undefined),
       retainInferred: vi.fn().mockResolvedValue(undefined),
+      retainConversation: vi.fn(),
     };
     Object.defineProperty(window, 'electron', {
       writable: true,

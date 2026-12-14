@@ -163,7 +163,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
   if (name === 'retain') {
     const provenance = _meta?.['skink/provenance'];
-    const allowedSources = ['user_turn', 'observed', 'inferred'];
+    const allowedSources = ['user_turn', 'observed', 'inferred', 'conversation'];
     if (!provenance || !allowedSources.includes(provenance.source)) {
       return { isError: true, content: [{ type: 'text', text: 'missing or invalid provenance' }] };
     }

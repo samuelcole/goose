@@ -32,6 +32,7 @@ import {
   type MemoryBackend,
   type MemoryMode,
   type MemoryModelRequest,
+  type ConversationReference,
   type MemoryProvenance,
   type MemoryServerStatus,
   type MemorySettings,
@@ -132,6 +133,11 @@ export interface MemoryHost {
   retainUserTurn: (sessionId: string, text: string) => Promise<void>;
   retainObserved: (sessionId: string, site: string, text: string) => Promise<void>;
   retainInferred: (sessionId: string, site: string, text: string) => Promise<void>;
+  retainConversation: (
+    at: string,
+    conversation: ConversationReference,
+    text: string
+  ) => Promise<void>;
   listMaps: () => Promise<Record<string, unknown> | null>;
   putMap: (
     sessionId: string,
@@ -758,6 +764,29 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     );
   }
 
+  /**
+   * What was said in a conversation Skink heard, naming the conversation and
+   * the transcript lines it came from. Kept only when memory is on, like
+   * every other retain.
+   */
+  async function retainConversation(
+    at: string,
+    conversation: ConversationReference,
+    text: string
+  ): Promise<void> {
+    await retain(
+      {
+        source: 'conversation',
+        chat_id: conversation.id,
+        at,
+        site: null,
+        fragment: null,
+        conversation,
+      },
+      text
+    );
+  }
+
   function mapClient(): Client | null {
     const settings = resolveMemorySettings(options.readMemorySettings());
     maybeAutoStart(settings.backend);
@@ -912,6 +941,7 @@ export function createMemoryHost(options: MemoryHostOptions): MemoryHost {
     retainUserTurn,
     retainObserved,
     retainInferred,
+    retainConversation,
     listMaps,
     putMap,
     deleteMap,
@@ -960,6 +990,13 @@ export function registerMemoryIpc(
   ipcMain.handle('skink-memory:retain-inferred', (...args: unknown[]) => {
     const [, sessionId, site, text] = args as [unknown, string, string, string];
     return host.retainInferred(String(sessionId), String(site), String(text));
+  });
+  ipcMain.handle('skink-memory:retain-conversation', (...args: unknown[]) => {
+    const [, at, conversation, text] = args;
+    if (typeof at !== 'string' || Number.isNaN(Date.parse(at))) return;
+    if (!isConversationSource(conversation) || typeof text !== 'string') return;
+    const { id, title, lines } = conversation as ConversationReference;
+    return host.retainConversation(at, { id, title, lines: [lines[0], lines[1]] }, text);
   });
   ipcMain.handle('skink-memory:list-maps', () => host.listMaps());
   ipcMain.handle('skink-memory:put-map', (...args: unknown[]) => {

@@ -22,6 +22,7 @@ import type { Settings, SettingKey } from './utils/settings';
 import { defaultSettings } from './utils/settings';
 import type { OpenExternalUrlResult } from './utils/urlSecurity';
 import type {
+  ConversationReference,
   MapChangeSource,
   MemoryBridge,
   MemoryModelRequest,
@@ -563,6 +564,8 @@ const electronAPI: ElectronAPI = {
       ipcRenderer.invoke('skink-memory:retain-observed', sessionId, site, text),
     retainInferred: (sessionId: string, site: string, text: string) =>
       ipcRenderer.invoke('skink-memory:retain-inferred', sessionId, site, text),
+    retainConversation: (at: string, conversation: ConversationReference, text: string) =>
+      ipcRenderer.invoke('skink-memory:retain-conversation', at, conversation, text),
     containsRecalled: (sessionId: string, text: string) =>
       ipcRenderer.invoke('skink-memory:contains-recalled', sessionId, text),
     noteTyped: (sessionId: string, text: string) =>
