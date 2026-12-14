@@ -103,7 +103,7 @@ describe('permission questions in the chat', () => {
         kind: 'actions',
         sessionId: 's1',
         origin: 'https://tale.fyi',
-        actions: [{ tool: 'publish', args: { id: 7 }, destructive: true }],
+        actions: [{ tool: 'publish', args: { id: 7 }, alwaysAsks: ['agent'] }],
       });
     });
     renderQuestions();

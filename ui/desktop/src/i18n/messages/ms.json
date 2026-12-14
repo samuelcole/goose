@@ -2,11 +2,26 @@
   "acting.actionsTitle": {
     "defaultMessage": "Agen anda mahu melakukan ini di {origin}:"
   },
+  "acting.alwaysAsksAgent": {
+    "defaultMessage": "Your agent says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksForm": {
+    "defaultMessage": "Sends a form: always asks."
+  },
+  "acting.alwaysAsksLineBreak": {
+    "defaultMessage": "A line break here can send: always asks."
+  },
+  "acting.alwaysAsksSensitive": {
+    "defaultMessage": "Near a password or payment field: always asks."
+  },
+  "acting.alwaysAsksSite": {
+    "defaultMessage": "The site says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksUnchecked": {
+    "defaultMessage": "Skink couldn't check the page first: always asks."
+  },
   "acting.changedTo": {
     "defaultMessage": "Agen anda menukar {origin} daripada \"{from}\" kepada \"{to}\": {reason}"
-  },
-  "acting.destructive": {
-    "defaultMessage": "Boleh bayar, siar, hantar atau padam: sentiasa bertanya"
   },
   "acting.hereNow": {
     "defaultMessage": "Di sini, sekarang"

@@ -2,11 +2,26 @@
   "acting.actionsTitle": {
     "defaultMessage": "에이전트가 {origin}에서 이 작업을 하려고 합니다:"
   },
+  "acting.alwaysAsksAgent": {
+    "defaultMessage": "Your agent says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksForm": {
+    "defaultMessage": "Sends a form: always asks."
+  },
+  "acting.alwaysAsksLineBreak": {
+    "defaultMessage": "A line break here can send: always asks."
+  },
+  "acting.alwaysAsksSensitive": {
+    "defaultMessage": "Near a password or payment field: always asks."
+  },
+  "acting.alwaysAsksSite": {
+    "defaultMessage": "The site says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksUnchecked": {
+    "defaultMessage": "Skink couldn't check the page first: always asks."
+  },
   "acting.changedTo": {
     "defaultMessage": "에이전트가 {origin}을 “{from}”에서 “{to}”로 변경했습니다: {reason}"
-  },
-  "acting.destructive": {
-    "defaultMessage": "결제, 공개 게시, 전송, 삭제는 항상 확인을 요청합니다"
   },
   "acting.hereNow": {
     "defaultMessage": "여기서, 지금"
