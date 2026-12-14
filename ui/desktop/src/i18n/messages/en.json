@@ -2606,6 +2606,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Untitled session"
   },
+  "noteCard.ask": {
+    "defaultMessage": "Ask about this"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Dismiss"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "Just now"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Looking for a summary…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "No summary of this conversation."
+  },
+  "noteCard.said": {
+    "defaultMessage": "What was said"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Summary"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "Shows me how"
   },

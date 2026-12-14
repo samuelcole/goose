@@ -2510,6 +2510,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "未命名会话"
   },
+  "noteCard.ask": {
+    "defaultMessage": "就此提问"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "关闭"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "刚刚"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "正在查找摘要…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "此对话没有摘要。"
+  },
+  "noteCard.said": {
+    "defaultMessage": "说过的内容"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "摘要"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "教我怎么做"
   },

@@ -2510,6 +2510,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "शीर्षकहीन सत्र"
   },
+  "noteCard.ask": {
+    "defaultMessage": "इसके बारे में पूछें"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "हटाएँ"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "अभी-अभी"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "सारांश खोजा जा रहा है…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "इस बातचीत का कोई सारांश नहीं है।"
+  },
+  "noteCard.said": {
+    "defaultMessage": "क्या कहा गया"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "सारांश"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "मुझे तरीका दिखाए"
   },

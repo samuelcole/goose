@@ -2510,6 +2510,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Безымянный сеанс"
   },
+  "noteCard.ask": {
+    "defaultMessage": "Спросить об этом"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Закрыть"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "Только что"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Ищем краткое содержание…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "Краткого содержания этого разговора нет."
+  },
+  "noteCard.said": {
+    "defaultMessage": "Что было сказано"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Краткое содержание"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "Показывает, как"
   },

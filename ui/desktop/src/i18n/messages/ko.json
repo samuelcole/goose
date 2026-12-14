@@ -2510,6 +2510,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "제목 없는 세션"
   },
+  "noteCard.ask": {
+    "defaultMessage": "이것에 대해 묻기"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "닫기"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "방금"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "요약을 찾는 중…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "이 대화의 요약이 없습니다."
+  },
+  "noteCard.said": {
+    "defaultMessage": "오간 말"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "요약"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "방법을 알려줘요"
   },

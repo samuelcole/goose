@@ -2510,6 +2510,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Sesi tanpa judul"
   },
+  "noteCard.ask": {
+    "defaultMessage": "Tanyakan tentang ini"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Tutup"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "Baru saja"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Mencari ringkasan…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "Tidak ada ringkasan percakapan ini."
+  },
+  "noteCard.said": {
+    "defaultMessage": "Yang dikatakan"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Ringkasan"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "Tunjukkan caranya"
   },

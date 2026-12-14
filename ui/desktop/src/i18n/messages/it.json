@@ -2510,6 +2510,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Sessione senza titolo"
   },
+  "noteCard.ask": {
+    "defaultMessage": "Chiedi a riguardo"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Ignora"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "Proprio ora"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Ricerca di un riepilogo…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "Nessun riepilogo di questa conversazione."
+  },
+  "noteCard.said": {
+    "defaultMessage": "Cosa è stato detto"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Riepilogo"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "Mi mostra come"
   },
