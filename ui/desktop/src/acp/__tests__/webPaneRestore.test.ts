@@ -85,8 +85,12 @@ const registry = await import('../pagesRegistry');
 const saved = await import('../savedWebPanes');
 
 // Stands in for WebPaneHost: every open pane's <webview> attaches at once.
-webPane.subscribeToWebPanes(() => {
+let hostAttaches = true;
+function attachHost(): void {
   webPane.getOpenWebPaneIds().forEach((id, index) => webPane.noteWebPaneGuest(id, 100 + index));
+}
+webPane.subscribeToWebPanes(() => {
+  if (hostAttaches) attachHost();
 });
 
 // What survives a restart is localStorage; everything held in memory doesn't.
@@ -97,6 +101,7 @@ function restartApp(): void {
 
 describe('restoring a chat’s web pane after a restart', () => {
   beforeEach(() => {
+    hostAttaches = true;
     localStorage.clear();
     webPane.resetWebPaneForTests();
     vi.clearAllMocks();
@@ -115,7 +120,8 @@ describe('restoring a chat’s web pane after a restart', () => {
     expect(electronWebPane.open).toHaveBeenCalledWith(
       's1',
       expect.any(Number),
-      'https://tale.fyi/books/42'
+      'https://tale.fyi/books/42',
+      { by: 'app' }
     );
     expect(electronWebPane.go).not.toHaveBeenCalled();
     expect(webPane.getWebPane('s1')).toMatchObject({
@@ -259,5 +265,25 @@ describe('restoring a chat’s web pane after a restart', () => {
     await webPane.restoreWebPane('s1');
 
     expect(electronWebPane.open).not.toHaveBeenCalled();
+  });
+
+  it('stands down when the user goes somewhere before the restored page starts', async () => {
+    await webPane.openWebPaneByUser('s1', 'https://tale.fyi/');
+    restartApp();
+    hostAttaches = false;
+
+    const restoring = webPane.restoreWebPane('s1');
+    const going = webPane.openWebPaneByUser('s1', 'https://example.com/');
+    attachHost();
+    await Promise.all([restoring, going]);
+
+    expect(electronWebPane.open).not.toHaveBeenCalled();
+    expect(electronWebPane.go).toHaveBeenCalledWith(
+      's1',
+      expect.any(Number),
+      'https://example.com/'
+    );
+    expect(webPane.getWebPane('s1')).toMatchObject({ url: 'https://example.com/' });
+    expect(saved.savedWebPaneUrl('s1')).toBe('https://example.com/');
   });
 });
