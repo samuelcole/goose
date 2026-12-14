@@ -290,6 +290,11 @@ type ElectronAPI = {
     machineInfo: () => Promise<LocalModelsMachineInfo>;
     ollamaModels: () => Promise<string[]>;
   };
+  // A local model's reply for background work on what Skink noticed
+  // (src/skink/ambient/ambientMain.ts): '' means silence.
+  ambient: {
+    complete: (task: 'judge' | 'reflect' | 'summarize', prompt: string) => Promise<string>;
+  };
   // Update-related functions
   getVersion: () => string;
   checkForUpdates: () => Promise<{ updateInfo: unknown; error: string | null }>;
@@ -613,6 +618,10 @@ const electronAPI: ElectronAPI = {
   localModels: {
     machineInfo: () => ipcRenderer.invoke('skink-local-models:machine-info'),
     ollamaModels: () => ipcRenderer.invoke('skink-local-models:ollama-models'),
+  },
+  ambient: {
+    complete: (task: 'judge' | 'reflect' | 'summarize', prompt: string) =>
+      ipcRenderer.invoke('skink-ambient:complete', task, prompt),
   },
   getVersion: (): string => {
     return config.GOOSE_VERSION || ipcRenderer.sendSync('get-app-version') || '';
