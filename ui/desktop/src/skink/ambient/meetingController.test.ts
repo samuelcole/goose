@@ -41,11 +41,14 @@ function setup(overrides: Partial<MeetingControllerDeps> = {}) {
   const deps: MeetingControllerDeps = {
     openJournal: vi.fn(async () => callTool),
     recall: vi.fn(async () => [fredSaid]),
-    complete: vi.fn(async (task: 'judge' | 'reflect') =>
+    complete: vi.fn(async (task: 'judge' | 'reflect' | 'summarize') =>
       task === 'judge'
         ? '{"action":"surface","memory":0,"note":"Fred said the grant only funds projects with real users."}'
-        : '{"action":"surface","memories":[0],"note":"This connects to what Fred said on Dec 3."}'
+        : task === 'reflect'
+          ? '{"action":"surface","memories":[0],"note":"This connects to what Fred said on Dec 3."}'
+          : '{"summary":"Dana asked about a livestream; you said only with real users."}'
     ),
+    onSummary: vi.fn(),
     retainConversation: vi.fn(async () => undefined),
     onNote: (intervention, title) => notes.push({ intervention, title }),
     now: () => clock,
@@ -83,11 +86,44 @@ describe('createMeetingController', () => {
     expect(controller.state()).toEqual({ following: true, title: undefined });
     expect(notes.map((n) => n.intervention.kind)).toEqual(['recollection', 'reflection']);
 
-    expect(deps.retainConversation).toHaveBeenCalledTimes(1);
+    expect(deps.retainConversation).toHaveBeenCalledTimes(2);
     const [at, reference, text] = vi.mocked(deps.retainConversation).mock.calls[0];
     expect(at).toBe(new Date(2026, 11, 11, 14, 0, 5).toISOString());
     expect(reference).toEqual({ id: 'meeting-1', title: 'Conversation at 2:00 PM', lines: [0, 1] });
     expect(text).toContain('The user: only if it shows real people using it.');
+  });
+
+  it('keeps a short summary of a conversation when it ends, as its own memory', async () => {
+    const { controller, deps } = setup();
+    await controller.follow();
+    await controller.poll();
+    await controller.poll();
+    await controller.pause();
+    const summarize = vi.mocked(deps.complete).mock.calls.find(([task]) => task === 'summarize');
+    expect(summarize?.[1]).toContain('only if it shows real people using it.');
+    const [at, reference, text] = vi.mocked(deps.retainConversation).mock.calls[1];
+    expect(at).toBe(new Date(2026, 11, 11, 14, 0, 20).toISOString());
+    expect(reference).toEqual({ id: 'meeting-1', title: 'Conversation at 2:00 PM', lines: [0, 1] });
+    expect(text).toBe(
+      'Summary of "Conversation at 2:00 PM": Dana asked about a livestream; you said only with real users.'
+    );
+    expect(deps.onSummary).toHaveBeenCalledWith(
+      'meeting-1',
+      'Dana asked about a livestream; you said only with real users.'
+    );
+  });
+
+  it('keeps no summary when the model gives none', async () => {
+    const { controller, deps } = setup({
+      complete: vi.fn(async (task: 'judge' | 'reflect' | 'summarize') =>
+        task === 'summarize' ? '' : '{"action":"none"}'
+      ),
+    });
+    await controller.follow();
+    await controller.poll();
+    await controller.pause();
+    expect(deps.retainConversation).toHaveBeenCalledTimes(1);
+    expect(deps.onSummary).not.toHaveBeenCalled();
   });
 
   it('keeps nothing and says nothing when nothing was said', async () => {

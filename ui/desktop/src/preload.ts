@@ -289,7 +289,7 @@ type ElectronAPI = {
   // A local model's reply for listening to a meeting
   // (src/skink/ambient/ambientMain.ts): '' means silence.
   ambient: {
-    complete: (task: 'judge' | 'reflect', prompt: string) => Promise<string>;
+    complete: (task: 'judge' | 'reflect' | 'summarize', prompt: string) => Promise<string>;
   };
   // Update-related functions
   getVersion: () => string;
@@ -606,7 +606,7 @@ const electronAPI: ElectronAPI = {
     ollamaModels: () => ipcRenderer.invoke('skink-local-models:ollama-models'),
   },
   ambient: {
-    complete: (task: 'judge' | 'reflect', prompt: string) =>
+    complete: (task: 'judge' | 'reflect' | 'summarize', prompt: string) =>
       ipcRenderer.invoke('skink-ambient:complete', task, prompt),
   },
   getVersion: (): string => {

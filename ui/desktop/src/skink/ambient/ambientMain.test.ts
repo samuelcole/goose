@@ -34,6 +34,13 @@ describe('completeLocally', () => {
     expect(JSON.parse(String(init?.body)).model).toBe(AMBIENT_MODELS.reflect);
   });
 
+  it('summarizes with the small model', async () => {
+    const fetchImpl = vi.fn(async () => ollamaReply('{}'));
+    await completeLocally('summarize', 'p', fetchImpl);
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, FetchInit];
+    expect(JSON.parse(String(init?.body)).model).toBe(AMBIENT_MODELS.judge);
+  });
+
   it('gives an empty reply, which means silence, when the model is unreachable or fails', async () => {
     expect(
       await completeLocally('judge', 'p', async () => {
@@ -45,15 +52,16 @@ describe('completeLocally', () => {
 });
 
 describe('registerAmbientIpc', () => {
-  it('answers only the two known kinds, with a string prompt', async () => {
+  it('answers only the known kinds, with a string prompt', async () => {
     const handlers = new Map<string, (...args: unknown[]) => unknown>();
     const fetchImpl = vi.fn(async () => ollamaReply('{"action":"none"}'));
     registerAmbientIpc({ handle: (channel, handler) => handlers.set(channel, handler) }, fetchImpl);
     const complete = handlers.get(AMBIENT_IPC.complete)!;
 
     expect(await complete({}, 'judge', 'p')).toBe('{"action":"none"}');
+    expect(await complete({}, 'summarize', 'p')).toBe('{"action":"none"}');
     expect(await complete({}, 'anything-else', 'p')).toBe('');
     expect(await complete({}, 'judge', 42)).toBe('');
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 });

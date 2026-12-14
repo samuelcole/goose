@@ -34,3 +34,8 @@ export function parseReflectionVerdict(text: string): ReflectionVerdict {
   if (typeof note !== 'string' || !note.trim()) return { action: 'none' };
   return { action: 'surface', memories: memories as number[], note };
 }
+
+export function parseSummary(text: string): string | undefined {
+  const summary = parseObject(text)?.summary;
+  return typeof summary === 'string' && summary.trim() ? summary.trim() : undefined;
+}

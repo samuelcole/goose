@@ -54,7 +54,7 @@ interface MeetingBridge {
       text: string
     ) => Promise<void>;
   };
-  ambient: { complete: (task: 'judge' | 'reflect', prompt: string) => Promise<string> };
+  ambient: { complete: (task: 'judge' | 'reflect' | 'summarize', prompt: string) => Promise<string> };
 }
 
 function bridge(): MeetingBridge {

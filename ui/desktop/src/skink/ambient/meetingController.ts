@@ -6,20 +6,42 @@
 
 import { createAttention } from './attention';
 import { createConversationFollower } from './follower';
-import { judgePrompt, reflectionPrompt } from './prompts';
+import { judgePrompt, reflectionPrompt, summaryPrompt } from './prompts';
 import { conversationMemories } from './replay';
 import { readSolstoneDay, type SolstoneCall } from './solstone';
-import type { ConversationEvent, ConversationSource, Intervention, Recall } from './types';
-import { parseJudgeVerdict, parseReflectionVerdict } from './verdicts';
+import type {
+  ConversationEvent,
+  ConversationInfo,
+  ConversationSource,
+  Intervention,
+  Recall,
+  TranscriptLine,
+} from './types';
+
+const SUMMARY_PREFIX = 'Summary of ';
+
+/** How a conversation's summary is kept, so it can be told apart from what was said. */
+export function summaryMemory(title: string, summary: string): string {
+  return `${SUMMARY_PREFIX}${JSON.stringify(title)}: ${summary}`;
+}
+
+/** The summary in a memory kept by `summaryMemory`, if it is one. */
+export function summaryFrom(content: string, title: string): string | undefined {
+  const prefix = `${SUMMARY_PREFIX}${JSON.stringify(title)}: `;
+  return content.startsWith(prefix) ? content.slice(prefix.length) : undefined;
+}
+import { parseJudgeVerdict, parseReflectionVerdict, parseSummary } from './verdicts';
 
 export interface MeetingControllerDeps {
   /** Connects to the user's journal, signing in the first time. */
   openJournal: () => Promise<SolstoneCall>;
   recall: Recall;
   /** A local model's reply; '' is silence. */
-  complete: (task: 'judge' | 'reflect', prompt: string) => Promise<string>;
+  complete: (task: 'judge' | 'reflect' | 'summarize', prompt: string) => Promise<string>;
   retainConversation: (at: string, conversation: ConversationSource, text: string) => Promise<void>;
   onNote: (intervention: Intervention, title: string) => void;
+  /** A finished conversation's summary, also kept as its own memory. */
+  onSummary?: (conversationId: string, summary: string) => void;
   now?: () => Date;
   newId?: () => string;
   gapMs?: number;
@@ -35,6 +57,25 @@ export interface MeetingState {
 export function createMeetingController(deps: MeetingControllerDeps) {
   let journal: SolstoneCall | null = null;
   const titles = new Map<string, string>();
+
+  async function summarize(conversation: ConversationInfo, lines: TranscriptLine[]) {
+    if (lines.length === 0) return;
+    const summary = parseSummary(
+      await deps.complete('summarize', summaryPrompt(conversation, lines)).catch(() => '')
+    );
+    if (!summary) return;
+    const reference = {
+      id: conversation.id,
+      title: conversation.title,
+      lines: [lines[0].index, lines[lines.length - 1].index] as [number, number],
+    };
+    await deps.retainConversation(
+      lines[lines.length - 1].at,
+      reference,
+      summaryMemory(conversation.title, summary)
+    );
+    deps.onSummary?.(conversation.id, summary);
+  }
 
   const attention = createAttention({
     recall: deps.recall,
@@ -53,6 +94,7 @@ export function createMeetingController(deps: MeetingControllerDeps) {
         if (reference)
           await deps.retainConversation(memory.provenance.at, reference, memory.content);
       }
+      await summarize(conversation, lines);
       titles.delete(conversation.id);
     },
   });

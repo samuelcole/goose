@@ -1,11 +1,12 @@
-// Main-process side of listening to a meeting (SKK-166): the judge and the
-// reflection both run on a local model through Ollama, so what was said in
+// Main-process side of listening to a meeting (SKK-166): the judge, the
+// reflection and the summary all run on a local model through Ollama, so what was said in
 // a meeting never leaves this computer, and no tools are in reach.
 import { OLLAMA_URL } from '../localModels/catalog';
 
 export const AMBIENT_MODELS = {
   judge: 'gemma4:e4b',
   reflect: 'qwen3.6:35b',
+  summarize: 'gemma4:e4b',
 } as const;
 
 export type AmbientTask = keyof typeof AMBIENT_MODELS;
@@ -53,7 +54,8 @@ interface IpcMainLike {
 export function registerAmbientIpc(ipcMain: IpcMainLike, fetchImpl: Fetch = fetch): void {
   ipcMain.handle(AMBIENT_IPC.complete, async (...args: unknown[]) => {
     const [, task, prompt] = args;
-    if ((task !== 'judge' && task !== 'reflect') || typeof prompt !== 'string') return '';
-    return completeLocally(task, prompt, fetchImpl);
+    if (typeof task !== 'string' || !Object.hasOwn(AMBIENT_MODELS, task)) return '';
+    if (typeof prompt !== 'string') return '';
+    return completeLocally(task as AmbientTask, prompt, fetchImpl);
   });
 }
