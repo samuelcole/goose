@@ -123,6 +123,53 @@ describe('meetingStore', () => {
     expect(openSolstoneJournal).toHaveBeenCalledTimes(1);
   });
 
+  it('carries on from where it got to after a restart, so an open conversation isn’t lost', async () => {
+    const first = createMeetingStore({ pollMs: 20_000 });
+    await first.follow();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(settings.skinkFollowFrom).toBe(new Date(2026, 11, 11, 14, 0, 5).toISOString());
+
+    vi.setSystemTime(new Date(2026, 11, 11, 14, 10, 0)); // the app restarts mid-conversation
+    journalCall.mockResolvedValue(
+      page([
+        esc('[14:00:05] Dana: a livestream for the grant?'),
+        esc('[14:04:00] Dana: still on the grant'),
+        esc('[14:09:00] Dana: and still'),
+      ])
+    );
+    const second = createMeetingStore({ pollMs: 20_000 });
+    await second.resume();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(second.get().conversation).toBe('Conversation at 2:00 PM');
+  });
+
+  it('moves past a conversation once it is kept, and forgets the place when paused', async () => {
+    const store = createMeetingStore({ pollMs: 20_000 });
+    await store.follow();
+    await vi.advanceTimersByTimeAsync(20_000 + 13 * 60_000);
+    expect(bridge.memory.retainConversation).toHaveBeenCalledTimes(1);
+    expect(settings.skinkFollowFrom).toBe(new Date(2026, 11, 11, 14, 0, 6).toISOString());
+    await store.pause();
+    expect(settings.skinkFollowFrom).toBeUndefined();
+  });
+
+  it('doesn’t reach back more than two hours after a long time closed', async () => {
+    settings.skinkFollowConversations = true;
+    settings.skinkFollowFrom = new Date(2026, 11, 11, 9, 0, 0).toISOString();
+    journalCall.mockResolvedValue(
+      page([esc('[11:30:00] Dana: long before'), esc('[12:30:00] Dana: within reach')])
+    );
+    const store = createMeetingStore({ pollMs: 20_000 });
+    await store.resume();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(bridge.memory.retainConversation).toHaveBeenCalledTimes(1);
+    expect(bridge.memory.retainConversation.mock.calls[0]).toEqual([
+      expect.any(String),
+      expect.objectContaining({ title: 'Conversation at 12:30 PM', lines: [0, 0] }),
+      expect.any(String),
+    ]);
+  });
+
   it('shows why it could not connect, and stays off', async () => {
     openSolstoneJournal.mockRejectedValueOnce(
       new Error("Couldn't connect to your Solstone journal")

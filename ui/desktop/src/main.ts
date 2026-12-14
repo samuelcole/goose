@@ -2055,6 +2055,7 @@ const validSettingKeys: Set<string> = new Set([
   'developerMode',
   'skinkMemory',
   'skinkFollowConversations',
+  'skinkFollowFrom',
 ]);
 
 ipcMain.handle('set-setting', (_event, key: SettingKey, value: unknown) => {

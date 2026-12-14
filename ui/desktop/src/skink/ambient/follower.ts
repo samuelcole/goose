@@ -115,6 +115,14 @@ export function createConversationFollower({
     following: () => since !== null,
     current: () => current?.conversation ?? null,
 
+    /** Where to read from after a restart so nothing unsaved is missed. */
+    resumeFrom(): Date | null {
+      if (!since) return null;
+      if (current) return new Date(current.conversation.startedAt);
+      if (last) return new Date(last.lastAt + 1000);
+      return since;
+    },
+
     start(from: Date = now()): void {
       if (since) return;
       since = from;

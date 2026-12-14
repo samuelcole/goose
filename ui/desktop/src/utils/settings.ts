@@ -76,6 +76,8 @@ export interface Settings {
   // Skink: whether Skink follows the user's conversations from their
   // Solstone journal. See ui/desktop/src/skink/ambient/meetingStore.ts.
   skinkFollowConversations: boolean;
+  // Skink: where following picks up after a restart (an ISO time).
+  skinkFollowFrom?: string;
 
   // Skink: where the agent's own site tools run, 'page' (the default) or
   // 'sandbox'. Read by main only. See ui/desktop/src/siteToolsMain.ts.

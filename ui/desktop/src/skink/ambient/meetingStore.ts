@@ -33,10 +33,19 @@ export interface MeetingSnapshot {
 }
 
 const SETTING = 'skinkFollowConversations';
+const RESUME_FROM = 'skinkFollowFrom';
+/** How far back a restart may pick up from, after the app was closed a while. */
+const MAX_CATCH_UP_MS = 2 * 60 * 60_000;
 
 interface MeetingBridge {
-  getSetting: (key: typeof SETTING) => Promise<boolean | undefined>;
-  setSetting: (key: typeof SETTING, value: boolean) => Promise<void>;
+  getSetting: {
+    (key: typeof SETTING): Promise<boolean | undefined>;
+    (key: typeof RESUME_FROM): Promise<string | undefined>;
+  };
+  setSetting: {
+    (key: typeof SETTING, value: boolean): Promise<void>;
+    (key: typeof RESUME_FROM, value: string | undefined): Promise<void>;
+  };
   memory: {
     recallForTurn: (sessionId: string, text: string) => Promise<RecalledMemory[]>;
     retainConversation: (
@@ -97,10 +106,27 @@ export function createMeetingStore({ pollMs = 20_000 }: { pollMs?: number } = {}
       }),
   });
 
+  let savedFrom: string | undefined;
+  function saveResumePoint(): void {
+    const from = controller.resumeFrom()?.toISOString();
+    if (!from || from === savedFrom) return;
+    savedFrom = from;
+    void bridge().setSetting(RESUME_FROM, from);
+  }
+
   function poll(): void {
     void controller.poll().then(() => {
-      if (snapshot.phase === 'listening') set({ conversation: controller.state().title });
+      if (snapshot.phase !== 'listening') return;
+      set({ conversation: controller.state().title });
+      saveResumePoint();
     });
+  }
+
+  async function resumePoint(): Promise<Date | undefined> {
+    const saved = await bridge().getSetting(RESUME_FROM);
+    const at = saved ? Date.parse(saved) : NaN;
+    if (Number.isNaN(at)) return undefined;
+    return new Date(Math.max(at, Date.now() - MAX_CATCH_UP_MS));
   }
 
   async function follow(since?: Date): Promise<void> {
@@ -138,7 +164,7 @@ export function createMeetingStore({ pollMs = 20_000 }: { pollMs?: number } = {}
     resume(): Promise<void> {
       resumed ??= bridge()
         .getSetting(SETTING)
-        .then((on) => (on ? follow() : undefined));
+        .then(async (on) => (on ? follow(await resumePoint()) : undefined));
       return resumed;
     },
 
@@ -154,6 +180,8 @@ export function createMeetingStore({ pollMs = 20_000 }: { pollMs?: number } = {}
       timer = null;
       set({ phase: 'pausing' });
       await controller.pause();
+      savedFrom = undefined;
+      await bridge().setSetting(RESUME_FROM, undefined);
       set({ phase: 'off', conversation: undefined });
     },
 

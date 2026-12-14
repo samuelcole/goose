@@ -80,6 +80,8 @@ export function createMeetingController(deps: MeetingControllerDeps) {
       return { following: follower.following(), title: conversation?.title };
     },
 
+    resumeFrom: () => follower.resumeFrom(),
+
     /** Follows from `since` (now, by default), connecting to the journal the first time. */
     async follow(since?: Date): Promise<void> {
       if (follower.following()) return;
