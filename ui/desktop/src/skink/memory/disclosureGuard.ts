@@ -192,6 +192,8 @@ const PANE_TOOLS_REACHING_A_PAGE: Record<string, (args: Record<string, unknown>)
   set_site_level: () => undefined,
   // Its site is opened only when it has the named tool, and gets its own origin.
   webpane_tool_run: (args) => args.input,
+  // Not a page, but the query goes to Otari and the search provider behind it.
+  web_search: (args) => args.query,
 };
 
 /**

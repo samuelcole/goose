@@ -5,7 +5,7 @@ const OTARI: SearchKey = { api: 'https://otari.example/api/v1', key: 'sk-otari-s
 
 function otariReplies(status: number, body: unknown) {
   return vi.fn(
-    async (_url: string, _init: RequestInit) =>
+    async (_url: string, _init: NonNullable<Parameters<typeof fetch>[1]>) =>
       new Response(JSON.stringify(body), {
         status,
         headers: { 'content-type': 'application/json' },
@@ -53,7 +53,7 @@ describe('searching with Otari', () => {
     const [url, init] = fetch.mock.calls[0];
     expect(url).toBe('https://otari.example/api/v1/search');
     expect(init.method).toBe('POST');
-    expect(new Headers(init.headers).get('authorization')).toBe('Bearer sk-otari-secret');
+    expect((init.headers as Record<string, string>).authorization).toBe('Bearer sk-otari-secret');
     expect(JSON.parse(String(init.body))).toEqual({ query: 'oscar winners 2026', max_results: 3 });
   });
 

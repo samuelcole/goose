@@ -29,6 +29,8 @@ import type {
 } from './skink/memory/types';
 import type { DisclosureIpcBridge } from './skink/memory/disclosureGuard';
 import type { OtariIpcBridge } from './skink/otari/otariMain';
+import type { WebSearchIpcBridge } from './skink/search/searchMain';
+import type { WebSearchRequest } from './skink/search/otariSearch';
 import type { LocalModelsMachineInfo } from './skink/localModels/localModelsMain';
 
 // Mapping from settings keys to their old localStorage keys for lazy migration
@@ -284,6 +286,8 @@ type ElectronAPI = {
   };
   // Connecting to an Otari gateway (src/skink/otari/otariMain.ts).
   otari: OtariIpcBridge;
+  // The agent's web search, through the saved Otari (src/skink/search/).
+  search: WebSearchIpcBridge;
   // Machine info and an Ollama check for onboarding's local model
   // suggestion (src/skink/localModels/localModelsMain.ts).
   localModels: {
@@ -609,6 +613,9 @@ const electronAPI: ElectronAPI = {
     keyInfo: (address: string) => ipcRenderer.invoke('skink-otari:key-info', address),
     openManage: (address: string) => ipcRenderer.invoke('skink-otari:open-manage', address),
     disconnect: (address: string) => ipcRenderer.invoke('skink-otari:disconnect', address),
+  },
+  search: {
+    web: (request: WebSearchRequest) => ipcRenderer.invoke('skink-search:web', request),
   },
   localModels: {
     machineInfo: () => ipcRenderer.invoke('skink-local-models:machine-info'),

@@ -17,6 +17,8 @@ export interface OtariKeyStore {
   get(api: string): OtariKeyRecord | undefined;
   set(api: string, record: OtariKeyRecord): void;
   delete(api: string): void;
+  /** Every Otari whose sign-in key is kept, with that key, in the order saved. */
+  keyed(): { api: string; key: string }[];
 }
 
 export interface OtariKeyCipher {
@@ -44,7 +46,7 @@ export function createOtariKeyStore(
   const write = (records: Record<string, StoredRecord>) =>
     writeFileSync(path(), JSON.stringify(records), { mode: 0o600 });
 
-  return {
+  const store: OtariKeyStore = {
     get(api) {
       const stored = read()[api];
       if (!stored || typeof stored.provider !== 'string') return undefined;
@@ -78,5 +80,12 @@ export function createOtariKeyStore(
       delete records[api];
       write(records);
     },
+    keyed() {
+      return Object.keys(read()).flatMap((api) => {
+        const key = store.get(api)?.key;
+        return key ? [{ api, key }] : [];
+      });
+    },
   };
+  return store;
 }

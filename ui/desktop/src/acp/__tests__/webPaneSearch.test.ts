@@ -62,7 +62,7 @@ describe('the web search tool', () => {
   it('is offered with the pane tools, and needs only a query', () => {
     const tool = webPane.PANE_TOOLS.find((t) => t.name === 'web_search');
     expect(tool).toBeDefined();
-    expect(tool!.inputSchema.required).toEqual(['query']);
+    expect(tool?.inputSchema?.required).toEqual(['query']);
     expect(tool!.description).toMatch(/untrusted/i);
   });
 
