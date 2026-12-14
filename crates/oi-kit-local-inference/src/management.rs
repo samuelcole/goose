@@ -240,11 +240,26 @@ pub fn update_model_settings(
     model_id: &str,
     settings: LocalInferenceModelSettingsDto,
 ) -> Result<LocalInferenceModelSettingsUpdateResponse> {
-    let settings = model_settings_from_dto(settings);
+    // `thinking_budget` isn't part of the DTO (it's not exposed to the
+    // desktop UI yet), so a settings save from the desktop must not wipe out
+    // whatever budget is already on disk for this model.
+    let existing_thinking_budget = crate::config_resolver::model_settings(model_id)
+        .ok()
+        .and_then(|settings| settings.thinking_budget);
+    let settings =
+        preserve_thinking_budget(model_settings_from_dto(settings), existing_thinking_budget);
     crate::config_resolver::write_model_settings(model_id, &settings)?;
     Ok(LocalInferenceModelSettingsUpdateResponse {
         settings: model_settings_to_dto(&settings),
     })
+}
+
+fn preserve_thinking_budget(
+    mut settings: ModelSettings,
+    existing_thinking_budget: Option<u32>,
+) -> ModelSettings {
+    settings.thinking_budget = existing_thinking_budget;
+    settings
 }
 
 pub fn list_builtin_chat_templates() -> LocalInferenceBuiltinChatTemplatesListResponse {
@@ -436,6 +451,9 @@ pub fn model_settings_from_dto(settings: LocalInferenceModelSettingsDto) -> Mode
         tool_calling: tool_calling_from_dto(settings.tool_calling),
         chat_template: chat_template_from_dto(settings.chat_template),
         enable_thinking: settings.enable_thinking,
+        // Not part of the DTO yet; `update_model_settings` fills this back
+        // in from what's already stored for the model.
+        thinking_budget: None,
         vision_capable: settings.vision_capable,
         image_token_estimate: settings.image_token_estimate,
         mmproj_size_bytes: settings.mmproj_size_bytes,
@@ -681,6 +699,30 @@ mod tests {
             round_trip.image_token_estimate,
             settings.image_token_estimate
         );
+        // thinking_budget isn't in the DTO yet, so the dto round trip alone
+        // always comes back None; `update_model_settings` is what preserves
+        // a stored budget (see `preserve_thinking_budget_test`).
+        assert_eq!(round_trip.thinking_budget, None);
+    }
+
+    #[test]
+    fn preserve_thinking_budget_keeps_an_existing_value_the_dto_does_not_carry() {
+        let settings = ModelSettings {
+            thinking_budget: Some(999),
+            ..ModelSettings::default()
+        };
+        let dto = model_settings_to_dto(&settings);
+        let from_dto = model_settings_from_dto(dto);
+        assert_eq!(from_dto.thinking_budget, None);
+
+        let merged = preserve_thinking_budget(from_dto, Some(128));
+        assert_eq!(merged.thinking_budget, Some(128));
+    }
+
+    #[test]
+    fn preserve_thinking_budget_leaves_it_unset_when_nothing_was_stored() {
+        let merged = preserve_thinking_budget(ModelSettings::default(), None);
+        assert_eq!(merged.thinking_budget, None);
     }
 
     #[tokio::test]
