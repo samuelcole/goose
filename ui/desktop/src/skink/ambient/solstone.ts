@@ -7,6 +7,7 @@ import type { TranscriptLine } from './types';
 type SpokenLine = Omit<TranscriptLine, 'index'>;
 
 const ENTRY = /^\[(\d{2}):(\d{2}):(\d{2})\]\s+(.+?)(\s+\(owner\))?:\s+(.*)$/s;
+const UNATTRIBUTED = /^\[(\d{2}):(\d{2}):(\d{2})\]\s*(.*)$/s;
 
 /** Solstone escapes markdown punctuation in each entry with a backslash. */
 function unescapeMarkdown(text: string): string {
@@ -18,15 +19,30 @@ function dayParts(day: string): [number, number, number] | null {
   return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
 }
 
-/** One transcript entry, as `[HH:MM:SS] Speaker (owner): text` in the owner's time zone. */
+/**
+ * One transcript entry, as `[HH:MM:SS] Speaker (owner): text` in the owner's time zone.
+ * A line the journal couldn't attribute (`[HH:MM:SS] text`) is kept as an unknown speaker's.
+ */
 export function parseEntry(entry: string, day: string): SpokenLine | null {
   const date = dayParts(day);
-  const match = ENTRY.exec(unescapeMarkdown(entry).trim());
-  if (!date || !match) return null;
-  const [, hh, mm, ss, speaker, owner, text] = match;
-  if (!text.trim()) return null;
-  const at = new Date(date[0], date[1] - 1, date[2], Number(hh), Number(mm), Number(ss));
-  return { at: at.toISOString(), speaker: speaker.trim(), isUser: !!owner, text: text.trim() };
+  if (!date) return null;
+  const plain = unescapeMarkdown(entry).trim();
+  const attributed = ENTRY.exec(plain);
+  const unattributed = attributed ? null : UNATTRIBUTED.exec(plain);
+  const time = attributed ?? unattributed;
+  if (!time) return null;
+  const speaker = attributed ? attributed[4].trim() : 'Unknown speaker';
+  const text = (attributed ? attributed[6] : (unattributed?.[4] ?? '')).trim();
+  if (!text) return null;
+  const at = new Date(
+    date[0],
+    date[1] - 1,
+    date[2],
+    Number(time[1]),
+    Number(time[2]),
+    Number(time[3])
+  );
+  return { at: at.toISOString(), speaker, isUser: !!attributed?.[5], text };
 }
 
 /** Today's day in the owner's time zone, as Solstone writes it. */

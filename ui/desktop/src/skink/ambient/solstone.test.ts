@@ -22,7 +22,18 @@ describe('parseEntry', () => {
 
   it('skips lines without a time or a speaker', () => {
     expect(parseEntry('untimed words', '2026-12-11')).toBeNull();
-    expect(parseEntry(esc('[14:05:09] no speaker here'), '2026-12-11')).toBeNull();
+  });
+
+  it('keeps a line the journal couldn’t attribute to anyone', () => {
+    // Solstone sometimes writes whole stretches with no speaker label; dropping
+    // them looked like silence and split one meeting in two.
+    expect(parseEntry(esc('[14:05:09] no speaker here'), '2026-12-11')).toEqual({
+      at: new Date(2026, 11, 11, 14, 5, 9).toISOString(),
+      speaker: 'Unknown speaker',
+      isUser: false,
+      text: 'no speaker here',
+    });
+    expect(parseEntry(esc('[14:05:09]  '), '2026-12-11')).toBeNull();
   });
 });
 
