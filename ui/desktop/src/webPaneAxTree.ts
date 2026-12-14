@@ -54,8 +54,10 @@ const SHOWN_PROPERTIES = [
 ];
 
 // A link's own address, past this length, is dropped rather than cut: a
-// clipped address isn't an address any model could open.
-const MAX_LINK_URL_CHARS = 300;
+// clipped address isn't an address any model could open. Google's result
+// links in the pane are /goto redirects of 170-300 characters, so the cap
+// sits well above them.
+const MAX_LINK_URL_CHARS = 400;
 const TRACKING_PARAM_NAMES = new Set([
   'fbclid',
   'gclid',

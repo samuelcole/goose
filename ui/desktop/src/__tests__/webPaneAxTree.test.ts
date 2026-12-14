@@ -245,6 +245,17 @@ describe('formatAxTree', () => {
     );
   });
 
+  it("shows a search result's redirect address as long as Google's run", () => {
+    id = 0;
+    const goto = `https://www.google.com/goto?url=${'C'.repeat(240)}&gsessionid=${'s'.repeat(60)}`;
+    expect(goto.length).toBeGreaterThan(330);
+    const tree = node('RootWebArea', 'Results', [
+      node('link', 'Variety', [], { props: { url: goto } }),
+    ]);
+    const { text } = formatAxTree(flatten(tree), 10_000);
+    expect(text).toContain(` -> ${goto} [ref=e1]`);
+  });
+
   it('leaves off an address too long to be worth showing, rather than cutting it', () => {
     id = 0;
     const longPath = `/books/${'a'.repeat(400)}`;
