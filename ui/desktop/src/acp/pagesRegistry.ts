@@ -22,6 +22,7 @@ import { grantTool, hasToolGrant } from './toolGrants';
 import { checkSiteToolPin, siteToolPinMatches, type SiteToolDescriptor } from './siteToolApprovals';
 import type { UserRunOutcome } from './siteToolsPane';
 import { paneRefusalText } from './paneControl';
+import { nudgeRefusal } from './pointNudge';
 
 // The goose tool name a page's own tool is exposed under through the pages
 // extension: goose prefixes every extension's tools this way (see
@@ -692,6 +693,8 @@ export async function handleCall(
   args: Record<string, unknown>,
   binding: string
 ): Promise<PagesToolResult> {
+  const nudged = nudgeRefusal(sessionId, name);
+  if (nudged) return { text: nudged, isError: true };
   const exposed = callIndexBySession.get(sessionId)?.get(name);
   const entry = sessions.get(sessionId)?.get(binding);
   if (!exposed || exposed.documentId !== binding || !entry) {

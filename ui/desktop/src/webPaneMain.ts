@@ -807,6 +807,7 @@ function createPane(owner: WebContents, sessionId: string, page: WebContents): P
   });
   page.on('did-navigate-in-page', (_event, _url, isMainFrame) => {
     if (isMainFrame) {
+      void clearHighlight(pane.page, pane.inspect);
       emitNavigated(pane);
       emitObservedNavigate(pane);
     }

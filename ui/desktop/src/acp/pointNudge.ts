@@ -14,13 +14,16 @@ const READS = new Set([
 
 const turns = new Map<string, { unpointedRead: boolean }>();
 const nudging = new Set<string>();
-// The nudge asks only for a point, so while it runs the agent may not open,
-// act on, close or run tools in the pane, though its turn still lets it drive.
-const MOVES_BESIDES_POINTING = new Set([
-  'webpane_open',
-  'webpane_act',
-  'webpane_close',
-  'webpane_tool_run',
+// The nudge asks only for a point, so while it runs the agent may point and
+// read, and nothing else on the pages server: no opening, acting, closing,
+// changing levels, saving or running tools, the page's own included.
+const ALLOWED_WHILE_NUDGING = new Set([
+  'webpane_point',
+  'webpane_read',
+  'webpane_snapshot',
+  'webpane_guide_read',
+  'webpane_tool_read',
+  'webpane_tool_result',
 ]);
 
 export function startPointTurn(sessionId: string): void {
@@ -62,7 +65,7 @@ export function endPointNudge(sessionId: string): void {
 
 /** Why `toolName` may not run during the nudge, or null when it may. */
 export function nudgeRefusal(sessionId: string, toolName: string): string | null {
-  if (!nudging.has(sessionId) || !MOVES_BESIDES_POINTING.has(toolName)) return null;
+  if (!nudging.has(sessionId) || ALLOWED_WHILE_NUDGING.has(toolName)) return null;
   return `Not done: this extra step may only point at the passage your answer came from, so ${toolName} isn't available now. Call pages__webpane_point with a short exact passage, or say where on the page to look.`;
 }
 

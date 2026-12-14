@@ -163,9 +163,9 @@ export async function highlight(
   target: InspectTarget,
   state: InspectState,
   backendNodeId: number,
-  config: Record<string, unknown> = HIGHLIGHT
+  config: Record<string, unknown> = HIGHLIGHT,
+  clears = state.clears
 ): Promise<void> {
-  const clears = state.clears;
   ensureAttached(target);
   await target.debugger.sendCommand('DOM.scrollIntoViewIfNeeded', { backendNodeId });
   // Chromium's order: the overlay needs the DOM agent on first.
@@ -186,11 +186,12 @@ export async function pointAt(
   ref: string,
   origin?: string
 ): Promise<PointResult> {
+  const clears = state.clears;
   const entry = liveRef(target, state, ref, origin);
   if (!entry) return { ok: false, reason: 'stale' };
   const generation = state.generation;
   try {
-    await highlight(target, state, entry.backendId);
+    await highlight(target, state, entry.backendId, HIGHLIGHT, clears);
   } catch (error) {
     return staleOrFailed(error, state.generation !== generation || target.isDestroyed());
   }
@@ -210,6 +211,7 @@ export async function pointAtPassage(
 ): Promise<PassageResult> {
   if (originOf(target.getURL()) !== origin) return { ok: false, reason: 'stale' };
   const generation = state.generation;
+  const clears = state.clears;
   const moved = () => state.generation !== generation || target.isDestroyed();
   try {
     ensureAttached(target);
@@ -232,7 +234,7 @@ export async function pointAtPassage(
         objectId: result.objectId,
       })) as { node: { backendNodeId: number } };
       if (moved()) return { ok: false, reason: 'stale' };
-      await highlight(target, state, node.backendNodeId, PASSAGE_HIGHLIGHT);
+      await highlight(target, state, node.backendNodeId, PASSAGE_HIGHLIGHT, clears);
     } finally {
       await target.debugger
         .sendCommand('Runtime.releaseObject', { objectId: result.objectId })

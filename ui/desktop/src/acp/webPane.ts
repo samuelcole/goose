@@ -2177,10 +2177,10 @@ async function runPaneTool(
   callId: string,
   calls: PaneCalls
 ): Promise<PagesToolResult> {
-  if (PANE_MOVING_TOOLS.has(name)) {
-    const refused = paneRefusalText(sessionId, name) ?? nudgeRefusal(sessionId, name);
-    if (refused) return { text: refused, isError: true };
-  }
+  const refused =
+    (PANE_MOVING_TOOLS.has(name) ? paneRefusalText(sessionId, name) : null) ??
+    nudgeRefusal(sessionId, name);
+  if (refused) return { text: refused, isError: true };
   if (name === 'webpane_open') return await openWebPaneTool(sessionId, args, callId, calls);
   if (name === 'webpane_read') return await readWebPaneTool(sessionId, args);
   if (name === 'webpane_snapshot') return await snapshotWebPaneTool(sessionId, args);
