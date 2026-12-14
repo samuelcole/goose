@@ -289,4 +289,28 @@ describe('restoring a chat’s web pane after a restart', () => {
     expect(webPane.getWebPane('s1')).toMatchObject({ url: 'https://example.com/' });
     expect(saved.savedWebPaneUrl('s1')).toBe('https://example.com/');
   });
+
+  it('stands down when the agent opens a page before the restored page starts', async () => {
+    await webPane.openWebPaneByUser('s1', 'https://tale.fyi/');
+    restartApp();
+    paneControl.letAgentDrivePane('s1', 'turn');
+    await webPane.attachPagesSession('s1');
+    const handler = vi.mocked(registry.setPaneTools).mock.calls.at(-1)![2] as {
+      call: (name: string, args: Record<string, unknown>, callId: string) => Promise<unknown>;
+    };
+    hostAttaches = false;
+
+    const restoring = webPane.restoreWebPane('s1');
+    const opening = handler.call('webpane_open', { url: 'https://example.com/' }, 'call-1');
+    attachHost();
+    await Promise.all([restoring, opening]);
+
+    expect(electronWebPane.open).toHaveBeenCalledTimes(1);
+    expect(electronWebPane.open).toHaveBeenCalledWith(
+      's1',
+      expect.any(Number),
+      'https://example.com/'
+    );
+    expect(saved.savedWebPaneUrl('s1')).toBe('https://example.com/');
+  });
 });
