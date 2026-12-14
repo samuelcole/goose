@@ -37,9 +37,12 @@ export const MAX_SNIPPET_CHARS = 600;
 const MAX_TITLE_CHARS = 200;
 const DEFAULT_RESULTS = 5;
 const MAX_RESULTS = 10;
-const SEARCH_TIMEOUT_MS = 20_000;
+export const SEARCH_TIMEOUT_MS = 20_000;
 
-type Fetch = (url: string, init: NonNullable<Parameters<typeof fetch>[1]>) => Promise<Response>;
+export type Fetch = (
+  url: string,
+  init: NonNullable<Parameters<typeof fetch>[1]>
+) => Promise<Response>;
 
 // Answer cards a provider wrote itself, and search engines' click redirects:
 // neither is a page the agent can open and cite.
@@ -70,7 +73,13 @@ function toResults(raw: unknown, limit: number): WebSearchResult[] {
   for (const item of raw) {
     if (results.length === limit) break;
     if (!item || typeof item !== 'object') continue;
-    const { title, url, snippet, date } = item as Record<string, unknown>;
+    // Keenable names a page's own date `published_at`; Otari calls it `date`.
+    const {
+      title,
+      url,
+      snippet,
+      date = (item as Record<string, unknown>).published_at,
+    } = item as Record<string, unknown>;
     if (typeof url !== 'string' || !isSourcePage(url)) continue;
     const result: WebSearchResult = {
       rank: results.length + 1,
@@ -87,32 +96,82 @@ function toResults(raw: unknown, limit: number): WebSearchResult[] {
 const UNAVAILABLE =
   "Web search isn't set up: it needs Skink to be signed in to Otari (Settings, Models).";
 
+/** The query and result count to send, or why the request can't be sent. */
+export function searchQuery(
+  request: WebSearchRequest
+): { query: string; maxResults: number } | null {
+  const query = typeof request.query === 'string' ? request.query.trim() : '';
+  if (!query) return null;
+  const asked = Number.isInteger(request.maxResults) ? request.maxResults! : DEFAULT_RESULTS;
+  return { query, maxResults: Math.min(Math.max(asked, 1), MAX_RESULTS) };
+}
+
+export const NO_QUERY: WebSearchOutcome = {
+  ok: false,
+  reason: 'invalid',
+  error: 'Give a query to search for.',
+};
+
+/** A search provider's reply, in Otari's shape. Its error text is never passed on. */
+export async function searchResponse(
+  response: Response,
+  provider: string,
+  maxResults: number,
+  searchTool?: string
+): Promise<WebSearchOutcome> {
+  if (response.status === 429) {
+    return { ok: false, reason: 'busy', error: 'Search is busy. Try again shortly.' };
+  }
+  if (!response.ok) {
+    return {
+      ok: false,
+      reason: 'failed',
+      error: `${provider}'s search failed (${response.status}).`,
+    };
+  }
+  let body: Record<string, unknown>;
+  try {
+    body = (await response.json()) as Record<string, unknown>;
+  } catch {
+    return {
+      ok: false,
+      reason: 'failed',
+      error: `${provider}'s search sent something unreadable.`,
+    };
+  }
+  const tool = searchTool ?? (typeof body.search_tool === 'string' ? body.search_tool : undefined);
+  return {
+    ok: true,
+    response: {
+      object: 'search',
+      searchId: `s-${randomBytes(4).toString('hex')}`,
+      ...(tool ? { search_tool: tool } : {}),
+      results: toResults(body.results, maxResults),
+    },
+  };
+}
+
 export async function searchWithOtari(
   request: WebSearchRequest,
   keys: SearchKey[],
   fetch: Fetch = globalThis.fetch
 ): Promise<WebSearchOutcome> {
-  const query = typeof request.query === 'string' ? request.query.trim() : '';
-  if (!query) return { ok: false, reason: 'invalid', error: 'Give a query to search for.' };
+  const asked = searchQuery(request);
+  if (!asked) return NO_QUERY;
   const otari = keys[0];
   if (!otari) return { ok: false, reason: 'unavailable', error: UNAVAILABLE };
-
-  const asked = Number.isInteger(request.maxResults) ? request.maxResults! : DEFAULT_RESULTS;
-  const maxResults = Math.min(Math.max(asked, 1), MAX_RESULTS);
 
   let response: Response;
   try {
     response = await fetch(`${otari.api}/search`, {
       method: 'POST',
       headers: { authorization: `Bearer ${otari.key}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ query, max_results: maxResults }),
+      body: JSON.stringify({ query: asked.query, max_results: asked.maxResults }),
       signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
     });
   } catch {
     return { ok: false, reason: 'failed', error: "Couldn't reach Otari to search. Try again." };
   }
-
-  // Otari's error text is never passed on: only its status, in plain words.
   if ([401, 402, 403].includes(response.status)) {
     return {
       ok: false,
@@ -120,27 +179,5 @@ export async function searchWithOtari(
       error: `Otari refused the search (${response.status}): the sign-in may have expired, or the account has no search budget left.`,
     };
   }
-  if (response.status === 429) {
-    return { ok: false, reason: 'busy', error: 'Search is busy. Try again shortly.' };
-  }
-  if (!response.ok) {
-    return { ok: false, reason: 'failed', error: `Otari's search failed (${response.status}).` };
-  }
-
-  let body: Record<string, unknown>;
-  try {
-    body = (await response.json()) as Record<string, unknown>;
-  } catch {
-    return { ok: false, reason: 'failed', error: "Otari's search sent something unreadable." };
-  }
-  const searchTool = typeof body.search_tool === 'string' ? body.search_tool : undefined;
-  return {
-    ok: true,
-    response: {
-      object: 'search',
-      searchId: `s-${randomBytes(4).toString('hex')}`,
-      ...(searchTool ? { search_tool: searchTool } : {}),
-      results: toResults(body.results, maxResults),
-    },
-  };
+  return searchResponse(response, 'Otari', asked.maxResults);
 }

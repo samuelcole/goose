@@ -4,8 +4,9 @@ import path from 'node:path';
 // goose offers its built-in skills only when no discovered skill has the same
 // name, so this replaces goose's own web-search, which searches through the
 // shell and answers from the results. This one searches with the pages
-// server's search tool, or a results page in the pane, and answers only from
-// the page it opens there, so the user sees it. Only the
+// server's search tool and answers only from the page it opens in the pane,
+// so the user sees it; a results page goes in the pane only when it's the
+// answer, or when search fails. Only the
 // desktop app installs it (main.ts), into goose's shared config directory;
 // a goose run from the command line against that same directory now gets
 // this pane-only version too, with no shell fallback for when there's no
@@ -23,7 +24,7 @@ metadata:
 2. Open the result that answers the question with \`pages__webpane_open\`, so the user sees it. Never answer from the snippets alone: open the source.
 3. Read that page and answer from it, pointing at the passage.
 
-If \`pages__web_search\` says search isn't available, open \`https://www.google.com/search?q=<query>\` in the pane instead, percent-encoded (spaces as \`+\`), and open the best result from there. Never answer from a results page itself, or its AI-generated summary.
+Open a search engine's results page in the pane only when the results themselves are what the user wants to see, or when \`pages__web_search\` fails: \`https://www.google.com/search?q=<query>\`, percent-encoded (spaces as \`+\`). If search failed, open the best result from there, and never answer from the results page itself or its AI-generated summary.
 
 If a page asks you to sign in, accept cookies, or solve a CAPTCHA, tell the user and stop. Don't try to get past it.
 

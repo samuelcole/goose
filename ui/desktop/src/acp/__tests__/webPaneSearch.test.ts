@@ -108,8 +108,8 @@ describe("Skink's search instructions", () => {
     for (const text of [PAGES_INSTRUCTIONS, WEB_SEARCH_SKILL]) {
       expect(text).toContain('google.com/search');
       expect(text).toMatch(/only when the results (themselves )?are what the user wants/i);
-      expect(text).toMatch(/pages__web_search fails/);
-      expect(text).not.toMatch(/isn't available/);
+      expect(text).toMatch(/pages__web_search`? fails/);
+      expect(text).not.toMatch(/search isn't available/);
     }
   });
 });

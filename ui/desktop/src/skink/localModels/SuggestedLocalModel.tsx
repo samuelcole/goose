@@ -55,6 +55,10 @@ const i18n = defineMessages({
     id: 'skinkLocalModels.runsPrivately',
     defaultMessage: 'Runs privately on this computer.',
   },
+  searchesGoToKeenable: {
+    id: 'skinkLocalModels.searchesGoToKeenable',
+    defaultMessage: 'Web searches go to Keenable, a search service.',
+  },
   downloadSize: {
     id: 'skinkLocalModels.downloadSize',
     defaultMessage: '{size} download',
@@ -378,6 +382,7 @@ export default function SuggestedLocalModel({
     return (
       <div className="p-4 border rounded-xl bg-background-muted space-y-3">
         <p className="text-sm text-text-muted">{intl.formatMessage(i18n.alreadyDownloaded)}</p>
+        <p className="text-sm text-text-muted">{intl.formatMessage(i18n.searchesGoToKeenable)}</p>
         <button
           onClick={() => void finishSetup('local', downloaded.id)}
           className="w-full px-4 py-2.5 bg-blue-600 rounded-lg text-white text-sm font-medium transition-colors hover:bg-blue-700 cursor-pointer"
@@ -395,6 +400,7 @@ export default function SuggestedLocalModel({
           {suggestion.model.name}
         </span>
         <p className="text-text-muted text-sm mt-1">{intl.formatMessage(i18n.runsPrivately)}</p>
+        <p className="text-text-muted text-sm">{intl.formatMessage(i18n.searchesGoToKeenable)}</p>
         <p className="text-text-muted text-sm">
           {intl.formatMessage(i18n.downloadSize, {
             size: formatGB(suggestion.model.downloadBytes),
@@ -417,6 +423,7 @@ export default function SuggestedLocalModel({
       <div className="space-y-3">
         <div className="p-4 border rounded-xl bg-background-muted space-y-3">
           <p className="text-sm text-text-muted">{intl.formatMessage(i18n.ollamaAlready)}</p>
+          <p className="text-sm text-text-muted">{intl.formatMessage(i18n.searchesGoToKeenable)}</p>
           <button
             onClick={() => void finishSetup('ollama', ollamaModel)}
             className="w-full px-4 py-2.5 bg-blue-600 rounded-lg text-white text-sm font-medium transition-colors hover:bg-blue-700 cursor-pointer"

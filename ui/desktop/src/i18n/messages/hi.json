@@ -4742,6 +4742,9 @@
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "इस कंप्यूटर पर निजी रूप से चलता है।"
   },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "वेब खोजें Keenable को भेजी जाती हैं, जो एक खोज सेवा है।"
+  },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "डाउनलोड प्रारंभ हो रहा है..."
   },

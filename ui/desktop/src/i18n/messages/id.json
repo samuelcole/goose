@@ -4742,6 +4742,9 @@
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "Berjalan secara privat di komputer ini."
   },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "Pencarian web dikirim ke Keenable, sebuah layanan pencarian."
+  },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Memulai unduhan..."
   },

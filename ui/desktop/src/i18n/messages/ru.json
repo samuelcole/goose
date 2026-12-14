@@ -4742,6 +4742,9 @@
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "Работает приватно на этом компьютере."
   },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "Веб-поиск выполняется через Keenable — поисковый сервис."
+  },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Начало скачивания..."
   },

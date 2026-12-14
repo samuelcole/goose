@@ -4742,6 +4742,9 @@
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "このコンピューター上でプライベートに動作します。"
   },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "ウェブ検索は検索サービスの Keenable に送信されます。"
+  },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "ダウンロードを開始中..."
   },
