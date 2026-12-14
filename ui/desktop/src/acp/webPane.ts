@@ -2255,3 +2255,5 @@ export function resetWebPaneForTests(): void {
   opensInFlight.clear();
   mainLoading.clear();
 }
+
+export async function restoreWebPane(_sessionId: string): Promise<void> {}
