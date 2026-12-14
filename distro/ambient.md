@@ -1,6 +1,6 @@
 # Ambient context and turns Skink starts itself
 
-Status: phase 1 of a spike (SKK-165). Nothing here ships in the app yet.
+Status: phase 1 of a spike (SKK-165), and the parts of a follow-up spike that don't depend on any other app (SKK-263). Nothing here is switched on in the app yet.
 
 A personal agent should share context with its user, instead of needing the user to keep providing it. A prompt from the user is one trigger for a turn, not the only one. This spike asks what becomes possible when Skink can observe a conversation the user lets it observe, and decide for itself whether it has something worth saying.
 
@@ -77,6 +77,24 @@ What earlier runs got wrong, and what changed:
 - **Hidden sessions:** goose's ACP server already supports them (`_meta.hidden`), with a chosen set of extensions. Separate sessions can run turns at the same time; a second prompt to a busy session is refused, not queued.
 - **Memory sources:** memory already told `observed` from `inferred` by source. This spike adds `conversation`.
 - **Places to show an intervention:** toasts (`toasts.tsx`) and question cards (`PendingQuestions`). Neither is wired up yet.
+
+## Reusable parts
+
+A later spike followed real conversations from a local Solstone journal, in the app. Skink won't ship anything that needs the user to install another app, so the spike was closed and only the parts that work with any source of speech were kept. None of them is switched on yet; they're kept for hearing conversations directly and for the away-activity stream.
+
+| Part | Where | What it does |
+|---|---|---|
+| Local model calls | `skink/ambient/ambientMain.ts`, `window.electron.ambient.complete` | The judge, reflection and summary run on Ollama from the main process, with no tools. Summaries run without thinking, capped at 600 tokens, with five minutes to answer: with thinking on and no cap, `gemma4:e4b` ran for minutes on an hour-long meeting, or never finished. |
+| Keeping a conversation | `memoryHost.retainConversation`, `window.electron.skinkMemory.retainConversation` | Keeps what was said with `conversation` provenance (id, title, lines) when memory is on. Main refuses a malformed reference before it reaches the memory server. |
+| Summaries | `skink/ambient/conversationSummary.ts`, `summaryPrompt` | Summarizes a finished conversation on the local model and keeps the summary as its own memory, found again by its conversation id. |
+| Splitting speech | `skink/ambient/conversationSplitter.ts` | Turns timestamped lines into the conversation events above: five minutes of silence ends a conversation. A transcriber can fall far behind, so a conversation ended for quiet is picked back up when later lines show no real gap. |
+| Note cards | `components/Notes/NoteCard.tsx` | A short note with its sources and age. Opening it shows each source's summary and what was said; Ask about this starts a chat with all of it. |
+
+What the spike learned:
+
+- **Numbered speakers aren't people.** Transcribers number speakers per conversation, so "Speaker 2" in two conversations is usually two people. The judge and reflection prompts now say so, and the summary calls them "someone".
+- **Summaries were good enough to find a conversation again, not to replace notes.** Against notes the user took with another tool on three real meetings, local summaries covered roughly half to four in five of the topics, once swapped who owned a follow-up, and repeated a misheard name that the other tool had misheard too.
+- **A note's age matters more than its kind.** "23 minutes ago" read better than a label like "From before".
 
 ## Prior art
 
