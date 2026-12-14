@@ -28,6 +28,12 @@ import { takePaneFromAgent, paneRefusalText, resetPaneControlForTests } from './
 import { answerPromptRequest, endPromptSessions } from './pagePrompts';
 import { traceAction, traceOpen, traceRead } from './mapInduction';
 import { BOT_CHECK_NOTE, isBotCheck } from './botCheck';
+import {
+  isSearchResultsPage,
+  outlineWithoutAiOverview,
+  SEARCH_RESULTS_NOTE,
+  textWithoutAiOverview,
+} from './searchResults';
 import { pagesMcpServer } from './pagesServer';
 import {
   learnedMapsOn,
@@ -1204,7 +1210,13 @@ async function readWebPaneTool(
   traceRead(sessionId, page.url, page.title);
   const read: LongRead = { url: page.url, title: page.title, parts: [] };
   const selection = shownOrIndexed('selected text', page.selection, 'webpane_read', read);
-  const body = shownOrIndexed('page text', page.text, 'webpane_read', read);
+  const searchResults = isSearchResultsPage(page.url);
+  const body = shownOrIndexed(
+    'page text',
+    searchResults ? textWithoutAiOverview(page.text) : page.text,
+    'webpane_read',
+    read
+  );
   keepLongRead(sessionId, 'webpane_read', read);
   const part = args.part === undefined ? undefined : longReadPart(read, 'webpane_read', args.part);
   if (part) return part;
@@ -1218,6 +1230,7 @@ async function readWebPaneTool(
       selection ? `Selected text:\n${selection}` : 'Nothing is selected.',
       levelLine(sessionId, origin),
       ...(isBotCheck(page.url, page.title) ? [BOT_CHECK_NOTE] : []),
+      ...(searchResults ? [SEARCH_RESULTS_NOTE] : []),
       `Page text:\n${body}`,
     ].join('\n\n'),
   };
@@ -1261,9 +1274,10 @@ async function snapshotWebPaneTool(
   const origin = parseWebUrl(snapshot.url)?.origin ?? snapshot.url;
   traceRead(sessionId, snapshot.url, snapshot.title);
   const read: LongRead = { url: snapshot.url, title: snapshot.title, parts: [] };
+  const searchResults = isSearchResultsPage(snapshot.url);
   const outline = shownOrIndexed(
     'outline',
-    snapshot.outline,
+    searchResults ? outlineWithoutAiOverview(snapshot.outline) : snapshot.outline,
     'webpane_snapshot',
     read,
     outlinePart
@@ -1281,6 +1295,7 @@ async function snapshotWebPaneTool(
       ...(settled ? [] : [STILL_LOADING_NOTE]),
       levelLine(sessionId, origin),
       ...(isBotCheck(snapshot.url, snapshot.title) ? [BOT_CHECK_NOTE] : []),
+      ...(searchResults ? [SEARCH_RESULTS_NOTE] : []),
       'Refs like [ref=e7] name elements on this page until it changes; use them with webpane_point or webpane_act, never in what you tell the user.',
       outline,
       ...(snapshot.truncated

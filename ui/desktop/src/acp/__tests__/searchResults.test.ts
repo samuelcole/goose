@@ -82,7 +82,7 @@ describe('textWithoutAiOverview', () => {
     const text = textWithoutAiOverview(RESULTS_TEXT);
     expect(text).not.toMatch(/8 to 10 hours of sleep\n/);
     expect(text).not.toMatch(/Why It Matters|AI responses may include mistakes|Videos help/);
-    expect(text).toContain('[Google\'s AI Overview was here, left out.]');
+    expect(text).toContain("[Google's AI Overview was here, left out.]");
     expect(text).toContain('Search Results\n[Google');
     expect(text).toContain('left out.]\nPeople also ask\nHow much sleep');
     expect(text).toContain('Most teens need about 8 to 10 hours of sleep each night.');
@@ -121,7 +121,7 @@ describe('outlineWithoutAiOverview', () => {
     );
   });
 
-  it('stops where the overview\'s container closes, when no section follows', () => {
+  it("stops where the overview's container closes, when no section follows", () => {
     const outline = outlineWithoutAiOverview(
       [
         '  - main [ref=e35]',
