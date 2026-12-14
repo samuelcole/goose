@@ -966,7 +966,11 @@ describe('web pane', () => {
       text: string;
       isError?: boolean;
     };
-    expect(electronWebPane.point).toHaveBeenCalledWith('s1', 'e1', 'https://shop.example');
+    expect(electronWebPane.point).toHaveBeenCalledWith(
+      's1',
+      { ref: 'e1' },
+      'https://shop.example'
+    );
     expect(result.isError).toBeFalsy();
     expect(receipts.receiptsForOrigin('https://shop.example')).toHaveLength(before);
   });
@@ -981,18 +985,87 @@ describe('web pane', () => {
     expect(result.text).toMatch(/never its ref/);
   });
 
-  it("won't point when the user only wants guiding there, and says so in plain words", async () => {
+  it('points even where the user only wants guiding, since pointing changes nothing on the site', async () => {
     await webPane.attachPagesSession('s1');
     await showPage();
     levels.setOriginPrefs('https://shop.example', { ceiling: 1, askBeforeRaising: true });
+    electronWebPane.point.mockResolvedValueOnce({ ok: true });
     const result = (await callPaneTool('webpane_point', { ref: 'e1' })) as {
       text: string;
       isError?: boolean;
     };
+    expect(result.isError).toBeFalsy();
+    expect(electronWebPane.point).toHaveBeenCalledTimes(1);
+  });
+
+  it('points at a quoted passage of the page, with no snapshot', async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    electronWebPane.point.mockResolvedValueOnce({ ok: true });
+    const result = (await callPaneTool('webpane_point', {
+      text: 'dash twice over the bridge southwest of the Tower',
+    })) as { text: string; isError?: boolean };
+    expect(electronWebPane.point).toHaveBeenCalledWith(
+      's1',
+      { text: 'dash twice over the bridge southwest of the Tower' },
+      'https://shop.example'
+    );
+    expect(result.isError).toBeFalsy();
+    expect(result.text).toMatch(/stays highlighted/);
+  });
+
+  it("tells the agent how to retry when a quoted passage isn't on the page", async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    electronWebPane.point.mockResolvedValueOnce({ ok: false, reason: 'notFound' });
+    const result = (await callPaneTool('webpane_point', { text: 'not on the page' })) as {
+      text: string;
+      isError?: boolean;
+    };
     expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/exact/);
+    expect(result.text).toMatch(/webpane_read/);
+  });
+
+  it('asks for exactly one of a passage or a ref', async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    for (const args of [{}, { text: 'a passage here', ref: 'e1' }, { text: 'x'.repeat(501) }]) {
+      const result = (await callPaneTool('webpane_point', args)) as { isError?: boolean };
+      expect(result.isError).toBe(true);
+    }
     expect(electronWebPane.point).not.toHaveBeenCalled();
-    expect(result.text).toMatch(/point/);
-    expect(result.text).not.toMatch(/level \d|\b[1-4]\b/i);
+  });
+
+  it('opens a page with a passage already in view and highlighted', async () => {
+    await webPane.attachPagesSession('s1');
+    grants.requestGrant('s1', 'https://shop.example');
+    grants.getGrantPrompt()!.answer('always');
+    electronWebPane.point.mockResolvedValueOnce({ ok: true });
+    const result = (await callPaneTool('webpane_open', {
+      url: 'https://shop.example/guide',
+      show: 'Save at Obmuer Temple',
+    })) as { text: string };
+    expect(electronWebPane.point).toHaveBeenCalledWith(
+      's1',
+      { text: 'Save at Obmuer Temple' },
+      'https://shop.example'
+    );
+    expect(JSON.parse(result.text).shown).toBe(true);
+  });
+
+  it("opens the page anyway, and says so, when the passage to show isn't there", async () => {
+    await webPane.attachPagesSession('s1');
+    electronWebPane.point.mockResolvedValueOnce({ ok: false, reason: 'notFound' });
+    const result = (await callPaneTool('webpane_open', {
+      url: 'https://shop.example/guide',
+      show: 'Not on this page',
+    })) as { text: string; isError?: boolean };
+    expect(result.isError).toBeFalsy();
+    const fields = JSON.parse(result.text);
+    expect(fields.url).toBe('https://shop.example/guide');
+    expect(fields.shown).toBe(false);
+    expect(fields.note).toMatch(/webpane_point/);
   });
 
   it('asks for a fresh snapshot when a ref no longer names anything', async () => {

@@ -161,11 +161,13 @@ vi.mock('../utils/logger', () => ({ default: { error: vi.fn() } }));
 vi.mock('../webPaneInspect', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../webPaneInspect')>()),
   pointAt: vi.fn(),
+  pointAtPassage: vi.fn(),
+  clearHighlight: vi.fn(async () => {}),
 }));
 
 import { ipcMain } from 'electron';
 import log from '../utils/logger';
-import { pointAt } from '../webPaneInspect';
+import { clearHighlight, pointAt, pointAtPassage } from '../webPaneInspect';
 import { actOn, type ActResult } from '../webPaneAct';
 import { registerWebPaneIpc, type WebPaneEvent } from '../webPaneMain';
 
@@ -397,11 +399,67 @@ describe('webPaneMain observed events', () => {
       'web-pane:point',
       { sender: owner },
       sessionId,
-      'e1',
+      { ref: 'e1' },
       'https://shop.example'
     );
     expect(result).toEqual({ ok: false, reason: 'failed' });
     expect(vi.mocked(log.error).mock.calls[0].join(' ')).toMatch(/point.*Internal error/);
+  });
+
+  it('points at a quoted passage, and never logs the passage', async () => {
+    const page = await openPane(owner, sessionId, 'https://shop.example/');
+    vi.mocked(log.error).mockClear();
+    vi.mocked(pointAtPassage).mockResolvedValueOnce({ ok: true });
+    const result = await invoke(
+      'web-pane:point',
+      { sender: owner },
+      sessionId,
+      { text: 'the bridge southwest' },
+      'https://shop.example'
+    );
+    expect(result).toEqual({ ok: true });
+    expect(pointAtPassage).toHaveBeenCalledWith(
+      page,
+      expect.anything(),
+      'the bridge southwest',
+      'https://shop.example'
+    );
+    vi.mocked(pointAtPassage).mockResolvedValueOnce({
+      ok: false,
+      reason: 'failed',
+      error: 'Internal error',
+    });
+    await invoke(
+      'web-pane:point',
+      { sender: owner },
+      sessionId,
+      { text: 'my secret words' },
+      'https://shop.example'
+    );
+    expect(vi.mocked(log.error).mock.calls.join(' ')).not.toMatch(/secret/);
+  });
+
+  it("refuses a point that names neither a ref nor a passage", async () => {
+    await openPane(owner, sessionId, 'https://shop.example/');
+    for (const target of [null, 'e1', {}, { ref: 1 }]) {
+      const result = await invoke(
+        'web-pane:point',
+        { sender: owner },
+        sessionId,
+        target,
+        'https://shop.example'
+      );
+      expect(result).toEqual({ ok: false, reason: 'stale' });
+    }
+  });
+
+  it("takes the agent's highlight down when the user scrolls, clicks or types in the page", async () => {
+    const page = await openPane(owner, sessionId, 'https://shop.example/');
+    vi.mocked(clearHighlight).mockClear();
+    page.emit('input-event', {}, { type: 'mouseMove' });
+    expect(clearHighlight).not.toHaveBeenCalled();
+    page.emit('input-event', {}, { type: 'mouseWheel' });
+    expect(clearHighlight).toHaveBeenCalledWith(page, expect.anything());
   });
 
   it('drops events over 20 observed events per second for one pane', async () => {
