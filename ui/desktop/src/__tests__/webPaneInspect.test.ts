@@ -143,6 +143,35 @@ describe('reading the tree and pointing, in main', () => {
     expect(page.sent.filter((sent) => sent.method === 'Overlay.highlightNode')).toHaveLength(0);
   });
 
+  it('takes down a highlight the user moved on from while Chromium was drawing it', async () => {
+    const page = target(NODES);
+    const state = newInspectState();
+    await snapshotPage(page, state, 10_000);
+    const original = page.debugger.sendCommand.getMockImplementation()!;
+    page.debugger.sendCommand.mockImplementation(async (method, params) => {
+      const answer = await original(method, params);
+      if (method === 'Overlay.highlightNode') await clearHighlight(page, state);
+      return answer;
+    });
+    await pointAt(page, state, 'e1');
+    const overlay = page.sent
+      .map((sent) => sent.method)
+      .filter((method) => method.startsWith('Overlay.h'));
+    expect(overlay).toEqual(['Overlay.highlightNode', 'Overlay.hideHighlight']);
+  });
+
+  it("doesn't draw a passage's highlight when the user moved on while it was being found", async () => {
+    const page = target(NODES);
+    const state = newInspectState();
+    const original = page.debugger.sendCommand.getMockImplementation()!;
+    page.debugger.sendCommand.mockImplementation(async (method, params) => {
+      if (method === 'Runtime.evaluate') await clearHighlight(page, state);
+      return original(method, params);
+    });
+    await pointAtPassage(page, state, 'the bridge', 'https://shop.example');
+    expect(page.sent.map((sent) => sent.method)).not.toContain('Overlay.highlightNode');
+  });
+
   it('finds a quoted passage in a script world the page cannot see, then scrolls to it and highlights it', async () => {
     const page = target(NODES);
     const state = newInspectState();

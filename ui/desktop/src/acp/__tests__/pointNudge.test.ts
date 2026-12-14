@@ -87,7 +87,17 @@ describe('noticing a turn that read a page and never pointed', () => {
     startPointNudge(S);
     expect(nudgeRefusal(S, 'webpane_point')).toBeNull();
     expect(nudgeRefusal(S, 'webpane_read')).toBeNull();
-    for (const name of ['webpane_open', 'webpane_act', 'webpane_close', 'webpane_tool_run']) {
+    expect(nudgeRefusal(S, 'webpane_snapshot')).toBeNull();
+    for (const name of [
+      'webpane_open',
+      'webpane_act',
+      'webpane_close',
+      'webpane_tool_run',
+      'set_site_level',
+      'webpane_tool_save',
+      'webpane_map_save',
+      'shop_example__add_to_cart',
+    ]) {
       expect(nudgeRefusal(S, name)).toMatch(/only point/);
     }
     endPointNudge(S);

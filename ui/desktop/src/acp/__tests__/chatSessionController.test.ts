@@ -837,6 +837,7 @@ describe('ending a page turn with the answer in view', () => {
     vi.mocked(acpPromptHiddenTurn).mockRejectedValueOnce(new Error('boom'));
     const onFinish = await submit();
     expect(onFinish).toHaveBeenCalledWith({ status: 'completed' });
+    expect(nudgeRefusal(SESSION_ID, 'webpane_open')).toBeNull();
   });
 
   it('stops without finishing when the user stops the nudge', async () => {

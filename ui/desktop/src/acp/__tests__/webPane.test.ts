@@ -1085,6 +1085,58 @@ describe('web pane', () => {
     expect(fields.note).not.toMatch(/as written/);
   });
 
+  it("says Skink failed, not that the quote was wrong, when show couldn't be pointed at", async () => {
+    await webPane.attachPagesSession('s1');
+    for (const answer of [{ ok: false, reason: 'failed' }, null]) {
+      electronWebPane.point.mockResolvedValueOnce(answer);
+      const result = (await callPaneTool('webpane_open', {
+        url: 'https://shop.example/guide',
+        show: 'Save at Obmuer Temple',
+      })) as { text: string };
+      const fields = JSON.parse(result.text);
+      expect(fields.shown).toBe(false);
+      expect(fields.note).not.toMatch(/as written/);
+    }
+  });
+
+  it('points at a passage, and opens with one shown, where the user only wants guiding', async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    levels.setOriginPrefs('https://shop.example', { ceiling: 1, askBeforeRaising: true });
+    electronWebPane.point.mockResolvedValue({ ok: true });
+    const pointed = (await callPaneTool('webpane_point', { text: 'a passage here' })) as {
+      isError?: boolean;
+    };
+    const opened = (await callPaneTool('webpane_open', {
+      url: 'https://shop.example/guide',
+      show: 'a passage here',
+    })) as { text: string };
+    electronWebPane.point.mockReset();
+    expect(pointed.isError).toBeFalsy();
+    expect(JSON.parse(opened.text).shown).toBe(true);
+  });
+
+  it('notes a real read of the pane, so a turn that never points afterwards gets the nudge', async () => {
+    await webPane.attachPagesSession('s1');
+    await showPage();
+    nudge.startPointTurn('s1');
+    try {
+      electronWebPane.read.mockResolvedValueOnce({
+        url: 'https://shop.example/books/ghost-squad',
+        title: 'Ghost Squad',
+        text: 'Some text',
+        selection: '',
+      });
+      await callPaneTool('webpane_read');
+      expect(nudge.pointNudgeNeeded('s1')).toBe(true);
+      electronWebPane.point.mockResolvedValueOnce({ ok: true });
+      await callPaneTool('webpane_point', { text: 'Some text' });
+      expect(nudge.pointNudgeNeeded('s1')).toBe(false);
+    } finally {
+      nudge.endPointTurn('s1');
+    }
+  });
+
   it("opens the page anyway, and says so, when the passage to show isn't there", async () => {
     await webPane.attachPagesSession('s1');
     electronWebPane.point.mockResolvedValueOnce({ ok: false, reason: 'notFound' });

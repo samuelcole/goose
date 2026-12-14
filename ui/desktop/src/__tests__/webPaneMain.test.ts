@@ -462,6 +462,17 @@ describe('webPaneMain observed events', () => {
     expect(clearHighlight).toHaveBeenCalledWith(page, expect.anything());
   });
 
+  it("takes the agent's highlight down when the page navigates, in the document or to another", async () => {
+    const page = await openPane(owner, sessionId, 'https://shop.example/');
+    vi.mocked(clearHighlight).mockClear();
+    page.emit('did-start-navigation', { isMainFrame: false, isSameDocument: false });
+    expect(clearHighlight).not.toHaveBeenCalled();
+    page.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false });
+    expect(clearHighlight).toHaveBeenCalledTimes(1);
+    page.emit('did-navigate-in-page', {}, 'https://shop.example/#reviews', true);
+    expect(clearHighlight).toHaveBeenCalledTimes(2);
+  });
+
   it('drops events over 20 observed events per second for one pane', async () => {
     const page = await openPane(owner, sessionId, 'https://shop.example/');
     registerDocument(page, 'doc-1');

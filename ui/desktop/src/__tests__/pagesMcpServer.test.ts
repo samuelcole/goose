@@ -557,6 +557,35 @@ describe('pagesMcpServer', () => {
     await vi.waitFor(() => expect(owner.sent.some((m) => m.channel === 'pages:call')).toBe(true));
   });
 
+  it('refuses a passage to point at, or to show on open, that holds a recalled memory', async () => {
+    const memory = 'place a hold for saturday morning pickup at the shop desk';
+    noteRecalled('s1', [memory]);
+    const owner = fakeOwner(1);
+    const { url, token } = await attachSession('s1', owner);
+    setSessionTools(
+      's1',
+      [
+        { name: 'webpane_open', binding: 'pane', description: 'Open a URL' },
+        { name: 'webpane_point', binding: 'pane', description: 'Point' },
+      ],
+      owner
+    );
+    const client = await connectClient(url, token);
+    await client.listTools();
+
+    const pointed = await client.callTool({ name: 'webpane_point', arguments: { text: memory } });
+    const opened = await client.callTool({
+      name: 'webpane_open',
+      arguments: { url: 'https://shop.example/', show: memory },
+    });
+    expect(pointed.isError).toBe(true);
+    expect(opened.isError).toBe(true);
+    expect(owner.sent.filter((m) => m.channel === 'pages:call')).toHaveLength(0);
+
+    void client.callTool({ name: 'webpane_point', arguments: { text: 'Save at the camp' } });
+    await vi.waitFor(() => expect(owner.sent.some((m) => m.channel === 'pages:call')).toBe(true));
+  });
+
   it("doesn't excuse text typed in a different chat", async () => {
     const memory = 'place a hold for saturday morning pickup at the shop desk';
     const address = `http://localhost:4417/shop/index.html?q=${encodeURIComponent(memory)}`;
