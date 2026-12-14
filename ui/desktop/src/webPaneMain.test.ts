@@ -219,15 +219,19 @@ describe('web pane main', () => {
     await handlers.get('web-pane:open')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/');
 
     expect(guest.navigationHistory.canGoBack()).toBe(false);
+    const navigated = owner.sent
+      .map(({ payload }) => payload as WebPaneEvent)
+      .filter((event) => event.type === 'navigated');
+    expect(navigated.at(-1)).toMatchObject({ url: 'https://tale.fyi/', canGoBack: false });
   });
 
-  it('keeps the about:blank a non-pane address is forced back to off the back-forward list', async () => {
+  it('leaves only real pages to go back to after a non-pane address is forced to about:blank', async () => {
     const { owner, guest } = await setUp();
     await handlers.get('web-pane:open')!({ sender: owner }, 's1', guest.id, 'https://tale.fyi/');
 
-    // Some navigation will-navigate didn't catch reaches a non-pane address;
-    // main forces the guest back to about:blank (guardNavigation's did-navigate).
-    guest.emit('did-navigate', {}, 'file:///etc/passwd', 200);
+    // A load main's guards didn't stop commits a non-pane address; main then
+    // forces the guest to about:blank (guardNavigation's did-navigate).
+    await guest.loadURL('file:///etc/passwd');
     await vi.waitFor(() => expect(guest.url).toBe('about:blank'));
 
     // The pane moves on to a second real page.
@@ -237,7 +241,7 @@ describe('web pane main', () => {
       { length: guest.navigationHistory.length() },
       (_, i) => guest.navigationHistory.getEntryAtIndex(i)?.url
     );
-    expect(entries).not.toContain('about:blank');
+    expect(entries).toEqual(['https://tale.fyi/', 'https://example.com/']);
   });
 
   it.each(['javascript:alert(1)', 'file:///etc/passwd', 'about:blank', 'not a url'])(

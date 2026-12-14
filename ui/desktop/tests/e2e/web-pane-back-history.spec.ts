@@ -2,9 +2,8 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { test, expect } from './fixtures';
 
-// SKK-196: a pane's initial about:blank, and the one it's forced back to when
-// it reaches a non-pane address, are never pages anyone asked to see. Neither
-// should ever be a stop on Back, in the running app.
+// A pane's <webview> starts on about:blank, which is never a page anyone asked
+// to see: Back on the first real page must do nothing, in the running app.
 
 const PAGES: Record<string, string> = {
   '/first': '<!doctype html><title>First</title><p>The first real page.</p>',

@@ -57,7 +57,7 @@ const { FakeWebContents, guests, appHooks } = vi.hoisted(() => {
     title = '';
     destroyed = false;
     // This suite doesn't assert on back/forward state; the fixed shape just
-    // has to satisfy webPaneMain's own pruneBlankHistory, which runs on every
+    // has to satisfy webPaneMain's own pruneNonWebHistory, which runs on every
     // did-navigate (see webPaneMain.test.ts for the real history tracking).
     navigationHistory = {
       length: () => 1,
