@@ -1857,8 +1857,9 @@ async function openForApp(
   try {
     const guestId = await guestFor(sessionId);
     if (guestId === null) return 'failed';
-    // The user or agent asked for another page while the pane was starting.
-    if (panes.get(sessionId)?.url !== url) return 'superseded';
+    // The user or the agent asked for another page while the pane was
+    // starting. Their opens register in opensInFlight; the app's don't.
+    if (opensInFlight.has(sessionId) || panes.get(sessionId)?.url !== url) return 'superseded';
     const page = await window.electron.webPane.open(sessionId, guestId, url, { by: 'app' });
     adopted.add(sessionId);
     if (page.shown === false) return 'missing';
