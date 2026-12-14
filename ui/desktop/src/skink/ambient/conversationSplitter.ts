@@ -63,7 +63,7 @@ export function createConversationSplitter({
   return {
     current: () => current?.conversation ?? null,
 
-    /** New lines, in the order they were said, each given once. */
+    /** New lines, each given once. One delivered late stays in the conversation going on. */
     take(lines: SpokenLine[]): void {
       let batch: SpokenLine[] = [];
       const flush = () => {
@@ -89,7 +89,7 @@ export function createConversationSplitter({
         }
         current ??= begin(at);
         batch.push(line);
-        current.lastAt = at;
+        current.lastAt = Math.max(current.lastAt, at);
       }
       flush();
     },

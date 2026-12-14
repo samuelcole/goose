@@ -109,6 +109,16 @@ describe('createConversationSplitter', () => {
     expect(t.types()).toEqual(['started:c0', 'segment:c0', 'ended:c0', 'started:c1', 'segment:c1']);
   });
 
+  it('keeps time from the latest line when a transcriber delivers one late', () => {
+    const t = setup();
+    t.splitter.take([line(10, 10, 0, 'latest'), line(10, 5, 0, 'said earlier, delivered late')]);
+    t.splitter.take([line(10, 14, 0, 'four minutes after the latest')]);
+    expect(t.types()).toEqual(['started:c0', 'segment:c0', 'segment:c0']);
+    t.at(at(10, 22, 1)); // just under gap + lag after 10:10
+    t.splitter.tick();
+    expect(t.splitter.current()?.id).toBe('c0');
+  });
+
   it('ends the current conversation when stopped, and forgets it', () => {
     const t = setup();
     t.splitter.take([line(10, 5, 0, 'hello')]);

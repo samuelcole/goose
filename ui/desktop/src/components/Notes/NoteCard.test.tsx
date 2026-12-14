@@ -70,6 +70,30 @@ describe('NoteCard', () => {
     expect(summaryFor).toHaveBeenCalledTimes(1);
   });
 
+  it("starts closed for a different note, and never shows the last note's summary", async () => {
+    const user = userEvent.setup();
+    let finishLate: (text: string) => void = () => {};
+    const summaryFor = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<string>((resolve) => (finishLate = resolve)))
+      .mockResolvedValue('The second summary.');
+    const { rerender } = renderWithIntl(
+      <NoteCard note={note} summaryFor={summaryFor} onDismiss={vi.fn()} />
+    );
+    await user.click(screen.getByRole('button', { name: /Fred said/ }));
+
+    const other: Note = { ...note, id: 'note-1', note: 'Dana asked about a livestream.' };
+    rerender(<NoteCard note={other} summaryFor={summaryFor} onDismiss={vi.fn()} />);
+    const open = screen.getByRole('button', { name: /Dana asked/ });
+    expect(open).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(open);
+    expect(await screen.findByText('The second summary.')).toBeInTheDocument();
+    await act(async () => finishLate('The first summary, arriving late.'));
+    expect(screen.queryByText('The first summary, arriving late.')).not.toBeInTheDocument();
+    expect(summaryFor).toHaveBeenCalledTimes(2);
+  });
+
   it('dismisses', async () => {
     const user = userEvent.setup();
     const onDismiss = vi.fn();

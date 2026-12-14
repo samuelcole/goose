@@ -3,7 +3,7 @@
 // was said, and "Ask about this" starts a chat about it. The card never acts
 // on its own.
 import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigation } from '../../hooks/useNavigation';
 import { defineMessages, useIntl } from '../../i18n';
 import { startNewSession } from '../../sessions';
@@ -98,19 +98,32 @@ export default function NoteCard({
   const setView = useNavigation();
   const [open, setOpen] = useState(false);
   const [summaries, setSummaries] = useState<Summary[]>([]);
+  const [shownId, setShownId] = useState(note.id);
+  const noteId = useRef(note.id);
+  noteId.current = note.id;
   const age = useAge(note.at);
+
+  // A card given a different note starts afresh, so it never shows the last
+  // note's summaries against this one's sources.
+  if (shownId !== note.id) {
+    setShownId(note.id);
+    setOpen(false);
+    setSummaries([]);
+  }
 
   function toggle() {
     const opening = !open;
     setOpen(opening);
     if (!opening || summaries.length > 0) return;
     setSummaries(note.sources.map(() => ({ state: 'loading' })));
+    const forId = note.id;
     note.sources.forEach((source, i) => {
       void summaryFor(source)
         .catch(() => undefined)
-        .then((text) =>
-          setSummaries((all) => all.map((s, j) => (j === i ? { state: 'done', text } : s)))
-        );
+        .then((text) => {
+          if (noteId.current !== forId) return;
+          setSummaries((all) => all.map((s, j) => (j === i ? { state: 'done', text } : s)));
+        });
     });
   }
 

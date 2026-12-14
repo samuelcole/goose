@@ -1,6 +1,8 @@
 // Conversations Skink observes alongside the user, and what it may say about
 // them (SKK-165). Nothing here can act: an intervention is text with sources.
 
+import type { ConversationReference } from '../memory/types';
+
 export interface TranscriptLine {
   /** Position in the conversation's transcript, from 0. */
   index: number;
@@ -25,11 +27,8 @@ export type ConversationEvent =
   | { type: 'conversation.segment'; conversation: ConversationInfo; lines: TranscriptLine[] }
   | { type: 'conversation.ended'; conversation: ConversationInfo; endedAt: string };
 
-export interface ConversationSource {
-  id: string;
-  title: string;
-  lines: [number, number];
-}
+/** Where in a conversation a memory was said, as memory keeps it. */
+export type ConversationSource = ConversationReference;
 
 /** Memory provenance as the memory server returns it (distro/memory/CONTRACT.md). */
 export interface MemoryProvenance {
