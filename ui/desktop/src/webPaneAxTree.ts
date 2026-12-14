@@ -91,6 +91,23 @@ function propertyString(node: AxNode, name: string): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
+// Filters the raw query rather than going through URLSearchParams, which
+// would re-encode what's left (%20 to +, `flag` to `flag=`).
+function withoutTracking(search: string): string {
+  if (!search) return '';
+  const parts = search.slice(1).split('&');
+  const kept = parts.filter((part) => {
+    const key = part.split('=', 1)[0];
+    try {
+      return !isTrackingParam(decodeURIComponent(key.replace(/\+/g, ' ')));
+    } catch {
+      return true;
+    }
+  });
+  if (kept.length === parts.length) return search;
+  return kept.length > 0 ? `?${kept.join('&')}` : '';
+}
+
 // The address a link's `url` AX property resolves to, shortened and dropped
 // where showing it isn't worth the budget it costs. Tracking parameters come
 // off because they only cost space; a same-page anchor is left out because
@@ -106,23 +123,26 @@ function linkAddress(href: string | undefined, pageUrl: string): string | undefi
     return undefined;
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined;
+  const search = withoutTracking(url.search);
   try {
     const page = new URL(pageUrl);
     if (
       url.hash &&
       url.origin === page.origin &&
       url.pathname === page.pathname &&
-      url.search === page.search
+      search === withoutTracking(page.search)
     ) {
       return undefined;
     }
   } catch {
     // No page URL to compare against: keep the address as its own page.
   }
-  for (const key of [...url.searchParams.keys()]) {
-    if (isTrackingParam(key)) url.searchParams.delete(key);
-  }
-  const address = url.toString();
+  // Everything before the path (scheme, userinfo, host) as the URL has it; an
+  // IPv6 host keeps its brackets. Past the host, brackets are escaped so a page
+  // can't write a ref-like `[ref=e3]` into the line.
+  const head = url.href.slice(0, url.href.indexOf('/', url.protocol.length + 2));
+  const tail = `${url.pathname}${search}${url.hash}`.replace(/\[/g, '%5B').replace(/\]/g, '%5D');
+  const address = head + tail;
   return address.length > MAX_LINK_URL_CHARS ? undefined : address;
 }
 

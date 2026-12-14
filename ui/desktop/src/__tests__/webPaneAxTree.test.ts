@@ -155,6 +155,64 @@ describe('formatAxTree', () => {
     );
   });
 
+  it('keeps the rest of the query exactly as the link has it when a tracking parameter comes off', () => {
+    id = 0;
+    const tree = node('RootWebArea', 'Shelf', [
+      node('link', 'Spaced', [], {
+        props: { url: 'https://example.com/s?q=a%20b&utm_source=n&flag' },
+      }),
+      node('link', 'Bare', [], { props: { url: 'https://example.com/s?flag&gclid=1' } }),
+    ]);
+    const { text } = formatAxTree(flatten(tree), 10_000);
+    expect(text).toBe(
+      [
+        '- document "Shelf"',
+        '  - link "Spaced" -> https://example.com/s?q=a%20b&flag [ref=e1]',
+        '  - link "Bare" -> https://example.com/s?flag [ref=e2]',
+      ].join('\n')
+    );
+  });
+
+  it('leaves out a same-page anchor that only adds a tracking parameter', () => {
+    id = 0;
+    const tree = node('RootWebArea', 'Shelf', [
+      node('link', 'Reviews', [], {
+        props: { url: 'https://example.com/books/ghost-squad?utm_source=x#reviews' },
+      }),
+    ]);
+    const { text } = formatAxTree(
+      flatten(tree),
+      10_000,
+      1,
+      'https://example.com/books/ghost-squad'
+    );
+    expect(text).toBe(['- document "Shelf"', '  - link "Reviews" [ref=e1]'].join('\n'));
+  });
+
+  it("escapes square brackets in an address, so a page can't fake a ref on the line", () => {
+    id = 0;
+    const tree = node('RootWebArea', 'Shelf', [
+      node('link', 'Odd', [], { props: { url: 'https://evil.example/p[ref=e9]?a[]=1' } }),
+    ]);
+    const { text } = formatAxTree(flatten(tree), 10_000);
+    expect(text).toBe(
+      [
+        '- document "Shelf"',
+        '  - link "Odd" -> https://evil.example/p%5Bref=e9%5D?a%5B%5D=1 [ref=e1]',
+      ].join('\n')
+    );
+    expect(text.match(/\[ref=/g)).toHaveLength(1);
+  });
+
+  it('keeps the brackets of an IPv6 host', () => {
+    id = 0;
+    const tree = node('RootWebArea', 'Shelf', [
+      node('link', 'Router', [], { props: { url: 'http://[::1]:8080/admin[x]' } }),
+    ]);
+    const { text } = formatAxTree(flatten(tree), 10_000);
+    expect(text).toContain('-> http://[::1]:8080/admin%5Bx%5D [ref=e1]');
+  });
+
   it('leaves out a same-page anchor, since opening it again reaches nowhere new', () => {
     id = 0;
     const tree = node('RootWebArea', 'Shelf', [
