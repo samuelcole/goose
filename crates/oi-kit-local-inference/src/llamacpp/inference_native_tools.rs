@@ -5,6 +5,7 @@ use serde_json::Value;
 use std::borrow::Cow;
 use uuid::Uuid;
 
+use super::super::dropped_tool_call::recover_dropped_tool_call;
 use super::super::finalize_usage;
 use super::super::thinking_budget::ThinkingBudgetTracker;
 use super::super::thinking_output::ThinkingOutputFilter;
@@ -203,7 +204,11 @@ pub(super) fn generate_with_native_tools(
     //   1. Extract thinking and attach it to per-tool-request messages
     //   2. Enable merge_split_tool_call_messages to reconstruct the standard
     //      OpenAI format (one assistant msg with N tool_calls, then N tool results)
-    let tool_call_contents = extract_oai_tool_call_contents(&accumulated_tool_calls);
+    let tool_call_contents = tool_call_contents_for_turn(
+        &accumulated_tool_calls,
+        &template_result.generation_prompt,
+        &generated_text,
+    );
     if !tool_call_contents.is_empty() {
         let mut contents: Vec<MessageContent> = Vec::new();
         if !output_filter.accumulated_thinking().is_empty() {
@@ -296,6 +301,27 @@ fn extract_oai_tool_call_contents(deltas: &[Value]) -> Vec<MessageContent> {
             Some(MessageContent::tool_request(id, Ok(tool_call)))
         })
         .collect()
+}
+
+/// One turn's tool-request contents: the streaming parser's own deltas,
+/// falling back to a recovered call when the model asked to call something
+/// outside the tools it was offered and the grammar dropped it entirely (so
+/// `accumulated_tool_calls` came back empty, never partially filled).
+fn tool_call_contents_for_turn(
+    accumulated_tool_calls: &[Value],
+    generation_prompt: &str,
+    generated_text: &str,
+) -> Vec<MessageContent> {
+    if accumulated_tool_calls.is_empty() {
+        if let Some(result) = recover_dropped_tool_call(generation_prompt, generated_text) {
+            return vec![MessageContent::tool_request(
+                Uuid::new_v4().to_string(),
+                result,
+            )];
+        }
+    }
+
+    extract_oai_tool_call_contents(accumulated_tool_calls)
 }
 
 #[cfg(test)]
@@ -414,5 +440,61 @@ mod tests {
             }
             _ => panic!("Expected ToolRequest"),
         }
+    }
+
+    const GENERATION_PROMPT: &str = "<|turn>model\n";
+
+    #[test]
+    fn recovers_a_dropped_call_when_no_deltas_arrived() {
+        let text = "…I will start by calling `web-search`.<channel|><|tool_call>call:web-search{query:<|\"|>Oscar contenders 2026<|\"|>}<tool_call|>";
+        let contents = tool_call_contents_for_turn(&[], GENERATION_PROMPT, text);
+        assert_eq!(contents.len(), 1);
+        assert_eq!(get_content_tool_call_name(&contents[0]), "web-search");
+        let args = get_content_tool_call_args(&contents[0]).unwrap();
+        assert_eq!(args.get("query").unwrap(), "Oscar contenders 2026");
+    }
+
+    #[test]
+    fn a_real_delta_is_never_duplicated_by_recovery() {
+        let deltas = vec![
+            json!({"index": 0, "id": "call_1", "function": {"name": "developer__shell", "arguments": "{\"command\": \"ls\"}"}}),
+        ];
+        let text = "<channel|><|tool_call>call:web-search{query:<|\"|>x<|\"|>}<tool_call|>";
+        let contents = tool_call_contents_for_turn(&deltas, GENERATION_PROMPT, text);
+        assert_eq!(contents.len(), 1);
+        assert_eq!(get_content_tool_call_name(&contents[0]), "developer__shell");
+    }
+
+    #[test]
+    fn a_plain_answer_recovers_nothing() {
+        let contents = tool_call_contents_for_turn(&[], GENERATION_PROMPT, "Just a plain answer.");
+        assert!(contents.is_empty());
+    }
+
+    #[test]
+    fn a_cut_off_call_recovers_an_err_tool_request() {
+        let text = "<|tool_call>call:web-search{query:<|\"|>Oscar cont";
+        let contents = tool_call_contents_for_turn(&[], GENERATION_PROMPT, text);
+        assert_eq!(contents.len(), 1);
+        match &contents[0] {
+            MessageContent::ToolRequest(req) => {
+                assert!(req.tool_call.is_err());
+            }
+            _ => panic!("Expected ToolRequest"),
+        }
+    }
+
+    #[test]
+    fn a_dropped_malformed_delta_is_not_replaced_by_recovery() {
+        // A real delta arrived (accumulated_tool_calls is non-empty) but its
+        // arguments never parsed, so extract_oai_tool_call_contents drops it.
+        // Recovery must not step in just because the extracted contents came
+        // back empty: accumulated_tool_calls says a real call was attempted.
+        let deltas = vec![
+            json!({"index": 0, "id": "call_1", "function": {"name": "developer__shell", "arguments": "{\"command\": \"rm -rf"}}),
+        ];
+        let text = "<channel|><|tool_call>call:web-search{query:<|\"|>x<|\"|>}<tool_call|>";
+        let contents = tool_call_contents_for_turn(&deltas, GENERATION_PROMPT, text);
+        assert!(contents.is_empty());
     }
 }
