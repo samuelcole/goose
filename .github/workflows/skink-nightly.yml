@@ -80,7 +80,7 @@ jobs:
           ref: ${{ needs.check.outputs.sha }}
 
       # goose's own version stays whatever's checked into Cargo.toml at this commit: a nightly's
-      # build date describes Skink's app, not the goose it bundles (SKK-193).
+      # build date describes Skink's app, not the goose it bundles.
       - name: Set versions
         run: (cd ui/desktop && npm pkg set "version=${VERSION}")
 

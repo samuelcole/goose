@@ -21,7 +21,7 @@ It builds for Apple silicon only, with macOS 13 or later.
 - `Skink.zip`: the app, including the fork's `goose` built from the same commit.
 - `mac-update-requirements.json`: the version and minimum macOS, which the updater checks before offering an update.
 - The release title is the version: the build's UTC date, `YYYY.MMDD.HHMM` with the last two parts stripped of leading zeros so it parses as semver ([`scripts/nightly-version.sh`](../scripts/nightly-version.sh)), for example `2026.1212.435` for a build at 04:35 UTC on December 12, 2026. Two builds on the same day still sort in order, since the time is the patch number. The tag never moves to a new name, so the updater reads the version from the title. The workflow changes the title only after the new assets are uploaded, and the release notes repeat the version, so the build date is visible on the release itself even when GitHub's own "published" date doesn't move (the workflow reuses one release and replaces its assets).
-- This is Skink's own version, not goose's: the nightly workflow no longer touches `Cargo.toml`, so the `goose` it bundles keeps reporting whatever version is checked in at that commit (SKK-193). Nothing was found that compares goose's reported version for compatibility, so this is a pure decoupling, not a workaround for one.
+- This is Skink's own version, not goose's: the nightly workflow no longer touches `Cargo.toml`, so the `goose` it bundles keeps reporting whatever version is checked in at that commit.
 
 Releases on the fork are public. The release notes say which commit was built and how to install it, and nothing else.
 

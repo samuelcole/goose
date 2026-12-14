@@ -247,7 +247,7 @@ describe('verifyUpdateVersion', () => {
     );
   });
 
-  // SKK-193: nightlies moved from goose's own version plus a timestamp to the build's UTC date.
+  // Nightlies moved from goose-based versions to the build's UTC date.
   it('accepts a date-versioned update over a running app still on the old goose-based scheme', async () => {
     const { run } = plutil({ code: 0, output: '2026.1212.435\n' });
 

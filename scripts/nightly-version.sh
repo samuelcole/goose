@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # Prints a Skink nightly's version as its UTC build date: YYYY.MMDD.HHMM, with
-# the last two parts stripped of leading zeros so the result parses as semver
-# (SKK-193). Accepts a YYYYMMDDHHMM stamp to override "now", for tests.
+# the last two parts stripped of leading zeros so the result parses as semver.
+# Accepts a YYYYMMDDHHMM stamp to override "now", for tests.
 stamp=${1:-$(date -u +%Y%m%d%H%M)}
 
 year=${stamp:0:4}
