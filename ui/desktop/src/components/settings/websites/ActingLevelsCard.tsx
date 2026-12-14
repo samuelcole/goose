@@ -6,6 +6,7 @@ import {
   setOriginPrefs,
   setOverallPrefs,
   subscribeToLevels,
+  ACTING_LEVELS,
   type ActingLevel,
 } from '../../../acp/siteLevels';
 import { defineMessages, useIntl } from '../../../i18n';
@@ -35,7 +36,6 @@ const i18n = defineMessages({
   remove: { id: 'settings.acting.remove', defaultMessage: 'Remove' },
 });
 
-const LEVELS: ActingLevel[] = [1, 2, 3, 4];
 const SELECT =
   'rounded-md border border-border-primary bg-background-primary px-2 py-1 text-sm text-text-primary';
 
@@ -62,7 +62,7 @@ export default function ActingLevelsCard() {
               })
             }
           >
-            {LEVELS.map((level) => (
+            {ACTING_LEVELS.map((level) => (
               <option key={level} value={level}>
                 {label(level)}
               </option>
@@ -105,7 +105,7 @@ export default function ActingLevelsCard() {
                         })
                       }
                     >
-                      {LEVELS.map((level) => (
+                      {ACTING_LEVELS.map((level) => (
                         <option key={level} value={level}>
                           {label(level)}
                         </option>

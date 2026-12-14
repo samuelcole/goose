@@ -577,8 +577,8 @@ describe('the frame that shows the agent may drive the pane', () => {
     expect(frame()).toHaveAttribute('data-agent-driving', 'false');
   });
 
-  it.each([1, 2] as const)(
-    "doesn't show at level %i, where the agent only shows or points",
+  it.each([1] as const)(
+    "doesn't show at level %i, where the agent only guides",
     async (ceiling) => {
       const levels = await import('../../acp/siteLevels');
       levels.setOriginPrefs('https://tale.fyi', { ceiling, askBeforeRaising: true });
@@ -697,7 +697,7 @@ describe('handing the pane back after the user took it', () => {
     expect(pill()).not.toBeInTheDocument();
   });
 
-  it.each([1, 2] as const)(
+  it.each([1] as const)(
     "isn't offered at level %i, where the agent doesn't drive",
     async (ceiling) => {
       const levels = await import('../../acp/siteLevels');

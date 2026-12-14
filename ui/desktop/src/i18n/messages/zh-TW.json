@@ -14,9 +14,6 @@
   "acting.level1": {
     "defaultMessage": "只提供引導"
   },
-  "acting.level2": {
-    "defaultMessage": "指出重點"
-  },
   "acting.level3": {
     "defaultMessage": "經我同意後操作"
   },
@@ -4644,7 +4641,7 @@
     "defaultMessage": "未執行：此工具已不再保存。"
   },
   "siteToolsBench.refusedLimit": {
-    "defaultMessage": "未執行：在 {site} 上你只允許代理程式引導你或指出內容，而此工具會在網站上執行操作。可用網址旁的層級變更。"
+    "defaultMessage": "未執行：在 {site} 上你只允許代理程式引導你，而此工具會在網站上執行操作。可用網址旁的層級變更。"
   },
   "siteToolsBench.refusedMemoryOff": {
     "defaultMessage": "未執行：只有在 Skink 的記憶開啟時才會保存你的工具。"

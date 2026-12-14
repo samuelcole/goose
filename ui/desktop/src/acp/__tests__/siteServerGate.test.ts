@@ -29,7 +29,7 @@ describe("the level gate for a site's MCP server", () => {
   });
 
   it('lets reading through and refuses acting below level 3', async () => {
-    levels.setOverallPrefs({ ceiling: 2 });
+    levels.setOverallPrefs({ ceiling: 1 });
     expect(await answerGate(request('search', { readOnlyHint: true }))).toEqual({ allow: true });
     const refused = await answerGate(request('hold', { destructiveHint: false }));
     expect(refused).toMatchObject({ allow: false });

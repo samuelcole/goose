@@ -14,9 +14,6 @@
   "acting.level1": {
     "defaultMessage": "Bimbing saya sahaja"
   },
-  "acting.level2": {
-    "defaultMessage": "Tunjuk perkara"
-  },
   "acting.level3": {
     "defaultMessage": "Bertindak dengan kebenaran saya"
   },
@@ -4644,7 +4641,7 @@
     "defaultMessage": "Tidak dijalankan: alat ini tidak disimpan lagi."
   },
   "siteToolsBench.refusedLimit": {
-    "defaultMessage": "Tidak dijalankan: di {site} anda hanya membenarkan ejen anda membimbing atau menunjuk, dan alat ini bertindak di laman. Ubahnya dengan tahap di sebelah alamat."
+    "defaultMessage": "Tidak dijalankan: di {site} anda hanya membenarkan ejen anda membimbing, dan alat ini bertindak di laman. Ubahnya dengan tahap di sebelah alamat."
   },
   "siteToolsBench.refusedMemoryOff": {
     "defaultMessage": "Tidak dijalankan: alat anda disimpan hanya semasa memori Skink dihidupkan."

@@ -9,6 +9,7 @@ import {
   getActingPrefs,
   setOriginPrefs,
   subscribeToLevels,
+  ACTING_LEVELS,
   type ActingLevel,
 } from '../../acp/siteLevels';
 import { defineMessages, useIntl } from '../../i18n';
@@ -17,7 +18,6 @@ import { siteLabel, QuestionCard } from '../PendingQuestions/QuestionCard';
 
 const i18n = defineMessages({
   level1: { id: 'acting.level1', defaultMessage: 'Only guide me' },
-  level2: { id: 'acting.level2', defaultMessage: 'Point at things' },
   level3: { id: 'acting.level3', defaultMessage: 'Act with my OK' },
   level4: { id: 'acting.level4', defaultMessage: 'Just do it' },
   actionsTitle: {
@@ -45,11 +45,9 @@ const i18n = defineMessages({
   useOverall: { id: 'acting.useOverall', defaultMessage: 'Same as overall ({level})' },
 });
 
-const LEVELS: ActingLevel[] = [1, 2, 3, 4];
-
 export function useLevelLabel(): (level: ActingLevel) => string {
   const intl = useIntl();
-  const messages = { 1: i18n.level1, 2: i18n.level2, 3: i18n.level3, 4: i18n.level4 };
+  const messages = { 1: i18n.level1, 3: i18n.level3, 4: i18n.level4 };
   return (level) => intl.formatMessage(messages[level]);
 }
 
@@ -185,7 +183,7 @@ export function LevelStrip({ sessionId, origin }: { sessionId: string; origin: s
             changeLevel(sessionId, origin, Number(event.target.value) as ActingLevel, 'user')
           }
         >
-          {LEVELS.filter((option) => option <= ceiling).map((option) => (
+          {ACTING_LEVELS.filter((option) => option <= ceiling).map((option) => (
             <option key={option} value={option}>
               {label(option)}
             </option>
@@ -213,7 +211,7 @@ export function LevelStrip({ sessionId, origin }: { sessionId: string; origin: s
           <option value="overall">
             {intl.formatMessage(i18n.useOverall, { level: label(prefs.ceiling) })}
           </option>
-          {LEVELS.map((option) => (
+          {ACTING_LEVELS.map((option) => (
             <option key={option} value={option}>
               {label(option)}
             </option>

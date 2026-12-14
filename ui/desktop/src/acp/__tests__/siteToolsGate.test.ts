@@ -63,7 +63,7 @@ describe("the gate on the agent's own site tools", () => {
   });
 
   it('never lets a tool read only, whatever it claims: refused below act_with_ok', async () => {
-    levels.setOverallPrefs({ ceiling: 2 });
+    levels.setOverallPrefs({ ceiling: 1 });
     const call = offerMine({ readOnlyHint: true });
     const result = await callMine();
     expect(result.isError).toBe(true);
@@ -254,7 +254,7 @@ describe("don't ask again for one of the agent's own tools", () => {
 
   it("still refuses where the user's limit is under act_with_ok", async () => {
     (await toolGrants()).grantTool(ORIGIN, 'find_orders', 'rev-1');
-    levels.setOverallPrefs({ ceiling: 2 });
+    levels.setOverallPrefs({ ceiling: 1 });
     const call = offerMine({});
     const result = await callAt('rev-1');
     expect(result.isError).toBe(true);
@@ -348,7 +348,7 @@ describe("one of the agent's own tools saved as reading only", () => {
   });
 
   it('is held like any action without the revision it was checked at', async () => {
-    levels.setOverallPrefs({ ceiling: 2 });
+    levels.setOverallPrefs({ ceiling: 1 });
     const call = offerMine({});
     expect((await callReading(undefined)).isError).toBe(true);
     expect(call).not.toHaveBeenCalled();

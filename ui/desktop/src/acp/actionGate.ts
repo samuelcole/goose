@@ -64,19 +64,21 @@ type PromptRequest =
 // it's told, so numbers never leave the app.
 export const LEVEL_NAMES: Record<ActingLevel, string> = {
   1: 'guide',
-  2: 'point',
   3: 'act_with_ok',
   4: 'act_on_own',
 };
 
 const LEVEL_WORDS: Record<ActingLevel, string> = {
-  1: 'only guide the user',
-  2: 'point at things',
+  1: 'guide the user and point at things',
   3: "act with the user's OK",
   4: 'act on its own',
 };
 
+// "point" was a level of its own; the agent's maps and memories may still say it.
+const FORMER_NAMES: Record<string, ActingLevel> = { point: 1 };
+
 export function levelFromName(name: unknown): ActingLevel | undefined {
+  if (typeof name === 'string' && name in FORMER_NAMES) return FORMER_NAMES[name];
   const found = Object.entries(LEVEL_NAMES).find(([, value]) => value === name);
   return found ? (Number(found[0]) as ActingLevel) : undefined;
 }

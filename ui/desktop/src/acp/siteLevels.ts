@@ -2,7 +2,12 @@
 // The user sets a ceiling, overall and per origin; the agent works at a level
 // under it, per chat and origin. Level 5, destructive actions without asking,
 // isn't a level anyone can set: the gates (actionGate.ts, webPane.ts) always ask for those.
-export type ActingLevel = 1 | 2 | 3 | 4;
+// Level 2, "point at things", was merged into guiding once pointing worked at
+// every level; the numbers stay as they were so saved settings keep meaning
+// the same, and a saved 2 reads as 1.
+export type ActingLevel = 1 | 3 | 4;
+export const ACTING_LEVELS: readonly ActingLevel[] = [1, 3, 4];
+const MERGED_INTO_GUIDING = 2;
 
 export interface OriginPrefs {
   ceiling: ActingLevel;
@@ -33,12 +38,13 @@ const DEFAULTS: ActingPrefs = {
 };
 
 export function isActingLevel(value: unknown): value is ActingLevel {
-  return value === 1 || value === 2 || value === 3 || value === 4;
+  return value === 1 || value === 3 || value === 4;
 }
 
 function readOriginPrefs(value: unknown): OriginPrefs | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { ceiling, askBeforeRaising } = value as Record<string, unknown>;
+  const { ceiling: stored, askBeforeRaising } = value as Record<string, unknown>;
+  const ceiling = stored === MERGED_INTO_GUIDING ? 1 : stored;
   if (!isActingLevel(ceiling)) return null;
   return { ceiling, askBeforeRaising: askBeforeRaising !== false };
 }

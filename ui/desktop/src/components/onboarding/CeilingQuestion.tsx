@@ -5,6 +5,7 @@ import {
   getActingPrefs,
   setOverallPrefs,
   subscribeToLevels,
+  ACTING_LEVELS,
   type ActingLevel,
 } from '../../acp/siteLevels';
 import { defineMessages, useIntl } from '../../i18n';
@@ -19,16 +20,20 @@ const i18n = defineMessages({
   most: { id: 'onboarding.ceiling.most', defaultMessage: 'Does it for me' },
 });
 
-const LEVELS: ActingLevel[] = [1, 2, 3, 4];
-const MIN = LEVELS[0];
-const MAX = LEVELS[LEVELS.length - 1];
+// The slider moves by position, not by level number: the numbers skip the
+// level that was merged into guiding.
+const LAST = ACTING_LEVELS.length - 1;
 
-function clamp(level: number): ActingLevel {
-  return Math.min(MAX, Math.max(MIN, level)) as ActingLevel;
+function levelAt(index: number): ActingLevel {
+  return ACTING_LEVELS[Math.min(LAST, Math.max(0, index))];
+}
+
+function indexOf(level: ActingLevel): number {
+  return ACTING_LEVELS.indexOf(level);
 }
 
 function position(level: ActingLevel): string {
-  return `${((level - MIN) / (MAX - MIN)) * 100}%`;
+  return `${(indexOf(level) / LAST) * 100}%`;
 }
 
 export default function CeilingQuestion() {
@@ -46,7 +51,7 @@ export default function CeilingQuestion() {
     const { left, width } = event.currentTarget.getBoundingClientRect();
     if (width <= 0) return;
     const fraction = Math.min(1, Math.max(0, (event.clientX - left) / width));
-    choose(clamp(Math.round(MIN + fraction * (MAX - MIN))));
+    choose(levelAt(Math.round(fraction * LAST)));
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -63,12 +68,12 @@ export default function CeilingQuestion() {
 
   const onKeyDown = (event: KeyboardEvent) => {
     const next: Record<string, ActingLevel> = {
-      ArrowRight: clamp(ceiling + 1),
-      ArrowUp: clamp(ceiling + 1),
-      ArrowLeft: clamp(ceiling - 1),
-      ArrowDown: clamp(ceiling - 1),
-      Home: MIN,
-      End: MAX,
+      ArrowRight: levelAt(indexOf(ceiling) + 1),
+      ArrowUp: levelAt(indexOf(ceiling) + 1),
+      ArrowLeft: levelAt(indexOf(ceiling) - 1),
+      ArrowDown: levelAt(indexOf(ceiling) - 1),
+      Home: levelAt(0),
+      End: levelAt(LAST),
     };
     if (!(event.key in next)) return;
     event.preventDefault();
@@ -82,9 +87,9 @@ export default function CeilingQuestion() {
         role="slider"
         tabIndex={0}
         aria-label={question}
-        aria-valuemin={MIN}
-        aria-valuemax={MAX}
-        aria-valuenow={ceiling}
+        aria-valuemin={1}
+        aria-valuemax={ACTING_LEVELS.length}
+        aria-valuenow={indexOf(ceiling) + 1}
         aria-valuetext={label(ceiling)}
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}
@@ -98,7 +103,7 @@ export default function CeilingQuestion() {
           className="absolute left-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-background-inverse"
           style={{ width: position(ceiling) }}
         />
-        {LEVELS.map((level) => (
+        {ACTING_LEVELS.map((level) => (
           <span
             key={level}
             aria-hidden

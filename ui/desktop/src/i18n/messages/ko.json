@@ -14,9 +14,6 @@
   "acting.level1": {
     "defaultMessage": "안내만 하기"
   },
-  "acting.level2": {
-    "defaultMessage": "대상 가리키기"
-  },
   "acting.level3": {
     "defaultMessage": "내 승인 후 실행"
   },
@@ -4644,7 +4641,7 @@
     "defaultMessage": "실행되지 않음: 이 도구는 더 이상 보관되지 않습니다."
   },
   "siteToolsBench.refusedLimit": {
-    "defaultMessage": "실행되지 않음: {site}에서는 에이전트가 안내하거나 가리키기만 하도록 허용했는데, 이 도구는 사이트에서 작업합니다. 주소 옆의 수준에서 변경하세요."
+    "defaultMessage": "실행되지 않음: {site}에서는 에이전트가 안내만 하도록 허용했는데, 이 도구는 사이트에서 작업합니다. 주소 옆의 수준에서 변경하세요."
   },
   "siteToolsBench.refusedMemoryOff": {
     "defaultMessage": "실행되지 않음: 도구는 Skink의 메모리가 켜져 있을 때만 보관됩니다."

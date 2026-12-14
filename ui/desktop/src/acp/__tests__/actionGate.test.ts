@@ -81,7 +81,7 @@ describe('the level gate on page tools', () => {
   });
 
   it('refuses an acting tool below level 3, sends nothing and says why', async () => {
-    levels.setOverallPrefs({ ceiling: 2 });
+    levels.setOverallPrefs({ ceiling: 1 });
     const call = offer(ACT);
     const result = await callIt();
     expect(result.isError).toBe(true);
@@ -170,14 +170,14 @@ describe('site levels', () => {
 
   it("lets a site's own setting replace the overall one, and keeps the level under the ceiling", () => {
     levels.setOverallPrefs({ ceiling: 4 });
-    levels.setOriginPrefs('https://bank.example', { ceiling: 2, askBeforeRaising: true });
-    expect(levels.ceilingFor('https://bank.example')).toBe(2);
-    expect(levels.currentLevel('s1', 'https://bank.example')).toBe(2);
+    levels.setOriginPrefs('https://bank.example', { ceiling: 1, askBeforeRaising: true });
+    expect(levels.ceilingFor('https://bank.example')).toBe(1);
+    expect(levels.currentLevel('s1', 'https://bank.example')).toBe(1);
     expect(levels.currentLevel('s1', ORIGIN)).toBe(3);
 
     levels.changeLevel('s1', ORIGIN, 4, 'user');
-    levels.setOverallPrefs({ ceiling: 2 });
-    expect(levels.currentLevel('s1', ORIGIN)).toBe(2);
+    levels.setOverallPrefs({ ceiling: 1 });
+    expect(levels.currentLevel('s1', ORIGIN)).toBe(1);
   });
 
   it('persists preferences', () => {
@@ -282,5 +282,33 @@ describe('answering an approval card while the user holds the web pane', () => {
     (await nextPrompt()).answer('yes');
     await answer;
     expect(paneControl.agentMayDrivePane('s1')).toBe(false);
+  });
+});
+
+describe('one level for guiding and pointing', () => {
+  it('reads a saved "point at things" as guiding, overall and per site', () => {
+    localStorage.setItem(
+      'skink.acting',
+      JSON.stringify({
+        ceiling: 2,
+        askBeforeRaising: false,
+        origins: { 'https://bank.example': { ceiling: 2, askBeforeRaising: true } },
+      })
+    );
+    levels.reloadSiteLevelsForTests();
+    expect(levels.getActingPrefs()).toMatchObject({
+      ceiling: 1,
+      askBeforeRaising: false,
+      origins: { 'https://bank.example': { ceiling: 1, askBeforeRaising: true } },
+    });
+    localStorage.removeItem('skink.acting');
+    levels.reloadSiteLevelsForTests();
+  });
+
+  it('offers the agent three levels, and still understands "point" as guiding', () => {
+    expect(Object.values(gate.LEVEL_NAMES)).toEqual(['guide', 'act_with_ok', 'act_on_own']);
+    expect(gate.levelFromName('point')).toBe(1);
+    expect(gate.levelWords(1)).toMatch(/point/);
+    expect(levels.isActingLevel(2)).toBe(false);
   });
 });

@@ -14,9 +14,6 @@
   "acting.level1": {
     "defaultMessage": "Nur anleiten"
   },
-  "acting.level2": {
-    "defaultMessage": "Auf Dinge zeigen"
-  },
   "acting.level3": {
     "defaultMessage": "Mit meiner Zustimmung handeln"
   },
@@ -4644,7 +4641,7 @@
     "defaultMessage": "Nicht ausgeführt: Dieses Werkzeug ist nicht mehr gespeichert."
   },
   "siteToolsBench.refusedLimit": {
-    "defaultMessage": "Nicht ausgeführt: Auf {site} darf dein Agent dich nur anleiten oder auf Dinge zeigen, und dieses Werkzeug handelt auf der Website. Ändere das mit der Stufe neben der Adresse."
+    "defaultMessage": "Nicht ausgeführt: Auf {site} darf dein Agent dich nur anleiten, und dieses Werkzeug handelt auf der Website. Ändere das mit der Stufe neben der Adresse."
   },
   "siteToolsBench.refusedMemoryOff": {
     "defaultMessage": "Nicht ausgeführt: Deine Werkzeuge werden nur gespeichert, solange Skinks Gedächtnis an ist."

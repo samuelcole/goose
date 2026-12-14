@@ -14,9 +14,6 @@
   "acting.level1": {
     "defaultMessage": "Chỉ hướng dẫn tôi"
   },
-  "acting.level2": {
-    "defaultMessage": "Chỉ vào các mục"
-  },
   "acting.level3": {
     "defaultMessage": "Hành động khi tôi đồng ý"
   },
@@ -4644,7 +4641,7 @@
     "defaultMessage": "Không chạy: công cụ này không còn được lưu."
   },
   "siteToolsBench.refusedLimit": {
-    "defaultMessage": "Không chạy: trên {site} bạn chỉ cho phép tác nhân hướng dẫn hoặc chỉ vào mọi thứ, còn công cụ này thao tác trên trang. Thay đổi bằng mức bên cạnh địa chỉ."
+    "defaultMessage": "Không chạy: trên {site} bạn chỉ cho phép tác nhân hướng dẫn, còn công cụ này thao tác trên trang. Thay đổi bằng mức bên cạnh địa chỉ."
   },
   "siteToolsBench.refusedMemoryOff": {
     "defaultMessage": "Không chạy: công cụ của bạn chỉ được lưu khi bộ nhớ của Skink đang bật."
