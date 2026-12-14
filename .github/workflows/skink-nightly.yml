@@ -19,6 +19,7 @@ on:
     branches: [skink]
     paths:
       - .github/workflows/skink-nightly.yml
+      - scripts/nightly-version.sh
       - ui/desktop/forge.config.ts
       - ui/desktop/package.json
       - ui/desktop/src/skinkUpdateFeed.ts
@@ -52,8 +53,7 @@ jobs:
         run: |
           sha=$(git rev-parse HEAD)
           last=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/nightly" --jq .object.sha 2>/dev/null || true)
-          base=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
-          version="${base}-nightly.$(date -u +%Y%m%d%H%M)"
+          version=$(scripts/nightly-version.sh)
           echo "skink ${sha}, last nightly ${last:-none}, version ${version}"
           if [ "$sha" = "$last" ] && [ "$FORCE" != "true" ]; then
             echo "build=false" >> "$GITHUB_OUTPUT"
@@ -79,10 +79,10 @@ jobs:
         with:
           ref: ${{ needs.check.outputs.sha }}
 
+      # goose's own version stays whatever's checked into Cargo.toml at this commit: a nightly's
+      # build date describes Skink's app, not the goose it bundles (SKK-193).
       - name: Set versions
-        run: |
-          bash scripts/set-cargo-version.sh "$VERSION"
-          (cd ui/desktop && npm pkg set "version=${VERSION}")
+        run: (cd ui/desktop && npm pkg set "version=${VERSION}")
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:

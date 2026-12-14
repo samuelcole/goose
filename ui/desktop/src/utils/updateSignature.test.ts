@@ -246,4 +246,29 @@ describe('verifyUpdateVersion', () => {
       /was offered/
     );
   });
+
+  // SKK-193: nightlies moved from goose's own version plus a timestamp to the build's UTC date.
+  it('accepts a date-versioned update over a running app still on the old goose-based scheme', async () => {
+    const { run } = plutil({ code: 0, output: '2026.1212.435\n' });
+
+    await expect(
+      verifyUpdateVersion(PAYLOAD, '2026.1212.435', '1.63.0-nightly.202612120400', run)
+    ).resolves.toBeUndefined();
+  });
+
+  it('accepts a later same-day build over an earlier one', async () => {
+    const { run } = plutil({ code: 0, output: '2026.1212.900\n' });
+
+    await expect(
+      verifyUpdateVersion(PAYLOAD, '2026.1212.900', '2026.1212.435', run)
+    ).resolves.toBeUndefined();
+  });
+
+  it('refuses an earlier same-day build offered over a later one', async () => {
+    const { run } = plutil({ code: 0, output: '2026.1212.5\n' });
+
+    await expect(verifyUpdateVersion(PAYLOAD, '2026.1212.5', '2026.1212.435', run)).rejects.toThrow(
+      /not newer/
+    );
+  });
 });
