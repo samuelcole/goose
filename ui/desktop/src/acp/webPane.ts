@@ -1842,7 +1842,10 @@ export async function openWebPaneByUser(sessionId: string, url: string): Promise
  * as the user's browsing, and nothing is traced for a learned map: neither
  * asks a model anything, now or later.
  */
-async function openForApp(sessionId: string, url: string): Promise<'shown' | 'missing' | 'failed'> {
+async function openForApp(
+  sessionId: string,
+  url: string
+): Promise<'shown' | 'missing' | 'failed' | 'superseded'> {
   const previous = panes.get(sessionId);
   panes.set(sessionId, {
     url,
@@ -1854,7 +1857,9 @@ async function openForApp(sessionId: string, url: string): Promise<'shown' | 'mi
   try {
     const guestId = await guestFor(sessionId);
     if (guestId === null) return 'failed';
-    const page = await window.electron.webPane.open(sessionId, guestId, url);
+    // The user or agent asked for another page while the pane was starting.
+    if (panes.get(sessionId)?.url !== url) return 'superseded';
+    const page = await window.electron.webPane.open(sessionId, guestId, url, { by: 'app' });
     adopted.add(sessionId);
     if (page.shown === false) return 'missing';
     const current = panes.get(sessionId);

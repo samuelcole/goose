@@ -144,7 +144,8 @@ describe('restoring a chat’s web pane after a restart', () => {
     expect(electronWebPane.open).toHaveBeenCalledWith(
       's1',
       expect.any(Number),
-      'https://example.com/'
+      'https://example.com/',
+      { by: 'app' }
     );
   });
 
@@ -177,7 +178,8 @@ describe('restoring a chat’s web pane after a restart', () => {
     expect(electronWebPane.open).toHaveBeenCalledWith(
       's2',
       expect.any(Number),
-      'https://example.com/'
+      'https://example.com/',
+      { by: 'app' }
     );
   });
 
@@ -191,7 +193,8 @@ describe('restoring a chat’s web pane after a restart', () => {
     expect(electronWebPane.open).toHaveBeenCalledWith(
       's1',
       expect.any(Number),
-      'https://tale.fyi/'
+      'https://tale.fyi/',
+      { by: 'app' }
     );
   });
 
