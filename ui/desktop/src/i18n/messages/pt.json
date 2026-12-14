@@ -4641,7 +4641,7 @@
     "defaultMessage": "Não executada: esta ferramenta não está mais guardada."
   },
   "siteToolsBench.refusedLimit": {
-    "defaultMessage": "Não executada: em {site} você deixa seu agente apenas guiar você ou apontar coisas, e esta ferramenta age no site. Mude isso com o nível ao lado do endereço."
+    "defaultMessage": "Não executada: em {site} você deixa seu agente apenas guiar você, e esta ferramenta age no site. Mude isso com o nível ao lado do endereço."
   },
   "siteToolsBench.refusedMemoryOff": {
     "defaultMessage": "Não executada: suas ferramentas só são guardadas enquanto a memória do Skink está ativada."

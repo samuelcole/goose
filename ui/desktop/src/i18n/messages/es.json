@@ -4641,7 +4641,7 @@
     "defaultMessage": "No se ejecutó: esta herramienta ya no se guarda."
   },
   "siteToolsBench.refusedLimit": {
-    "defaultMessage": "No se ejecutó: en {site} solo permites que tu agente te guíe o señale cosas, y esta herramienta actúa en el sitio. Cámbialo con el nivel junto a la dirección."
+    "defaultMessage": "No se ejecutó: en {site} solo permites que tu agente te guíe, y esta herramienta actúa en el sitio. Cámbialo con el nivel junto a la dirección."
   },
   "siteToolsBench.refusedMemoryOff": {
     "defaultMessage": "No se ejecutó: tus herramientas solo se guardan mientras la memoria de Skink está activada."

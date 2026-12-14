@@ -69,7 +69,7 @@ const i18n = defineMessages({
   refusedLimit: {
     id: 'siteToolsBench.refusedLimit',
     defaultMessage:
-      'Not run: on {site} you let your agent only guide you or point at things, and this tool acts on the site. Change that with the level beside the address.',
+      'Not run: on {site} you let your agent only guide you, and this tool acts on the site. Change that with the level beside the address.',
   },
   refusedChanged: {
     id: 'siteToolsBench.refusedChanged',

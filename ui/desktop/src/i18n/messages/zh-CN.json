@@ -4641,7 +4641,7 @@
     "defaultMessage": "未运行：此工具已不再保存。"
   },
   "siteToolsBench.refusedLimit": {
-    "defaultMessage": "未运行：在 {site} 上你只允许智能体引导你或指出内容，而此工具会在网站上执行操作。可用地址旁的级别更改。"
+    "defaultMessage": "未运行：在 {site} 上你只允许智能体引导你，而此工具会在网站上执行操作。可用地址旁的级别更改。"
   },
   "siteToolsBench.refusedMemoryOff": {
     "defaultMessage": "未运行：只有在 Skink 的记忆开启时才会保存你的工具。"

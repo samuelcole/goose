@@ -4641,7 +4641,7 @@
     "defaultMessage": "Çalıştırılmadı: bu araç artık saklanmıyor."
   },
   "siteToolsBench.refusedLimit": {
-    "defaultMessage": "Çalıştırılmadı: {site} üzerinde ajanınızın yalnızca size yol göstermesine veya bir şeyleri işaret etmesine izin veriyorsunuz ve bu araç sitede işlem yapıyor. Bunu adresin yanındaki seviyeden değiştirin."
+    "defaultMessage": "Çalıştırılmadı: {site} üzerinde ajanınızın yalnızca size yol göstermesine izin veriyorsunuz ve bu araç sitede işlem yapıyor. Bunu adresin yanındaki seviyeden değiştirin."
   },
   "siteToolsBench.refusedMemoryOff": {
     "defaultMessage": "Çalıştırılmadı: araçlarınız yalnızca Skink'in belleği açıkken saklanır."

@@ -4641,7 +4641,7 @@
     "defaultMessage": "Non eseguito: questo strumento non è più conservato."
   },
   "siteToolsBench.refusedLimit": {
-    "defaultMessage": "Non eseguito: su {site} lasci che il tuo agente ti guidi o indichi cose soltanto, e questo strumento agisce sul sito. Cambialo con il livello accanto all’indirizzo."
+    "defaultMessage": "Non eseguito: su {site} lasci che il tuo agente ti guidi soltanto, e questo strumento agisce sul sito. Cambialo con il livello accanto all’indirizzo."
   },
   "siteToolsBench.refusedMemoryOff": {
     "defaultMessage": "Non eseguito: i tuoi strumenti vengono conservati solo mentre la memoria di Skink è attiva."

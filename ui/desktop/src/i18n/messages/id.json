@@ -4641,7 +4641,7 @@
     "defaultMessage": "Tidak dijalankan: alat ini tidak disimpan lagi."
   },
   "siteToolsBench.refusedLimit": {
-    "defaultMessage": "Tidak dijalankan: di {site} Anda hanya mengizinkan agen Anda memandu atau menunjuk sesuatu, dan alat ini bertindak di situs. Ubah dengan tingkat di samping alamat."
+    "defaultMessage": "Tidak dijalankan: di {site} Anda hanya mengizinkan agen Anda memandu, dan alat ini bertindak di situs. Ubah dengan tingkat di samping alamat."
   },
   "siteToolsBench.refusedMemoryOff": {
     "defaultMessage": "Tidak dijalankan: alat Anda hanya disimpan selama memori Skink aktif."

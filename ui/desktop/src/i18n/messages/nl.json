@@ -4968,7 +4968,7 @@
     "defaultMessage": "Niet uitgevoerd: deze tool wordt niet meer bewaard."
   },
   "siteToolsBench.refusedLimit": {
-    "defaultMessage": "Niet uitgevoerd: op {site} laat je je agent alleen begeleiden of dingen aanwijzen, en deze tool handelt op de site. Wijzig dat met het niveau naast het adres."
+    "defaultMessage": "Niet uitgevoerd: op {site} laat je je agent alleen begeleiden, en deze tool handelt op de site. Wijzig dat met het niveau naast het adres."
   },
   "siteToolsBench.refusedMemoryOff": {
     "defaultMessage": "Niet uitgevoerd: je tools worden alleen bewaard zolang het geheugen van Skink aan staat."

@@ -4641,7 +4641,7 @@
     "defaultMessage": "実行されませんでした: このツールはもう保存されていません。"
   },
   "siteToolsBench.refusedLimit": {
-    "defaultMessage": "実行されませんでした: {site} ではエージェントに案内か指し示すことしか許可しておらず、このツールはサイト上で操作します。アドレスの横のレベルで変更できます。"
+    "defaultMessage": "実行されませんでした: {site} ではエージェントに案内することしか許可しておらず、このツールはサイト上で操作します。アドレスの横のレベルで変更できます。"
   },
   "siteToolsBench.refusedMemoryOff": {
     "defaultMessage": "実行されませんでした: ツールは Skink のメモリーがオンの間だけ保存されます。"

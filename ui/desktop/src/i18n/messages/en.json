@@ -4968,7 +4968,7 @@
     "defaultMessage": "Not run: this tool isn't kept any more."
   },
   "siteToolsBench.refusedLimit": {
-    "defaultMessage": "Not run: on {site} you let your agent only guide you or point at things, and this tool acts on the site. Change that with the level beside the address."
+    "defaultMessage": "Not run: on {site} you let your agent only guide you, and this tool acts on the site. Change that with the level beside the address."
   },
   "siteToolsBench.refusedMemoryOff": {
     "defaultMessage": "Not run: your tools are kept only while Skink's memory is on."
