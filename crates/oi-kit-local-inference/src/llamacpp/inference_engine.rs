@@ -1,6 +1,7 @@
 use crate::backend::LocalInferenceBackend;
 use crate::model::ModelSettings;
 use crate::multimodal::ExtractedImage;
+use crate::thinking_budget::ThinkingBudgetTracker;
 use llama_cpp_2::context::params::LlamaContextParams;
 use llama_cpp_2::context::LlamaContext;
 use llama_cpp_2::llama_batch::LlamaBatch;
@@ -705,16 +706,68 @@ pub(super) enum TokenAction {
     Stop,
 }
 
+// Forcing past the output limit would decode beyond the context window and
+// fail with a raw decode error instead of ContextLengthExceeded.
+fn forced_close_fits(forced_len: usize, room: usize) -> bool {
+    forced_len <= room
+}
+
+/// Tokenizes and decodes the thinking budget's forced close into the
+/// context, passing each forced piece through `on_piece` and accepting its
+/// tokens into `sampler`, exactly as a normally sampled token would be.
+/// Returns the forced token count and whether `on_piece` asked to stop.
+fn force_thinking_budget(
+    model: &LlamaModel,
+    ctx: &mut llama_cpp_2::context::LlamaContext<'_>,
+    sampler: &mut LlamaSampler,
+    decoder: &mut encoding_rs::Decoder,
+    forced_text: &str,
+    room: usize,
+    on_piece: &mut impl FnMut(&str) -> Result<TokenAction, ProviderError>,
+) -> Result<(i32, TokenAction), ProviderError> {
+    let tokens = model
+        .str_to_token(forced_text, AddBos::Never)
+        .map_err(|e| ProviderError::ExecutionError(e.to_string()))?;
+    if tokens.is_empty() || !forced_close_fits(tokens.len(), room) {
+        return Ok((0, TokenAction::Continue));
+    }
+
+    decode_prompt_tokens(ctx, &tokens)?;
+
+    let mut forced_count = 0;
+    for &token in &tokens {
+        sampler.accept(token);
+        forced_count += 1;
+
+        let piece = model
+            .token_to_piece(token, decoder, true, None)
+            .map_err(|e| ProviderError::ExecutionError(format!("Failed to decode token: {}", e)))?;
+        if !piece.is_empty() && matches!(on_piece(&piece)?, TokenAction::Stop) {
+            return Ok((forced_count, TokenAction::Stop));
+        }
+    }
+
+    Ok((forced_count, TokenAction::Continue))
+}
+
 /// Run the autoregressive generation loop. Calls `on_piece` for each non-empty
 /// token piece. The callback returns `TokenAction::Stop` to break early.
 /// Returns the total number of generated tokens, or `ContextLengthExceeded`
 /// if the model exhausted the available context window.
+///
+/// `thinking_budget` is consulted before each sampled token: once it says to
+/// force the thinking block closed, this forces the budget message and the
+/// model's end tag into the context (see `force_thinking_budget`) instead of
+/// sampling, then resumes normal sampling. It forces at most once per call,
+/// and only when the UTF-8 decoder has no partial character pending from the
+/// previous token — forcing mid-character would corrupt the decoder's state.
 pub(super) fn generation_loop(
     model: &LlamaModel,
     ctx: &mut llama_cpp_2::context::LlamaContext<'_>,
     settings: &crate::model::ModelSettings,
     prompt_token_count: usize,
     effective_ctx: usize,
+    thinking_budget: &mut ThinkingBudgetTracker,
     mut on_piece: impl FnMut(&str) -> Result<TokenAction, ProviderError>,
 ) -> Result<i32, ProviderError> {
     let mut sampler = build_sampler(settings);
@@ -730,8 +783,38 @@ pub(super) fn generation_loop(
     let mut decoder = encoding_rs::UTF_8.new_decoder();
     let mut output_token_count: i32 = 0;
     let mut exhausted_loop = true;
+    let mut utf8_pending = false;
+    let mut sampled = 0usize;
 
-    for _ in 0..max_output {
+    loop {
+        if sampled >= max_output {
+            break;
+        }
+
+        if !utf8_pending && thinking_budget.should_force() {
+            let Some(forced_text) = thinking_budget.forced_text() else {
+                thinking_budget.mark_forced();
+                continue;
+            };
+            let (forced_count, action) = force_thinking_budget(
+                model,
+                ctx,
+                &mut sampler,
+                &mut decoder,
+                &forced_text,
+                max_output - sampled,
+                &mut on_piece,
+            )?;
+            output_token_count += forced_count;
+            sampled += forced_count as usize;
+            thinking_budget.mark_forced();
+            if matches!(action, TokenAction::Stop) {
+                exhausted_loop = false;
+                break;
+            }
+            continue;
+        }
+
         let token = sampler.sample(ctx, -1);
         sampler.accept(token);
 
@@ -741,14 +824,19 @@ pub(super) fn generation_loop(
         }
 
         output_token_count += 1;
+        sampled += 1;
 
         let piece = model
             .token_to_piece(token, &mut decoder, true, None)
             .map_err(|e| ProviderError::ExecutionError(format!("Failed to decode token: {}", e)))?;
+        utf8_pending = piece.is_empty();
 
-        if !piece.is_empty() && matches!(on_piece(&piece)?, TokenAction::Stop) {
-            exhausted_loop = false;
-            break;
+        if !piece.is_empty() {
+            thinking_budget.observe(&piece);
+            if matches!(on_piece(&piece)?, TokenAction::Stop) {
+                exhausted_loop = false;
+                break;
+            }
         }
 
         let next_tokens = [token];
@@ -778,6 +866,18 @@ mod tests {
 
     fn default_settings() -> ModelSettings {
         ModelSettings::default()
+    }
+
+    #[test]
+    fn forced_close_fits_within_the_output_limit() {
+        assert!(forced_close_fits(20, 20));
+        assert!(forced_close_fits(25, 4096));
+    }
+
+    #[test]
+    fn forced_close_is_skipped_when_it_would_pass_the_output_limit() {
+        assert!(!forced_close_fits(21, 20));
+        assert!(!forced_close_fits(25, 6));
     }
 
     #[test]

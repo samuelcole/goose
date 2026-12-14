@@ -83,6 +83,11 @@ pub struct ModelSettings {
     pub chat_template: ChatTemplate,
     #[serde(default = "default_true")]
     pub enable_thinking: bool,
+    /// Maximum tokens a thinking model may spend reasoning before llama.cpp
+    /// forces the thinking block closed. `None` means no limit (stock
+    /// behavior).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thinking_budget: Option<u32>,
     #[serde(default)]
     pub vision_capable: bool,
     #[serde(default = "default_image_token_estimate")]
@@ -127,6 +132,7 @@ impl Default for ModelSettings {
             tool_calling: ToolCallingMode::Auto,
             chat_template: ChatTemplate::Embedded,
             enable_thinking: true,
+            thinking_budget: None,
             vision_capable: false,
             image_token_estimate: default_image_token_estimate(),
             mmproj_size_bytes: 0,

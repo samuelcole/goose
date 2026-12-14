@@ -23,6 +23,10 @@ fn resolve_bool_param(key: &'static str) -> Result<Option<bool>> {
     Ok(crate::config::Config::global().get_param::<bool>(key).ok())
 }
 
+fn resolve_u32_param(key: &'static str) -> Result<Option<u32>> {
+    Ok(crate::config::Config::global().get_param::<u32>(key).ok())
+}
+
 fn resolve_model_settings(
     model_id: &str,
 ) -> Result<Option<oi_kit_providers::local_inference::model::ModelSettings>> {
@@ -52,6 +56,7 @@ pub fn configure_local_inference() {
     huggingface_auth::set_token_resolver(resolve_huggingface_token);
     config_resolver::set_string_param_resolver(resolve_string_param);
     config_resolver::set_bool_param_resolver(resolve_bool_param);
+    config_resolver::set_u32_param_resolver(resolve_u32_param);
     config_resolver::set_model_settings_resolver(resolve_model_settings);
     config_resolver::set_model_settings_writer(write_model_settings);
 }

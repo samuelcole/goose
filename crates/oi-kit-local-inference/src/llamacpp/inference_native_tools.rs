@@ -6,6 +6,7 @@ use std::borrow::Cow;
 use uuid::Uuid;
 
 use super::super::finalize_usage;
+use super::super::thinking_budget::ThinkingBudgetTracker;
 use super::super::thinking_output::ThinkingOutputFilter;
 use super::inference_engine::{
     generation_loop, keep_context_for_next_turn, prepare_generation, GenerationContext,
@@ -51,6 +52,10 @@ pub(super) fn generate_with_native_tools(
         ctx.settings.enable_thinking,
         &template_result.generation_prompt,
     );
+    let mut thinking_budget = ThinkingBudgetTracker::new(
+        ctx.settings.thinking_budget,
+        &template_result.generation_prompt,
+    );
 
     let output_token_count = generation_loop(
         &ctx.loaded.model,
@@ -58,6 +63,7 @@ pub(super) fn generate_with_native_tools(
         ctx.settings,
         prompt_token_count,
         effective_ctx,
+        &mut thinking_budget,
         |piece| {
             generated_text.push_str(piece);
             let mut stop_seen = false;
