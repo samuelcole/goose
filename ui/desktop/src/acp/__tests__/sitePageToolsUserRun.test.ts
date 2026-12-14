@@ -117,7 +117,7 @@ describe("the user running a site's own WebMCP tools from the pane", () => {
   });
 
   it("refuses below the site's limit, even for a tool the site calls read-only", async () => {
-    levels.setOverallPrefs({ ceiling: 2 });
+    levels.setOverallPrefs({ ceiling: 1 });
     const call = offerPage();
     expect(await runAsUser()).toEqual({ kind: 'refused', reason: 'limit' });
     expect(call).not.toHaveBeenCalled();

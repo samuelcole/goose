@@ -111,7 +111,11 @@ describe('acting controls', () => {
     );
     expect(screen.getByTestId('acting-level')).toHaveTextContent('Act with my OK');
     const ceiling = screen.getByLabelText('Most this site may use');
-    expect(within(ceiling).getAllByRole('option').map((option) => option.textContent)).toEqual([
+    expect(
+      within(ceiling)
+        .getAllByRole('option')
+        .map((option) => option.textContent)
+    ).toEqual([
       'Same as overall (Act with my OK)',
       'Only guide me',
       'Act with my OK',

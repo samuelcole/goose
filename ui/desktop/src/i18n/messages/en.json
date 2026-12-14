@@ -35,9 +35,6 @@
   "acting.level1": {
     "defaultMessage": "Only guide me"
   },
-  "acting.level2": {
-    "defaultMessage": "Point at things"
-  },
   "acting.level3": {
     "defaultMessage": "Act with my OK"
   },

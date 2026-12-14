@@ -820,7 +820,7 @@ export const PANE_TOOLS: PageToolDescriptor[] = [
   {
     name: 'set_site_level',
     description:
-      'Choose how far you act on a site, within what the user allows: guide (you only tell them what to do), point (you show them where), act_with_ok (each action asks them first), act_on_own (you act; paying, posting publicly, sending to others and deleting still ask). Pick the least the task needs. Moving up may ask the user first, and you can\'t go past what they allow; only they can allow more. They see every change and can undo it. webpane_read shows where you stand. Talk to the user in plain words ("act with your OK"), never level numbers or these names.',
+      'Choose how far you act on a site, within what the user allows: guide (you tell them what to do and show them where, with webpane_point), act_with_ok (each action asks them first), act_on_own (you act; paying, posting publicly, sending to others and deleting still ask). Pick the least the task needs. Moving up may ask the user first, and you can\'t go past what they allow; only they can allow more. They see every change and can undo it. webpane_read shows where you stand. Talk to the user in plain words ("act with your OK"), never level numbers or these names.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -1290,8 +1290,8 @@ async function snapshotWebPaneTool(
   };
 }
 
-// Pointing changes nothing on the page and sends nothing to the site, but it
-// is the agent reaching into the page, so it needs "Point at things".
+// Pointing changes nothing on the page and sends nothing to the site, so it
+// works at every level; like opening, it still needs the agent's switch.
 async function pointWebPaneTool(
   sessionId: string,
   args: Record<string, unknown>

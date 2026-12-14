@@ -448,9 +448,9 @@ describe('web pane', () => {
     levels.changeLevel('s1', SHOP, 4, 'user');
   }
 
-  it("won't click or type when the user only lets it point there, and doesn't offer what it can't do", async () => {
+  it("won't click or type when the user only lets it guide there, and doesn't offer what it can't do", async () => {
     await onTheShop([HOLD, NAME]);
-    levels.setOriginPrefs(SHOP, { ceiling: 2, askBeforeRaising: true });
+    levels.setOriginPrefs(SHOP, { ceiling: 1, askBeforeRaising: true });
     const result = (await callPaneTool('webpane_act', { actions: HOLD_FLOW })) as {
       text: string;
       isError?: boolean;
@@ -744,7 +744,7 @@ describe('web pane', () => {
     await onTheShop([HOLD, NAME]);
     actOnOwn();
     electronWebPane.act.mockImplementationOnce(async () => {
-      levels.setOriginPrefs(SHOP, { ceiling: 2, askBeforeRaising: true });
+      levels.setOriginPrefs(SHOP, { ceiling: 1, askBeforeRaising: true });
       return { ok: true };
     });
     const result = (await callPaneTool('webpane_act', { actions: HOLD_FLOW })) as { text: string };
@@ -2832,7 +2832,7 @@ describe('the user holds the web pane', () => {
 describe('set_site_level', () => {
   it('offers three levels, describing guiding as telling and showing where', () => {
     const tool = webPane.PANE_TOOLS.find((t) => t.name === 'set_site_level')!;
-    const level = (tool.inputSchema.properties as Record<string, { enum?: string[] }>).level;
+    const level = (tool.inputSchema!.properties as Record<string, { enum?: string[] }>).level;
     expect(level.enum).toEqual(['guide', 'act_with_ok', 'act_on_own']);
     expect(tool.description).not.toMatch(/point \(/);
     expect(tool.description).toMatch(/guide \([^)]*show/);

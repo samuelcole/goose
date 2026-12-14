@@ -14,9 +14,6 @@
   "acting.level1": {
     "defaultMessage": "안내만 하기"
   },
-  "acting.level2": {
-    "defaultMessage": "대상 가리키기"
-  },
   "acting.level3": {
     "defaultMessage": "내 승인 후 실행"
   },

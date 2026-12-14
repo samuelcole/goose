@@ -81,7 +81,7 @@ describe('the level gate on page tools', () => {
   });
 
   it('refuses an acting tool below level 3, sends nothing and says why', async () => {
-    levels.setOverallPrefs({ ceiling: 2 });
+    levels.setOverallPrefs({ ceiling: 1 });
     const call = offer(ACT);
     const result = await callIt();
     expect(result.isError).toBe(true);
@@ -170,14 +170,14 @@ describe('site levels', () => {
 
   it("lets a site's own setting replace the overall one, and keeps the level under the ceiling", () => {
     levels.setOverallPrefs({ ceiling: 4 });
-    levels.setOriginPrefs('https://bank.example', { ceiling: 2, askBeforeRaising: true });
-    expect(levels.ceilingFor('https://bank.example')).toBe(2);
-    expect(levels.currentLevel('s1', 'https://bank.example')).toBe(2);
+    levels.setOriginPrefs('https://bank.example', { ceiling: 1, askBeforeRaising: true });
+    expect(levels.ceilingFor('https://bank.example')).toBe(1);
+    expect(levels.currentLevel('s1', 'https://bank.example')).toBe(1);
     expect(levels.currentLevel('s1', ORIGIN)).toBe(3);
 
     levels.changeLevel('s1', ORIGIN, 4, 'user');
-    levels.setOverallPrefs({ ceiling: 2 });
-    expect(levels.currentLevel('s1', ORIGIN)).toBe(2);
+    levels.setOverallPrefs({ ceiling: 1 });
+    expect(levels.currentLevel('s1', ORIGIN)).toBe(1);
   });
 
   it('persists preferences', () => {

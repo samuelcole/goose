@@ -14,9 +14,6 @@
   "acting.level1": {
     "defaultMessage": "Sadece bana yol göster"
   },
-  "acting.level2": {
-    "defaultMessage": "Öğeleri işaret et"
-  },
   "acting.level3": {
     "defaultMessage": "Onayımla hareket et"
   },

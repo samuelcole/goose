@@ -14,9 +14,6 @@
   "acting.level1": {
     "defaultMessage": "案内のみ"
   },
-  "acting.level2": {
-    "defaultMessage": "対象を指し示す"
-  },
   "acting.level3": {
     "defaultMessage": "確認の上で実行"
   },

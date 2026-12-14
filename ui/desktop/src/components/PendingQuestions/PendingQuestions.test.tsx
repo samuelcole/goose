@@ -123,7 +123,7 @@ describe('permission questions in the chat', () => {
         kind: 'level',
         sessionId: 's1',
         origin: 'https://tale.fyi',
-        from: 2,
+        from: 1,
         to: 3,
         reason: 'to fill the form',
       });

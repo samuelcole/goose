@@ -65,7 +65,7 @@ describe('the user running one of their agent-made site tools', () => {
   });
 
   it("still refuses below the site's limit, whatever the tool claims, and runs nothing", async () => {
-    levels.setOverallPrefs({ ceiling: 2 });
+    levels.setOverallPrefs({ ceiling: 1 });
     const call = offerMine({ readOnlyHint: true, destructiveHint: false });
     const result = await runAsUser();
     expect(result.isError).toBe(true);
