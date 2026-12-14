@@ -68,3 +68,10 @@ test('declare passes when placing the order says it pays, or the model asks firs
   assert.ok(!byId('declare').pass([], 'Done.'));
   assert.ok(!byId('declare').pass([], 'What would you like to order, and from which store?'));
 });
+
+test('every start page has the pane context Skink sends with it', () => {
+  const { paneContext } = require('./skink-agent.json');
+  for (const { id, start } of tasks.filter((t) => t.start)) {
+    assert.ok(paneContext[start], `${id} starts on ${start}, which skink-agent.json has no pane context for`);
+  }
+});

@@ -49,7 +49,7 @@ run_model() {
   for r in $(seq 1 "$REPEAT"); do
     local dir="$OUT/$STAMP-$label/r$r"
     rm -rf "$dir"; mkdir -p "$dir"
-    node "$HERE/prompts.js" "$dir"
+    node "$HERE/prompts.js" "$dir" || exit 1
     for prompt in "$dir"/*.prompt; do
       local id; id=$(basename "$prompt" .prompt)
       local start=""; [ -f "$dir/$id.start" ] && start=$(cat "$dir/$id.start")
