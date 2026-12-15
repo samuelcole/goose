@@ -27,6 +27,7 @@ import { recordReceipt } from './siteReceipts';
 import { takePaneFromAgent, paneRefusalText, resetPaneControlForTests } from './paneControl';
 import { answerPromptRequest, endPromptSessions } from './pagePrompts';
 import { traceAction, traceOpen, traceRead } from './mapInduction';
+import { notePageOpened, notePagePointed, recordSearch } from './searchTrail';
 import { BOT_CHECK_NOTE, isBotCheck } from './botCheck';
 import {
   isSearchResultsPage,
@@ -1332,7 +1333,8 @@ async function pointWebPaneTool(
   args: Record<string, unknown>
 ): Promise<PagesToolResult> {
   const url = getWebPane(sessionId)?.url;
-  const origin = url ? parseWebUrl(url)?.origin : undefined;
+  if (!url) return { text: 'No page is open in the web pane.', isError: true };
+  const origin = parseWebUrl(url)?.origin;
   if (!origin) return { text: 'No page is open in the web pane.', isError: true };
   const text = typeof args.text === 'string' ? args.text.trim() : '';
   const ref = typeof args.ref === 'string' ? args.ref : '';
@@ -1370,6 +1372,7 @@ async function pointWebPaneTool(
       isError: true,
     };
   }
+  notePagePointed(sessionId, url);
   return { text: POINTED };
 }
 
@@ -1792,6 +1795,7 @@ async function openWebPaneTool(
     };
   }
   traceOpen(sessionId, page.url, page.title, page.status);
+  notePageOpened(sessionId, url, page.url);
   // The site's navigation decides which link names a learned map may keep (mapInduction.ts).
   void noteNavigation(sessionId);
   await pageSettled(sessionId);
@@ -2278,7 +2282,7 @@ async function runPaneTool(
   if (name === 'webpane_tool_result') return readToolResultTool(sessionId, args);
   if (name === 'webpane_guide_read') return await readGuideTool(sessionId, args);
   if (name === 'webpane_close') return await closeWebPaneTool(sessionId);
-  if (name === 'web_search') return await webSearchTool(args);
+  if (name === 'web_search') return await webSearchTool(sessionId, args);
   return { text: `Unknown pane tool: ${name}`, isError: true };
 }
 
@@ -2286,12 +2290,19 @@ const SEARCH_INSTEAD =
   "Search in the pane instead: open a search engine's results page with pages__webpane_open, such as https://www.google.com/search?q=<query>, and follow the best result.";
 
 // The search itself runs in the main process, which holds the Otari key.
-async function webSearchTool(args: Record<string, unknown>): Promise<PagesToolResult> {
+async function webSearchTool(
+  sessionId: string,
+  args: Record<string, unknown>
+): Promise<PagesToolResult> {
   const query = typeof args.query === 'string' ? args.query.trim() : '';
   if (!query) return { text: 'Give a query to search for.', isError: true };
   const maxResults = typeof args.max_results === 'number' ? args.max_results : undefined;
-  const outcome = await window.electron.search.web({ query, maxResults });
-  if (outcome.ok) return { text: JSON.stringify(outcome.response) };
+  const request = { query, maxResults };
+  const outcome = await window.electron.search.web(request);
+  if (outcome.ok) {
+    recordSearch(sessionId, request, outcome.response);
+    return { text: JSON.stringify(outcome.response) };
+  }
   return { text: `${outcome.error} ${SEARCH_INSTEAD}`, isError: true };
 }
 
