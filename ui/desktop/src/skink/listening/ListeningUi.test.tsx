@@ -113,10 +113,19 @@ describe('ListeningIndicator', () => {
     ],
   };
 
-  it('shows nothing while listening is off', () => {
+  it('shows nothing while listening is off and nothing was heard', () => {
     use({ status: 'off' });
     render(<ListeningIndicator />, { wrapper });
     expect(screen.queryByTestId('listening-indicator')).not.toBeInTheDocument();
+  });
+
+  it('keeps what was heard reachable after listening is paused', async () => {
+    use({ status: 'off' }, { conversations: [heard], disclaimerAccepted: true });
+    render(<ListeningIndicator />, { wrapper });
+    expect(screen.getByTestId('listening-indicator')).toHaveTextContent('Not listening');
+    await userEvent.click(screen.getByTestId('listening-indicator'));
+    expect(screen.getByRole('dialog')).toHaveTextContent('You agreed to send the draft tonight.');
+    expect(screen.queryByRole('button', { name: 'Pause listening' })).not.toBeInTheDocument();
   });
 
   it('is always showing while listening, and opens what was heard', async () => {

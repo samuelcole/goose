@@ -23,7 +23,9 @@ export default function ListeningIndicator() {
   const intl = useIntl();
   const listening = useListening();
   const [open, setOpen] = useState(false);
-  if (!listening || listening.state.status === 'off') return null;
+  if (!listening) return null;
+  // Paused, it stays while there's something heard to look back at.
+  if (listening.state.status === 'off' && listening.conversations.length === 0) return null;
   const { state, conversations, turnOff, dismiss } = listening;
   const label =
     state.status === 'listening'
@@ -74,17 +76,19 @@ export default function ListeningIndicator() {
               ))
             )}
           </div>
-          <div className="flex justify-end">
-            <Button
-              variant="secondary"
-              onClick={() => {
-                turnOff();
-                setOpen(false);
-              }}
-            >
-              {intl.formatMessage(i18n.pause)}
-            </Button>
-          </div>
+          {state.status !== 'off' && (
+            <div className="flex justify-end">
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  turnOff();
+                  setOpen(false);
+                }}
+              >
+                {intl.formatMessage(i18n.pause)}
+              </Button>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </>
