@@ -317,4 +317,61 @@ describe('the search trail, through the real pane tools', () => {
 
     expect(searchTrailFor('s1').pages[0].status).toBe('failed');
   });
+
+  it('cites a page opened with show, the same as a later webpane_point', async () => {
+    searchWeb.mockResolvedValue({ ok: true, response: RESPONSE });
+    await callPaneTool('web_search', { query: 'best picture 2026' });
+
+    electronWebPane.open.mockImplementationOnce(loadedPage('https://oscars.org/2026', 'Oscars'));
+    electronWebPane.point.mockResolvedValueOnce({ ok: true });
+    await callPaneTool('webpane_open', {
+      url: 'https://oscars.org/2026',
+      show: 'Best Picture goes to...',
+    });
+
+    expect(searchTrailFor('s1').pages).toEqual([
+      {
+        url: 'https://oscars.org/2026',
+        searchId: 's-oscars',
+        rank: 1,
+        status: 'cited',
+        quotedText: 'Best Picture goes to...',
+      },
+    ]);
+  });
+
+  describe('reopenPageInPane, a click on a recorded page', () => {
+    it('opens the pane even when it was fully closed, by the same path the pane itself uses to restore its own saved page', async () => {
+      electronWebPane.open.mockImplementationOnce(loadedPage('https://oscars.org/2026', 'Oscars'));
+      await webPane.reopenPageInPane('s1', 'https://oscars.org/2026');
+      expect(electronWebPane.open).toHaveBeenCalledWith(
+        's1',
+        expect.any(Number),
+        'https://oscars.org/2026',
+        { by: 'app' }
+      );
+      expect(webPane.getWebPane('s1')?.url).toBe('https://oscars.org/2026');
+    });
+
+    it('points at the quoted passage once the page is open', async () => {
+      electronWebPane.open.mockImplementationOnce(loadedPage('https://oscars.org/2026', 'Oscars'));
+      electronWebPane.point.mockResolvedValueOnce({ ok: true });
+      await webPane.reopenPageInPane('s1', 'https://oscars.org/2026', 'Best Picture goes to...');
+      expect(electronWebPane.point).toHaveBeenCalledWith(
+        's1',
+        { text: 'Best Picture goes to...' },
+        'https://oscars.org'
+      );
+    });
+
+    it('never points when the page never opened', async () => {
+      electronWebPane.open.mockResolvedValueOnce({
+        url: 'https://oscars.org/2026',
+        status: 404,
+        shown: false,
+      });
+      await webPane.reopenPageInPane('s1', 'https://oscars.org/2026', 'Best Picture goes to...');
+      expect(electronWebPane.point).not.toHaveBeenCalled();
+    });
+  });
 });
