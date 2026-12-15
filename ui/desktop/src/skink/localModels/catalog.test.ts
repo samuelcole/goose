@@ -3,6 +3,7 @@ import {
   chooseSuggestion,
   OLLAMA_ALLOWLIST,
   plainModelName,
+  SUGGESTED_LOCAL_MODELS,
   suggestedModelName,
   type SuggestedModel,
 } from './catalog';
@@ -97,7 +98,6 @@ describe('chooseSuggestion', () => {
 // What the maintainer decided from the model eval (distro/model-eval).
 describe('the real catalog', () => {
   const NEMOTRON = 'unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:Q4_K_XL';
-  const QWEN = 'unsloth/Qwen3.6-35B-A3B-GGUF:Q4_K_M';
   const plenty = 1024 * GiB;
 
   it('suggests Nemotron on a 16 GB computer, even one that reports a little under 16 GiB', () => {
@@ -113,17 +113,12 @@ describe('the real catalog', () => {
     expect(result).toMatchObject({ kind: 'suggest', model: { spec: NEMOTRON } });
   });
 
-  it('suggests Qwen 3.6 35B on a 48 GB computer, even one that reports a little under 48 GiB', () => {
-    const result = chooseSuggestion({ totalMemoryBytes: 47.5 * GiB, freeDiskBytes: plenty });
-    expect(result).toMatchObject({
-      kind: 'suggest',
-      model: { spec: QWEN, name: 'Qwen 3.6', downloadBytes: 22_134_528_992 },
-    });
-  });
-
-  it('falls back to Nemotron on a 48 GB computer whose disk can take Nemotron but not Qwen', () => {
-    const result = chooseSuggestion({ totalMemoryBytes: 64 * GiB, freeDiskBytes: 20 * GiB });
-    expect(result).toMatchObject({ kind: 'suggest', model: { spec: NEMOTRON } });
+  it('suggests Nemotron on 48 GB and larger computers too: no bigger download is offered', () => {
+    for (const gib of [47.5, 64, 128]) {
+      const result = chooseSuggestion({ totalMemoryBytes: gib * GiB, freeDiskBytes: plenty });
+      expect(result).toMatchObject({ kind: 'suggest', model: { spec: NEMOTRON } });
+    }
+    expect(SUGGESTED_LOCAL_MODELS.map((model) => model.spec)).toEqual([NEMOTRON]);
   });
 
   it('points a computer with less than 16 GB to Otari', () => {
@@ -141,6 +136,5 @@ describe('the real catalog', () => {
     expect(suggestedModelName('local', 'unsloth/gemma-4-E4B-it-GGUF:Q4_K_M')).toBe('Gemma 4');
     expect(plainModelName('unsloth/gemma-4-E4B-it-GGUF:Q4_K_M')).toBe('Gemma 4');
     expect(suggestedModelName('local', NEMOTRON)).toBe('Nemotron 3.5');
-    expect(suggestedModelName('local', QWEN)).toBe('Qwen 3.6');
   });
 });

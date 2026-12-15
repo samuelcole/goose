@@ -14,7 +14,7 @@ import {
 
 const GiB = 1024 ** 3;
 const MODEL: SuggestedModel = SUGGESTED_LOCAL_MODELS[0];
-const QWEN = 'unsloth/Qwen3.6-35B-A3B-GGUF:Q4_K_M';
+const NEMOTRON = 'unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:Q4_K_XL';
 const FITS = { totalMemoryBytes: 1024 * GiB, freeDiskBytes: 1024 * GiB };
 
 function model(id: string, state: 'Downloaded' | 'Downloading' | 'NotDownloaded') {
@@ -53,7 +53,7 @@ describe('checkLocalModels', () => {
       downloaded: null,
       activeDownloadId: null,
       ollamaModel: null,
-      suggestion: { kind: 'suggest', model: expect.objectContaining({ spec: QWEN }) },
+      suggestion: { kind: 'suggest', model: expect.objectContaining({ spec: NEMOTRON }) },
     });
   });
 
