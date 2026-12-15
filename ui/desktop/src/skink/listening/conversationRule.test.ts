@@ -51,6 +51,16 @@ describe('soundsLikeConversation', () => {
     expect(soundsLikeConversation(nearby)).toBe(false);
   });
 
+  it('needs twenty lines from the mic alone, however long they run', () => {
+    const sparse = Array.from({ length: 19 }, (_, i) => said(i * 30, SPEAKER.room));
+    expect(soundsLikeConversation(sparse)).toBe(false);
+  });
+
+  it('needs five minutes from the mic alone, however many lines', () => {
+    const quick = Array.from({ length: 30 }, (_, i) => said(i * 9, SPEAKER.room));
+    expect(soundsLikeConversation(quick)).toBe(false);
+  });
+
   it('never counts audio the computer plays with nobody on the mic, however long', () => {
     const video = Array.from({ length: 40 }, (_, i) => said(i * 15, SPEAKER.call));
     expect(soundsLikeConversation(video)).toBe(false);
