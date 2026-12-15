@@ -108,6 +108,58 @@ describe('ProviderConfigurationModal', () => {
     expect(onConfigured).toHaveBeenCalledWith(provider);
   });
 
+  it('says web searches go to Keenable while configuring a provider, by default', () => {
+    const provider: ProviderDetails = {
+      ...oauthProvider,
+      name: 'zai_coding_plan',
+      metadata: {
+        ...oauthProvider.metadata,
+        name: 'zai_coding_plan',
+        config_keys: [
+          { name: 'ZAI_CODING_PLAN_API_KEY', required: true, secret: true, oauth_flow: false },
+        ],
+      },
+    };
+    render(<ProviderConfigurationModal provider={provider} onClose={vi.fn()} />, {
+      wrapper: IntlTestWrapper,
+    });
+
+    expect(
+      screen.getByText('Web searches go to Keenable, a search service.')
+    ).toBeInTheDocument();
+  });
+
+  it('says web searches go to Otari while configuring a provider, when Otari is connected', () => {
+    const provider: ProviderDetails = {
+      ...oauthProvider,
+      name: 'zai_coding_plan',
+      metadata: {
+        ...oauthProvider.metadata,
+        name: 'zai_coding_plan',
+        config_keys: [
+          { name: 'ZAI_CODING_PLAN_API_KEY', required: true, secret: true, oauth_flow: false },
+        ],
+      },
+    };
+    render(
+      <ProviderConfigurationModal provider={provider} onClose={vi.fn()} otariConnected={true} />,
+      { wrapper: IntlTestWrapper }
+    );
+
+    expect(screen.getByText('Web searches go to Otari.')).toBeInTheDocument();
+    expect(screen.queryByText(/go to Keenable/)).not.toBeInTheDocument();
+  });
+
+  it('does not say where searches go while confirming deletion', async () => {
+    const user = userEvent.setup();
+    render(<ProviderConfigurationModal provider={oauthProvider} onClose={vi.fn()} removable />, {
+      wrapper: IntlTestWrapper,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Remove Configuration' }));
+    expect(screen.queryByText(/go to (Otari|Keenable)/)).not.toBeInTheDocument();
+  });
+
   it('offers to remove an existing OAuth configuration without an ACP readiness check', () => {
     render(<ProviderConfigurationModal provider={oauthProvider} onClose={vi.fn()} />, {
       wrapper: IntlTestWrapper,

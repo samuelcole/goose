@@ -59,6 +59,10 @@ const i18n = defineMessages({
     id: 'skinkLocalModels.searchesGoToKeenable',
     defaultMessage: 'Web searches go to Keenable, a search service.',
   },
+  searchesGoToOtari: {
+    id: 'skinkLocalModels.searchesGoToOtari',
+    defaultMessage: 'Web searches go to Otari.',
+  },
   downloadSize: {
     id: 'skinkLocalModels.downloadSize',
     defaultMessage: '{size} download',
@@ -122,6 +126,9 @@ interface SuggestedLocalModelProps {
   onChooseOtari: () => void;
   // The welcome screen's own check, so this panel doesn't check again.
   initialCheck?: LocalModelCheck;
+  // Whether Otari is already connected: searches go there, not to Keenable,
+  // whichever model this panel sets up.
+  otariConnected?: boolean;
 }
 
 const GiB = 1024 ** 3;
@@ -139,6 +146,7 @@ export default function SuggestedLocalModel({
   onConfigured,
   onChooseOtari,
   initialCheck,
+  otariConnected = false,
 }: SuggestedLocalModelProps) {
   const intl = useIntl();
   const [phase, setPhase] = useState<Phase>(() => {
@@ -158,6 +166,10 @@ export default function SuggestedLocalModel({
   const [downloadProgress, setDownloadProgress] = useState<DownloadProgress | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const searchesGoTo = intl.formatMessage(
+    otariConnected ? i18n.searchesGoToOtari : i18n.searchesGoToKeenable
+  );
 
   const cleanup = useCallback(() => {
     if (pollRef.current) {
@@ -382,7 +394,7 @@ export default function SuggestedLocalModel({
     return (
       <div className="p-4 border rounded-xl bg-background-muted space-y-3">
         <p className="text-sm text-text-muted">{intl.formatMessage(i18n.alreadyDownloaded)}</p>
-        <p className="text-sm text-text-muted">{intl.formatMessage(i18n.searchesGoToKeenable)}</p>
+        <p className="text-sm text-text-muted">{searchesGoTo}</p>
         <button
           onClick={() => void finishSetup('local', downloaded.id)}
           className="w-full px-4 py-2.5 bg-blue-600 rounded-lg text-white text-sm font-medium transition-colors hover:bg-blue-700 cursor-pointer"
@@ -400,9 +412,7 @@ export default function SuggestedLocalModel({
           {suggestion.model.name}
         </span>
         <p className="text-text-muted text-sm mt-1">{intl.formatMessage(i18n.runsPrivately)}</p>
-        {!ollamaModel && (
-          <p className="text-text-muted text-sm">{intl.formatMessage(i18n.searchesGoToKeenable)}</p>
-        )}
+        {!ollamaModel && <p className="text-text-muted text-sm">{searchesGoTo}</p>}
         <p className="text-text-muted text-sm">
           {intl.formatMessage(i18n.downloadSize, {
             size: formatGB(suggestion.model.downloadBytes),
@@ -425,7 +435,7 @@ export default function SuggestedLocalModel({
       <div className="space-y-3">
         <div className="p-4 border rounded-xl bg-background-muted space-y-3">
           <p className="text-sm text-text-muted">{intl.formatMessage(i18n.ollamaAlready)}</p>
-          <p className="text-sm text-text-muted">{intl.formatMessage(i18n.searchesGoToKeenable)}</p>
+          <p className="text-sm text-text-muted">{searchesGoTo}</p>
           <button
             onClick={() => void finishSetup('ollama', ollamaModel)}
             className="w-full px-4 py-2.5 bg-blue-600 rounded-lg text-white text-sm font-medium transition-colors hover:bg-blue-700 cursor-pointer"

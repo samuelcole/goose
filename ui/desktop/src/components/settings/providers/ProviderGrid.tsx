@@ -373,6 +373,7 @@ function ProviderCards({
           }
           onClose={onCloseProviderConfig}
           onConfigured={onProviderConfigured}
+          otariConnected={!!otari.saved}
         />
       )}
       {showSwitchModelModal && (

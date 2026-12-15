@@ -33,6 +33,10 @@ vi.mock('../../skink/localModels/SuggestedLocalModel', () => ({
     return <div data-testid="suggested-local-model" />;
   },
 }));
+const savedOtari = vi.hoisted(() => ({ saved: null as unknown }));
+vi.mock('../../skink/otari/useSavedOtari', () => ({
+  useSavedOtari: () => ({ saved: savedOtari.saved, listable: () => true, forget: () => {} }),
+}));
 
 import ProviderSelector from './ProviderSelector';
 import { formatGB, SUGGESTED_LOCAL_MODELS } from '../../skink/localModels/catalog';
@@ -93,6 +97,7 @@ beforeEach(() => {
   localCheck.checkLocalModels.mockResolvedValue(FITS);
   suggestedProps.last = null;
   otariProps.last = null;
+  savedOtari.saved = null;
 });
 
 describe('ProviderSelector', () => {
@@ -148,6 +153,32 @@ describe('ProviderSelector', () => {
 
     expect(await screen.findByRole('combobox')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Sign in with ChatGPT' })).not.toBeInTheDocument();
+  });
+
+  it('says web searches go to Keenable when picking your own account, by default', async () => {
+    const { user } = renderSelector();
+    await user.click(screen.getByRole('button', { name: /Your account/ }));
+
+    expect(
+      await screen.findByText('Web searches go to Keenable, a search service.')
+    ).toBeInTheDocument();
+  });
+
+  it('says web searches go to Otari when picking your own account, if Otari is already connected', async () => {
+    savedOtari.saved = { provider: ANTHROPIC };
+    const { user } = renderSelector();
+    await user.click(screen.getByRole('button', { name: /Your account/ }));
+
+    expect(await screen.findByText('Web searches go to Otari.')).toBeInTheDocument();
+    expect(screen.queryByText(/go to Keenable/)).not.toBeInTheDocument();
+  });
+
+  it('passes whether Otari is connected to the local-model panel', async () => {
+    savedOtari.saved = { provider: ANTHROPIC };
+    const { user } = renderSelector();
+    await user.click(screen.getByRole('button', { name: /On this computer/ }));
+
+    await waitFor(() => expect(suggestedProps.last).toMatchObject({ otariConnected: true }));
   });
 
   describe('which card starts selected', () => {

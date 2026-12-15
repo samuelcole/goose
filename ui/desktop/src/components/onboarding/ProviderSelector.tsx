@@ -15,6 +15,7 @@ import OtariConnect from '../../skink/otari/OtariConnect';
 import SuggestedLocalModel from '../../skink/localModels/SuggestedLocalModel';
 import { LINK_CLASS, MoreOptions } from '../../skink/onboarding/MoreOptions';
 import { CHATGPT_PROVIDER, SignInWithChatGpt } from '../../skink/onboarding/SignInWithChatGpt';
+import { useSavedOtari } from '../../skink/otari/useSavedOtari';
 import { defineMessages, useIntl } from '../../i18n';
 import { useFeatures } from '../../contexts/FeaturesContext';
 import { formatGB } from '../../skink/localModels/catalog';
@@ -24,6 +25,9 @@ import {
   runsLocally,
   type LocalModelCheck,
 } from '../../skink/localModels/localModelCheck';
+
+// One array for "not loaded yet": useSavedOtari looks again whenever its list changes.
+const NO_PROVIDERS: ProviderDetails[] = [];
 
 const i18n = defineMessages({
   online: { id: 'providerSelector.online', defaultMessage: 'Online' },
@@ -68,6 +72,14 @@ const i18n = defineMessages({
   addCustomProviderTitle: {
     id: 'providerSelector.addCustomProviderTitle',
     defaultMessage: 'Add Custom Provider',
+  },
+  searchesGoToKeenable: {
+    id: 'providerSelector.searchesGoToKeenable',
+    defaultMessage: 'Web searches go to Keenable, a search service.',
+  },
+  searchesGoToOtari: {
+    id: 'providerSelector.searchesGoToOtari',
+    defaultMessage: 'Web searches go to Otari.',
   },
 });
 
@@ -196,6 +208,12 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
   const canSignInWithChatGpt =
     providerList?.some((provider) => provider.name === CHATGPT_PROVIDER) ?? false;
 
+  const otari = useSavedOtari(providerList ?? NO_PROVIDERS);
+  const otariConnected = !!otari.saved;
+  const searchesGoTo = intl.formatMessage(
+    otariConnected ? i18n.searchesGoToOtari : i18n.searchesGoToKeenable
+  );
+
   const options: ProviderOption[] = useMemo(() => {
     return [...(providerList ?? [])]
       .filter((provider) => provider.name !== CHATGPT_PROVIDER)
@@ -319,6 +337,7 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
             initialCheck={localCheck ?? undefined}
             onConfigured={onConfigured}
             onChooseOtari={() => choosePath(OTARI)}
+            otariConnected={otariConnected}
           />
         </div>
       )}
@@ -335,6 +354,7 @@ export default function ProviderSelector({ onConfigured }: ProviderSelectorProps
           ) : (
             <div className="space-y-4">{providerPicker}</div>
           )}
+          <p className="text-text-muted text-sm">{searchesGoTo}</p>
         </div>
       )}
 
