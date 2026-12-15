@@ -5105,6 +5105,9 @@
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "Draait privé op deze computer."
   },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "Webzoekopdrachten gaan naar Keenable, een zoekdienst."
+  },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Download wordt gestart..."
   },

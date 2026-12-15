@@ -4778,6 +4778,9 @@
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "이 컴퓨터에서 비공개로 실행됩니다."
   },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "웹 검색은 검색 서비스인 Keenable로 전송됩니다."
+  },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "다운로드 시작 중..."
   },

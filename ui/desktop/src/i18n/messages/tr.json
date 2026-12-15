@@ -4778,6 +4778,9 @@
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "Bu bilgisayarda gizli olarak çalışır."
   },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "Web aramaları bir arama hizmeti olan Keenable'a gider."
+  },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "İndirme başlatılıyor..."
   },

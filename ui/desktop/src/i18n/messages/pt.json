@@ -4778,6 +4778,9 @@
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "É executado de forma privada neste computador."
   },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "As pesquisas na web vão para o Keenable, um serviço de pesquisa."
+  },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Iniciando download..."
   },

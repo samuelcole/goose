@@ -80,15 +80,11 @@ describe('the web search tool', () => {
     expect(JSON.parse(result.text)).toEqual(response);
   });
 
-  it("tells the model what to do instead when search isn't available", async () => {
-    searchWeb.mockResolvedValue({
-      ok: false,
-      reason: 'unavailable',
-      error: 'Web search needs an Otari sign-in.',
-    });
+  it('tells the model to search in the pane only once search has failed', async () => {
+    searchWeb.mockResolvedValue({ ok: false, reason: 'failed', error: 'Search is down.' });
     const result = await callPaneTool('web_search', { query: 'oscar winners' });
     expect(result.isError).toBe(true);
-    expect(result.text).toContain('Web search needs an Otari sign-in.');
+    expect(result.text).toContain('Search is down.');
     expect(result.text).toContain('pages__webpane_open');
     expect(result.text).toContain('google.com/search');
   });
@@ -108,9 +104,12 @@ describe("Skink's search instructions", () => {
     }
   });
 
-  it('keep the results page in the pane as the way to search without the tool', () => {
+  it('keep a results page in the pane for when the results are the answer, or search fails', () => {
     for (const text of [PAGES_INSTRUCTIONS, WEB_SEARCH_SKILL]) {
       expect(text).toContain('google.com/search');
+      expect(text).toMatch(/only when the results (themselves )?are what the user wants/i);
+      expect(text).toMatch(/pages__web_search`? fails/);
+      expect(text).not.toMatch(/search isn't available/);
     }
   });
 });

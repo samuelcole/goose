@@ -4778,6 +4778,9 @@
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "Chạy riêng tư trên máy tính này."
   },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "Các lượt tìm kiếm web được gửi đến Keenable, một dịch vụ tìm kiếm."
+  },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Đang bắt đầu tải xuống..."
   },

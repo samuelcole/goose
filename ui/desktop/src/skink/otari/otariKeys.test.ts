@@ -81,4 +81,20 @@ describe('createOtariKeyStore', () => {
     writeFileSync(path, 'not json');
     expect(createOtariKeyStore(path, cipher()).get('https://otari.ai/api/v1')).toBeUndefined();
   });
+
+  it('lists every saved Otari, even one whose key is not kept or cannot be read', () => {
+    const path = file();
+    const store = createOtariKeyStore(path, cipher());
+    store.set('https://otari.ai/api/v1', record);
+    store.set('http://localhost:8000/api/v1', {
+      provider: 'otari_local',
+      key: null,
+      manageUrl: null,
+    });
+    expect(createOtariKeyStore(path, cipher(false)).saved()).toEqual([
+      'http://localhost:8000/api/v1',
+      'https://otari.ai/api/v1',
+    ]);
+    expect(createOtariKeyStore(file(), cipher()).saved()).toEqual([]);
+  });
 });

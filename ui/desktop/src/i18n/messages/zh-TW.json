@@ -4778,6 +4778,9 @@
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "在這台電腦上以私密方式執行。"
   },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "網頁搜尋會傳送到搜尋服務 Keenable。"
+  },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "正在開始下載…"
   },
