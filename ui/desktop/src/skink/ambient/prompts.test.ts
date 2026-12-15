@@ -77,7 +77,9 @@ describe('heard speakers', () => {
     ['grounded reflection', groundedReflectionPrompt(hostile, lines, [])],
     ['summary', summaryPrompt(hostile, lines)],
   ])('the %s prompt says one heard label can be several people', (_, p) => {
-    expect(p).toContain('"Others on the call" and "Someone in the room" can be several different people');
+    expect(p).toContain(
+      '"Others on the call" and "Someone in the room" can be several different people'
+    );
   });
 });
 
