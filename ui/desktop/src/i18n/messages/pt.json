@@ -2525,6 +2525,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Sessão sem título"
   },
+  "noteCard.ask": {
+    "defaultMessage": "Perguntar sobre isto"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Dispensar"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "Agora mesmo"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Procurando um resumo…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "Não há resumo desta conversa."
+  },
+  "noteCard.said": {
+    "defaultMessage": "O que foi dito"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Resumo"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "Mostra-me como"
   },
@@ -3523,6 +3544,30 @@
   },
   "recipesView.yamlFiles": {
     "defaultMessage": "Ficheiros YAML"
+  },
+  "researchJourney.noUsefulResults": {
+    "defaultMessage": "No useful results"
+  },
+  "researchJourney.quoted": {
+    "defaultMessage": "“{text}”"
+  },
+  "researchJourney.searchLine": {
+    "defaultMessage": "{count,plural,one{Searched for “{query}” — # result} other{Searched for “{query}” — # results} =0{Searched for “{query}” — no results}}"
+  },
+  "researchJourney.statusBlocked": {
+    "defaultMessage": "Needed sign-in"
+  },
+  "researchJourney.statusCited": {
+    "defaultMessage": "Cited"
+  },
+  "researchJourney.statusNotFound": {
+    "defaultMessage": "Page not found"
+  },
+  "researchJourney.statusOpened": {
+    "defaultMessage": "Opened"
+  },
+  "researchJourney.toggle": {
+    "defaultMessage": "{searches,plural,one{{pages,plural,one{How this was found · {searches, number} search, # page} other{How this was found · {searches, number} search, # pages}}} other{{pages,plural,one{How this was found · {searches, number} searches, # page} other{How this was found · {searches, number} searches, # pages}}}}"
   },
   "resetProviderSection.resetButton": {
     "defaultMessage": "Repor fornecedor e modelo"
@@ -4756,6 +4801,9 @@
   },
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "É executado de forma privada neste computador."
+  },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "As pesquisas na web vão para o Keenable, um serviço de pesquisa."
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Iniciando download..."

@@ -56,6 +56,7 @@ describe('SuggestedLocalModel', () => {
 
     expect(await screen.findByText(suggestion.model.name)).toBeInTheDocument();
     expect(screen.getByText(/GB download/)).toBeInTheDocument();
+    expect(screen.getByText('Web searches go to Keenable, a search service.')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByText(/hugging face/i)).not.toBeInTheDocument();
 
@@ -92,6 +93,7 @@ describe('SuggestedLocalModel', () => {
     const button = await screen.findByRole('button', { name: `Use ${plainName}` });
     expect(screen.queryByText(allowed, { exact: false })).not.toBeInTheDocument();
     expect(screen.getByText('Already on this computer.')).toBeInTheDocument();
+    expect(screen.getByText('Web searches go to Keenable, a search service.')).toBeInTheDocument();
     expect(screen.queryByText(/Ollama/)).not.toBeInTheDocument();
     await user.click(button);
     expect(onConfigured).toHaveBeenCalledWith('ollama', allowed);

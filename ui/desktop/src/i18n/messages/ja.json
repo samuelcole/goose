@@ -2525,6 +2525,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "無題のセッション"
   },
+  "noteCard.ask": {
+    "defaultMessage": "これについて質問する"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "閉じる"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "たった今"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "要約を探しています…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "この会話の要約はありません。"
+  },
+  "noteCard.said": {
+    "defaultMessage": "話された内容"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "要約"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "やり方を教えてくれる"
   },
@@ -3523,6 +3544,30 @@
   },
   "recipesView.yamlFiles": {
     "defaultMessage": "YAMLファイル"
+  },
+  "researchJourney.noUsefulResults": {
+    "defaultMessage": "No useful results"
+  },
+  "researchJourney.quoted": {
+    "defaultMessage": "“{text}”"
+  },
+  "researchJourney.searchLine": {
+    "defaultMessage": "{count,plural,one{Searched for “{query}” — # result} other{Searched for “{query}” — # results} =0{Searched for “{query}” — no results}}"
+  },
+  "researchJourney.statusBlocked": {
+    "defaultMessage": "Needed sign-in"
+  },
+  "researchJourney.statusCited": {
+    "defaultMessage": "Cited"
+  },
+  "researchJourney.statusNotFound": {
+    "defaultMessage": "Page not found"
+  },
+  "researchJourney.statusOpened": {
+    "defaultMessage": "Opened"
+  },
+  "researchJourney.toggle": {
+    "defaultMessage": "{searches,plural,one{{pages,plural,one{How this was found · {searches, number} search, # page} other{How this was found · {searches, number} search, # pages}}} other{{pages,plural,one{How this was found · {searches, number} searches, # page} other{How this was found · {searches, number} searches, # pages}}}}"
   },
   "resetProviderSection.resetButton": {
     "defaultMessage": "プロバイダーとモデルをリセット"
@@ -4756,6 +4801,9 @@
   },
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "このコンピューター上でプライベートに動作します。"
+  },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "ウェブ検索は検索サービスの Keenable に送信されます。"
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "ダウンロードを開始中..."

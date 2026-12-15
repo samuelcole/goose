@@ -55,9 +55,46 @@ describe('createOtariKeyStore', () => {
     });
   });
 
+  it('lists only the Otaris whose sign-in key it keeps, for search', () => {
+    const path = file();
+    const store = createOtariKeyStore(path, cipher());
+    store.set('https://otari.ai/api/v1', record);
+    store.set('http://localhost:8000/api/v1', { provider: 'pasted', key: null, manageUrl: null });
+    expect(createOtariKeyStore(path, cipher()).keyed()).toEqual([
+      { api: 'https://otari.ai/api/v1', key: 'otari-secret-key' },
+    ]);
+    expect(createOtariKeyStore(path, cipher(false)).keyed()).toEqual([]);
+  });
+
+  it('lists the Otari signed in to most recently first, so search uses it', () => {
+    const path = file();
+    const store = createOtariKeyStore(path, cipher());
+    store.set('https://a.example/api/v1', { ...record, key: 'key-a' });
+    store.set('https://b.example/api/v1', { ...record, key: 'key-b' });
+    expect(store.keyed().map((k) => k.key)).toEqual(['key-b', 'key-a']);
+    store.set('https://a.example/api/v1', { ...record, key: 'key-a2' });
+    expect(store.keyed().map((k) => k.key)).toEqual(['key-a2', 'key-b']);
+  });
+
   it('treats an unreadable file as empty', () => {
     const path = file();
     writeFileSync(path, 'not json');
     expect(createOtariKeyStore(path, cipher()).get('https://otari.ai/api/v1')).toBeUndefined();
+  });
+
+  it('lists every saved Otari, even one whose key is not kept or cannot be read', () => {
+    const path = file();
+    const store = createOtariKeyStore(path, cipher());
+    store.set('https://otari.ai/api/v1', record);
+    store.set('http://localhost:8000/api/v1', {
+      provider: 'otari_local',
+      key: null,
+      manageUrl: null,
+    });
+    expect(createOtariKeyStore(path, cipher(false)).saved()).toEqual([
+      'http://localhost:8000/api/v1',
+      'https://otari.ai/api/v1',
+    ]);
+    expect(createOtariKeyStore(file(), cipher()).saved()).toEqual([]);
   });
 });

@@ -17,6 +17,10 @@ export interface OtariKeyStore {
   get(api: string): OtariKeyRecord | undefined;
   set(api: string, record: OtariKeyRecord): void;
   delete(api: string): void;
+  /** Every Otari whose sign-in key is kept, with that key, the latest sign-in first. */
+  keyed(): { api: string; key: string }[];
+  /** Every Otari Skink saved, whether or not its key is kept or can be read now. */
+  saved(): string[];
 }
 
 export interface OtariKeyCipher {
@@ -44,7 +48,7 @@ export function createOtariKeyStore(
   const write = (records: Record<string, StoredRecord>) =>
     writeFileSync(path(), JSON.stringify(records), { mode: 0o600 });
 
-  return {
+  const store: OtariKeyStore = {
     get(api) {
       const stored = read()[api];
       if (!stored || typeof stored.provider !== 'string') return undefined;
@@ -65,6 +69,8 @@ export function createOtariKeyStore(
     set(api, record) {
       const records = read();
       const encrypt = record.key !== null && cipher.isEncryptionAvailable();
+      // Saved last, so keyed() lists the latest sign-in first.
+      delete records[api];
       records[api] = {
         provider: record.provider,
         key: encrypt ? cipher.encryptString(record.key!).toString('base64') : null,
@@ -78,5 +84,17 @@ export function createOtariKeyStore(
       delete records[api];
       write(records);
     },
+    saved() {
+      return Object.keys(read()).reverse();
+    },
+    keyed() {
+      return Object.keys(read())
+        .reverse()
+        .flatMap((api) => {
+          const key = store.get(api)?.key;
+          return key ? [{ api, key }] : [];
+        });
+    },
   };
+  return store;
 }

@@ -441,7 +441,10 @@ describe('pagesMcpServer', () => {
     });
     expect(result.isError).toBe(true);
     expect(result.content).toEqual([
-      { type: 'text', text: 'Refused: this call would send something from your memory to a page.' },
+      {
+        type: 'text',
+        text: 'Refused: this call would send something from your memory to a page or a search service.',
+      },
     ]);
     const resultText = JSON.stringify(result);
     expect(resultText).not.toContain('window seats');

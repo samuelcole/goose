@@ -2621,6 +2621,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Untitled session"
   },
+  "noteCard.ask": {
+    "defaultMessage": "Ask about this"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Dismiss"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "Just now"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Looking for a summary…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "No summary of this conversation."
+  },
+  "noteCard.said": {
+    "defaultMessage": "What was said"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Summary"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "Shows me how"
   },
@@ -3628,6 +3649,30 @@
   },
   "recipesView.yamlFiles": {
     "defaultMessage": "YAML Files"
+  },
+  "researchJourney.noUsefulResults": {
+    "defaultMessage": "No useful results"
+  },
+  "researchJourney.quoted": {
+    "defaultMessage": "“{text}”"
+  },
+  "researchJourney.searchLine": {
+    "defaultMessage": "{count,plural,one{Searched for “{query}” — # result} other{Searched for “{query}” — # results} =0{Searched for “{query}” — no results}}"
+  },
+  "researchJourney.statusBlocked": {
+    "defaultMessage": "Needed sign-in"
+  },
+  "researchJourney.statusCited": {
+    "defaultMessage": "Cited"
+  },
+  "researchJourney.statusNotFound": {
+    "defaultMessage": "Page not found"
+  },
+  "researchJourney.statusOpened": {
+    "defaultMessage": "Opened"
+  },
+  "researchJourney.toggle": {
+    "defaultMessage": "{searches,plural,one{{pages,plural,one{How this was found · {searches, number} search, # page} other{How this was found · {searches, number} search, # pages}}} other{{pages,plural,one{How this was found · {searches, number} searches, # page} other{How this was found · {searches, number} searches, # pages}}}}"
   },
   "resetProviderSection.resetButton": {
     "defaultMessage": "Reset Provider and Model"
@@ -5083,6 +5128,9 @@
   },
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "Runs privately on this computer."
+  },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "Web searches go to Keenable, a search service."
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Starting download..."

@@ -12,6 +12,7 @@ import {
 import { identifyConsecutiveToolCalls } from '../utils/toolCallChaining';
 import { getRecalledMemoriesForMessage } from '../skink/memory/turnMemory';
 import type { RecalledMemory } from '../skink/memory/types';
+import { searchTrailForTurn, type SearchTrail } from '../acp/searchTrail';
 
 export interface ToolRenderState {
   requestId: string;
@@ -34,6 +35,8 @@ export interface TurnContext {
   earlierMessages: number;
   /** Set only when the turn recalled memories (Skink's memory, mode 'turn' or 'both'); the receipt UI renders it. */
   recalledMemories?: RecalledMemory[];
+  /** Set only when the turn searched the web; the research-journey view renders it. */
+  searchTrail?: SearchTrail;
 }
 
 export interface MessageRowContext {
@@ -76,7 +79,10 @@ function keepsPreviousModel(previous: InferenceModel | null, current: InferenceM
   );
 }
 
-export function deriveMessageRowContexts(messages: Message[]): MessageRowContext[] {
+export function deriveMessageRowContexts(
+  messages: Message[],
+  sessionId: string
+): MessageRowContext[] {
   const toolCallChains = identifyConsecutiveToolCalls(messages);
   const chainedMessageIndices = new Set<number>();
   const hiddenTimestampIndices = new Set<number>();
@@ -133,9 +139,27 @@ export function deriveMessageRowContexts(messages: Message[]): MessageRowContext
     }
   }
 
+  // The research journey belongs under the turn's answer, so only the last
+  // text-only assistant row before the next typed message gets the trail;
+  // commentary before a tool call ("I'll search for that") doesn't.
+  const answerRows = new Set<number>();
+  let lastAnswerRow = -1;
+  messages.forEach((message, index) => {
+    if (!message.metadata.userVisible) return;
+    const hasText = getTextAndImageContent(message).textContent.trim() !== '';
+    if (message.role === 'user' && hasText) {
+      if (lastAnswerRow >= 0) answerRows.add(lastAnswerRow);
+      lastAnswerRow = -1;
+    } else if (message.role === 'assistant' && hasText && getToolRequests(message).length === 0) {
+      lastAnswerRow = index;
+    }
+  });
+  if (lastAnswerRow >= 0) answerRows.add(lastAnswerRow);
+
   let previousModel: InferenceModel | null = null;
   let request: string | null = null;
   let recalledMemories: RecalledMemory[] = [];
+  let searchTrail: SearchTrail | undefined;
   let earlierMessages = 0;
 
   return messages.map((message, messageIndex) => {
@@ -143,6 +167,9 @@ export function deriveMessageRowContexts(messages: Message[]): MessageRowContext
       request,
       earlierMessages,
       ...(recalledMemories.length > 0 ? { recalledMemories } : {}),
+      ...(answerRows.has(messageIndex) && searchTrail && searchTrail.searches.length > 0
+        ? { searchTrail }
+        : {}),
     };
     const text = message.metadata.userVisible
       ? getTextAndImageContent(message).textContent.trim()
@@ -152,6 +179,7 @@ export function deriveMessageRowContexts(messages: Message[]): MessageRowContext
       if (message.role === 'user') {
         request = text;
         recalledMemories = getRecalledMemoriesForMessage(message.id);
+        searchTrail = message.id ? searchTrailForTurn(sessionId, message.id) : undefined;
       }
     }
 

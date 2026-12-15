@@ -2525,6 +2525,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Phiên chưa đặt tên"
   },
+  "noteCard.ask": {
+    "defaultMessage": "Hỏi về điều này"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Bỏ qua"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "Vừa xong"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Đang tìm bản tóm tắt…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "Không có bản tóm tắt cho cuộc trò chuyện này."
+  },
+  "noteCard.said": {
+    "defaultMessage": "Những gì đã nói"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Tóm tắt"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "Chỉ cho tôi cách làm"
   },
@@ -3523,6 +3544,30 @@
   },
   "recipesView.yamlFiles": {
     "defaultMessage": "Tệp YAML"
+  },
+  "researchJourney.noUsefulResults": {
+    "defaultMessage": "No useful results"
+  },
+  "researchJourney.quoted": {
+    "defaultMessage": "“{text}”"
+  },
+  "researchJourney.searchLine": {
+    "defaultMessage": "{count,plural,one{Searched for “{query}” — # result} other{Searched for “{query}” — # results} =0{Searched for “{query}” — no results}}"
+  },
+  "researchJourney.statusBlocked": {
+    "defaultMessage": "Needed sign-in"
+  },
+  "researchJourney.statusCited": {
+    "defaultMessage": "Cited"
+  },
+  "researchJourney.statusNotFound": {
+    "defaultMessage": "Page not found"
+  },
+  "researchJourney.statusOpened": {
+    "defaultMessage": "Opened"
+  },
+  "researchJourney.toggle": {
+    "defaultMessage": "{searches,plural,one{{pages,plural,one{How this was found · {searches, number} search, # page} other{How this was found · {searches, number} search, # pages}}} other{{pages,plural,one{How this was found · {searches, number} searches, # page} other{How this was found · {searches, number} searches, # pages}}}}"
   },
   "resetProviderSection.resetButton": {
     "defaultMessage": "Đặt lại nhà cung cấp và mô hình"
@@ -4756,6 +4801,9 @@
   },
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "Chạy riêng tư trên máy tính này."
+  },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "Các lượt tìm kiếm web được gửi đến Keenable, một dịch vụ tìm kiếm."
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Đang bắt đầu tải xuống..."

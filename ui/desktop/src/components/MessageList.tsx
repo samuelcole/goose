@@ -242,7 +242,10 @@ export default function MessageList({
     };
   }, [hasHiddenMessages]);
 
-  const rowContexts = useMemo(() => deriveMessageRowContexts(messages), [messages]);
+  const rowContexts = useMemo(
+    () => deriveMessageRowContexts(messages, sessionId),
+    [messages, sessionId]
+  );
   // Models Skink suggests go by their plain name, as in the model label; any other keeps its ID.
   const modelName = (model: InferenceModel) => {
     const plainName = suggestedModelName(model.provider, model.id);

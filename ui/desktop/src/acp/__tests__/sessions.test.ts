@@ -2,6 +2,7 @@ import { methods, type SessionInfo } from '@agentclientprotocol/sdk/unstable';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAcpClient } from '../acpConnection';
 import { SAVED_WEB_PANES_KEY } from '../savedWebPanes';
+import { recordSearch, searchTrailFor } from '../searchTrail';
 import {
   acpDeleteSession,
   acpGetSessionListItem,
@@ -315,5 +316,21 @@ describe('ACP sessions', () => {
     expect(JSON.parse(localStorage.getItem(SAVED_WEB_PANES_KEY)!)).toEqual({
       'session-2': 'https://example.com/',
     });
+  });
+
+  it('forgets a deleted chat’s search trail, and only that chat’s', async () => {
+    newSessionClient();
+    const response = {
+      object: 'search' as const,
+      searchId: 's-1',
+      results: [{ rank: 1, title: 'Tale', url: 'https://tale.fyi/', snippet: 'Books.' }],
+    };
+    recordSearch('session-1', { query: 'tale' }, response);
+    recordSearch('session-2', { query: 'tale' }, response);
+
+    await acpDeleteSession('session-1');
+
+    expect(searchTrailFor('session-1')).toEqual({ searches: [], pages: [] });
+    expect(searchTrailFor('session-2').searches).toHaveLength(1);
   });
 });

@@ -2525,6 +2525,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "शीर्षकहीन सत्र"
   },
+  "noteCard.ask": {
+    "defaultMessage": "इसके बारे में पूछें"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "हटाएँ"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "अभी-अभी"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "सारांश खोजा जा रहा है…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "इस बातचीत का कोई सारांश नहीं है।"
+  },
+  "noteCard.said": {
+    "defaultMessage": "क्या कहा गया"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "सारांश"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "मुझे तरीका दिखाए"
   },
@@ -3523,6 +3544,30 @@
   },
   "recipesView.yamlFiles": {
     "defaultMessage": "YAML फ़ाइलें"
+  },
+  "researchJourney.noUsefulResults": {
+    "defaultMessage": "No useful results"
+  },
+  "researchJourney.quoted": {
+    "defaultMessage": "“{text}”"
+  },
+  "researchJourney.searchLine": {
+    "defaultMessage": "{count,plural,one{Searched for “{query}” — # result} other{Searched for “{query}” — # results} =0{Searched for “{query}” — no results}}"
+  },
+  "researchJourney.statusBlocked": {
+    "defaultMessage": "Needed sign-in"
+  },
+  "researchJourney.statusCited": {
+    "defaultMessage": "Cited"
+  },
+  "researchJourney.statusNotFound": {
+    "defaultMessage": "Page not found"
+  },
+  "researchJourney.statusOpened": {
+    "defaultMessage": "Opened"
+  },
+  "researchJourney.toggle": {
+    "defaultMessage": "{searches,plural,one{{pages,plural,one{How this was found · {searches, number} search, # page} other{How this was found · {searches, number} search, # pages}}} other{{pages,plural,one{How this was found · {searches, number} searches, # page} other{How this was found · {searches, number} searches, # pages}}}}"
   },
   "resetProviderSection.resetButton": {
     "defaultMessage": "प्रदाता और मॉडल रीसेट करें"
@@ -4756,6 +4801,9 @@
   },
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "इस कंप्यूटर पर निजी रूप से चलता है।"
+  },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "वेब खोजें Keenable को भेजी जाती हैं, जो एक खोज सेवा है।"
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "डाउनलोड प्रारंभ हो रहा है..."

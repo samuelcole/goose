@@ -2525,6 +2525,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "제목 없는 세션"
   },
+  "noteCard.ask": {
+    "defaultMessage": "이것에 대해 묻기"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "닫기"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "방금"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "요약을 찾는 중…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "이 대화의 요약이 없습니다."
+  },
+  "noteCard.said": {
+    "defaultMessage": "오간 말"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "요약"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "방법을 알려줘요"
   },
@@ -3523,6 +3544,30 @@
   },
   "recipesView.yamlFiles": {
     "defaultMessage": "YAML 파일"
+  },
+  "researchJourney.noUsefulResults": {
+    "defaultMessage": "No useful results"
+  },
+  "researchJourney.quoted": {
+    "defaultMessage": "“{text}”"
+  },
+  "researchJourney.searchLine": {
+    "defaultMessage": "{count,plural,one{Searched for “{query}” — # result} other{Searched for “{query}” — # results} =0{Searched for “{query}” — no results}}"
+  },
+  "researchJourney.statusBlocked": {
+    "defaultMessage": "Needed sign-in"
+  },
+  "researchJourney.statusCited": {
+    "defaultMessage": "Cited"
+  },
+  "researchJourney.statusNotFound": {
+    "defaultMessage": "Page not found"
+  },
+  "researchJourney.statusOpened": {
+    "defaultMessage": "Opened"
+  },
+  "researchJourney.toggle": {
+    "defaultMessage": "{searches,plural,one{{pages,plural,one{How this was found · {searches, number} search, # page} other{How this was found · {searches, number} search, # pages}}} other{{pages,plural,one{How this was found · {searches, number} searches, # page} other{How this was found · {searches, number} searches, # pages}}}}"
   },
   "resetProviderSection.resetButton": {
     "defaultMessage": "제공업체 및 모델 초기화"
@@ -4756,6 +4801,9 @@
   },
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "이 컴퓨터에서 비공개로 실행됩니다."
+  },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "웹 검색은 검색 서비스인 Keenable로 전송됩니다."
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "다운로드 시작 중..."

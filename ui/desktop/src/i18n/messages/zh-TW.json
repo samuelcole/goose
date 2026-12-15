@@ -2525,6 +2525,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "未命名工作階段"
   },
+  "noteCard.ask": {
+    "defaultMessage": "就此提問"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "關閉"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "剛剛"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "正在尋找摘要…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "此對話沒有摘要。"
+  },
+  "noteCard.said": {
+    "defaultMessage": "說過的內容"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "摘要"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "教我怎麼做"
   },
@@ -3523,6 +3544,30 @@
   },
   "recipesView.yamlFiles": {
     "defaultMessage": "YAML 檔案"
+  },
+  "researchJourney.noUsefulResults": {
+    "defaultMessage": "No useful results"
+  },
+  "researchJourney.quoted": {
+    "defaultMessage": "“{text}”"
+  },
+  "researchJourney.searchLine": {
+    "defaultMessage": "{count,plural,one{Searched for “{query}” — # result} other{Searched for “{query}” — # results} =0{Searched for “{query}” — no results}}"
+  },
+  "researchJourney.statusBlocked": {
+    "defaultMessage": "Needed sign-in"
+  },
+  "researchJourney.statusCited": {
+    "defaultMessage": "Cited"
+  },
+  "researchJourney.statusNotFound": {
+    "defaultMessage": "Page not found"
+  },
+  "researchJourney.statusOpened": {
+    "defaultMessage": "Opened"
+  },
+  "researchJourney.toggle": {
+    "defaultMessage": "{searches,plural,one{{pages,plural,one{How this was found · {searches, number} search, # page} other{How this was found · {searches, number} search, # pages}}} other{{pages,plural,one{How this was found · {searches, number} searches, # page} other{How this was found · {searches, number} searches, # pages}}}}"
   },
   "resetProviderSection.resetButton": {
     "defaultMessage": "重設供應商與模型"
@@ -4756,6 +4801,9 @@
   },
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "在這台電腦上以私密方式執行。"
+  },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "網頁搜尋會傳送到搜尋服務 Keenable。"
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "正在開始下載…"

@@ -55,10 +55,10 @@ describe('deriveMessageRowContexts exposes recalled memories to the receipt', ()
     markTypedSubmission('session-1', 'book my flight');
     await takeTurnRecallBlocks('session-1', userMessage('u1', 'book my flight'));
 
-    const contexts = deriveMessageRowContexts([
-      userMessage('u1', 'book my flight'),
-      assistantMessage('a1', 'Booked.'),
-    ]);
+    const contexts = deriveMessageRowContexts(
+      [userMessage('u1', 'book my flight'), assistantMessage('a1', 'Booked.')],
+      'session-1'
+    );
 
     expect(contexts[1].turn.recalledMemories).toEqual(memories);
     expect(contexts[0].turn.recalledMemories).toBeUndefined();
@@ -68,10 +68,10 @@ describe('deriveMessageRowContexts exposes recalled memories to the receipt', ()
     resetTurnMemoryForTests();
     markTypedSubmission('session-x', 'hi');
 
-    const contexts = deriveMessageRowContexts([
-      userMessage('u2', 'hi'),
-      assistantMessage('a2', 'hey'),
-    ]);
+    const contexts = deriveMessageRowContexts(
+      [userMessage('u2', 'hi'), assistantMessage('a2', 'hey')],
+      'session-x'
+    );
 
     expect(contexts[1].turn).toEqual({ request: 'hi', earlierMessages: 1 });
     expect('recalledMemories' in contexts[1].turn).toBe(false);

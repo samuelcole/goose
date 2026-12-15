@@ -18,6 +18,7 @@ import {
 } from '../types/message';
 import ToolCallConfirmation from './ToolCallConfirmation';
 import ElicitationRequest from './ElicitationRequest';
+import ResearchJourney from './ResearchJourney';
 import MessageCopyLink from './MessageCopyLink';
 import MessageUsageStats from './MessageUsageStats';
 import { getTextDirection } from '../utils/textDirection';
@@ -153,6 +154,10 @@ function GooseMessage({
                   <ImagePreview key={index} src={imagePath} />
                 ))}
               </div>
+            )}
+
+            {toolRequests.length === 0 && !isStreaming && (
+              <ResearchJourney sessionId={sessionId} turn={turn} />
             )}
 
             {toolRequests.length === 0 && (

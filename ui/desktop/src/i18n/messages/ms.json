@@ -2525,6 +2525,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Sesi tanpa tajuk"
   },
+  "noteCard.ask": {
+    "defaultMessage": "Tanya tentang ini"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Tolak"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "Baru sahaja"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Mencari ringkasan…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "Tiada ringkasan perbualan ini."
+  },
+  "noteCard.said": {
+    "defaultMessage": "Apa yang dikatakan"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Ringkasan"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "Tunjukkan caranya"
   },
@@ -3523,6 +3544,30 @@
   },
   "recipesView.yamlFiles": {
     "defaultMessage": "Fail YAML"
+  },
+  "researchJourney.noUsefulResults": {
+    "defaultMessage": "No useful results"
+  },
+  "researchJourney.quoted": {
+    "defaultMessage": "“{text}”"
+  },
+  "researchJourney.searchLine": {
+    "defaultMessage": "{count,plural,one{Searched for “{query}” — # result} other{Searched for “{query}” — # results} =0{Searched for “{query}” — no results}}"
+  },
+  "researchJourney.statusBlocked": {
+    "defaultMessage": "Needed sign-in"
+  },
+  "researchJourney.statusCited": {
+    "defaultMessage": "Cited"
+  },
+  "researchJourney.statusNotFound": {
+    "defaultMessage": "Page not found"
+  },
+  "researchJourney.statusOpened": {
+    "defaultMessage": "Opened"
+  },
+  "researchJourney.toggle": {
+    "defaultMessage": "{searches,plural,one{{pages,plural,one{How this was found · {searches, number} search, # page} other{How this was found · {searches, number} search, # pages}}} other{{pages,plural,one{How this was found · {searches, number} searches, # page} other{How this was found · {searches, number} searches, # pages}}}}"
   },
   "resetProviderSection.resetButton": {
     "defaultMessage": "Tetapkan Semula Penyedia dan Model"
@@ -4756,6 +4801,9 @@
   },
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "Berjalan secara persendirian pada komputer ini."
+  },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "Carian web dihantar ke Keenable, sebuah perkhidmatan carian."
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Memulakan muat turun..."

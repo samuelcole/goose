@@ -2525,6 +2525,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Безымянный сеанс"
   },
+  "noteCard.ask": {
+    "defaultMessage": "Спросить об этом"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Закрыть"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "Только что"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Ищем краткое содержание…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "Краткого содержания этого разговора нет."
+  },
+  "noteCard.said": {
+    "defaultMessage": "Что было сказано"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Краткое содержание"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "Показывает, как"
   },
@@ -3523,6 +3544,30 @@
   },
   "recipesView.yamlFiles": {
     "defaultMessage": "Файлы YAML"
+  },
+  "researchJourney.noUsefulResults": {
+    "defaultMessage": "No useful results"
+  },
+  "researchJourney.quoted": {
+    "defaultMessage": "“{text}”"
+  },
+  "researchJourney.searchLine": {
+    "defaultMessage": "{count,plural,one{Searched for “{query}” — # result} other{Searched for “{query}” — # results} =0{Searched for “{query}” — no results}}"
+  },
+  "researchJourney.statusBlocked": {
+    "defaultMessage": "Needed sign-in"
+  },
+  "researchJourney.statusCited": {
+    "defaultMessage": "Cited"
+  },
+  "researchJourney.statusNotFound": {
+    "defaultMessage": "Page not found"
+  },
+  "researchJourney.statusOpened": {
+    "defaultMessage": "Opened"
+  },
+  "researchJourney.toggle": {
+    "defaultMessage": "{searches,plural,one{{pages,plural,one{How this was found · {searches, number} search, # page} other{How this was found · {searches, number} search, # pages}}} other{{pages,plural,one{How this was found · {searches, number} searches, # page} other{How this was found · {searches, number} searches, # pages}}}}"
   },
   "resetProviderSection.resetButton": {
     "defaultMessage": "Сбросить провайдера и модель"
@@ -4756,6 +4801,9 @@
   },
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "Работает приватно на этом компьютере."
+  },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "Веб-поиск выполняется через Keenable — поисковый сервис."
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Начало скачивания..."

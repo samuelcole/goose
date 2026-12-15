@@ -2621,6 +2621,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Sessie zonder titel"
   },
+  "noteCard.ask": {
+    "defaultMessage": "Hierover vragen"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Sluiten"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "Zojuist"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Samenvatting zoeken…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "Geen samenvatting van dit gesprek."
+  },
+  "noteCard.said": {
+    "defaultMessage": "Wat er gezegd is"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Samenvatting"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "Laat me zien hoe"
   },
@@ -3628,6 +3649,30 @@
   },
   "recipesView.yamlFiles": {
     "defaultMessage": "YAML-bestanden"
+  },
+  "researchJourney.noUsefulResults": {
+    "defaultMessage": "No useful results"
+  },
+  "researchJourney.quoted": {
+    "defaultMessage": "“{text}”"
+  },
+  "researchJourney.searchLine": {
+    "defaultMessage": "{count,plural,one{Searched for “{query}” — # result} other{Searched for “{query}” — # results} =0{Searched for “{query}” — no results}}"
+  },
+  "researchJourney.statusBlocked": {
+    "defaultMessage": "Needed sign-in"
+  },
+  "researchJourney.statusCited": {
+    "defaultMessage": "Cited"
+  },
+  "researchJourney.statusNotFound": {
+    "defaultMessage": "Page not found"
+  },
+  "researchJourney.statusOpened": {
+    "defaultMessage": "Opened"
+  },
+  "researchJourney.toggle": {
+    "defaultMessage": "{searches,plural,one{{pages,plural,one{How this was found · {searches, number} search, # page} other{How this was found · {searches, number} search, # pages}}} other{{pages,plural,one{How this was found · {searches, number} searches, # page} other{How this was found · {searches, number} searches, # pages}}}}"
   },
   "resetProviderSection.resetButton": {
     "defaultMessage": "Provider en model terugzetten"
@@ -5083,6 +5128,9 @@
   },
   "skinkLocalModels.runsPrivately": {
     "defaultMessage": "Draait privé op deze computer."
+  },
+  "skinkLocalModels.searchesGoToKeenable": {
+    "defaultMessage": "Webzoekopdrachten gaan naar Keenable, een zoekdienst."
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Download wordt gestart..."

@@ -27,6 +27,7 @@ import { cancelAcpPermissionRequestsForSession } from './permissionRequests';
 import { acpCancelPrompt, acpPromptHiddenTurn, acpPromptSession } from './prompt';
 import { discardPendingTurn, retainAfterSuccessfulTurn } from '../skink/memory/turnMemory';
 import { discardMapTurn, learnMapsAfterTurn, startMapTurn } from './mapInduction';
+import { endSearchTrailTurn, startSearchTrailTurn } from './searchTrail';
 import { distillAfterTurn } from './distill';
 import { agentMayDrivePane, endAgentTurnOnPane, letAgentDrivePane } from './paneControl';
 import {
@@ -206,6 +207,7 @@ async function submitMessage(
     // Inside the try, so the finally turns the switch off however the turn ends.
     letAgentDrivePane(sessionId, 'turn');
     startMapTurn(sessionId, userMessage);
+    if (userMessage.id) startSearchTrailTurn(sessionId, userMessage.id);
     startPointTurn(sessionId);
     await acpPromptSession(sessionId, userMessage);
     if (acpChatSessionActions.clearPromptCancellation(sessionId, promptAttemptId)) {
@@ -250,6 +252,7 @@ async function submitMessage(
     // is what actually clears it, on every exit (success, cancel, failure).
     discardPendingTurn(sessionId, userMessage);
     discardMapTurn(sessionId);
+    endSearchTrailTurn(sessionId);
     endPointTurn(sessionId);
     endAgentTurnOnPane(sessionId);
   }

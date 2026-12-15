@@ -18,13 +18,20 @@ export const DEFAULT_MEMORY_MODE: MemoryMode = 'turn';
 // what that says about the user; both are app-set only, like 'user_turn'.
 // 'conversation' (SKK-165) is what Skink heard in a conversation the user let
 // it observe, naming the conversation and the transcript lines it came from.
+/** Where in a conversation a memory was said: its transcript lines, first to last. */
+export interface ConversationReference {
+  id: string;
+  title: string;
+  lines: [number, number];
+}
+
 export interface MemoryProvenance {
   source: 'user_turn' | 'import' | 'observed' | 'inferred' | 'conversation';
   chat_id: string;
   at: string;
   site: string | null;
   fragment: null;
-  conversation?: { id: string; title: string; lines: [number, number] };
+  conversation?: ConversationReference;
 }
 
 export interface RecalledMemory {
@@ -127,6 +134,9 @@ export interface MemoryBridge {
   // origin. No-op unless the backend is 'milamem', like retainUserTurn.
   retainObserved(sessionId: string, site: string, text: string): Promise<void>;
   retainInferred(sessionId: string, site: string, text: string): Promise<void>;
+  // What was said in a conversation Skink heard, kept when memory is on.
+  // The main process checks the conversation reference.
+  retainConversation(at: string, conversation: ConversationReference, text: string): Promise<void>;
   // Agent maps, kept in the memory server beside memories. listMaps gives
   // null when there's no store to read (memory off, not ready yet, or a
   // server without map tools), so a caller never mistakes that for "no maps".

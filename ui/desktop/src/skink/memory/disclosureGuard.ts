@@ -192,6 +192,8 @@ const PANE_TOOLS_REACHING_A_PAGE: Record<string, (args: Record<string, unknown>)
   set_site_level: () => undefined,
   // Its site is opened only when it has the named tool, and gets its own origin.
   webpane_tool_run: (args) => args.input,
+  // Not a page, but the query goes to Otari and the search provider behind it.
+  web_search: (args) => args.query,
 };
 
 /**
@@ -220,7 +222,7 @@ export function pageBoundArguments(tool: string, args: Record<string, unknown>):
 
 /** An MCP tool error message for a refused call. Never includes the memory text itself. */
 export const DISCLOSURE_REFUSAL_MESSAGE =
-  'Refused: this call would send something from your memory to a page.';
+  'Refused: this call would send something from your memory to a page or a search service.';
 
 /**
  * The renderer's side of the `skink-memory:contains-recalled` IPC: lets the
