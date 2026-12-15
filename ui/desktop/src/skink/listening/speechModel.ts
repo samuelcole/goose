@@ -1,5 +1,6 @@
 // Listening needs one of goose's local Whisper models. The user's choice for
-// dictation wins if it's on disk; otherwise Skink downloads `small`, which
+// dictation always wins, downloaded again if it's gone; only with no choice
+// does Skink download `small` and choose it. `small`
 // in a timing on synthetic speech transcribed cleanly in well under a second
 // a phrase, where `tiny` and `base` both made up words (SKK-264).
 
@@ -25,11 +26,13 @@ export async function readySpeechModel(
 ): Promise<string> {
   const [models, choice] = await Promise.all([listModels(), readChoice()]);
   const downloaded = new Set(models.filter((m) => m.downloaded).map((m) => m.id));
-  if (typeof choice === 'string' && downloaded.has(choice)) return choice;
-  if (!downloaded.has(LISTENING_SPEECH_MODEL)) {
-    await download(LISTENING_SPEECH_MODEL);
+  const chosen =
+    typeof choice === 'string' && models.some((m) => m.id === choice) ? choice : undefined;
+  const id = chosen ?? LISTENING_SPEECH_MODEL;
+  if (!downloaded.has(id)) {
+    await download(id);
     for (;;) {
-      const state = await progress(LISTENING_SPEECH_MODEL);
+      const state = await progress(id);
       if (!state || state.status === 'completed') break;
       if (state.status !== 'downloading')
         throw new Error(state.error || `The speech model download ${state.status}`);
@@ -37,6 +40,6 @@ export async function readySpeechModel(
       await sleep(1_000);
     }
   }
-  await writeChoice(LISTENING_SPEECH_MODEL);
-  return LISTENING_SPEECH_MODEL;
+  if (!chosen) await writeChoice(id);
+  return id;
 }

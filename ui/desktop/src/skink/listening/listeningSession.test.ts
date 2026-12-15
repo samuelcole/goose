@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createListeningSession, type ListeningSessionDeps, type ListeningState } from './listeningSession';
+import {
+  createListeningSession,
+  type ListeningSessionDeps,
+  type ListeningState,
+} from './listeningSession';
 import type { SpokenLine } from '../ambient/types';
 
 let states: ListeningState[];

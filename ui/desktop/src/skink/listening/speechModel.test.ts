@@ -48,14 +48,27 @@ describe('readySpeechModel', () => {
   });
 
   it('fails, and chooses nothing, when the download fails', async () => {
-    const d = deps({ progress: vi.fn(async () => ({ status: 'failed', progressPercent: 3, error: 'offline' })) });
+    const d = deps({
+      progress: vi.fn(async () => ({ status: 'failed', progressPercent: 3, error: 'offline' })),
+    });
     await expect(readySpeechModel(d)).rejects.toThrow('offline');
     expect(d.writeChoice).not.toHaveBeenCalled();
   });
 
-  it("downloads the listening model when the user's choice is gone from disk", async () => {
-    const d = deps({ readChoice: vi.fn(async () => 'small') });
+  it("downloads the user's own choice again when it's gone from disk, and keeps it", async () => {
+    const d = deps({
+      readChoice: vi.fn(async () => 'medium'),
+      listModels: vi.fn(async () => [model('medium', false), model(LISTENING_SPEECH_MODEL, true)]),
+    });
+    await expect(readySpeechModel(d)).resolves.toBe('medium');
+    expect(d.download).toHaveBeenCalledWith('medium');
+    expect(d.writeChoice).not.toHaveBeenCalled();
+  });
+
+  it("ignores a choice that isn't one of goose's speech models", async () => {
+    const d = deps({ readChoice: vi.fn(async () => 'gone-model') });
     await expect(readySpeechModel(d)).resolves.toBe(LISTENING_SPEECH_MODEL);
-    expect(d.download).toHaveBeenCalled();
+    expect(d.download).toHaveBeenCalledWith(LISTENING_SPEECH_MODEL);
+    expect(d.writeChoice).toHaveBeenCalledWith(LISTENING_SPEECH_MODEL);
   });
 });

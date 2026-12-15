@@ -76,6 +76,9 @@ function startSession(
         },
         complete: (task, prompt) => completeLocally(task, prompt),
         onConversation,
+        // The error, never what was said.
+        onError: (error) =>
+          console.error('Listening could not keep a conversation:', (error as Error)?.message),
       }),
   });
 }
@@ -102,7 +105,8 @@ export function ListeningProvider({ children }: { children: ReactNode }) {
   // One session per stretch of "on"; StrictMode's second run stops the
   // first before starting its own.
   useEffect(() => {
-    if (!setting.on) return;
+    // The disclaimer gates every start, including one from a saved setting.
+    if (!setting.on || setting.disclaimerAccepted !== true) return;
     const current = startSession(setState, (heard) =>
       setConversations((all) => [heard, ...all].slice(0, MAX_CONVERSATIONS))
     );
@@ -112,7 +116,7 @@ export function ListeningProvider({ children }: { children: ReactNode }) {
       current.stop();
       if (session.current === current) session.current = null;
     };
-  }, [setting.on]);
+  }, [setting.on, setting.disclaimerAccepted]);
 
   const save = useCallback((next: ListeningSetting) => {
     setSetting(next);

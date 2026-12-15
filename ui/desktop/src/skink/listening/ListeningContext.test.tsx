@@ -5,9 +5,15 @@ import { ListeningProvider, useListening } from './ListeningContext';
 import type { ListeningSessionDeps } from './listeningSession';
 
 const sessions = vi.hoisted(() => ({
-  made: [] as { deps: ListeningSessionDeps; start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn> }[],
+  made: [] as {
+    deps: ListeningSessionDeps;
+    start: ReturnType<typeof vi.fn>;
+    stop: ReturnType<typeof vi.fn>;
+  }[],
 }));
-const kept = vi.hoisted(() => ({ onConversation: undefined as undefined | ((h: unknown) => void) }));
+const kept = vi.hoisted(() => ({
+  onConversation: undefined as undefined | ((h: unknown) => void),
+}));
 vi.mock(import('./conversationKeeper'), async (importOriginal) => ({
   ...(await importOriginal()),
   createConversationKeeper: ((deps: { onConversation: (h: unknown) => void }) => {
@@ -59,6 +65,18 @@ describe('ListeningProvider', () => {
     expect(live()).toHaveLength(1);
   });
 
+  it("won't start from a saved setting whose disclaimer was never accepted", async () => {
+    mount({ on: true, disclaimerAccepted: false });
+    await act(async () => {});
+    expect(sessions.made).toHaveLength(0);
+  });
+
+  it("won't start from a saved setting missing the disclaimer", async () => {
+    mount({ on: true });
+    await act(async () => {});
+    expect(sessions.made).toHaveLength(0);
+  });
+
   it('stays off when it was left off', async () => {
     mount({ on: false, disclaimerAccepted: true });
     await act(async () => {});
@@ -92,7 +110,11 @@ describe('ListeningProvider', () => {
     mount({ on: true, disclaimerAccepted: true });
     await waitFor(() => expect(live()).toHaveLength(1));
     live()[0].deps.createKeeper();
-    const heard = (id: string) => ({ conversation: { id, title: id, startedAt: '' }, lines: [], endedAt: '' });
+    const heard = (id: string) => ({
+      conversation: { id, title: id, startedAt: '' },
+      lines: [],
+      endedAt: '',
+    });
     act(() => kept.onConversation!(heard('first')));
     act(() => kept.onConversation!(heard('second')));
     expect(api!.conversations.map((c) => c.conversation.id)).toEqual(['second', 'first']);

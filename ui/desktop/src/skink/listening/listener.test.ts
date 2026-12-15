@@ -115,6 +115,22 @@ describe('createListener', () => {
     expect(lines).toEqual([]);
   });
 
+  it('closes a source that finishes opening after listening was stopped', async () => {
+    let opened: () => void = () => {};
+    const slow: OpenSource = async (source, onChunk) => {
+      if (source === 'mic') await new Promise<void>((resolve) => (opened = resolve));
+      feeds[source] = onChunk;
+      return () => closed.push(source);
+    };
+    const listener = createListener({ openSource: slow, transcribe, onLine: (l) => lines.push(l) });
+    const starting = listener.start().catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(0);
+    listener.stop();
+    opened();
+    await starting;
+    expect(closed.sort()).toEqual(['call', 'mic']);
+  });
+
   it('reports how far behind transcription runs', async () => {
     const onTiming = vi.fn();
     const listener = createListener({

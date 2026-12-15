@@ -45,6 +45,7 @@ export function createListener({
     },
   });
   const closers: (() => void)[] = [];
+  let stopped = false;
 
   // Each source counts its own time from its samples, from when it opened,
   // so a phrase's time is when it was said, not when its chunk arrived.
@@ -59,6 +60,12 @@ export function createListener({
       cutter.push(chunk, startedAt + (samples / SAMPLE_RATE) * 1000);
       samples += chunk.length;
     });
+    // A source that finishes opening after stop (a permission prompt
+    // answered late) is closed at once, so nothing is left listening.
+    if (stopped) {
+      close();
+      return;
+    }
     closers.push(() => {
       close();
       cutter.flush(startedAt + (samples / SAMPLE_RATE) * 1000);
@@ -66,6 +73,7 @@ export function createListener({
   };
 
   function stop() {
+    stopped = true;
     transcriber.stop();
     labeller.stop();
     for (const close of closers.splice(0)) close();

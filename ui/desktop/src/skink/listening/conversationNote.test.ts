@@ -7,7 +7,13 @@ const heard = (summary?: string): HeardConversation => ({
   endedAt: '2026-12-15T10:20:00Z',
   summary,
   lines: [
-    { index: 0, at: '2026-12-15T10:00:00Z', speaker: 'Others on the call', isUser: false, text: 'Can you send it?' },
+    {
+      index: 0,
+      at: '2026-12-15T10:00:00Z',
+      speaker: 'Others on the call',
+      isUser: false,
+      text: 'Can you send it?',
+    },
     { index: 1, at: '2026-12-15T10:00:05Z', speaker: 'You', isUser: true, text: 'Tonight.' },
   ],
 });

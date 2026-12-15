@@ -58,6 +58,27 @@ describe('createSpeakerLabeller', () => {
     ]);
   });
 
+  it('keeps the order things were said in when the call answers a held mic line', () => {
+    labeller.add('call', t0 - 30_000, 'Morning.');
+    labeller.add('mic', t0, 'Can you send the draft?');
+    labeller.add('call', t0 + 2_000, 'Sure, tonight.');
+    vi.advanceTimersByTime(7_000);
+    expect(lines.map((l) => l.text)).toEqual([
+      'Morning.',
+      'Can you send the draft?',
+      'Sure, tonight.',
+    ]);
+  });
+
+  it('still hands over a call line held behind a mic line that turns out to be an echo', () => {
+    labeller.add('call', t0 - 30_000, 'Morning.');
+    labeller.add('mic', t0, 'Can you hear me now?');
+    labeller.add('call', t0 + 500, 'Can you hear me now?');
+    labeller.add('call', t0 + 3_000, 'Good.');
+    vi.advanceTimersByTime(7_000);
+    expect(lines.map((l) => l.text)).toEqual(['Morning.', 'Can you hear me now?', 'Good.']);
+  });
+
   it('drops a mic line that is the call coming back through the speakers', () => {
     labeller.add('call', t0, 'Can you send the draft by Friday?');
     labeller.add('mic', t0 + 300, 'can you send the draft by friday');

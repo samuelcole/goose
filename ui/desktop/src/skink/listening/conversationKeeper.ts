@@ -26,6 +26,7 @@ export interface ConversationKeeperDeps {
   /** A local model's reply; '' is silence. */
   complete: (task: 'summarize', prompt: string) => Promise<string>;
   onConversation: (conversation: HeardConversation) => void;
+  onError?: (error: unknown) => void;
   newId?: () => string;
   gapMs?: number;
   /** How far behind transcription may run before quiet counts as the end. */
@@ -39,6 +40,7 @@ export function createConversationKeeper({
   retainConversation,
   complete,
   onConversation,
+  onError = () => {},
   newId,
   gapMs,
   lagMs = 60_000,
@@ -49,7 +51,9 @@ export function createConversationKeeper({
   const keep = async (conversation: ConversationInfo, lines: TranscriptLine[]) => {
     for (const memory of conversationMemories(conversation, lines, SPAN)) {
       const reference = memory.provenance.conversation;
-      if (reference) await retainConversation(memory.provenance.at, reference, memory.content);
+      // A memory that can't be kept is lost, but the conversation goes on.
+      if (reference)
+        await retainConversation(memory.provenance.at, reference, memory.content).catch(onError);
     }
   };
 
@@ -80,7 +84,7 @@ export function createConversationKeeper({
   let handling: Promise<void> = Promise.resolve();
   const splitter = createConversationSplitter({
     onEvent: (event) => {
-      handling = handling.then(() => handle(event)).catch(() => undefined);
+      handling = handling.then(() => handle(event)).catch(onError);
     },
     newId,
     gapMs,

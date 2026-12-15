@@ -84,6 +84,28 @@ describe('createConversationKeeper', () => {
     expect(heard[0].summary).toBeUndefined();
   });
 
+  it('still summarizes and hands over a conversation when keeping a memory fails', async () => {
+    const errors: unknown[] = [];
+    keeper.stop();
+    keeper = createConversationKeeper({
+      retainConversation: async () => {
+        throw new Error('memory unavailable');
+      },
+      complete,
+      onConversation: (c) => heard.push(c),
+      onError: (e) => errors.push(e),
+      newId: () => 'c9',
+    });
+    keeper.take(line(0, 'One.'));
+    keeper.take(line(1, 'Two.'));
+    keeper.take(line(2, 'Three.'));
+    keeper.take(line(3, 'Four.'));
+    keeper.stop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(heard.map((h) => [h.conversation.id, h.lines.length])).toEqual([['c9', 4]]);
+    expect(errors.length).toBeGreaterThan(0);
+  });
+
   it('ends the conversation going on when stopped', async () => {
     keeper.take(line(0, 'One thing before we go.'));
     keeper.stop();

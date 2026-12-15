@@ -75,9 +75,22 @@ export function createSpeakerLabeller({
   let lastCallAt = -Infinity;
   let recentCall: { at: number; words: string }[] = [];
   const held = new Set<Held>();
+  // Lines wait here behind any earlier mic line still held, so they come out
+  // in the order they were said.
+  let waiting: SpokenLine[] = [];
 
-  const emit = (at: number, speaker: string, isUser: boolean, text: string) =>
-    onLine({ at: new Date(at).toISOString(), speaker, isUser, text });
+  const flush = () => {
+    const firstHeld = Math.min(...[...held].map((h) => h.at));
+    waiting.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    const ready = waiting.filter((line) => Date.parse(line.at) < firstHeld);
+    waiting = waiting.filter((line) => Date.parse(line.at) >= firstHeld);
+    for (const line of ready) onLine(line);
+  };
+
+  const emit = (at: number, speaker: string, isUser: boolean, text: string) => {
+    waiting.push({ at: new Date(at).toISOString(), speaker, isUser, text });
+    flush();
+  };
 
   const echoes = (at: number, words: string) =>
     recentCall.some((c) => Math.abs(c.at - at) <= echoWindowMs && sameWords(c.words, words));
@@ -85,7 +98,8 @@ export function createSpeakerLabeller({
   const release = (h: Held) => {
     clearTimeout(h.timer);
     held.delete(h);
-    if (!echoes(h.at, h.words)) emit(h.at, SPEAKER.you, true, h.text);
+    if (echoes(h.at, h.words)) flush();
+    else emit(h.at, SPEAKER.you, true, h.text);
   };
 
   return {

@@ -80,7 +80,7 @@ describe('ListeningCard', () => {
     expect(value.turnOff).toHaveBeenCalled();
   });
 
-  it("says how to let Skink hear calls when it hears only the mic", () => {
+  it('says how to let Skink hear calls when it hears only the mic', () => {
     use({ status: 'listening', call: false }, { disclaimerAccepted: true });
     render(<ListeningCard />, { wrapper });
     expect(screen.getByTestId('listening-status')).toHaveTextContent(/can't hear your calls/i);
@@ -101,10 +101,16 @@ describe('ListeningCard', () => {
 
 describe('ListeningIndicator', () => {
   const heard: HeardConversation = {
-    conversation: { id: 'c1', title: 'Conversation at 10:00 AM', startedAt: '2026-12-15T10:00:00Z' },
+    conversation: {
+      id: 'c1',
+      title: 'Conversation at 10:00 AM',
+      startedAt: '2026-12-15T10:00:00Z',
+    },
     endedAt: '2026-12-15T10:20:00Z',
     summary: 'You agreed to send the draft tonight.',
-    lines: [{ index: 0, at: '2026-12-15T10:00:00Z', speaker: 'You', isUser: true, text: 'Tonight.' }],
+    lines: [
+      { index: 0, at: '2026-12-15T10:00:00Z', speaker: 'You', isUser: true, text: 'Tonight.' },
+    ],
   };
 
   it('shows nothing while listening is off', () => {
