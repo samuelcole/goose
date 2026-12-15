@@ -23,7 +23,7 @@ const MAX_FETCH_BYTES = 10 * 1024 * 1024;
 const MAX_FETCHES = 100;
 // Who's asking, and as whom, is the browser's to say, never the tool's.
 const HELD_HEADERS =
-  /^(cookie2?|set-cookie|origin|host|referer|content-length|connection|keep-alive|transfer-encoding|upgrade|te|trailer|expect|via|date|proxy-.*|sec-.*)$/i;
+  /^(cookie2?|set-cookie|origin|host|referer|content-length|connection|keep-alive|transfer-encoding|upgrade|te|trailer|expect|via|date|proxy-.*|sec-.*|user-agent|x-forwarded-.*|x-real-ip|forwarded|from)$/i;
 const HEADER_NAME = /^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,64}$/;
 
 export interface ReaderRun {
