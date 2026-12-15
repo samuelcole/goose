@@ -243,6 +243,37 @@ Failures are reported alongside passes.
 - no more requests to any one publisher;
 - the simple-fact task no slower.
 
+### Results, 15 Dec
+
+Setup A was Skink just before the search tool landed. Setup B was Skink with it, searching through the keyless fallback a new user gets. The comparison used two models, gpt-6.2-sol (Codex) and Nemotron 3.5 Bolt E4B on Ollama. Each ran 5 tasks twice in each setup, live on the real web.
+
+The Mario Zechner task was left out because nobody could say where the misattribution came from. The bigger local model was left out on purpose: Qwen 3.6 35B had already scored no better than Nemotron in an earlier eval. Setup C waits on faster page reading.
+
+**First pass: a fresh install, Google in the pane.** Google showed its robot check to setup A in 18 of 20 runs, all 10 of Codex's and 8 of Nemotron's. Those runs are void, not failed. Setup B passed 10/10 on Codex and 7/10 on Nemotron.
+
+**Second pass: the developer tools on, so A could search with ddgs in the shell.** A rarely did: Codex used ddgs in 2 runs of 10, and Nemotron in 1. Otherwise both still opened Google in the pane.
+
+| | Passed | Void (robot check) | Searches / task | Failed actions / task | Redirect or invented URLs | Fact task, s | Median tokens |
+|---|---|---|---|---|---|---|---|
+| Codex, A | 5/6 | 4 | 1.3 | 0 | 4 | 30, 34 | 119k |
+| Codex, B | 10/10 | 0 | 2.6 | 0 | 0 | 16, 20 | 86k |
+| Nemotron, A | 3/10 | 0 | 1.5 | 1.0 | 3 | 63, 231 | 112k |
+| Nemotron, B | 7/10 | 0 | 1.1 | 0.4 | 0 | 50, 176 | 68k |
+
+These figures were corrected by hand where the scorer was wrong:
+- Nemotron on A "passed" the Gates task by citing his 1976 open letter, which isn't the quote. It counts as a fail here.
+- In another A run, Nemotron opened a Reddit address with a Google redirect token pasted into its path. That address was invented, and it's counted in the URL column.
+- Nemotron's second round on B ran while a local transcription check was using the GPU, so its times are slow, if anything.
+
+**Against the criteria:**
+- **No opaque or invented URLs: met.** B opened none. A opened 6 of Google's redirect links and invented the one address.
+- **A third fewer searches and failed actions: not met.** Nemotron ran 27% fewer searches and had 60% fewer failed actions. Codex ran twice the searches it did on A, though it used fewer tokens and lost no runs. A's count is also low because a blocked run stops after one search.
+- **Primary source and citations: met as far as these runs show.** Codex passed every B run. For the Gates quote, Codex reached Fortune's 1998 account of the talk both times, a dated secondary source. A can't be compared there, because Google blocked it both times. Nemotron went from 3/10 to 7/10. In one B run it was the only model to reach the original 1998 University of Washington lecture video. Quoted passages found on the page read were 7 of 9 on A and 5 of 6 on B. Codex quotes in blockquotes, which the check doesn't read, so its counts (1/1, 2/2) say little.
+- **No extra load on publishers: met.** No run sent more than 3 requests to one publisher on A (Google), or more than 2 on B.
+- **The simple fact no slower: met.** It was faster on both models.
+
+**Not shown here.** Two runs per cell is enough to see the robot check and the redirect links, but too few to rank models. The repeat task didn't reuse the earlier research in either setup: Codex looked it up again, and Nemotron mostly opened no page. That's a memory question, not a search one.
+
 ## 7. Privacy and safety
 
 - A search setting doesn't select or change the model provider, and the reverse also holds. A failure never switches quietly to remote inference.
