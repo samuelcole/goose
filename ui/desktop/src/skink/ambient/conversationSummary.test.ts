@@ -38,6 +38,54 @@ function deps(reply: string): SummaryDeps {
 }
 
 describe('summarizeConversation', () => {
+  const long = (n: number): TranscriptLine[] =>
+    Array.from({ length: n }, (_, i) => ({
+      index: i,
+      at: new Date(Date.parse('2026-12-11T19:00:00Z') + i * 5000).toISOString(),
+      speaker: i % 2 ? 'You' : 'Others on the call',
+      isUser: i % 2 === 1,
+      text: `line ${i}`,
+    }));
+
+  it('summarizes a long conversation in parts, with a section for each and the next steps by who', async () => {
+    const replies = [
+      '{"topic":"Invoices","points":["The first invoice was paid.","Small costs go on the invoice."],"nextSteps":[{"who":"you","what":"Add Linear to the next invoice."}]}',
+      '{"topic":"Schedule","points":["The 22nd stays."],"nextSteps":[{"who":"others","what":"Check the January plan."},{"who":"you","what":"Cancel the 29th."}]}',
+    ];
+    const d: SummaryDeps = {
+      complete: vi.fn(async () => replies.shift() ?? ''),
+      retainConversation: vi.fn(async () => undefined),
+    };
+    const summary = await summarizeConversation(d, conversation, long(150));
+    expect(d.complete).toHaveBeenCalledTimes(2);
+    const prompts = vi.mocked(d.complete).mock.calls.map(([, prompt]) => prompt);
+    expect(prompts[0]).toContain('line 0');
+    expect(prompts[0]).not.toContain('line 149');
+    expect(prompts[1]).toContain('line 149');
+    expect(prompts[1]).toContain('part 2 of 2');
+    expect(summary).toBe(
+      [
+        'Invoices: The first invoice was paid. Small costs go on the invoice.',
+        'Schedule: The 22nd stays.',
+        'Next steps:',
+        '- You: Add Linear to the next invoice.',
+        '- You: Cancel the 29th.',
+        '- The others: Check the January plan.',
+      ].join('\n')
+    );
+  });
+
+  it('leaves out a part the model gives nothing for, and keeps the rest', async () => {
+    const replies = ['', '{"topic":"Schedule","points":["The 22nd stays."],"nextSteps":[]}'];
+    const d: SummaryDeps = {
+      complete: vi.fn(async () => replies.shift() ?? ''),
+      retainConversation: vi.fn(async () => undefined),
+    };
+    expect(await summarizeConversation(d, conversation, long(150))).toBe(
+      'Schedule: The 22nd stays.'
+    );
+  });
+
   it('asks the summary model about what was said, and keeps the summary as its own memory', async () => {
     const d = deps('{"summary":"Dana asked about a livestream; you said only with real users."}');
     expect(await summarizeConversation(d, conversation, lines)).toBe(
