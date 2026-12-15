@@ -8,6 +8,7 @@ import { parseSummaryPart, type SummaryPart } from './verdicts';
 
 const SUMMARY_PREFIX = 'Summary of ';
 // About ten minutes of a meeting: enough for a small model to cover in full.
+// Parts run from about 67 to 150 lines, so none is a small leftover.
 const PART_LINES = 100;
 const WHO = { you: 'You', others: 'The others', unclear: 'Someone' } as const;
 
@@ -78,10 +79,12 @@ export async function summarizeConversation(
   lines: TranscriptLine[]
 ): Promise<string | undefined> {
   if (lines.length === 0) return undefined;
-  const count = Math.ceil(lines.length / PART_LINES);
+  // Equal parts: a few leftover lines on their own got a section of filler.
+  const count = Math.max(1, Math.round(lines.length / PART_LINES));
+  const cut = (i: number) => Math.round((i * lines.length) / count);
   const parts: SummaryPart[] = [];
   for (let i = 0; i < count; i++) {
-    const part = lines.slice(i * PART_LINES, (i + 1) * PART_LINES);
+    const part = lines.slice(cut(i), cut(i + 1));
     const reply = await deps
       .complete('summarize', summaryPartPrompt(conversation, part, i + 1, count))
       .catch(() => '');
