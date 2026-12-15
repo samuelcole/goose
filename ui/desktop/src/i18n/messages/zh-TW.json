@@ -2,11 +2,26 @@
   "acting.actionsTitle": {
     "defaultMessage": "你的代理想在 {origin} 上執行此操作："
   },
+  "acting.alwaysAsksAgent": {
+    "defaultMessage": "Your agent says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksForm": {
+    "defaultMessage": "Sends a form: always asks."
+  },
+  "acting.alwaysAsksLineBreak": {
+    "defaultMessage": "A line break here can send: always asks."
+  },
+  "acting.alwaysAsksSensitive": {
+    "defaultMessage": "Near a password or payment field: always asks."
+  },
+  "acting.alwaysAsksSite": {
+    "defaultMessage": "The site says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksUnchecked": {
+    "defaultMessage": "Skink couldn't check the page first: always asks."
+  },
   "acting.changedTo": {
     "defaultMessage": "你的代理已將 {origin} 從「{from}」變更為「{to}」：{reason}"
-  },
-  "acting.destructive": {
-    "defaultMessage": "付款、公開發布、傳送或刪除：一律會詢問"
   },
   "acting.hereNow": {
     "defaultMessage": "此刻，就在這裡"
@@ -2509,6 +2524,27 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "未命名工作階段"
+  },
+  "noteCard.ask": {
+    "defaultMessage": "就此提問"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "關閉"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "剛剛"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "正在尋找摘要…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "此對話沒有摘要。"
+  },
+  "noteCard.said": {
+    "defaultMessage": "說過的內容"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "摘要"
   },
   "onboarding.ceiling.least": {
     "defaultMessage": "教我怎麼做"

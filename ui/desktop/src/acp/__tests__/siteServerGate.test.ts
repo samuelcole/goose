@@ -41,7 +41,7 @@ describe("the level gate for a site's MCP server", () => {
     const prompt = gate.getApprovalPrompt('s1')!;
     expect(prompt).toMatchObject({
       kind: 'actions',
-      actions: [{ tool: 'hold', args: { isbn: '978' }, destructive: true }],
+      actions: [{ tool: 'hold', args: { isbn: '978' }, alwaysAsks: ['site'] }],
     });
     prompt.answer('no');
     expect(await pending).toMatchObject({ allow: false, text: expect.stringMatching(/said no/) });

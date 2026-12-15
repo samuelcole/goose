@@ -2,11 +2,26 @@
   "acting.actionsTitle": {
     "defaultMessage": "Agen Anda ingin melakukan ini di {origin}:"
   },
+  "acting.alwaysAsksAgent": {
+    "defaultMessage": "Your agent says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksForm": {
+    "defaultMessage": "Sends a form: always asks."
+  },
+  "acting.alwaysAsksLineBreak": {
+    "defaultMessage": "A line break here can send: always asks."
+  },
+  "acting.alwaysAsksSensitive": {
+    "defaultMessage": "Near a password or payment field: always asks."
+  },
+  "acting.alwaysAsksSite": {
+    "defaultMessage": "The site says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksUnchecked": {
+    "defaultMessage": "Skink couldn't check the page first: always asks."
+  },
   "acting.changedTo": {
     "defaultMessage": "Agen Anda mengubah {origin} dari \"{from}\" menjadi \"{to}\": {reason}"
-  },
-  "acting.destructive": {
-    "defaultMessage": "Dapat membayar, memposting, mengirim, atau menghapus: selalu bertanya"
   },
   "acting.hereNow": {
     "defaultMessage": "Di sini, sekarang"
@@ -2509,6 +2524,27 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "Sesi tanpa judul"
+  },
+  "noteCard.ask": {
+    "defaultMessage": "Tanyakan tentang ini"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Tutup"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "Baru saja"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Mencari ringkasan…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "Tidak ada ringkasan percakapan ini."
+  },
+  "noteCard.said": {
+    "defaultMessage": "Yang dikatakan"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Ringkasan"
   },
   "onboarding.ceiling.least": {
     "defaultMessage": "Tunjukkan caranya"

@@ -261,7 +261,7 @@ describe('WebPanePanel', () => {
         kind: 'actions',
         sessionId: 's1',
         origin: 'https://tale.fyi',
-        actions: [{ tool: 'publish', args: {}, destructive: true }],
+        actions: [{ tool: 'publish', args: {}, alwaysAsks: ['agent'] }],
       });
     });
     expect(screen.getByTestId('acting-level')).toHaveTextContent('Act with my OK');

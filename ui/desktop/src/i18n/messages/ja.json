@@ -2,11 +2,26 @@
   "acting.actionsTitle": {
     "defaultMessage": "あなたのエージェントは{origin}でこれを実行しようとしています:"
   },
+  "acting.alwaysAsksAgent": {
+    "defaultMessage": "Your agent says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksForm": {
+    "defaultMessage": "Sends a form: always asks."
+  },
+  "acting.alwaysAsksLineBreak": {
+    "defaultMessage": "A line break here can send: always asks."
+  },
+  "acting.alwaysAsksSensitive": {
+    "defaultMessage": "Near a password or payment field: always asks."
+  },
+  "acting.alwaysAsksSite": {
+    "defaultMessage": "The site says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksUnchecked": {
+    "defaultMessage": "Skink couldn't check the page first: always asks."
+  },
   "acting.changedTo": {
     "defaultMessage": "あなたのエージェントは{origin}を「{from}」から「{to}」に変更しました:{reason}"
-  },
-  "acting.destructive": {
-    "defaultMessage": "支払い、公開投稿、送信、削除は常に確認します"
   },
   "acting.hereNow": {
     "defaultMessage": "ここで、今すぐ"
@@ -2509,6 +2524,27 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "無題のセッション"
+  },
+  "noteCard.ask": {
+    "defaultMessage": "これについて質問する"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "閉じる"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "たった今"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "要約を探しています…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "この会話の要約はありません。"
+  },
+  "noteCard.said": {
+    "defaultMessage": "話された内容"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "要約"
   },
   "onboarding.ceiling.least": {
     "defaultMessage": "やり方を教えてくれる"

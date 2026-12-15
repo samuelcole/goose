@@ -2,11 +2,26 @@
   "acting.actionsTitle": {
     "defaultMessage": "에이전트가 {origin}에서 이 작업을 하려고 합니다:"
   },
+  "acting.alwaysAsksAgent": {
+    "defaultMessage": "Your agent says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksForm": {
+    "defaultMessage": "Sends a form: always asks."
+  },
+  "acting.alwaysAsksLineBreak": {
+    "defaultMessage": "A line break here can send: always asks."
+  },
+  "acting.alwaysAsksSensitive": {
+    "defaultMessage": "Near a password or payment field: always asks."
+  },
+  "acting.alwaysAsksSite": {
+    "defaultMessage": "The site says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksUnchecked": {
+    "defaultMessage": "Skink couldn't check the page first: always asks."
+  },
   "acting.changedTo": {
     "defaultMessage": "에이전트가 {origin}을 “{from}”에서 “{to}”로 변경했습니다: {reason}"
-  },
-  "acting.destructive": {
-    "defaultMessage": "결제, 공개 게시, 전송, 삭제는 항상 확인을 요청합니다"
   },
   "acting.hereNow": {
     "defaultMessage": "여기서, 지금"
@@ -2509,6 +2524,27 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "제목 없는 세션"
+  },
+  "noteCard.ask": {
+    "defaultMessage": "이것에 대해 묻기"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "닫기"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "방금"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "요약을 찾는 중…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "이 대화의 요약이 없습니다."
+  },
+  "noteCard.said": {
+    "defaultMessage": "오간 말"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "요약"
   },
   "onboarding.ceiling.least": {
     "defaultMessage": "방법을 알려줘요"

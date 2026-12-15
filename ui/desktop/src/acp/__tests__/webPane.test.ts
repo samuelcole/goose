@@ -431,8 +431,8 @@ describe('web pane', () => {
       role: string;
       name: string;
       under?: string;
-      clickAlwaysAsks?: boolean;
-      enterAlwaysAsks?: boolean;
+      clickAlwaysAsks?: false | 'form' | 'sensitive' | 'unchecked';
+      enterAlwaysAsks?: false | 'form' | 'sensitive' | 'unchecked';
     } | null>
   ) {
     await webPane.attachPagesSession('s1');
@@ -471,12 +471,12 @@ describe('web pane', () => {
       {
         tool: 'click',
         args: { on: 'link "Hold for pickup"', why: 'open the hold form' },
-        destructive: false,
+        alwaysAsks: [],
       },
       {
         tool: 'type',
         args: { into: 'textbox "Name for the hold"', text: 'Mila', why: 'the name for the hold' },
-        destructive: false,
+        alwaysAsks: [],
       },
     ]);
     expect(electronWebPane.act).not.toHaveBeenCalled();
@@ -574,7 +574,7 @@ describe('web pane', () => {
         role: 'button',
         name: 'Beitrag löschen',
         under: 'BUY CHEAP WATCHES',
-        clickAlwaysAsks: true,
+        clickAlwaysAsks: 'form',
       },
     ]);
     actOnOwn();
@@ -586,9 +586,9 @@ describe('web pane', () => {
     });
     await vi.waitFor(() => expect(gate.getApprovalPrompt('s1')).not.toBeNull());
     const prompt = gate.getApprovalPrompt('s1')!;
-    expect(prompt.kind === 'actions' && prompt.actions.map((a) => a.destructive)).toEqual([
-      false,
-      true,
+    expect(prompt.kind === 'actions' && prompt.actions.map((a) => a.alwaysAsks)).toEqual([
+      [],
+      ['form'],
     ]);
     expect(prompt.kind === 'actions' && prompt.actions[1].args.under).toBe(
       'heading "BUY CHEAP WATCHES"'
@@ -612,7 +612,14 @@ describe('web pane', () => {
 
   it("asks for a click when main doesn't say whether it always asks", async () => {
     await onTheShop([HOLD]);
-    electronWebPane.targets.mockResolvedValue([{ role: HOLD.role, name: HOLD.name }]);
+    electronWebPane.targets.mockResolvedValue([
+      {
+        role: HOLD.role,
+        name: HOLD.name,
+        clickAlwaysAsks: 'unchecked',
+        enterAlwaysAsks: 'unchecked',
+      },
+    ]);
     actOnOwn();
     const pending = callPaneTool('webpane_act', {
       actions: [{ ref: 'e1', do: 'click', why: 'open it', effect: 'none' }],
@@ -822,7 +829,7 @@ describe('web pane', () => {
 
   it('asks before pressing Enter in a form that sends, the same as clicking its submit button', async () => {
     // A click on the field itself sends nothing; Enter in it submits the form.
-    await onTheShop([{ ...NAME, clickAlwaysAsks: false, enterAlwaysAsks: true }]);
+    await onTheShop([{ ...NAME, clickAlwaysAsks: false, enterAlwaysAsks: 'form' }]);
     actOnOwn();
     const pending = callPaneTool('webpane_act', {
       actions: [{ ref: 'e1', do: 'press', key: 'Enter', why: 'submit the hold', effect: 'none' }],
@@ -833,7 +840,7 @@ describe('web pane', () => {
       {
         tool: 'press',
         args: { key: 'Enter', on: 'textbox "Name for the hold"', why: 'submit the hold' },
-        destructive: true,
+        alwaysAsks: ['form'],
       },
     ]);
     expect(electronWebPane.act).not.toHaveBeenCalled();
@@ -869,7 +876,7 @@ describe('web pane', () => {
 
   it('asks before pressing Space on a button whose click always asks, since Space clicks it', async () => {
     await onTheShop([
-      { role: 'button', name: 'Send', clickAlwaysAsks: true, enterAlwaysAsks: true },
+      { role: 'button', name: 'Send', clickAlwaysAsks: 'form', enterAlwaysAsks: 'form' },
     ]);
     actOnOwn();
     void callPaneTool('webpane_act', {
@@ -1346,6 +1353,101 @@ describe('web pane', () => {
     });
     const read = (await callPaneTool('webpane_read')) as { text: string };
     expect(read.text).toMatch(/bot check/);
+  });
+
+  describe("a search engine's own answer", () => {
+    const overview = [
+      'Search Results',
+      'AI Overview',
+      'The best picture frontrunner is The Lantern.',
+      'Web results',
+      'Oscar predictions in every category',
+      'https://news.example › oscars',
+    ].join('\n');
+    const overviewOutline = [
+      '- main [ref=e1]',
+      '  - heading "AI Overview" [level=2] [ref=e2]',
+      '  - text "The best picture frontrunner is The Lantern."',
+      '  - heading "Web results" [level=2] [ref=e3]',
+      '  - link "Oscar predictions in every category" [ref=e4]',
+    ].join('\n');
+    const google = 'https://www.google.com/search?q=oscars+frontrunner&sei=x';
+
+    it("leaves Google's AI Overview out of a read, and says to open a result", async () => {
+      await webPane.attachPagesSession('s1');
+      electronWebPane.read.mockResolvedValueOnce({
+        url: google,
+        title: 'oscars frontrunner - Google Search',
+        text: overview,
+        selection: '',
+      });
+      const read = (await callPaneTool('webpane_read')) as { text: string };
+      expect(read.text).not.toContain('The Lantern');
+      expect(read.text).toContain('Oscar predictions in every category');
+      expect(read.text).toMatch(/search results.*open the result/is);
+    });
+
+    it("leaves Google's AI Overview out of a snapshot, and says to open a result", async () => {
+      await webPane.attachPagesSession('s1');
+      electronWebPane.snapshot.mockResolvedValueOnce({
+        url: google,
+        title: 'oscars frontrunner - Google Search',
+        outline: overviewOutline,
+        truncated: false,
+      });
+      const snap = (await callPaneTool('webpane_snapshot')) as { text: string };
+      expect(snap.text).not.toContain('The Lantern');
+      expect(snap.text).toContain('[ref=e4]');
+      expect(snap.text).toMatch(/search results.*open the result/is);
+    });
+
+    it('says an overview was left out only when one was, and to open a result either way', async () => {
+      await webPane.attachPagesSession('s1');
+      electronWebPane.read.mockResolvedValueOnce({
+        url: google,
+        title: 'pasta - Google Search',
+        text: 'Search Results\nWeb results\nEasy Pasta Recipes',
+        selection: '',
+      });
+      const plain = (await callPaneTool('webpane_read')) as { text: string };
+      expect(plain.text).toMatch(/search results.*open the result/is);
+      expect(plain.text).not.toMatch(/left out/);
+
+      // An overview whose end the read doesn't reach stays in, so the agent is
+      // told not to answer from it rather than that it's gone.
+      electronWebPane.read.mockResolvedValueOnce({
+        url: google,
+        title: 'pasta - Google Search',
+        text: 'Search Results\nAI Overview\nMake garlic pasta in 20 minutes.',
+        selection: '',
+      });
+      const unended = (await callPaneTool('webpane_read')) as { text: string };
+      expect(unended.text).toContain('garlic pasta');
+      expect(unended.text).not.toMatch(/left out/);
+      expect(unended.text).toMatch(/don't answer from (it|the AI Overview)/i);
+    });
+
+    it('reads any other page whole, whatever its headings say', async () => {
+      await webPane.attachPagesSession('s1');
+      electronWebPane.read.mockResolvedValueOnce({
+        url: 'https://blog.example/ai-overview',
+        title: 'What is an AI Overview?',
+        text: overview,
+        selection: '',
+      });
+      const read = (await callPaneTool('webpane_read')) as { text: string };
+      expect(read.text).toContain('The Lantern');
+      expect(read.text).not.toMatch(/search results.*open the result/is);
+
+      electronWebPane.snapshot.mockResolvedValueOnce({
+        url: 'https://blog.example/ai-overview',
+        title: 'What is an AI Overview?',
+        outline: overviewOutline,
+        truncated: false,
+      });
+      const snap = (await callPaneTool('webpane_snapshot')) as { text: string };
+      expect(snap.text).toContain('The Lantern');
+    });
   });
 
   it('still calls an ordinary error page a wrong address', async () => {

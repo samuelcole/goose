@@ -2,11 +2,26 @@
   "acting.actionsTitle": {
     "defaultMessage": "आपका एजेंट {origin} पर यह करना चाहता है:"
   },
+  "acting.alwaysAsksAgent": {
+    "defaultMessage": "Your agent says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksForm": {
+    "defaultMessage": "Sends a form: always asks."
+  },
+  "acting.alwaysAsksLineBreak": {
+    "defaultMessage": "A line break here can send: always asks."
+  },
+  "acting.alwaysAsksSensitive": {
+    "defaultMessage": "Near a password or payment field: always asks."
+  },
+  "acting.alwaysAsksSite": {
+    "defaultMessage": "The site says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksUnchecked": {
+    "defaultMessage": "Skink couldn't check the page first: always asks."
+  },
   "acting.changedTo": {
     "defaultMessage": "आपके एजेंट ने {origin} को \"{from}\" से \"{to}\" में बदल दिया: {reason}"
-  },
-  "acting.destructive": {
-    "defaultMessage": "भुगतान, सार्वजनिक पोस्ट, भेजना या हटाना: हमेशा पूछता है"
   },
   "acting.hereNow": {
     "defaultMessage": "यहाँ, अभी"
@@ -2509,6 +2524,27 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "शीर्षकहीन सत्र"
+  },
+  "noteCard.ask": {
+    "defaultMessage": "इसके बारे में पूछें"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "हटाएँ"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "अभी-अभी"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "सारांश खोजा जा रहा है…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "इस बातचीत का कोई सारांश नहीं है।"
+  },
+  "noteCard.said": {
+    "defaultMessage": "क्या कहा गया"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "सारांश"
   },
   "onboarding.ceiling.least": {
     "defaultMessage": "मुझे तरीका दिखाए"

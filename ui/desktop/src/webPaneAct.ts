@@ -19,12 +19,19 @@ export interface ActTarget {
   under?: string;
 }
 
+// Why a click or Enter on a target always asks, read from the page's
+// structure: it submits a form that sends, or it's near a password or card
+// field or a payment frame. `false` means neither applies, and 'unchecked'
+// means the page couldn't be asked (acp/webPane.ts turns this into the
+// reason the user sees, in the same shape as AlwaysAsksReason there).
+export type StructuralAskReason = false | 'form' | 'sensitive' | 'unchecked';
+
 // What the renderer's gate gets for each ref: what the user will approve, and
-// whether a click on it always asks.
+// why a click on it always asks, if it does.
 export interface DescribedTarget extends ActTarget {
-  clickAlwaysAsks: boolean;
-  /** Whether pressing Enter on it always asks: in a form's field, Enter submits the form. */
-  enterAlwaysAsks: boolean;
+  clickAlwaysAsks: StructuralAskReason;
+  /** Why pressing Enter on it always asks: in a form's field, Enter submits the form. */
+  enterAlwaysAsks: StructuralAskReason;
 }
 
 // A key is never arbitrary text: this fixed set is what a page's own key
@@ -104,7 +111,7 @@ function isPressKey(value: string): value is PressKey {
 // password or card fields, or a frame allowed to take payments.
 // Pressing Enter in a form's text field submits the form, as its submit button
 // would, so `pressed` 'Enter' judges the field as that button.
-export function clickAlwaysAsks(this: Element, pressed?: string): boolean {
+export function clickAlwaysAsks(this: Element, pressed?: string): false | 'form' | 'sensitive' {
   const el = this as Element & { form?: Element | null; type?: string };
   const tag = el.tagName.toLowerCase();
   const form = el.form ?? el.closest('form');
@@ -130,7 +137,7 @@ export function clickAlwaysAsks(this: Element, pressed?: string): boolean {
     const method = (el.getAttribute('formmethod') ?? form.getAttribute('method') ?? 'get')
       .trim()
       .toLowerCase();
-    if (method === 'post') return true;
+    if (method === 'post') return 'form';
   }
   const scope = form ?? el.ownerDocument;
   // A form's elements include fields attached from outside it with form=.
@@ -153,13 +160,13 @@ export function clickAlwaysAsks(this: Element, pressed?: string): boolean {
       field.tagName.toLowerCase() === 'input' &&
       (field as HTMLInputElement).type === 'password'
     ) {
-      return true;
+      return 'sensitive';
     }
-    if (sensitiveAutocomplete(field.getAttribute('autocomplete') ?? '')) return true;
+    if (sensitiveAutocomplete(field.getAttribute('autocomplete') ?? '')) return 'sensitive';
   }
   for (const frame of Array.from(scope.querySelectorAll('iframe'))) {
-    if (frame.hasAttribute('allowpaymentrequest')) return true;
-    if (/(^|[\s;])payment(\s|;|$)/i.test(frame.getAttribute('allow') ?? '')) return true;
+    if (frame.hasAttribute('allowpaymentrequest')) return 'sensitive';
+    if (/(^|[\s;])payment(\s|;|$)/i.test(frame.getAttribute('allow') ?? '')) return 'sensitive';
   }
   return false;
 }
@@ -182,18 +189,19 @@ export function selectFieldContents(this: Element): boolean {
   return true;
 }
 
-// Asked of the page itself; if it can't be asked, the click asks the user.
+// Asked of the page itself; if it can't be asked, the caller is told so
+// rather than guessing a reason, and still asks the user to be safe.
 async function clickAlwaysAsksOn(
   target: InspectTarget,
   backendNodeId: number,
   pressed?: 'Enter'
-): Promise<boolean> {
+): Promise<StructuralAskReason> {
   try {
     ensureAttached(target);
     const { object } = (await target.debugger.sendCommand('DOM.resolveNode', {
       backendNodeId,
     })) as { object?: { objectId?: string } };
-    if (!object?.objectId) return true;
+    if (!object?.objectId) return 'unchecked';
     const { result } = (await target.debugger.sendCommand('Runtime.callFunctionOn', {
       objectId: object.objectId,
       // The key goes in the source rather than as an argument, so the call
@@ -203,9 +211,14 @@ async function clickAlwaysAsksOn(
         : clickAlwaysAsks.toString(),
       returnByValue: true,
     })) as { result?: { value?: unknown } };
-    return result?.value !== false;
+    const value = result?.value;
+    return value === 'form' || value === 'sensitive'
+      ? value
+      : value === false
+        ? false
+        : 'unchecked';
   } catch {
-    return true;
+    return 'unchecked';
   }
 }
 

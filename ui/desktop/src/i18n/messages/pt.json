@@ -2,11 +2,26 @@
   "acting.actionsTitle": {
     "defaultMessage": "Seu agente quer fazer isso em {origin}:"
   },
+  "acting.alwaysAsksAgent": {
+    "defaultMessage": "Your agent says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksForm": {
+    "defaultMessage": "Sends a form: always asks."
+  },
+  "acting.alwaysAsksLineBreak": {
+    "defaultMessage": "A line break here can send: always asks."
+  },
+  "acting.alwaysAsksSensitive": {
+    "defaultMessage": "Near a password or payment field: always asks."
+  },
+  "acting.alwaysAsksSite": {
+    "defaultMessage": "The site says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksUnchecked": {
+    "defaultMessage": "Skink couldn't check the page first: always asks."
+  },
   "acting.changedTo": {
     "defaultMessage": "Seu agente alterou {origin} de \"{from}\" para \"{to}\": {reason}"
-  },
-  "acting.destructive": {
-    "defaultMessage": "Pode pagar, publicar, enviar ou excluir: sempre pergunta"
   },
   "acting.hereNow": {
     "defaultMessage": "Aqui, agora mesmo"
@@ -2509,6 +2524,27 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "Sessão sem título"
+  },
+  "noteCard.ask": {
+    "defaultMessage": "Perguntar sobre isto"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Dispensar"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "Agora mesmo"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Procurando um resumo…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "Não há resumo desta conversa."
+  },
+  "noteCard.said": {
+    "defaultMessage": "O que foi dito"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Resumo"
   },
   "onboarding.ceiling.least": {
     "defaultMessage": "Mostra-me como"

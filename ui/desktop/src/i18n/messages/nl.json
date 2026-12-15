@@ -23,11 +23,26 @@
   "acting.actionsTitle": {
     "defaultMessage": "Je agent wil dit doen op {origin}:"
   },
+  "acting.alwaysAsksAgent": {
+    "defaultMessage": "Your agent says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksForm": {
+    "defaultMessage": "Sends a form: always asks."
+  },
+  "acting.alwaysAsksLineBreak": {
+    "defaultMessage": "A line break here can send: always asks."
+  },
+  "acting.alwaysAsksSensitive": {
+    "defaultMessage": "Near a password or payment field: always asks."
+  },
+  "acting.alwaysAsksSite": {
+    "defaultMessage": "The site says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksUnchecked": {
+    "defaultMessage": "Skink couldn't check the page first: always asks."
+  },
   "acting.changedTo": {
     "defaultMessage": "Je agent heeft {origin} veranderd van \"{from}\" naar \"{to}\": {reason}"
-  },
-  "acting.destructive": {
-    "defaultMessage": "Kan betalen, openbaar plaatsen, verzenden of verwijderen: vraagt altijd"
   },
   "acting.hereNow": {
     "defaultMessage": "Hier, nu"
@@ -2605,6 +2620,27 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "Sessie zonder titel"
+  },
+  "noteCard.ask": {
+    "defaultMessage": "Hierover vragen"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Sluiten"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "Zojuist"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Samenvatting zoeken…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "Geen samenvatting van dit gesprek."
+  },
+  "noteCard.said": {
+    "defaultMessage": "Wat er gezegd is"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Samenvatting"
   },
   "onboarding.ceiling.least": {
     "defaultMessage": "Laat me zien hoe"

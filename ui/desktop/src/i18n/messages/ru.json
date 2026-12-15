@@ -2,11 +2,26 @@
   "acting.actionsTitle": {
     "defaultMessage": "Ваш агент хочет сделать это на {origin}:"
   },
+  "acting.alwaysAsksAgent": {
+    "defaultMessage": "Your agent says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksForm": {
+    "defaultMessage": "Sends a form: always asks."
+  },
+  "acting.alwaysAsksLineBreak": {
+    "defaultMessage": "A line break here can send: always asks."
+  },
+  "acting.alwaysAsksSensitive": {
+    "defaultMessage": "Near a password or payment field: always asks."
+  },
+  "acting.alwaysAsksSite": {
+    "defaultMessage": "The site says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksUnchecked": {
+    "defaultMessage": "Skink couldn't check the page first: always asks."
+  },
   "acting.changedTo": {
     "defaultMessage": "Ваш агент изменил {origin} с «{from}» на «{to}»: {reason}"
-  },
-  "acting.destructive": {
-    "defaultMessage": "Может платить, публиковать, отправлять или удалять: всегда спрашивает"
   },
   "acting.hereNow": {
     "defaultMessage": "Здесь, сейчас"
@@ -2509,6 +2524,27 @@
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "Безымянный сеанс"
+  },
+  "noteCard.ask": {
+    "defaultMessage": "Спросить об этом"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Закрыть"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "Только что"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Ищем краткое содержание…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "Краткого содержания этого разговора нет."
+  },
+  "noteCard.said": {
+    "defaultMessage": "Что было сказано"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Краткое содержание"
   },
   "onboarding.ceiling.least": {
     "defaultMessage": "Показывает, как"

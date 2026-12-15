@@ -28,6 +28,12 @@ import { takePaneFromAgent, paneRefusalText, resetPaneControlForTests } from './
 import { answerPromptRequest, endPromptSessions } from './pagePrompts';
 import { traceAction, traceOpen, traceRead } from './mapInduction';
 import { BOT_CHECK_NOTE, isBotCheck } from './botCheck';
+import {
+  isSearchResultsPage,
+  outlineWithoutAiOverview,
+  searchResultsNote,
+  textWithoutAiOverview,
+} from './searchResults';
 import { pagesMcpServer } from './pagesServer';
 import {
   learnedMapsOn,
@@ -58,6 +64,7 @@ import {
   levelFromName,
   levelWords,
   requestLevel,
+  type AlwaysAsksReason,
   type ProposedAction,
 } from './actionGate';
 import { asksBeforeRaising, ceilingFor, currentLevel } from './siteLevels';
@@ -78,7 +85,7 @@ import {
 import { extensionKeyFor } from './extensionKey';
 import { forgetWebPane, savedWebPaneUrl, saveWebPane } from './savedWebPanes';
 import { recordObservedAction } from '../skink/memory/learnFromBrowsing';
-import { PRESS_KEYS, type PressKey } from '../webPaneAct';
+import { PRESS_KEYS, type DescribedTarget, type PressKey } from '../webPaneAct';
 
 export interface WebPaneState {
   url: string;
@@ -1222,7 +1229,9 @@ async function readWebPaneTool(
   traceRead(sessionId, page.url, page.title);
   const read: LongRead = { url: page.url, title: page.title, parts: [] };
   const selection = shownOrIndexed('selected text', page.selection, 'webpane_read', read);
-  const body = shownOrIndexed('page text', page.text, 'webpane_read', read);
+  const searchResults = isSearchResultsPage(page.url);
+  const pageText = searchResults ? textWithoutAiOverview(page.text) : page.text;
+  const body = shownOrIndexed('page text', pageText, 'webpane_read', read);
   keepLongRead(sessionId, 'webpane_read', read);
   const part = args.part === undefined ? undefined : longReadPart(read, 'webpane_read', args.part);
   if (part) return part;
@@ -1236,9 +1245,15 @@ async function readWebPaneTool(
       selection ? `Selected text:\n${selection}` : 'Nothing is selected.',
       levelLine(sessionId, origin),
       ...(isBotCheck(page.url, page.title) ? [BOT_CHECK_NOTE] : []),
+      ...(searchResults ? [searchResultsNote(overviewFate(page.text, pageText))] : []),
       `Page text:\n${body}`,
     ].join('\n\n'),
   };
+}
+
+function overviewFate(before: string, after: string): 'left out' | 'kept' | 'none' {
+  if (after !== before) return 'left out';
+  return /AI Overview/.test(before) ? 'kept' : 'none';
 }
 
 function levelLine(sessionId: string, origin: string): string {
@@ -1279,13 +1294,11 @@ async function snapshotWebPaneTool(
   const origin = parseWebUrl(snapshot.url)?.origin ?? snapshot.url;
   traceRead(sessionId, snapshot.url, snapshot.title);
   const read: LongRead = { url: snapshot.url, title: snapshot.title, parts: [] };
-  const outline = shownOrIndexed(
-    'outline',
-    snapshot.outline,
-    'webpane_snapshot',
-    read,
-    outlinePart
-  );
+  const searchResults = isSearchResultsPage(snapshot.url);
+  const shownOutline = searchResults
+    ? outlineWithoutAiOverview(snapshot.outline)
+    : snapshot.outline;
+  const outline = shownOrIndexed('outline', shownOutline, 'webpane_snapshot', read, outlinePart);
   keepLongRead(sessionId, 'webpane_snapshot', read);
   const part =
     args.part === undefined ? undefined : longReadPart(read, 'webpane_snapshot', args.part);
@@ -1299,6 +1312,7 @@ async function snapshotWebPaneTool(
       ...(settled ? [] : [STILL_LOADING_NOTE]),
       levelLine(sessionId, origin),
       ...(isBotCheck(snapshot.url, snapshot.title) ? [BOT_CHECK_NOTE] : []),
+      ...(searchResults ? [searchResultsNote(overviewFate(snapshot.outline, shownOutline))] : []),
       'Refs like [ref=e7] name elements on this page until it changes; use them with webpane_point or webpane_act, never in what you tell the user.',
       outline,
       ...(snapshot.truncated
@@ -1390,7 +1404,7 @@ interface PageAction {
   text?: string;
   key?: PressKey;
   why: string;
-  alwaysAsks: boolean;
+  alwaysAsks: AlwaysAsksReason[];
   target: { role: string; name: string; under?: string };
 }
 
@@ -1475,21 +1489,42 @@ function proposal(action: PageAction): ProposedAction {
     return {
       tool: 'click',
       args: { on, ...headingOf(action), why },
-      destructive: action.alwaysAsks,
+      alwaysAsks: action.alwaysAsks,
     };
   }
   if (action.do === 'press') {
     return {
       tool: 'press',
       args: { key: action.key, on, ...headingOf(action), why },
-      destructive: action.alwaysAsks,
+      alwaysAsks: action.alwaysAsks,
     };
   }
   return {
     tool: 'type',
     args: { text: action.text, into: on, ...headingOf(action), why },
-    destructive: action.alwaysAsks,
+    alwaysAsks: action.alwaysAsks,
   };
+}
+
+// Turns the page's structural check and the agent's own claim into the
+// specific reasons the card shows (SKK-69), never the generic "may pay,
+// post, send or delete" for a click that only submits a form or sits near a
+// password field. More than one can apply, such as an unclaimed click that
+// also submits a form.
+function alwaysAsksReasons(
+  action: Pick<PageAction, 'do' | 'key' | 'text'>,
+  target: DescribedTarget,
+  claimsHarmless: boolean
+): AlwaysAsksReason[] {
+  const reasons: AlwaysAsksReason[] = [];
+  if (!claimsHarmless) reasons.push('agent');
+  const clickLike = action.do === 'click' || (action.do === 'press' && action.key === 'Space');
+  if (clickLike && target.clickAlwaysAsks !== false) reasons.push(target.clickAlwaysAsks);
+  if (action.do === 'press' && action.key === 'Enter' && target.enterAlwaysAsks !== false) {
+    reasons.push(target.enterAlwaysAsks);
+  }
+  if (action.do === 'type' && /[\r\n]/.test(action.text ?? '')) reasons.push('lineBreak');
+  return reasons;
 }
 
 // Clicking and typing for the user. The gate is here, in app code: the level
@@ -1547,16 +1582,11 @@ async function actWebPaneTool(
       // is judged the same way, and Space on a button clicks it. Main judges that from the page's
       // structure (clickAlwaysAsks in webPaneAct.ts).
       // A line break can send in a chat box or rich editor.
-      alwaysAsks:
-        !claimsHarmless ||
-        ((action.do === 'click' || (action.do === 'press' && action.key === 'Space')) &&
-          target.clickAlwaysAsks !== false) ||
-        (action.do === 'press' && action.key === 'Enter' && target.enterAlwaysAsks !== false) ||
-        (action.do === 'type' && /[\r\n]/.test(action.text ?? '')),
+      alwaysAsks: alwaysAsksReasons(action, target, claimsHarmless),
     };
   });
 
-  const asked = level === 3 || actions.some((action) => action.alwaysAsks);
+  const asked = level === 3 || actions.some((action) => action.alwaysAsks.length > 0);
   if (asked) {
     const { answer, withdraw } = askApproval({
       kind: 'actions',

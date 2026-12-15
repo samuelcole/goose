@@ -81,7 +81,7 @@ describe("the gate on the agent's own site tools", () => {
       tool: 'find_orders',
       yours: true,
       description: expect.stringContaining('Looks up your recent orders'),
-      destructive: false,
+      alwaysAsks: [],
     });
     prompt.answer('yes');
     expect(await pending).toEqual({ text: 'ran find_orders' });
@@ -98,7 +98,7 @@ describe("the gate on the agent's own site tools", () => {
     offerMine({ destructiveHint: true }, true);
     const pending = callMine('c2');
     const prompt = await nextPrompt();
-    expect(prompt.kind === 'actions' && prompt.actions[0].destructive).toBe(true);
+    expect(prompt.kind === 'actions' && prompt.actions[0].alwaysAsks).toEqual(['site']);
     prompt.answer('no');
     expect((await pending).isError).toBe(true);
   });

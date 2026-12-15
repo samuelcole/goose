@@ -1,7 +1,11 @@
 // The user's side of acting levels (distro/web-panes.md, "Acting levels"): the
 // question when the agent wants to act or move up, and the level beside the pane.
 import { useSyncExternalStore } from 'react';
-import { getApprovalPrompt, subscribeToApprovals } from '../../acp/actionGate';
+import {
+  getApprovalPrompt,
+  subscribeToApprovals,
+  type AlwaysAsksReason,
+} from '../../acp/actionGate';
 import {
   ceilingFor,
   changeLevel,
@@ -24,9 +28,31 @@ const i18n = defineMessages({
     id: 'acting.actionsTitle',
     defaultMessage: 'Your agent wants to do this on {origin}:',
   },
-  destructive: {
-    id: 'acting.destructive',
-    defaultMessage: 'May pay, post, send or delete: always asks',
+  // Why an action always asks (SKK-69): never the generic claim unless the
+  // agent or the site actually made it.
+  alwaysAsksAgent: {
+    id: 'acting.alwaysAsksAgent',
+    defaultMessage: 'Your agent says this may pay, post, send or delete: always asks.',
+  },
+  alwaysAsksSite: {
+    id: 'acting.alwaysAsksSite',
+    defaultMessage: 'The site says this may pay, post, send or delete: always asks.',
+  },
+  alwaysAsksForm: {
+    id: 'acting.alwaysAsksForm',
+    defaultMessage: 'Sends a form: always asks.',
+  },
+  alwaysAsksSensitive: {
+    id: 'acting.alwaysAsksSensitive',
+    defaultMessage: 'Near a password or payment field: always asks.',
+  },
+  alwaysAsksLineBreak: {
+    id: 'acting.alwaysAsksLineBreak',
+    defaultMessage: 'A line break here can send: always asks.',
+  },
+  alwaysAsksUnchecked: {
+    id: 'acting.alwaysAsksUnchecked',
+    defaultMessage: "Skink couldn't check the page first: always asks.",
   },
   yourTool: {
     id: 'acting.yourTool',
@@ -50,6 +76,15 @@ export function useLevelLabel(): (level: ActingLevel) => string {
   const messages = { 1: i18n.level1, 3: i18n.level3, 4: i18n.level4 };
   return (level) => intl.formatMessage(messages[level]);
 }
+
+const ALWAYS_ASKS_MESSAGES: Record<AlwaysAsksReason, (typeof i18n)[keyof typeof i18n]> = {
+  agent: i18n.alwaysAsksAgent,
+  site: i18n.alwaysAsksSite,
+  form: i18n.alwaysAsksForm,
+  sensitive: i18n.alwaysAsksSensitive,
+  lineBreak: i18n.alwaysAsksLineBreak,
+  unchecked: i18n.alwaysAsksUnchecked,
+};
 
 function useApprovalPrompt(sessionId: string) {
   return useSyncExternalStore(subscribeToApprovals, () => getApprovalPrompt(sessionId));
@@ -109,9 +144,11 @@ export function ApprovalQuestion({ sessionId }: { sessionId: string }) {
                   <span className="italic text-text-primary">“{action.description}”</span>
                 </div>
               )}
-              {action.destructive && (
+              {action.alwaysAsks.length > 0 && (
                 <div className="text-xs text-amber-600 dark:text-amber-400">
-                  {intl.formatMessage(i18n.destructive)}
+                  {action.alwaysAsks
+                    .map((reason) => intl.formatMessage(ALWAYS_ASKS_MESSAGES[reason]))
+                    .join(' ')}
                 </div>
               )}
               <pre className="mt-1 whitespace-pre-wrap break-words text-xs text-text-secondary">
