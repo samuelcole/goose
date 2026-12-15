@@ -177,6 +177,70 @@ describe('the search trail, through the real pane tools', () => {
     expect(searchTrailFor('s1').pages[0]?.status).toBe('opened');
   });
 
+  it('after two searches and three opened pages, links each page to its search and rank, and marks the cited ones', async () => {
+    searchWeb.mockResolvedValueOnce({ ok: true, response: RESPONSE });
+    await callPaneTool('web_search', { query: 'best picture 2026' });
+    searchWeb.mockResolvedValueOnce({
+      ok: true,
+      response: {
+        object: 'search',
+        searchId: 's-academy',
+        search_tool: 'keenable',
+        results: [
+          {
+            rank: 1,
+            title: 'Academy history',
+            url: 'https://academy.example/history',
+            snippet: 'Since 1929.',
+            date: '2026-01-02',
+          },
+        ],
+      },
+    });
+    await callPaneTool('web_search', { query: 'academy awards history' });
+
+    electronWebPane.open.mockImplementationOnce(loadedPage('https://oscars.org/2026', 'Oscars'));
+    await callPaneTool('webpane_open', { url: 'https://oscars.org/2026' });
+    electronWebPane.point.mockResolvedValueOnce({ ok: true });
+    await callPaneTool('webpane_point', { text: 'Best Picture' });
+
+    electronWebPane.open.mockImplementationOnce(
+      loadedPage('https://www.npr.org/2026-winners/', 'NPR')
+    );
+    await callPaneTool('webpane_open', { url: 'https://npr.org/2026-winners' });
+
+    electronWebPane.open.mockImplementationOnce(
+      loadedPage('https://academy.example/history', 'History')
+    );
+    await callPaneTool('webpane_open', { url: 'https://academy.example/history' });
+    electronWebPane.point.mockResolvedValueOnce({ ok: true });
+    await callPaneTool('webpane_point', { text: 'Since 1929' });
+
+    const trail = searchTrailFor('s1');
+    expect(trail.searches.map((s) => [s.searchId, s.query, s.searchTool])).toEqual([
+      ['s-oscars', 'best picture 2026', 'otari'],
+      ['s-academy', 'academy awards history', 'keenable'],
+    ]);
+    expect(trail.searches[0].results.every((r) => r.date === undefined)).toBe(true);
+    expect(trail.searches[1].results[0].date).toBe('2026-01-02');
+    expect(trail.pages).toEqual([
+      { url: 'https://oscars.org/2026', searchId: 's-oscars', rank: 1, status: 'cited' },
+      {
+        url: 'https://npr.org/2026-winners',
+        landedUrl: 'https://www.npr.org/2026-winners/',
+        searchId: 's-oscars',
+        rank: 2,
+        status: 'opened',
+      },
+      {
+        url: 'https://academy.example/history',
+        searchId: 's-academy',
+        rank: 1,
+        status: 'cited',
+      },
+    ]);
+  });
+
   it('forgetting the trail leaves nothing behind', async () => {
     searchWeb.mockResolvedValue({ ok: true, response: RESPONSE });
     await callPaneTool('web_search', { query: 'best picture 2026' });
