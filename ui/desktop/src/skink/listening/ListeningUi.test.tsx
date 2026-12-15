@@ -6,13 +6,14 @@ import type { ReactNode } from 'react';
 import { IntlTestWrapper } from '../../i18n/test-utils';
 import ListeningCard from '../../components/settings/app/ListeningCard';
 import ListeningIndicator from './ListeningIndicator';
-import type { HeardConversation } from './conversationKeeper';
+import type { ConversationProgress, HeardConversation } from './conversationKeeper';
 import type { ListeningState } from './listeningSession';
 
 const listening = vi.hoisted(() => ({
   value: null as null | {
     state: ListeningState;
     conversations: HeardConversation[];
+    inProgress?: ConversationProgress;
     disclaimerAccepted: boolean;
     turnOn: ReturnType<typeof vi.fn>;
     turnOff: ReturnType<typeof vi.fn>;
@@ -133,6 +134,37 @@ describe('ListeningIndicator', () => {
     render(<ListeningIndicator />, { wrapper });
     await userEvent.click(screen.getByTestId('listening-indicator'));
     expect(screen.getByRole('dialog')).toHaveTextContent('You agreed to send the draft tonight.');
+  });
+
+  it('shows the conversation going on now, instead of nothing heard', async () => {
+    use(
+      { status: 'listening', call: true },
+      {
+        disclaimerAccepted: true,
+        inProgress: { conversation: heard.conversation, lines: 627, stage: 'going' },
+      }
+    );
+    render(<ListeningIndicator />, { wrapper });
+    await userEvent.click(screen.getByTestId('listening-indicator'));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('Conversation at 10:00 AM is still going: 627 lines so far.');
+    expect(dialog).toHaveTextContent(/ends after 5 minutes of quiet, or when you pause listening/);
+    expect(dialog).not.toHaveTextContent(/nothing heard yet/i);
+  });
+
+  it('says the summary is being written once a conversation ends', async () => {
+    use(
+      { status: 'off' },
+      {
+        disclaimerAccepted: true,
+        inProgress: { conversation: heard.conversation, lines: 627, stage: 'summarizing' },
+      }
+    );
+    render(<ListeningIndicator />, { wrapper });
+    await userEvent.click(screen.getByTestId('listening-indicator'));
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      'Conversation at 10:00 AM has ended. Writing its summary…'
+    );
   });
 
   it('pauses listening from the indicator', async () => {

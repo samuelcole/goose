@@ -45,6 +45,39 @@ afterEach(() => {
 });
 
 describe('createConversationKeeper', () => {
+  it('reports the conversation going on, then its summary being written, then nothing once handed over', async () => {
+    const progress: unknown[] = [];
+    let release: (reply: string) => void = () => {};
+    keeper.stop();
+    keeper = createConversationKeeper({
+      retainConversation: async () => undefined,
+      complete: () => new Promise<string>((resolve) => (release = resolve)),
+      onConversation: (c) => heard.push(c),
+      onProgress: (p) => progress.push(p),
+      newId: () => 'c1',
+      gapMs: 60_000,
+      lagMs: 10_000,
+      tickMs: 1_000,
+      isConversation: () => true,
+    });
+    keeper.take(line(0, 'Can you send the draft?', 'Others on the call', false));
+    keeper.take(line(3, 'Sure, tonight.'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(progress.at(-1)).toMatchObject({ conversation: { id: 'c1' }, lines: 2, stage: 'going' });
+    vi.setSystemTime(t0 + 3_000);
+    await vi.advanceTimersByTimeAsync(75_000);
+    expect(progress.at(-1)).toMatchObject({
+      conversation: { id: 'c1' },
+      lines: 2,
+      stage: 'summarizing',
+    });
+    expect(heard).toHaveLength(0);
+    release('{"summary":"Sent tonight."}');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(heard).toHaveLength(1);
+    expect(progress.at(-1)).toBeUndefined();
+  });
+
   it('keeps what was said in memory as it comes, three lines at a time', async () => {
     keeper.take(line(0, 'Can you send the draft?', 'Others on the call', false));
     keeper.take(line(3, 'Sure.'));
