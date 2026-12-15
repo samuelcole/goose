@@ -170,7 +170,14 @@ describe('createConversationKeeper, with what counts as a conversation', () => {
     k.take(line(6, 'Good. So, the budget.'));
     k.take(line(8, 'Right.', 'Others on the call', false));
     await vi.advanceTimersByTimeAsync(0);
-    k.stop();
     expect(kept).toEqual([[0, 2]]);
+    k.stop();
+    await vi.advanceTimersByTimeAsync(0);
+    // At the end, the rest is kept, then the summary of all five lines.
+    expect(kept).toEqual([
+      [0, 2],
+      [3, 4],
+      [0, 4],
+    ]);
   });
 });

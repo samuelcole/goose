@@ -363,4 +363,23 @@ describe('useAudioRecorder lifecycle', () => {
     const after = Date.now() + 1;
     expect(wasDictating(after, after + 1000)).toBe(false);
   });
+
+  it('tells listening that dictation stopped when unmounted while recording', async () => {
+    forgetDictation();
+    const { result, unmount } = await renderRecorder();
+    await startRecorder(result.current.startRecording);
+    unmount();
+    const after = Date.now() + 1;
+    expect(wasDictating(after, after + 1000)).toBe(false);
+  });
+
+  it("doesn't end another recorder's dictation when it mounts", async () => {
+    forgetDictation();
+    const first = await renderRecorder();
+    await startRecorder(first.result.current.startRecording);
+    await renderRecorder();
+    const later = Date.now() + 1;
+    expect(wasDictating(later, later + 1000)).toBe(true);
+    act(() => first.result.current.stopRecording());
+  });
 });
