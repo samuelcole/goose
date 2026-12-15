@@ -65,12 +65,39 @@ describe('summarizeConversation', () => {
     expect(prompts[1]).toContain('part 2 of 2');
     expect(summary).toBe(
       [
-        'Invoices: The first invoice was paid. Small costs go on the invoice.',
-        'Schedule: The 22nd stays.',
-        'Next steps:',
+        '## Invoices',
+        '- The first invoice was paid.',
+        '- Small costs go on the invoice.',
+        '## Schedule',
+        '- The 22nd stays.',
+        '## Next steps',
         '- You: Add Linear to the next invoice.',
         '- You: Cancel the 29th.',
         '- The others: Check the January plan.',
+      ].join('\n')
+    );
+  });
+
+  it('keeps at most three points a part, and each next step once', async () => {
+    const replies = [
+      '{"topic":"Plans","points":["One.","Two.","Three.","Four."],"nextSteps":[{"who":"you","what":"Cancel the 29th."}]}',
+      '{"topic":"Dates","points":["Five."],"nextSteps":[{"who":"you","what":"cancel the 29th"},{"who":"others","what":"Cancel the 29th."}]}',
+    ];
+    const d: SummaryDeps = {
+      complete: vi.fn(async () => replies.shift() ?? ''),
+      retainConversation: vi.fn(async () => undefined),
+    };
+    expect(await summarizeConversation(d, conversation, long(150))).toBe(
+      [
+        '## Plans',
+        '- One.',
+        '- Two.',
+        '- Three.',
+        '## Dates',
+        '- Five.',
+        '## Next steps',
+        '- You: Cancel the 29th.',
+        '- The others: Cancel the 29th.',
       ].join('\n')
     );
   });
@@ -82,7 +109,7 @@ describe('summarizeConversation', () => {
       retainConversation: vi.fn(async () => undefined),
     };
     expect(await summarizeConversation(d, conversation, long(150))).toBe(
-      'Schedule: The 22nd stays.'
+      '## Schedule\n- The 22nd stays.'
     );
   });
 

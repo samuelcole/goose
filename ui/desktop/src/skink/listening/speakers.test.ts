@@ -18,6 +18,9 @@ describe('isNonSpeech', () => {
     'Um.',
     'Hmm, uh.',
     'Clicking.',
+    "I'm going to use the same method as the previous one.",
+    "Let's try to use the same method as before.",
+    "I'm going to use the same tool to create a new layer.",
   ])('treats %j as not speech', (text) => expect(isNonSpeech(text)).toBe(true));
 
   it.each([
@@ -27,6 +30,7 @@ describe('isNonSpeech', () => {
     'Click the blue button.',
     'Um, I think so.',
     'Okay.',
+    "Let's use the same method as before for the invoices.",
   ])('keeps %j', (text) => expect(isNonSpeech(text)).toBe(false));
 });
 
