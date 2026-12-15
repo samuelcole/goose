@@ -13,6 +13,7 @@ import {
   transcribeDictation,
 } from '../../acp/dictation';
 import { listLocalModels } from '../../acp/local-inference';
+import { acpReadDefaults } from '../../acp/providers';
 import { createLocalCompleter } from '../ambient/localComplete';
 import { getMemoryBridge } from '../memory/memoryBridge';
 import { openAudioSource } from './audioSources';
@@ -44,6 +45,7 @@ const ListeningContext = createContext<ListeningContextValue | null>(null);
 
 const completeLocally = createLocalCompleter({
   listModels: listLocalModels,
+  configuredModel: acpReadDefaults,
   complete: async (request) => (await getAcpClient()).goose.providersComplete_unstable(request),
 });
 

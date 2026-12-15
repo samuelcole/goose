@@ -2,6 +2,8 @@
 // reflecting on and summarizing what Skink hears run on goose's own local
 // engine, named explicitly, so nothing goes to the provider the user
 // configured, whatever it is. There are no tools in reach, and no session.
+// The model is the user's chat model when that's a downloaded local one,
+// otherwise one Skink suggests, otherwise any downloaded local model.
 
 import { SUGGESTED_LOCAL_MODELS } from '../localModels/catalog';
 
@@ -18,6 +20,8 @@ export interface LocalCompleteDeps {
     messages: { role: 'user'; text: string }[];
     localModel: string;
   }) => Promise<{ text: string }>;
+  /** The chat provider and model the user chose. */
+  configuredModel: () => Promise<{ providerId: string | null; modelId: string | null }>;
 }
 
 // A summary reads the whole conversation, so it gets longer to answer.
@@ -28,13 +32,19 @@ const TIMEOUT_MS: Record<AmbientTask, number> = {
 };
 
 const SUGGESTED = new Set(SUGGESTED_LOCAL_MODELS.map((m) => m.spec));
+const LOCAL_PROVIDER = 'local';
 
 /** The model's reply, or '' (silence) when there's no local model, or it fails or is too slow. */
-export function createLocalCompleter({ listModels, complete }: LocalCompleteDeps) {
+export function createLocalCompleter({ listModels, complete, configuredModel }: LocalCompleteDeps) {
   return async (task: AmbientTask, prompt: string): Promise<string> => {
     try {
-      const models = await listModels();
-      const model = models.find((m) => SUGGESTED.has(m.id) && m.status.state === 'Downloaded');
+      const downloaded = (await listModels()).filter((m) => m.status.state === 'Downloaded');
+      const chosen = await configuredModel().catch(() => null);
+      const model =
+        (chosen?.providerId === LOCAL_PROVIDER &&
+          downloaded.find((m) => m.id === chosen.modelId)) ||
+        downloaded.find((m) => SUGGESTED.has(m.id)) ||
+        downloaded[0];
       if (!model) return '';
       let timer: ReturnType<typeof setTimeout> | undefined;
       const timeout = new Promise<{ text: string }>((resolve) => {

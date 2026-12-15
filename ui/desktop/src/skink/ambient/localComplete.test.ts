@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SUGGESTED_LOCAL_MODELS } from '../localModels/catalog';
-import { createLocalCompleter } from './localComplete';
+import { createLocalCompleter, type LocalCompleteDeps } from './localComplete';
 
 const GEMMA = SUGGESTED_LOCAL_MODELS[0].spec;
 const model = (id: string, state = 'Downloaded') => ({ id, status: { state } });
@@ -15,7 +15,7 @@ function setup(
     modelId: 'gpt-5',
   })
 ) {
-  const complete = vi.fn(reply);
+  const complete = vi.fn<LocalCompleteDeps['complete']>(reply);
   const listModels = vi.fn(async () => models);
   const configuredModel = vi.fn(configured);
   return {
