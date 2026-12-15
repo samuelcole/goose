@@ -8,7 +8,7 @@ import { parseSummaryPart, type SummaryPart } from './verdicts';
 
 const SUMMARY_PREFIX = 'Summary of ';
 // About ten minutes of a meeting: enough for a small model to cover in full.
-// Parts run from about 67 to 150 lines, so none is a small leftover.
+// Once split, parts run from 75 to 125 lines, so none is a small leftover.
 const PART_LINES = 100;
 const WHO = { you: 'You', others: 'The others', unclear: 'Someone' } as const;
 
