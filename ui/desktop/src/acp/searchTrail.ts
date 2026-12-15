@@ -1,12 +1,18 @@
 // What a chat searched for, and what it did with the results: which page it
 // opened from which search and rank, and whether it pointed at that page
-// (status 'cited', shown to the user) or only opened it (status 'opened'). Kept
-// in this renderer's own storage, like savedWebPanes.ts, never sent to goose
-// or anywhere else, and forgotten with the chat (acpDeleteSession).
+// (status 'cited', shown to the user), only opened it (status 'opened'), or
+// never reached it (status 'failed'). Kept in this renderer's own storage,
+// like savedWebPanes.ts, never sent to goose or anywhere else, and forgotten
+// with the chat (acpDeleteSession).
 //
 // A page is linked to a search by its address: the model is never asked to
 // name the search it came from, so pointing and opening need no change, and
 // nothing here depends on the model saying anything it doesn't already say.
+//
+// Each search and page is also tagged with the id of the user message whose
+// turn produced it (searchTrailForTurn), so the research-journey view under
+// one answer shows only what that answer's own turn did, not the whole
+// chat's history.
 import type { WebSearchRequest, WebSearchResponse } from '../skink/search/otariSearch';
 
 export interface SearchTrailResult {
@@ -22,9 +28,13 @@ export interface SearchTrailEntry {
   query: string;
   searchTool?: string;
   results: SearchTrailResult[];
+  turnId?: string;
 }
 
-export type SearchTrailPageStatus = 'opened' | 'cited';
+export type SearchTrailPageStatus = 'opened' | 'cited' | 'failed';
+
+/** Plain-word reasons a page never showed: a sign-in or bot wall, or the site answered an error. */
+export type SearchTrailFailureReason = 'blocked' | 'not found';
 
 export interface SearchTrailPage {
   // The address as the search gave it.
@@ -34,6 +44,12 @@ export interface SearchTrailPage {
   searchId: string;
   rank: number;
   status: SearchTrailPageStatus;
+  // Set only when status is 'failed'.
+  reason?: SearchTrailFailureReason;
+  // The literal text the agent pointed at, only when it pointed by exact
+  // text. A ref is never kept here: refs are for the tools, never the user.
+  quotedText?: string;
+  turnId?: string;
 }
 
 export interface SearchTrail {
@@ -45,6 +61,18 @@ const STORAGE_KEY = 'skink.searchTrail';
 const MAX_SEARCHES = 20;
 const MAX_PAGES = 60;
 const EMPTY: SearchTrail = { searches: [], pages: [] };
+
+// The user message id of the turn each session is currently running, if any.
+// Tags new trail entries so a later render can show just one turn's work.
+const currentTurnBySession = new Map<string, string>();
+
+export function startSearchTrailTurn(sessionId: string, turnId: string): void {
+  currentTurnBySession.set(sessionId, turnId);
+}
+
+export function endSearchTrailTurn(sessionId: string): void {
+  currentTurnBySession.delete(sessionId);
+}
 
 function isSearchTrail(value: unknown): value is SearchTrail {
   return (
@@ -78,6 +106,15 @@ export function searchTrailFor(sessionId: string): SearchTrail {
   return readAll()[sessionId] ?? EMPTY;
 }
 
+/** Just the slice of one chat's trail that one turn (one user message's id) produced. */
+export function searchTrailForTurn(sessionId: string, turnId: string): SearchTrail {
+  const trail = searchTrailFor(sessionId);
+  return {
+    searches: trail.searches.filter((s) => s.turnId === turnId),
+    pages: trail.pages.filter((p) => p.turnId === turnId),
+  };
+}
+
 /** A search the agent ran. Only fields the provider actually gave are kept: never invented. */
 export function recordSearch(
   sessionId: string,
@@ -86,6 +123,7 @@ export function recordSearch(
 ): void {
   const all = readAll();
   const trail = all[sessionId] ?? { searches: [], pages: [] };
+  const turnId = currentTurnBySession.get(sessionId);
   trail.searches = [
     ...trail.searches,
     {
@@ -99,10 +137,31 @@ export function recordSearch(
         snippet: r.snippet,
         ...(r.date !== undefined ? { date: r.date } : {}),
       })),
+      ...(turnId !== undefined ? { turnId } : {}),
     },
   ].slice(-MAX_SEARCHES);
   all[sessionId] = trail;
   writeAll(all);
+}
+
+/**
+ * Finds the most recent search whose results named either address, and
+ * whether a page there is already recorded. Shared by notePageOpened and
+ * notePageFailed, which only differ in the page they record once linked.
+ */
+function linkToSearch(
+  trail: SearchTrail,
+  requestedUrl: string,
+  landedUrl: string
+): { url: string; rank: number; searchId: string } | null {
+  for (let i = trail.searches.length - 1; i >= 0; i--) {
+    const results = trail.searches[i].results;
+    const hit =
+      results.find((r) => r.url === requestedUrl) ?? results.find((r) => r.url === landedUrl);
+    if (!hit) continue;
+    return { url: hit.url, rank: hit.rank, searchId: trail.searches[i].searchId };
+  }
+  return null;
 }
 
 /**
@@ -120,41 +179,79 @@ export function notePageOpened(
   const all = readAll();
   const trail = all[sessionId];
   if (!trail) return;
-  for (let i = trail.searches.length - 1; i >= 0; i--) {
-    const results = trail.searches[i].results;
-    const hit =
-      results.find((r) => r.url === requestedUrl) ?? results.find((r) => r.url === landedUrl);
-    if (!hit) continue;
-    const searchId = trail.searches[i].searchId;
-    if (trail.pages.some((p) => p.url === hit.url && p.searchId === searchId)) return;
-    const page: SearchTrailPage = {
-      url: hit.url,
-      ...(landedUrl !== hit.url ? { landedUrl } : {}),
-      searchId,
-      rank: hit.rank,
-      status: 'opened',
-    };
-    trail.pages = [...trail.pages, page].slice(-MAX_PAGES);
-    all[sessionId] = trail;
-    writeAll(all);
-    return;
-  }
+  const link = linkToSearch(trail, requestedUrl, landedUrl);
+  if (!link) return;
+  if (trail.pages.some((p) => p.url === link.url && p.searchId === link.searchId)) return;
+  const turnId = currentTurnBySession.get(sessionId);
+  const page: SearchTrailPage = {
+    url: link.url,
+    ...(landedUrl !== link.url ? { landedUrl } : {}),
+    searchId: link.searchId,
+    rank: link.rank,
+    status: 'opened',
+    ...(turnId !== undefined ? { turnId } : {}),
+  };
+  trail.pages = [...trail.pages, page].slice(-MAX_PAGES);
+  all[sessionId] = trail;
+  writeAll(all);
+}
+
+/**
+ * A page the agent opened from a search but that never showed: a sign-in or
+ * bot wall ('blocked'), or the site answered an error ('not found'). Linked
+ * the same way as a successful open, so the journey view can show it as a
+ * dead end under the search that led there.
+ */
+export function notePageFailed(
+  sessionId: string,
+  requestedUrl: string,
+  landedUrl: string,
+  reason: SearchTrailFailureReason
+): void {
+  const all = readAll();
+  const trail = all[sessionId];
+  if (!trail) return;
+  const link = linkToSearch(trail, requestedUrl, landedUrl);
+  if (!link) return;
+  if (trail.pages.some((p) => p.url === link.url && p.searchId === link.searchId)) return;
+  const turnId = currentTurnBySession.get(sessionId);
+  const page: SearchTrailPage = {
+    url: link.url,
+    ...(landedUrl !== link.url ? { landedUrl } : {}),
+    searchId: link.searchId,
+    rank: link.rank,
+    status: 'failed',
+    reason,
+    ...(turnId !== undefined ? { turnId } : {}),
+  };
+  trail.pages = [...trail.pages, page].slice(-MAX_PAGES);
+  all[sessionId] = trail;
+  writeAll(all);
 }
 
 /**
  * The agent pointed at the page the pane shows: cited, not only opened. The
  * latest page opened at that address is the one pointed at, so when two
  * searches offered the same address, the later open is cited. A page never
- * linked to a search (notePageOpened found no match) stays unrecorded.
+ * linked to a search (notePageOpened found no match) stays unrecorded, and a
+ * page already recorded as a dead end (notePageFailed) stays one: a stray
+ * point against a bot-check or error page it technically rendered mustn't
+ * contradict the reason already shown for it. quotedText is kept only when
+ * the point used the literal passage, never a ref: a ref is for the tools,
+ * never the user.
  */
-export function notePagePointed(sessionId: string, url: string): void {
+export function notePagePointed(sessionId: string, url: string, quotedText?: string): void {
   const all = readAll();
   const trail = all[sessionId];
   if (!trail) return;
   let index = trail.pages.length - 1;
   while (index >= 0 && (trail.pages[index].landedUrl ?? trail.pages[index].url) !== url) index--;
-  if (index < 0 || trail.pages[index].status === 'cited') return;
-  trail.pages = trail.pages.map((p, i) => (i === index ? { ...p, status: 'cited' as const } : p));
+  if (index < 0 || trail.pages[index].status !== 'opened') return;
+  trail.pages = trail.pages.map((p, i) =>
+    i === index
+      ? { ...p, status: 'cited' as const, ...(quotedText !== undefined ? { quotedText } : {}) }
+      : p
+  );
   all[sessionId] = trail;
   writeAll(all);
 }

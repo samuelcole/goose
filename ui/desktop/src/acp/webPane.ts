@@ -27,7 +27,7 @@ import { recordReceipt } from './siteReceipts';
 import { takePaneFromAgent, paneRefusalText, resetPaneControlForTests } from './paneControl';
 import { answerPromptRequest, endPromptSessions } from './pagePrompts';
 import { traceAction, traceOpen, traceRead } from './mapInduction';
-import { notePageOpened, notePagePointed, recordSearch } from './searchTrail';
+import { notePageFailed, notePageOpened, notePagePointed, recordSearch } from './searchTrail';
 import { BOT_CHECK_NOTE, isBotCheck } from './botCheck';
 import {
   isSearchResultsPage,
@@ -1372,8 +1372,30 @@ async function pointWebPaneTool(
       isError: true,
     };
   }
-  notePagePointed(sessionId, url);
+  notePagePointed(sessionId, url, text || undefined);
   return { text: POINTED };
+}
+
+/**
+ * Reopens a page the research journey recorded, by a user click on that
+ * record, never on the agent's say-so. Points at the quoted passage when one
+ * was recorded. The same bridge calls the pane's own back/reload buttons
+ * already use for user-driven navigation, so this grants a page or the model
+ * nothing beyond what they already have from the original open.
+ */
+export async function reopenPageInPane(
+  sessionId: string,
+  url: string,
+  quotedText?: string
+): Promise<void> {
+  // openForApp is the same path restoreWebPane uses for the pane's own
+  // saved page: it opens the pane panel itself when the user had closed it,
+  // as well as the page, and is already guarded against a missing guest, a
+  // missing page, and a second open racing this one.
+  if ((await openForApp(sessionId, url)) !== 'shown' || !quotedText) return;
+  const origin = parseWebUrl(getWebPane(sessionId)?.url ?? url)?.origin;
+  if (!origin) return;
+  await window.electron.webPane.point(sessionId, { text: quotedText }, origin).catch(() => null);
 }
 
 const POINTED =
@@ -1785,6 +1807,7 @@ async function openWebPaneTool(
   if (page.shown === false) {
     // Main stopped a missing page before it showed (webPaneMain.ts). A pane
     // that opened only for it has nothing to show.
+    notePageFailed(sessionId, url, page.url, 'not found');
     if (opening) await closePane(sessionId);
     return {
       text: JSON.stringify({
@@ -1795,7 +1818,11 @@ async function openWebPaneTool(
     };
   }
   traceOpen(sessionId, page.url, page.title, page.status);
-  notePageOpened(sessionId, url, page.url);
+  if (isBotCheck(page.url, page.title)) {
+    notePageFailed(sessionId, url, page.url, 'blocked');
+  } else {
+    notePageOpened(sessionId, url, page.url);
+  }
   // The site's navigation decides which link names a learned map may keep (mapInduction.ts).
   void noteNavigation(sessionId);
   await pageSettled(sessionId);
@@ -1824,6 +1851,7 @@ async function openWebPaneTool(
       .point(sessionId, { text: show }, landedOn)
       .catch(() => null);
     result.shown = shown?.ok === true;
+    if (result.shown) notePagePointed(sessionId, page.url, show);
     if (shown && !shown.ok && shown.reason === 'notFound') {
       notes.push(
         "The passage in show isn't on the page as written, so the page opened at its top. Point at the part the user needs with webpane_point, using a shorter exact passage copied from webpane_read."
