@@ -7,6 +7,7 @@
 //   local:<repo>:<quant>   download into a throwaway home, run, delete
 //   ollama:<name>          a model already pulled into Ollama (never pulled here)
 //
+//   -f  the first repeat to run (default 1), to resume a stopped run
 //   -T  search: run search-tasks.mjs (SKK-261) instead of tasks.mjs
 //   -s  a label for the search setup under test (A, B), kept in every row
 //   -w  the worktree whose app to run (default: this one); setup A runs the
@@ -32,6 +33,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const RUN = join(HERE, '../../rendered-check/run.mjs');
 const args = process.argv.slice(2);
 let repeat = 1;
+let firstRep = 1;
 let developer = false;
 let setup = '';
 let appWorktree = null;
@@ -41,6 +43,7 @@ const specs = [];
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '-d') developer = true;
   else if (args[i] === '-r') repeat = Number(args[++i]);
+  else if (args[i] === '-f') firstRep = Number(args[++i]);
   else if (args[i] === '-t') only = args[++i].split(',');
   else if (args[i] === '-o') out = args[++i];
   else if (args[i] === '-T') process.env.TASK_SET = args[++i];
@@ -159,7 +162,7 @@ for (const spec of specs) {
       });
     }
     const rows = [];
-    for (let r = 1; r <= repeat; r++) {
+    for (let r = firstRep; r <= repeat; r++) {
       const dir = join(out, `${stamp}-${label}`, `r${r}`);
       mkdirSync(dir, { recursive: true });
       for (const task of tasks) {
