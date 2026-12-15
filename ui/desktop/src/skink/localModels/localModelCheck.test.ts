@@ -14,6 +14,7 @@ import {
 
 const GiB = 1024 ** 3;
 const MODEL: SuggestedModel = SUGGESTED_LOCAL_MODELS[0];
+const NEMOTRON = 'unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:Q4_K_XL';
 const FITS = { totalMemoryBytes: 1024 * GiB, freeDiskBytes: 1024 * GiB };
 
 function model(id: string, state: 'Downloaded' | 'Downloading' | 'NotDownloaded') {
@@ -52,7 +53,7 @@ describe('checkLocalModels', () => {
       downloaded: null,
       activeDownloadId: null,
       ollamaModel: null,
-      suggestion: { kind: 'suggest', model: MODEL },
+      suggestion: { kind: 'suggest', model: expect.objectContaining({ spec: NEMOTRON }) },
     });
   });
 
@@ -76,6 +77,18 @@ describe('checkLocalModels', () => {
 
     electronLocalModels.ollamaModels.mockResolvedValue(['llama3:8b']);
     expect((await checkLocalModels()).ollamaModel).toBeNull();
+  });
+
+  it("prefers the better allowlisted Ollama model, whatever Ollama's order", async () => {
+    electronLocalModels.ollamaModels.mockResolvedValue(['gemma4:e4b', 'qwen3.6:35b']);
+    expect((await checkLocalModels()).ollamaModel).toBe('qwen3.6:35b');
+  });
+
+  it('finds a Gemma 4 E4B downloaded when it was the suggestion', async () => {
+    localInference.listLocalModels.mockResolvedValue([
+      model('unsloth/gemma-4-E4B-it-GGUF:Q4_K_M', 'Downloaded'),
+    ]);
+    expect((await checkLocalModels()).downloaded?.id).toBe('unsloth/gemma-4-E4B-it-GGUF:Q4_K_M');
   });
 });
 

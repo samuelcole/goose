@@ -55,14 +55,46 @@ in front of the prompt.
 
 ## Choosing the suggested local model
 
-A model replaces the one onboarding suggests when:
+Onboarding suggests one model per memory tier: the largest tier the computer
+has the memory for, falling back to a smaller tier when the disk can't take
+the larger download. Today there is one tier.
 
-- its download fits the cap (about 5 GB, on a home connection);
-- it passes every task on every run;
-- it ties or beats the current model, including on speed on a 16 GB machine.
+| Memory | Model | Download |
+| --- | --- | --- |
+| 16 GB and up | Nemotron 3.5 Bolt E4B (`unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:Q4_K_XL`) | 5.1 GB |
 
-Change `SUGGESTED_LOCAL_MODELS` in `catalog.ts`, with the download size the
-eval printed, and add the run to the results below.
+The maintainer chose it on Dec 15, 2026, from an eval run through the desktop
+app on the live web: 13 tasks, 5 of them held out from any tuning, 3 runs each,
+on an Apple M-series Mac (48 GB). No local model passes every task, so the bar
+is relative.
+
+| Model | Engine | Passed | Held-out | Median per task |
+| --- | --- | --- | --- | --- |
+| Qwen 3.6 35B-A3B | Ollama | 24/39 | 11/15 | 69 s |
+| Qwen 3.6 35B-A3B | MLX 4-bit (Python server) | 21/39 | 4/15 | 95 s |
+| Qwen 3.6 35B-A3B | goose's engine, Q4_K_M (stopped after 25) | 12/25 | 3/9 | 162 s |
+| Nemotron 3.5 Bolt E4B | goose's engine, UD-Q4_K_XL | 14/39 | 4/15 | 70 s |
+| Nemotron 3.5 Bolt E4B | MLX 4-bit (Python server) | 4/39 | 0/15 | 43 s |
+| Gemma 4 26B-A4B | goose's engine, Q4_K_M | 13/39 | 2/15 | 111 s |
+| Gemma 4 E4B | goose's engine, Q4_K_M | 5/39 | 0/15 | 55 s |
+
+Qwen 3.6 35B is the best model here through Ollama, so `qwen3.6:35b` is offered
+first when Ollama already has it. Onboarding doesn't download it for 48 GB
+computers: on goose's own engine, the way onboarding would run it, it passed
+half as often as through Ollama and took more than twice as long. A model
+replaces a tier's suggestion, or adds a tier, when:
+
+- it fits the tier's memory with room for the app, and its download is
+  reasonable for the tier (about 5 GB for 16 GB machines);
+- it beats the current model on the app eval, on the held-out tasks as well as
+  the rest, and isn't much slower on a machine of that tier;
+- it has run on goose's own engine, the way onboarding downloads it, not only
+  through Ollama.
+
+Change `SUGGESTED_LOCAL_MODELS` in `catalog.ts`, with the download size from
+Hugging Face, and move the model it replaces to `EARLIER_SUGGESTIONS`, so
+anyone who already downloaded it keeps its plain name. Add the run to the
+results below.
 
 ## Results
 

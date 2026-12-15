@@ -35,11 +35,12 @@ vi.mock('../../skink/localModels/SuggestedLocalModel', () => ({
 }));
 
 import ProviderSelector from './ProviderSelector';
-import { SUGGESTED_LOCAL_MODELS } from '../../skink/localModels/catalog';
+import { formatGB, SUGGESTED_LOCAL_MODELS } from '../../skink/localModels/catalog';
 import type { LocalModelCheck } from '../../skink/localModels/localModelCheck';
 import type { LocalModelResponse } from '../../acp/local-inference';
 
 const MODEL = SUGGESTED_LOCAL_MODELS[0];
+const SIZE = formatGB(MODEL.downloadBytes);
 const NOTHING_HERE = { downloaded: null, activeDownloadId: null, ollamaModel: null };
 const FITS: LocalModelCheck = { ...NOTHING_HERE, suggestion: { kind: 'suggest', model: MODEL } };
 const TOO_SMALL: LocalModelCheck = { ...NOTHING_HERE, suggestion: { kind: 'too-small' } };
@@ -177,7 +178,7 @@ describe('ProviderSelector', () => {
       renderSelector();
 
       const local = screen.getByRole('button', { name: /On this computer/ });
-      await waitFor(() => expect(local).toHaveTextContent('4.6 GB download.'));
+      await waitFor(() => expect(local).toHaveTextContent(`${SIZE} download.`));
       expect(local).toBeEnabled();
       expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0);
     });
@@ -241,7 +242,7 @@ describe('ProviderSelector', () => {
       await screen.findByTestId('suggested-local-model');
       await waitFor(() =>
         expect(screen.getByRole('button', { name: /On this computer/ })).toHaveTextContent(
-          '4.6 GB download.'
+          `${SIZE} download.`
         )
       );
       expect(screen.queryByText(/^Picked/)).not.toBeInTheDocument();
@@ -305,7 +306,7 @@ describe('ProviderSelector', () => {
     it("shows the suggested model's download size on the On this computer card", async () => {
       renderSelector();
       const card = screen.getByRole('button', { name: /On this computer/ });
-      await waitFor(() => expect(card).toHaveTextContent('Private. 4.6 GB download.'));
+      await waitFor(() => expect(card).toHaveTextContent(`Private. ${SIZE} download.`));
     });
 
     it('says nothing about size when the model is already on this computer', async () => {

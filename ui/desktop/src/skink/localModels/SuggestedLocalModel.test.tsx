@@ -118,15 +118,33 @@ describe('SuggestedLocalModel', () => {
   });
 
   it('does not offer to download the same model Ollama already has', async () => {
+    const suggestion = chooseSuggestion(FITS_LARGEST);
+    if (suggestion.kind !== 'suggest') throw new Error('expected a fitting suggestion');
+    const sameModel = 'same-as-suggestion:test';
+    OLLAMA_ALLOWLIST[sameModel] = suggestion.model.name;
+    try {
+      localModels.ollamaModels.mockResolvedValue([sameModel]);
+      renderPicker();
+
+      await screen.findByRole('button', { name: `Use ${suggestion.model.name}` });
+      expect(screen.queryByRole('button', { name: /Download and use/i })).not.toBeInTheDocument();
+    } finally {
+      delete OLLAMA_ALLOWLIST[sameModel];
+    }
+  });
+
+  it('offers the suggested download too when Ollama has a different model', async () => {
     const [allowed, plainName] = Object.entries(OLLAMA_ALLOWLIST)[0];
     const suggestion = chooseSuggestion(FITS_LARGEST);
     if (suggestion.kind !== 'suggest') throw new Error('expected a fitting suggestion');
-    expect(suggestion.model.name).toBe(plainName);
+    expect(suggestion.model.name).not.toBe(plainName);
     localModels.ollamaModels.mockResolvedValue([allowed]);
     renderPicker();
 
     await screen.findByRole('button', { name: `Use ${plainName}` });
-    expect(screen.queryByRole('button', { name: /Download and use/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Download and use/i })).toBeInTheDocument();
+    expect(screen.getByText(suggestion.model.name, { exact: false })).toBeInTheDocument();
+    expect(screen.getAllByText('Web searches go to Keenable, a search service.')).toHaveLength(1);
   });
 
   it('does not offer an Ollama model that is not on the allowlist', async () => {
