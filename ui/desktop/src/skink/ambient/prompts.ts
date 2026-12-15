@@ -152,6 +152,7 @@ export function summaryPartPrompt(
     '"topic" is a heading of two to five words for what this part was about.',
     '"points" are at most three sentences of at most 20 words each: the main things discussed and anything decided, with names, numbers and dates as said.',
     'Write "you" for the user and "they" or "someone" for anyone else, unless the conversation names them. Never write "the user" or "the speaker".',
+    'Summarize what was discussed in your own words; never quote single words or fragments. If this part is only small talk, fragments or filler, with nothing discussed, reply with "points":[].',
     '"nextSteps" are things someone said would be done. "what" is the action itself, short, starting with a verb ("Move the January 5th meeting to 1 PM"). "who" is "you" when the user said they would do it, "others" when someone else on the call or in the room said they would, and "unclear" otherwise. Leave it empty when nobody said they would do anything.',
     'Reply with JSON only: {"topic":"<heading>","points":["<sentence>"],"nextSteps":[{"who":"you|others|unclear","what":"<what will be done>"}]}.',
     '',

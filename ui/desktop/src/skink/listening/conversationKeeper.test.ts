@@ -195,7 +195,7 @@ describe('createConversationKeeper, with what counts as a conversation', () => {
       lagMs: 10_000,
       tickMs: 1_000,
     });
-    k.take(line(0, 'Can you hear me?'));
+    k.take(line(0, 'Can you hear me?', 'Others on the call', false));
     k.take(line(2, 'Hello?'));
     k.take(line(4, 'Yes, we can.', 'Others on the call', false));
     await vi.advanceTimersByTimeAsync(0);

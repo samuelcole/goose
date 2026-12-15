@@ -18,12 +18,26 @@ const sameStep = (what: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 
+// Small models write "the user" despite the prompt; the card speaks to the user.
+const YOU: [RegExp, string][] = [
+  [/\bthe user is\b/gi, 'you are'],
+  [/\bthe user was\b/gi, 'you were'],
+  [/\bthe user has\b/gi, 'you have'],
+  [/\bthe user's\b/gi, 'your'],
+  [/\bthe user\b/gi, 'you'],
+  [/\bthe speaker\b/gi, 'someone'],
+];
+function toYou(text: string): string {
+  const said = YOU.reduce((out, [pattern, word]) => out.replace(pattern, word), text);
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
 /** Sections the note card shows: "## heading" lines and "- point" lines. */
 function joinParts(parts: SummaryPart[]): string | undefined {
   const sections = parts
     .filter((part) => part.points.length > 0)
     .flatMap((part) => {
-      const points = part.points.slice(0, POINTS_PER_PART);
+      const points = part.points.slice(0, POINTS_PER_PART).map(toYou);
       // Points are listed under a heading; without one they read as plain sentences.
       return part.topic
         ? [`## ${part.topic}`, ...points.map((point) => `- ${point}`)]
@@ -34,7 +48,7 @@ function joinParts(parts: SummaryPart[]): string | undefined {
     return parts
       .flatMap((part) => part.nextSteps.filter((s) => s.who === who))
       .filter((s) => !seen.has(sameStep(s.what)) && seen.add(sameStep(s.what)))
-      .map((s) => `- ${WHO[who]}: ${s.what}`);
+      .map((s) => `- ${WHO[who]}: ${toYou(s.what)}`);
   });
   const text = [...sections, ...(steps.length ? ['## Next steps', ...steps] : [])].join('\n');
   return text || undefined;
