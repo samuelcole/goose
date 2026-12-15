@@ -31,10 +31,22 @@ const normalize = (text: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+// What Whisper writes for typing, tapping and other sounds, and for fillers
+// said alone. A line made only of these isn't anything anyone said.
+const SOUND_WORDS = new Set(
+  'click clicks clicking clack tick ticks ticking tock tap taps tapping knock knocks knocking beep beeps ding bang thud buzz whoosh um uh uhm hmm mm mhm ah oh'.split(
+    ' '
+  )
+);
+
 /** True for a transcription with no words in it: silence, noise or Whisper's stock captions. */
 export function isNonSpeech(text: string): boolean {
   const words = normalize(text.replace(/\[[^\]]*\]|\([^)]*\)/g, ' '));
-  return words === '' || HALLUCINATIONS.has(words);
+  return (
+    words === '' ||
+    HALLUCINATIONS.has(words) ||
+    words.split(' ').every((word) => SOUND_WORDS.has(word))
+  );
 }
 
 /** Whether a mic line is the call's own audio, picked up from the speakers. */

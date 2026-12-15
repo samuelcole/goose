@@ -20,6 +20,13 @@ export interface PhraseCutterOptions {
   maxMs?: number;
   /** Less speech than this is a click or a cough, not words. */
   minSpeechMs?: number;
+  /**
+   * A phrase needs one stretch of sound at least this long. Typing is loud
+   * for a few milliseconds per key, however many keys; a syllable lasts longer.
+   */
+  minRunMs?: number;
+  /** A dip this short inside a stretch of sound doesn't end it. */
+  runGapMs?: number;
   /** Audio kept from before speech starts, so the first word isn't clipped. */
   preRollMs?: number;
 }
@@ -50,6 +57,8 @@ export function createPhraseCutter({
   silenceMs = 700,
   maxMs = 10_000,
   minSpeechMs = 250,
+  minRunMs = 48,
+  runGapMs = 16,
   preRollMs = 200,
 }: PhraseCutterOptions) {
   const msOf = (samples: number) => (samples * 1000) / sampleRate;
@@ -58,17 +67,23 @@ export function createPhraseCutter({
   let chunks: Float32Array[] = [];
   let startedAt = 0;
   let speechMs = 0;
+  let run = 0;
+  let runGap = 0;
+  let longestRun = 0;
   let lastSpeechEnd = 0;
   let inPhrase = false;
 
   const reset = () => {
     chunks = [];
     speechMs = 0;
+    run = 0;
+    runGap = 0;
+    longestRun = 0;
     inPhrase = false;
   };
 
   const finish = () => {
-    if (speechMs >= minSpeechMs) {
+    if (speechMs >= minSpeechMs && longestRun >= minRunMs) {
       onPhrase({ startedAt, endedAt: lastSpeechEnd, samples: join(chunks) });
     }
     reset();
@@ -100,6 +115,15 @@ export function createPhraseCutter({
       if (loud) {
         speechMs += duration;
         lastSpeechEnd = at + duration;
+        run += runGap + duration;
+        runGap = 0;
+        longestRun = Math.max(longestRun, run);
+      } else {
+        runGap += duration;
+        if (runGap > runGapMs) {
+          run = 0;
+          runGap = 0;
+        }
       }
 
       if (lastSpeechEnd - startedAt >= maxMs) {
