@@ -1,0 +1,99 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createConversationKeeper, type HeardConversation } from './conversationKeeper';
+import type { SpokenLine } from '../ambient/types';
+
+const t0 = Date.parse('2026-12-15T10:00:00Z');
+const line = (s: number, text: string, speaker = 'You', isUser = true): SpokenLine => ({
+  at: new Date(t0 + s * 1000).toISOString(),
+  speaker,
+  isUser,
+  text,
+});
+
+let retained: { at: string; lines: [number, number]; text: string }[];
+let heard: HeardConversation[];
+let complete: ReturnType<typeof vi.fn>;
+let keeper: ReturnType<typeof createConversationKeeper>;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(t0);
+  retained = [];
+  heard = [];
+  complete = vi.fn(async () => '{"summary":"You agreed to send the draft tonight."}');
+  let n = 0;
+  keeper = createConversationKeeper({
+    retainConversation: async (at, conversation, text) => {
+      retained.push({ at, lines: conversation.lines, text });
+    },
+    complete,
+    onConversation: (c) => heard.push(c),
+    newId: () => `c${++n}`,
+    gapMs: 60_000,
+    lagMs: 10_000,
+    tickMs: 1_000,
+  });
+});
+afterEach(() => {
+  keeper.stop();
+  vi.useRealTimers();
+});
+
+describe('createConversationKeeper', () => {
+  it('keeps what was said in memory as it comes, three lines at a time', async () => {
+    keeper.take(line(0, 'Can you send the draft?', 'Others on the call', false));
+    keeper.take(line(3, 'Sure.'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(retained).toEqual([]);
+    keeper.take(line(5, 'Tonight works.'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(retained).toHaveLength(1);
+    expect(retained[0].lines).toEqual([0, 2]);
+    expect(retained[0].text).toContain('Others on the call: Can you send the draft?');
+    expect(retained[0].text).toContain('The user: Sure.');
+  });
+
+  it('when the conversation goes quiet, keeps the rest, then summarizes it and hands it over', async () => {
+    keeper.take(line(0, 'Can you send the draft?', 'Others on the call', false));
+    keeper.take(line(3, 'Sure, tonight.'));
+    vi.setSystemTime(t0 + 3_000);
+    await vi.advanceTimersByTimeAsync(75_000);
+    expect(retained.map((r) => r.lines)).toEqual([
+      [0, 1],
+      [0, 1],
+    ]);
+    expect(retained[1].text).toMatch(/^Summary of /);
+    expect(heard).toHaveLength(1);
+    expect(heard[0]).toMatchObject({
+      conversation: { id: 'c1' },
+      summary: 'You agreed to send the draft tonight.',
+      lines: [{ text: 'Can you send the draft?' }, { text: 'Sure, tonight.' }],
+    });
+    expect(complete).toHaveBeenCalledWith('summarize', expect.stringContaining('Sure, tonight.'));
+  });
+
+  it('hands the conversation over without a summary when the model stays silent', async () => {
+    complete.mockResolvedValue('');
+    keeper.take(line(0, 'Hello?'));
+    keeper.stop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(heard).toHaveLength(1);
+    expect(heard[0].summary).toBeUndefined();
+  });
+
+  it('ends the conversation going on when stopped', async () => {
+    keeper.take(line(0, 'One thing before we go.'));
+    keeper.stop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(heard.map((h) => h.conversation.id)).toEqual(['c1']);
+    expect(retained[0].lines).toEqual([0, 0]);
+  });
+
+  it('starts a new conversation after a long silence', async () => {
+    keeper.take(line(0, 'First.'));
+    keeper.take(line(200, 'Second, much later.'));
+    keeper.stop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(heard.map((h) => h.conversation.id)).toEqual(['c1', 'c2']);
+  });
+});
