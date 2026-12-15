@@ -27,7 +27,7 @@ import { recordReceipt } from './siteReceipts';
 import { takePaneFromAgent, paneRefusalText, resetPaneControlForTests } from './paneControl';
 import { answerPromptRequest, endPromptSessions } from './pagePrompts';
 import { traceAction, traceOpen, traceRead } from './mapInduction';
-import { notePageOpened, notePagePointed, recordSearch } from './searchTrail';
+import { notePageFailed, notePageOpened, notePagePointed, recordSearch } from './searchTrail';
 import { BOT_CHECK_NOTE, isBotCheck } from './botCheck';
 import {
   isSearchResultsPage,
@@ -1372,8 +1372,29 @@ async function pointWebPaneTool(
       isError: true,
     };
   }
-  notePagePointed(sessionId, url);
+  notePagePointed(sessionId, url, text || undefined);
   return { text: POINTED };
+}
+
+/**
+ * Reopens a page the research journey recorded, by a user click on that
+ * record, never on the agent's say-so. Points at the quoted passage when one
+ * was recorded. The same bridge calls the pane's own back/reload buttons
+ * already use for user-driven navigation, so this grants a page or the model
+ * nothing beyond what they already have from the original open.
+ */
+export async function reopenPageInPane(
+  sessionId: string,
+  url: string,
+  quotedText?: string
+): Promise<void> {
+  const guestId = await guestFor(sessionId).catch(() => null);
+  if (guestId === null) return;
+  const page = await window.electron.webPane.open(sessionId, guestId, url, { by: 'app' });
+  if (!quotedText || page.shown === false) return;
+  const origin = parseWebUrl(page.url)?.origin;
+  if (!origin) return;
+  await window.electron.webPane.point(sessionId, { text: quotedText }, origin).catch(() => null);
 }
 
 const POINTED =
@@ -1785,6 +1806,7 @@ async function openWebPaneTool(
   if (page.shown === false) {
     // Main stopped a missing page before it showed (webPaneMain.ts). A pane
     // that opened only for it has nothing to show.
+    notePageFailed(sessionId, url, page.url, 'not found');
     if (opening) await closePane(sessionId);
     return {
       text: JSON.stringify({
@@ -1795,7 +1817,11 @@ async function openWebPaneTool(
     };
   }
   traceOpen(sessionId, page.url, page.title, page.status);
-  notePageOpened(sessionId, url, page.url);
+  if (isBotCheck(page.url, page.title)) {
+    notePageFailed(sessionId, url, page.url, 'blocked');
+  } else {
+    notePageOpened(sessionId, url, page.url);
+  }
   // The site's navigation decides which link names a learned map may keep (mapInduction.ts).
   void noteNavigation(sessionId);
   await pageSettled(sessionId);

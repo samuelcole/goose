@@ -147,6 +147,7 @@ describe('the search trail, through the real pane tools', () => {
         searchId: 's-oscars',
         rank: 2,
         status: 'cited',
+        quotedText: 'Best Picture',
       },
     ]);
   });
@@ -161,7 +162,13 @@ describe('the search trail, through the real pane tools', () => {
     await callPaneTool('webpane_point', { text: 'Best Picture' });
 
     expect(searchTrailFor('s1').pages).toEqual([
-      { url: 'https://oscars.org/2026', searchId: 's-oscars', rank: 1, status: 'cited' },
+      {
+        url: 'https://oscars.org/2026',
+        searchId: 's-oscars',
+        rank: 1,
+        status: 'cited',
+        quotedText: 'Best Picture',
+      },
     ]);
   });
 
@@ -224,7 +231,13 @@ describe('the search trail, through the real pane tools', () => {
     expect(trail.searches[0].results.every((r) => r.date === undefined)).toBe(true);
     expect(trail.searches[1].results[0].date).toBe('2026-01-02');
     expect(trail.pages).toEqual([
-      { url: 'https://oscars.org/2026', searchId: 's-oscars', rank: 1, status: 'cited' },
+      {
+        url: 'https://oscars.org/2026',
+        searchId: 's-oscars',
+        rank: 1,
+        status: 'cited',
+        quotedText: 'Best Picture',
+      },
       {
         url: 'https://npr.org/2026-winners',
         landedUrl: 'https://www.npr.org/2026-winners/',
@@ -237,6 +250,7 @@ describe('the search trail, through the real pane tools', () => {
         searchId: 's-academy',
         rank: 1,
         status: 'cited',
+        quotedText: 'Since 1929',
       },
     ]);
   });
@@ -246,5 +260,61 @@ describe('the search trail, through the real pane tools', () => {
     await callPaneTool('web_search', { query: 'best picture 2026' });
     forgetSearchTrail('s1');
     expect(searchTrailFor('s1')).toEqual({ searches: [], pages: [] });
+  });
+
+  it('records a bot check as a dead end, not an open', async () => {
+    searchWeb.mockResolvedValue({ ok: true, response: RESPONSE });
+    await callPaneTool('web_search', { query: 'best picture 2026' });
+
+    electronWebPane.open.mockImplementationOnce(
+      loadedPage('https://oscars.org/2026', 'Just a moment...')
+    );
+    await callPaneTool('webpane_open', { url: 'https://oscars.org/2026' });
+
+    expect(searchTrailFor('s1').pages).toEqual([
+      {
+        url: 'https://oscars.org/2026',
+        searchId: 's-oscars',
+        rank: 1,
+        status: 'failed',
+        reason: 'blocked',
+      },
+    ]);
+  });
+
+  it('records a missing page as a dead end, by the address it was asked for', async () => {
+    searchWeb.mockResolvedValue({ ok: true, response: RESPONSE });
+    await callPaneTool('web_search', { query: 'best picture 2026' });
+
+    electronWebPane.open.mockResolvedValueOnce({
+      url: 'https://oscars.org/2026',
+      status: 404,
+      shown: false,
+    });
+    await callPaneTool('webpane_open', { url: 'https://oscars.org/2026' });
+
+    expect(searchTrailFor('s1').pages).toEqual([
+      {
+        url: 'https://oscars.org/2026',
+        searchId: 's-oscars',
+        rank: 1,
+        status: 'failed',
+        reason: 'not found',
+      },
+    ]);
+  });
+
+  it('never cites a dead end: a point after a blocked open finds nothing linked', async () => {
+    searchWeb.mockResolvedValue({ ok: true, response: RESPONSE });
+    await callPaneTool('web_search', { query: 'best picture 2026' });
+    electronWebPane.open.mockImplementationOnce(
+      loadedPage('https://oscars.org/2026', 'Just a moment...')
+    );
+    await callPaneTool('webpane_open', { url: 'https://oscars.org/2026' });
+
+    electronWebPane.point.mockResolvedValueOnce({ ok: true });
+    await callPaneTool('webpane_point', { text: 'anything' });
+
+    expect(searchTrailFor('s1').pages[0].status).toBe('failed');
   });
 });

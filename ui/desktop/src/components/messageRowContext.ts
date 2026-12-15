@@ -12,6 +12,7 @@ import {
 import { identifyConsecutiveToolCalls } from '../utils/toolCallChaining';
 import { getRecalledMemoriesForMessage } from '../skink/memory/turnMemory';
 import type { RecalledMemory } from '../skink/memory/types';
+import { searchTrailForTurn, type SearchTrail } from '../acp/searchTrail';
 
 export interface ToolRenderState {
   requestId: string;
@@ -34,6 +35,8 @@ export interface TurnContext {
   earlierMessages: number;
   /** Set only when the turn recalled memories (Skink's memory, mode 'turn' or 'both'); the receipt UI renders it. */
   recalledMemories?: RecalledMemory[];
+  /** Set only when the turn searched the web; the research-journey view renders it. */
+  searchTrail?: SearchTrail;
 }
 
 export interface MessageRowContext {
@@ -76,7 +79,10 @@ function keepsPreviousModel(previous: InferenceModel | null, current: InferenceM
   );
 }
 
-export function deriveMessageRowContexts(messages: Message[]): MessageRowContext[] {
+export function deriveMessageRowContexts(
+  messages: Message[],
+  sessionId: string
+): MessageRowContext[] {
   const toolCallChains = identifyConsecutiveToolCalls(messages);
   const chainedMessageIndices = new Set<number>();
   const hiddenTimestampIndices = new Set<number>();
@@ -136,6 +142,7 @@ export function deriveMessageRowContexts(messages: Message[]): MessageRowContext
   let previousModel: InferenceModel | null = null;
   let request: string | null = null;
   let recalledMemories: RecalledMemory[] = [];
+  let searchTrail: SearchTrail | undefined;
   let earlierMessages = 0;
 
   return messages.map((message, messageIndex) => {
@@ -143,6 +150,7 @@ export function deriveMessageRowContexts(messages: Message[]): MessageRowContext
       request,
       earlierMessages,
       ...(recalledMemories.length > 0 ? { recalledMemories } : {}),
+      ...(searchTrail && searchTrail.searches.length > 0 ? { searchTrail } : {}),
     };
     const text = message.metadata.userVisible
       ? getTextAndImageContent(message).textContent.trim()
@@ -152,6 +160,7 @@ export function deriveMessageRowContexts(messages: Message[]): MessageRowContext
       if (message.role === 'user') {
         request = text;
         recalledMemories = getRecalledMemoriesForMessage(message.id);
+        searchTrail = message.id ? searchTrailForTurn(sessionId, message.id) : undefined;
       }
     }
 

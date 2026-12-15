@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  endSearchTrailTurn,
   forgetSearchTrail,
+  notePageFailed,
   notePageOpened,
   notePagePointed,
   recordSearch,
   searchTrailFor,
+  searchTrailForTurn,
+  startSearchTrailTurn,
 } from '../searchTrail';
 import type { WebSearchResponse } from '../../skink/search/otariSearch';
 
@@ -175,5 +179,106 @@ describe('the search trail', () => {
     expect(searches.length).toBeLessThanOrEqual(20);
     expect(searches.at(-1)?.searchId).toBe('s-24');
     expect(searches.some((s) => s.searchId === 's-0')).toBe(false);
+  });
+});
+
+describe('scoping the trail to one turn', () => {
+  it('tags a search and the pages opened from it with the active turn', () => {
+    startSearchTrailTurn('s1', 'u1');
+    recordSearch('s1', { query: 'best picture 2026' }, response());
+    notePageOpened('s1', 'https://oscars.org/2026');
+    endSearchTrailTurn('s1');
+
+    const turn = searchTrailForTurn('s1', 'u1');
+    expect(turn.searches).toHaveLength(1);
+    expect(turn.pages).toHaveLength(1);
+    expect(searchTrailForTurn('s1', 'u2')).toEqual({ searches: [], pages: [] });
+  });
+
+  it('separates two turns in the same chat', () => {
+    startSearchTrailTurn('s1', 'u1');
+    recordSearch('s1', { query: 'q1' }, response({ searchId: 's-1' }));
+    endSearchTrailTurn('s1');
+
+    startSearchTrailTurn('s1', 'u2');
+    recordSearch('s1', { query: 'q2' }, response({ searchId: 's-2' }));
+    endSearchTrailTurn('s1');
+
+    expect(searchTrailForTurn('s1', 'u1').searches.map((s) => s.searchId)).toEqual(['s-1']);
+    expect(searchTrailForTurn('s1', 'u2').searches.map((s) => s.searchId)).toEqual(['s-2']);
+  });
+
+  it('tags nothing once the turn has ended', () => {
+    startSearchTrailTurn('s1', 'u1');
+    endSearchTrailTurn('s1');
+    recordSearch('s1', { query: 'q' }, response());
+    expect(searchTrailFor('s1').searches[0].turnId).toBeUndefined();
+  });
+
+  it('tags nothing when no turn was ever started', () => {
+    recordSearch('s1', { query: 'q' }, response());
+    expect(searchTrailFor('s1').searches[0].turnId).toBeUndefined();
+  });
+});
+
+describe('dead ends', () => {
+  it('records a blocked page under the search that led to it', () => {
+    recordSearch('s1', { query: 'best picture 2026' }, response());
+    notePageFailed('s1', 'https://oscars.org/2026', 'https://oscars.org/2026', 'blocked');
+    expect(searchTrailFor('s1').pages).toEqual([
+      {
+        url: 'https://oscars.org/2026',
+        searchId: 's-1',
+        rank: 1,
+        status: 'failed',
+        reason: 'blocked',
+      },
+    ]);
+  });
+
+  it('records a page the site answered with an error, with the landed address when it differs', () => {
+    recordSearch('s1', { query: 'best picture 2026' }, response());
+    notePageFailed('s1', 'https://oscars.org/2026', 'https://oscars.org/2026/gone', 'not found');
+    expect(searchTrailFor('s1').pages).toEqual([
+      {
+        url: 'https://oscars.org/2026',
+        landedUrl: 'https://oscars.org/2026/gone',
+        searchId: 's-1',
+        rank: 1,
+        status: 'failed',
+        reason: 'not found',
+      },
+    ]);
+  });
+
+  it('never links a failure to an address no search returned', () => {
+    recordSearch('s1', { query: 'best picture 2026' }, response());
+    notePageFailed(
+      's1',
+      'https://example.com/unrelated',
+      'https://example.com/unrelated',
+      'blocked'
+    );
+    expect(searchTrailFor('s1').pages).toEqual([]);
+  });
+});
+
+describe('the quoted passage', () => {
+  it('keeps the exact text pointed at', () => {
+    recordSearch('s1', { query: 'best picture 2026' }, response());
+    notePageOpened('s1', 'https://oscars.org/2026');
+    notePagePointed('s1', 'https://oscars.org/2026', 'Best Picture goes to...');
+    expect(searchTrailFor('s1').pages[0]).toMatchObject({
+      status: 'cited',
+      quotedText: 'Best Picture goes to...',
+    });
+  });
+
+  it('keeps no quoted text for a ref-based point', () => {
+    recordSearch('s1', { query: 'best picture 2026' }, response());
+    notePageOpened('s1', 'https://oscars.org/2026');
+    notePagePointed('s1', 'https://oscars.org/2026');
+    expect(searchTrailFor('s1').pages[0]).toMatchObject({ status: 'cited' });
+    expect('quotedText' in searchTrailFor('s1').pages[0]).toBe(false);
   });
 });

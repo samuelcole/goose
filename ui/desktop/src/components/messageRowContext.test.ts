@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { Message, MessageContent } from '../types/message';
 import {
   deriveMessageRowContexts,
@@ -6,6 +6,7 @@ import {
   inferenceModel,
   isModelChange,
 } from './messageRowContext';
+import { endSearchTrailTurn, recordSearch, startSearchTrailTurn } from '../acp/searchTrail';
 
 const visibleMetadata: Message['metadata'] = { agentVisible: true, userVisible: true };
 
@@ -86,7 +87,7 @@ describe('deriveMessageRowContexts', () => {
       message('response-after-2', 'user', [toolResponse('tool-1', 'after-2')]),
     ];
 
-    const contexts = deriveMessageRowContexts(messages);
+    const contexts = deriveMessageRowContexts(messages, 's1');
 
     expect(contexts[1].toolStates).toHaveLength(1);
     expect(contexts[1].toolStates[0].response).toEqual(toolResponse('tool-1', 'after-2'));
@@ -100,7 +101,7 @@ describe('deriveMessageRowContexts', () => {
       message('response', 'user', [toolResponse('tool-1', 'complete')]),
     ];
 
-    const contexts = deriveMessageRowContexts(messages);
+    const contexts = deriveMessageRowContexts(messages, 's1');
 
     expect(contexts[0].toolStates).toMatchObject([
       {
@@ -128,7 +129,7 @@ describe('deriveMessageRowContexts', () => {
       message('done', 'assistant', [{ type: 'text', text: 'Done.' }]),
     ];
 
-    const contexts = deriveMessageRowContexts(messages);
+    const contexts = deriveMessageRowContexts(messages, 's1');
 
     expect(contexts[0]).toMatchObject({ isInToolCallChain: true, hideTimestamp: true });
     expect(contexts[1]).toMatchObject({ isInToolCallChain: true, hideTimestamp: false });
@@ -142,7 +143,7 @@ describe('deriveMessageRowContexts', () => {
       message('model-b', 'assistant', [{ type: 'text', text: 'B' }], 'model-b'),
     ];
 
-    const contexts = deriveMessageRowContexts(messages);
+    const contexts = deriveMessageRowContexts(messages, 's1');
 
     expect(contexts[0].previousModel).toBeNull();
     expect(contexts[1].previousModel).toBeNull();
@@ -161,7 +162,7 @@ describe('deriveMessageRowContexts', () => {
       messageWithRequestedModel('model-b', 'model-b'),
     ];
 
-    const contexts = deriveMessageRowContexts(messages);
+    const contexts = deriveMessageRowContexts(messages, 's1');
 
     expect(contexts[2].previousModel).toEqual({
       provider: 'test',
@@ -196,7 +197,7 @@ describe('deriveMessageRowContexts', () => {
       resolvedReply('third', 'model-a-2'),
     ];
 
-    const contexts = deriveMessageRowContexts(messages);
+    const contexts = deriveMessageRowContexts(messages, 's1');
 
     const firstModel = {
       provider: 'test',
@@ -241,6 +242,62 @@ describe('isModelChange', () => {
 });
 
 describe('deriveMessageRowContexts turn', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("carries one turn's search trail to the rows after it, until the next turn", () => {
+    startSearchTrailTurn('s1', 'u1');
+    recordSearch(
+      's1',
+      { query: 'best picture 2026' },
+      {
+        object: 'search',
+        searchId: 's-oscars',
+        search_tool: 'otari',
+        results: [{ rank: 1, title: 'Oscars', url: 'https://oscars.org/2026', snippet: '...' }],
+      }
+    );
+    endSearchTrailTurn('s1');
+
+    const messages = [
+      message('u1', 'user', [{ type: 'text', text: 'Who won best picture?' }]),
+      message('a1', 'assistant', [toolRequest('t1')]),
+      message('r1', 'user', [toolResponse('t1', 'opened')]),
+      message('a2', 'assistant', [{ type: 'text', text: 'Oscars.org has it.' }]),
+      message('u2', 'user', [{ type: 'text', text: 'And best actor?' }]),
+      message('a3', 'assistant', [{ type: 'text', text: 'Not found.' }]),
+    ];
+    const contexts = deriveMessageRowContexts(messages, 's1');
+    expect(contexts[1].turn.searchTrail?.searches).toHaveLength(1);
+    expect(contexts[3].turn.searchTrail?.searches).toHaveLength(1);
+    expect(contexts[5].turn.searchTrail).toBeUndefined();
+  });
+
+  it('omits searchTrail for a session with no recorded searches', () => {
+    const contexts = deriveMessageRowContexts(
+      [message('u1', 'user', [{ type: 'text', text: 'hi' }])],
+      's1'
+    );
+    expect('searchTrail' in contexts[0].turn).toBe(false);
+  });
+
+  it('keeps each session to its own trail', () => {
+    startSearchTrailTurn('s1', 'u1');
+    recordSearch(
+      's1',
+      { query: 'q' },
+      { object: 'search', searchId: 's-1', search_tool: 'otari', results: [] }
+    );
+    endSearchTrailTurn('s1');
+
+    const contexts = deriveMessageRowContexts(
+      [message('u1', 'user', [{ type: 'text', text: 'q' }])],
+      's2'
+    );
+    expect(contexts[0].turn.searchTrail).toBeUndefined();
+  });
+
   it("gives each row the user's request that started its turn and how much came before", () => {
     const messages = [
       message('u1', 'user', [{ type: 'text', text: 'Open Walden' }]),
@@ -249,7 +306,7 @@ describe('deriveMessageRowContexts turn', () => {
       message('u2', 'user', [{ type: 'text', text: 'Highlight the railroad sentence' }]),
       message('a2', 'assistant', [toolRequest('t2')]),
     ];
-    const contexts = deriveMessageRowContexts(messages);
+    const contexts = deriveMessageRowContexts(messages, 's1');
     // Only what was said counts as conversation; tool steps don't.
     expect(contexts[1].turn).toEqual({ request: 'Open Walden', earlierMessages: 1 });
     expect(contexts[4].turn).toEqual({
@@ -257,7 +314,7 @@ describe('deriveMessageRowContexts turn', () => {
       earlierMessages: 2,
     });
     expect(
-      deriveMessageRowContexts([message('a0', 'assistant', [toolRequest('t0')])])[0].turn
+      deriveMessageRowContexts([message('a0', 'assistant', [toolRequest('t0')])], 's1')[0].turn
     ).toEqual({ request: null, earlierMessages: 0 });
   });
 });
