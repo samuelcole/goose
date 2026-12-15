@@ -2525,6 +2525,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Session sans titre"
   },
+  "noteCard.ask": {
+    "defaultMessage": "Poser une question à ce sujet"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Ignorer"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "À l’instant"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Recherche d’un résumé…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "Aucun résumé de cette conversation."
+  },
+  "noteCard.said": {
+    "defaultMessage": "Ce qui a été dit"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Résumé"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "Me montre comment"
   },

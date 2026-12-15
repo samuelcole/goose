@@ -2525,6 +2525,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Phiên chưa đặt tên"
   },
+  "noteCard.ask": {
+    "defaultMessage": "Hỏi về điều này"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Bỏ qua"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "Vừa xong"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Đang tìm bản tóm tắt…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "Không có bản tóm tắt cho cuộc trò chuyện này."
+  },
+  "noteCard.said": {
+    "defaultMessage": "Những gì đã nói"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Tóm tắt"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "Chỉ cho tôi cách làm"
   },

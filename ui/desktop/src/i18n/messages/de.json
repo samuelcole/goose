@@ -2525,6 +2525,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Unbenannte Sitzung"
   },
+  "noteCard.ask": {
+    "defaultMessage": "Danach fragen"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Schließen"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "Gerade eben"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Suche nach einer Zusammenfassung…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "Keine Zusammenfassung dieses Gesprächs."
+  },
+  "noteCard.said": {
+    "defaultMessage": "Was gesagt wurde"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Zusammenfassung"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "Zeigt mir, wie"
   },

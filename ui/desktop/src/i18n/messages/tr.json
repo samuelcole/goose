@@ -2525,6 +2525,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Başlıksız oturum"
   },
+  "noteCard.ask": {
+    "defaultMessage": "Bununla ilgili sor"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Kapat"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "Az önce"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Özet aranıyor…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "Bu konuşmanın özeti yok."
+  },
+  "noteCard.said": {
+    "defaultMessage": "Söylenenler"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Özet"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "Nasıl yapılacağını gösterir"
   },

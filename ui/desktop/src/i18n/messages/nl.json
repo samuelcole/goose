@@ -2621,6 +2621,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "Sessie zonder titel"
   },
+  "noteCard.ask": {
+    "defaultMessage": "Hierover vragen"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "Sluiten"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "Zojuist"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "Samenvatting zoeken…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "Geen samenvatting van dit gesprek."
+  },
+  "noteCard.said": {
+    "defaultMessage": "Wat er gezegd is"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "Samenvatting"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "Laat me zien hoe"
   },

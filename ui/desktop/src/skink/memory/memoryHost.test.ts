@@ -165,6 +165,53 @@ describe('memoryHost', realServer, () => {
     expect(provenance.fragment).toBeNull();
   });
 
+  it('keeps a conversation Skink heard, naming where it was said', async () => {
+    const storageDir = makeTmpDir();
+    const logPath = path.join(storageDir, 'retain.log');
+    const handlers = new Map<string, (...args: unknown[]) => unknown>();
+    const { host } = makeHost({
+      storageDir,
+      env: { ...process.env, SKINK_MEMORY_COMMAND: fakeServerCommand(['--log', logPath]) },
+    });
+    registerMemoryIpc({ handle: (channel, handler) => handlers.set(channel, handler) }, host);
+    await host.start();
+
+    const conversation = { id: 'meeting-1', title: 'Call with Dana', lines: [3, 5] };
+    await handlers.get('skink-memory:retain-conversation')?.(
+      {},
+      '2026-12-11T14:00:03.000Z',
+      conversation,
+      'In "Call with Dana": Dana: the grant reopens in January.'
+    );
+    // Malformed references are refused before reaching the server.
+    for (const bad of [
+      { ...conversation, id: '' },
+      { ...conversation, lines: [5, 3] },
+      { ...conversation, lines: [1.5, 2] },
+      { id: 'x', title: 't' },
+      null,
+    ]) {
+      await handlers.get('skink-memory:retain-conversation')?.(
+        {},
+        '2026-12-11T14:00:03.000Z',
+        bad,
+        'no'
+      );
+    }
+    await handlers.get('skink-memory:retain-conversation')?.({}, 'not a date', conversation, 'no');
+
+    const entries = readLogLines(logPath);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].provenance).toEqual({
+      source: 'conversation',
+      chat_id: 'meeting-1',
+      at: '2026-12-11T14:00:03.000Z',
+      site: null,
+      fragment: null,
+      conversation,
+    });
+  });
+
   it('sends main-built provenance with retainInferred, source "inferred" and the given site', async () => {
     const storageDir = makeTmpDir();
     const logPath = path.join(storageDir, 'retain.log');

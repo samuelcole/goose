@@ -90,6 +90,7 @@ import { registerDisclosureIpc } from './skink/memory/disclosureGuard';
 import { recalledTexts } from './skink/memory/recalledLedger';
 import { registerSkinkOtari } from './skink/otari/otariElectron';
 import { machineStandIn, registerLocalModelsIpc } from './skink/localModels/localModelsMain';
+import { registerAmbientIpc } from './skink/ambient/ambientMain';
 import { gooseConfigDir, installWebSearchSkill } from './skink/webSearchSkill';
 
 const windowIconPath = path.join(__dirname, '../images', getWindowIconFilename(process.platform));
@@ -2005,6 +2006,7 @@ registerDisclosureIpc(ipcMain, recalledTexts);
 registerSkinkOtari(ipcMain);
 // Machine info and an Ollama check for onboarding's local model suggestion.
 registerLocalModelsIpc(ipcMain, machineStandIn(process.env, app.isPackaged));
+registerAmbientIpc(ipcMain);
 app.whenReady().then(() => {
   void memoryHost.start();
 });

@@ -22,6 +22,7 @@ import type { Settings, SettingKey } from './utils/settings';
 import { defaultSettings } from './utils/settings';
 import type { OpenExternalUrlResult } from './utils/urlSecurity';
 import type {
+  ConversationReference,
   MapChangeSource,
   MemoryBridge,
   MemoryModelRequest,
@@ -289,6 +290,11 @@ type ElectronAPI = {
   localModels: {
     machineInfo: () => Promise<LocalModelsMachineInfo>;
     ollamaModels: () => Promise<string[]>;
+  };
+  // A local model's reply for background work on what Skink noticed
+  // (src/skink/ambient/ambientMain.ts): '' means silence.
+  ambient: {
+    complete: (task: 'judge' | 'reflect' | 'summarize', prompt: string) => Promise<string>;
   };
   // Update-related functions
   getVersion: () => string;
@@ -558,6 +564,8 @@ const electronAPI: ElectronAPI = {
       ipcRenderer.invoke('skink-memory:retain-observed', sessionId, site, text),
     retainInferred: (sessionId: string, site: string, text: string) =>
       ipcRenderer.invoke('skink-memory:retain-inferred', sessionId, site, text),
+    retainConversation: (at: string, conversation: ConversationReference, text: string) =>
+      ipcRenderer.invoke('skink-memory:retain-conversation', at, conversation, text),
     containsRecalled: (sessionId: string, text: string) =>
       ipcRenderer.invoke('skink-memory:contains-recalled', sessionId, text),
     noteTyped: (sessionId: string, text: string) =>
@@ -613,6 +621,10 @@ const electronAPI: ElectronAPI = {
   localModels: {
     machineInfo: () => ipcRenderer.invoke('skink-local-models:machine-info'),
     ollamaModels: () => ipcRenderer.invoke('skink-local-models:ollama-models'),
+  },
+  ambient: {
+    complete: (task: 'judge' | 'reflect' | 'summarize', prompt: string) =>
+      ipcRenderer.invoke('skink-ambient:complete', task, prompt),
   },
   getVersion: (): string => {
     return config.GOOSE_VERSION || ipcRenderer.sendSync('get-app-version') || '';

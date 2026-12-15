@@ -2525,6 +2525,27 @@
   "navigationPanel.untitledSession": {
     "defaultMessage": "無題のセッション"
   },
+  "noteCard.ask": {
+    "defaultMessage": "これについて質問する"
+  },
+  "noteCard.dismiss": {
+    "defaultMessage": "閉じる"
+  },
+  "noteCard.justNow": {
+    "defaultMessage": "たった今"
+  },
+  "noteCard.loadingSummary": {
+    "defaultMessage": "要約を探しています…"
+  },
+  "noteCard.noSummary": {
+    "defaultMessage": "この会話の要約はありません。"
+  },
+  "noteCard.said": {
+    "defaultMessage": "話された内容"
+  },
+  "noteCard.summary": {
+    "defaultMessage": "要約"
+  },
   "onboarding.ceiling.least": {
     "defaultMessage": "やり方を教えてくれる"
   },
