@@ -604,14 +604,6 @@ impl AcpConnection {
         &self,
         req: ProviderCompleteRequest,
     ) -> Result<ProviderCompleteResponse, agent_client_protocol::Error> {
-        let config = self.config()?;
-        let provider_id = config.get_goose_provider().map_err(|_| {
-            agent_client_protocol::Error::invalid_params().data("No model is configured")
-        })?;
-        let model_id = config.get_goose_model().map_err(|_| {
-            agent_client_protocol::Error::invalid_params().data("No model is configured")
-        })?;
-
         if !matches!(
             req.messages.last().map(|message| message.role),
             Some(ProviderCompleteRole::User)
@@ -619,6 +611,21 @@ impl AcpConnection {
             return Err(agent_client_protocol::Error::invalid_params()
                 .data("messages must be non-empty and end with a user message"));
         }
+
+        if let Some(local_model) = req.local_model {
+            let messages = provider_complete_messages(req.messages);
+            return self
+                .complete_on_local_model(&local_model, req.system.unwrap_or_default(), messages)
+                .await;
+        }
+
+        let config = self.config()?;
+        let provider_id = config.get_goose_provider().map_err(|_| {
+            agent_client_protocol::Error::invalid_params().data("No model is configured")
+        })?;
+        let model_id = config.get_goose_model().map_err(|_| {
+            agent_client_protocol::Error::invalid_params().data("No model is configured")
+        })?;
 
         // An ACP provider is another agent with tools of its own, so the
         // caller's prompt would no longer be a bare completion.
@@ -647,14 +654,7 @@ impl AcpConnection {
             Err(_) => model_config,
         };
 
-        let messages: Vec<Message> = req
-            .messages
-            .into_iter()
-            .map(|message| match message.role {
-                ProviderCompleteRole::User => Message::user().with_text(message.text),
-                ProviderCompleteRole::Assistant => Message::assistant().with_text(message.text),
-            })
-            .collect();
+        let messages = provider_complete_messages(req.messages);
         let system = req.system.unwrap_or_default();
 
         let (reply, _usage) = provider
@@ -664,6 +664,34 @@ impl AcpConnection {
                 agent_client_protocol::Error::internal_error().data(error.to_string())
             })?;
 
+        Ok(ProviderCompleteResponse {
+            text: reply.as_concat_text(),
+        })
+    }
+
+    /// goose's own local engine, by model id. Its errors name the model, and
+    /// nothing here reads or falls back to the configured provider.
+    async fn complete_on_local_model(
+        &self,
+        model_id: &str,
+        system: String,
+        messages: Vec<Message>,
+    ) -> Result<ProviderCompleteResponse, agent_client_protocol::Error> {
+        let unavailable = |error: String| {
+            agent_client_protocol::Error::invalid_params()
+                .data(format!("Local model {model_id} isn't available: {error}"))
+        };
+        let provider = self
+            .create_provider(LOCAL_PROVIDER_ID)
+            .await
+            .map_err(|error| unavailable(error.to_string()))?;
+        let model_config =
+            crate::model_config::model_config_from_user_config(LOCAL_PROVIDER_ID, model_id)
+                .map_err(|error| unavailable(error.to_string()))?;
+        let (reply, _usage) = provider
+            .complete(&model_config, &system, &messages, &[])
+            .await
+            .map_err(|error| unavailable(error.to_string()))?;
         Ok(ProviderCompleteResponse {
             text: reply.as_concat_text(),
         })
@@ -1348,4 +1376,16 @@ mod tests {
     fn mask_secret_value_counts_unicode_characters() {
         assert_eq!(mask_secret_value("密碼安全令牌甲乙"), "密碼安全...");
     }
+}
+
+const LOCAL_PROVIDER_ID: &str = "local";
+
+fn provider_complete_messages(messages: Vec<ProviderCompleteMessage>) -> Vec<Message> {
+    messages
+        .into_iter()
+        .map(|message| match message.role {
+            ProviderCompleteRole::User => Message::user().with_text(message.text),
+            ProviderCompleteRole::Assistant => Message::assistant().with_text(message.text),
+        })
+        .collect()
 }

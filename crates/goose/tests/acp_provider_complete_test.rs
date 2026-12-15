@@ -7,6 +7,7 @@ use common_tests::fixtures::server::AcpServerConnection;
 use common_tests::fixtures::{
     run_test, send_custom, Connection, OpenAiFixture, TestConnectionConfig,
 };
+use goose::acp::server::AcpProviderFactory;
 use goose::config::base::CONFIG_YAML_NAME;
 use goose::config::paths::Paths;
 use goose::config::Config;
@@ -282,13 +283,44 @@ fn provider_complete_rejects_a_trailing_assistant_message() {
     });
 }
 
+/// A provider factory that records every provider goose asks it for, and has
+/// none to give.
+fn recording_factory() -> (AcpProviderFactory, Arc<std::sync::Mutex<Vec<String>>>) {
+    let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let log = asked.clone();
+    let factory: AcpProviderFactory = Arc::new(move |name: String| {
+        log.lock().unwrap().push(name.clone());
+        Box::pin(async move { Err(anyhow::anyhow!("no {name} provider in this test")) })
+    });
+    (factory, asked)
+}
+
+async fn connect_recording(
+    config_yaml: &str,
+) -> (AcpServerConnection, Arc<std::sync::Mutex<Vec<String>>>) {
+    let config_dir = Paths::config_dir();
+    write_config(&config_dir, config_yaml);
+    Config::global().invalidate_secrets_cache();
+    let (factory, asked) = recording_factory();
+    let openai = OpenAiFixture::new(vec![], Arc::new(IgnoreSessionId)).await;
+    let conn = AcpServerConnection::new(
+        TestConnectionConfig {
+            data_root: config_dir.clone(),
+            provider_factory: Some(factory),
+            ..Default::default()
+        },
+        openai,
+    )
+    .await;
+    (conn, asked)
+}
 
 /// Skink's background summaries ask for goose's own local model by name:
-/// the configured provider, which may be remote, is never contacted, and a
-/// model that isn't on this computer is an error rather than a fallback.
+/// only the local engine is asked for, never the configured provider (which
+/// may be remote), and a model that can't run is an error, not a fallback.
 #[test]
 #[serial]
-fn provider_complete_with_a_local_model_never_contacts_the_configured_provider() {
+fn provider_complete_with_a_local_model_never_asks_for_the_configured_provider() {
     let _env = env_lock::lock_env([
         ("GOOSE_DISABLE_KEYRING", Some("1")),
         ("GOOSE_PROVIDER", None),
@@ -296,29 +328,11 @@ fn provider_complete_with_a_local_model_never_contacts_the_configured_provider()
     ]);
 
     run_test(async move {
-        let config_dir = Paths::config_dir();
-        write_config(
-            &config_dir,
-            &format!(
-                "GOOSE_MODEL: {TEST_MODEL}\nGOOSE_PROVIDER: openai\nGOOSE_DISABLE_KEYRING: true\n"
-            ),
-        );
-        Config::global().invalidate_secrets_cache();
-
-        let openai = OpenAiFixture::new(
-            vec![("what was said".to_string(), SUCCESS_RESPONSE)],
-            Arc::new(IgnoreSessionId),
-        )
+        let (conn, asked) = connect_recording(&format!(
+            "GOOSE_MODEL: {TEST_MODEL}\nGOOSE_PROVIDER: openai\nGOOSE_DISABLE_KEYRING: true\n"
+        ))
         .await;
-        let bodies = openai.received_bodies_handle();
-        let conn = AcpServerConnection::new(
-            TestConnectionConfig {
-                data_root: config_dir.clone(),
-                ..Default::default()
-            },
-            openai,
-        )
-        .await;
+        asked.lock().unwrap().clear();
 
         let error = send_custom(
             conn.cx(),
@@ -329,15 +343,18 @@ fn provider_complete_with_a_local_model_never_contacts_the_configured_provider()
             }),
         )
         .await
-        .expect_err("a model that isn't on this computer should fail, not fall back");
+        .expect_err("a local model that can't run should fail, not fall back");
 
         assert!(
-            error.to_string().contains("not-downloaded"),
-            "the error should name the missing local model: {error}"
+            error
+                .to_string()
+                .contains("nobody/not-downloaded-GGUF:Q4_K_M"),
+            "the error should name the local model: {error}"
         );
-        assert!(
-            bodies.lock().unwrap().is_empty(),
-            "the configured provider must never be contacted"
+        assert_eq!(
+            *asked.lock().unwrap(),
+            vec!["local".to_string()],
+            "only goose's local engine may be asked for"
         );
     });
 }
@@ -353,19 +370,8 @@ fn provider_complete_with_a_local_model_needs_no_configured_provider() {
     ]);
 
     run_test(async move {
-        let config_dir = Paths::config_dir();
-        write_config(&config_dir, "GOOSE_DISABLE_KEYRING: true\n");
-        Config::global().invalidate_secrets_cache();
-
-        let openai = OpenAiFixture::new(vec![], Arc::new(IgnoreSessionId)).await;
-        let conn = AcpServerConnection::new(
-            TestConnectionConfig {
-                data_root: config_dir.clone(),
-                ..Default::default()
-            },
-            openai,
-        )
-        .await;
+        let (conn, asked) = connect_recording("GOOSE_DISABLE_KEYRING: true\n").await;
+        asked.lock().unwrap().clear();
 
         let error = send_custom(
             conn.cx(),
@@ -376,11 +382,12 @@ fn provider_complete_with_a_local_model_needs_no_configured_provider() {
             }),
         )
         .await
-        .expect_err("the missing model should still fail");
+        .expect_err("the stand-in local engine has no model to run");
 
         assert!(
             !error.to_string().contains("No model is configured"),
             "a local model shouldn't need the configured provider: {error}"
         );
+        assert_eq!(*asked.lock().unwrap(), vec!["local".to_string()]);
     });
 }

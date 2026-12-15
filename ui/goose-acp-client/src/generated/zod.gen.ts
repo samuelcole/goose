@@ -974,7 +974,8 @@ export const zProviderCompleteMessage = z.object({
  */
 export const zProviderCompleteRequest_unstable = z.object({
     system: z.string().nullish(),
-    messages: z.array(zProviderCompleteMessage)
+    messages: z.array(zProviderCompleteMessage),
+    localModel: z.string().nullish()
 });
 
 export const zProviderCompleteResponse_unstable = z.object({

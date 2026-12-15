@@ -2984,6 +2984,13 @@
           "items": {
             "$ref": "#/$defs/ProviderCompleteMessage"
           }
+        },
+        "localModel": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Run on goose's own local model with this id instead of the configured\nprovider, so the text never leaves this computer. A model that isn't\ndownloaded is an error, never a fallback to the configured provider."
         }
       },
       "required": [
