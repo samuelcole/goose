@@ -5,7 +5,7 @@ import { listLocalModels, type LocalModelResponse } from '../../acp/local-infere
 import {
   chooseSuggestion,
   OLLAMA_ALLOWLIST,
-  SUGGESTED_LOCAL_MODELS,
+  KNOWN_LOCAL_MODELS,
   type SuggestionResult,
 } from './catalog';
 
@@ -25,14 +25,14 @@ export async function checkLocalModels(): Promise<LocalModelCheck> {
     listLocalModels(),
   ]);
 
-  // Only a model Skink suggests has a plain name; others stay in Settings.
+  // Only a model Skink suggests, or did, has a plain name; others stay in Settings.
   const suggested = models.filter((model) =>
-    SUGGESTED_LOCAL_MODELS.some((entry) => entry.spec === model.id)
+    KNOWN_LOCAL_MODELS.some((entry) => entry.spec === model.id)
   );
   return {
     downloaded: suggested.find((model) => model.status.state === 'Downloaded') ?? null,
     activeDownloadId: suggested.find((model) => model.status.state === 'Downloading')?.id ?? null,
-    ollamaModel: ollamaModels.find((name) => Object.hasOwn(OLLAMA_ALLOWLIST, name)) ?? null,
+    ollamaModel: Object.keys(OLLAMA_ALLOWLIST).find((name) => ollamaModels.includes(name)) ?? null,
     suggestion: chooseSuggestion(machine),
   };
 }

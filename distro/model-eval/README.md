@@ -55,14 +55,31 @@ in front of the prompt.
 
 ## Choosing the suggested local model
 
-A model replaces the one onboarding suggests when:
+Onboarding suggests one model per memory tier: the largest tier the computer
+has the memory for, falling back to a smaller tier when the disk can't take
+the larger download.
 
-- its download fits the cap (about 5 GB, on a home connection);
-- it passes every task on every run;
-- it ties or beats the current model, including on speed on a 16 GB machine.
+| Memory | Model | Download |
+| --- | --- | --- |
+| 16 GB and up | Nemotron 3.5 Bolt E4B (`unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:Q4_K_XL`) | 5.1 GB |
+| 48 GB and up | Qwen 3.6 35B-A3B (`unsloth/Qwen3.6-35B-A3B-GGUF:Q4_K_M`) | 22 GB |
 
-Change `SUGGESTED_LOCAL_MODELS` in `catalog.ts`, with the download size the
-eval printed, and add the run to the results below.
+The maintainer chose these on Dec 14, 2026, from an eval run through the desktop app
+on the live web (3 runs of 13 tasks): Qwen 3.6 35B passed 24 of 39, Nemotron 14,
+Gemma 4 26B 13 and slower, Gemma 4 E4B 5. No local model passes every task, so
+the bar is relative. A model replaces a tier's suggestion when:
+
+- it fits the tier's memory with room for the app, and its download is
+  reasonable for the tier (about 5 GB for 16 GB machines);
+- it beats the current model on the app eval, on the held-out tasks as well as
+  the rest, and isn't much slower on a machine of that tier;
+- it has run on goose's own engine, the way onboarding downloads it, not only
+  through Ollama.
+
+Change `SUGGESTED_LOCAL_MODELS` in `catalog.ts`, with the download size from
+Hugging Face, and move the model it replaces to `EARLIER_SUGGESTIONS`, so
+anyone who already downloaded it keeps its plain name. Add the run to the
+results below.
 
 ## Results
 

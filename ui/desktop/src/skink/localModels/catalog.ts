@@ -12,23 +12,52 @@ export interface SuggestedModel {
   minMemoryBytes: number;
 }
 
+// One per memory tier; onboarding suggests the largest this computer can run
+// and has the disk for.
 export const SUGGESTED_LOCAL_MODELS: SuggestedModel[] = [
   {
-    spec: 'unsloth/gemma-4-E4B-it-GGUF:Q4_K_M',
-    name: 'Gemma 4',
-    downloadBytes: 4_977_171_584,
+    spec: 'unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:Q4_K_XL',
+    name: 'Nemotron 3.5',
+    downloadBytes: 5_060_482_240,
     // Meant for "16 GB" computers, which can report a little less than 16 GiB
     // once the system reserves its share.
     minMemoryBytes: 15 * GiB,
   },
+  {
+    spec: 'unsloth/Qwen3.6-35B-A3B-GGUF:Q4_K_M',
+    name: 'Qwen 3.6',
+    downloadBytes: 22_134_528_992,
+    // Meant for "48 GB" computers, with the same allowance.
+    minMemoryBytes: 47 * GiB,
+  },
+];
+
+// Models onboarding suggested before, kept so a copy someone already
+// downloaded is still found and keeps its plain name.
+const EARLIER_SUGGESTIONS: SuggestedModel[] = [
+  {
+    spec: 'unsloth/gemma-4-E4B-it-GGUF:Q4_K_M',
+    name: 'Gemma 4',
+    downloadBytes: 4_977_171_584,
+    minMemoryBytes: 15 * GiB,
+  },
+];
+
+export const KNOWN_LOCAL_MODELS: SuggestedModel[] = [
+  ...SUGGESTED_LOCAL_MODELS,
+  ...EARLIER_SUGGESTIONS,
 ];
 
 // Where onboarding looks for Ollama, and the address it gives goose for it.
 export const OLLAMA_URL = 'http://127.0.0.1:11434';
 
 // Models Skink offers as-is when Ollama already has them, by Ollama name,
-// with the plain name the user sees.
-export const OLLAMA_ALLOWLIST: Record<string, string> = { 'gemma4:e4b': 'Gemma 4' };
+// with the plain name the user sees. Best first: onboarding offers the first
+// one Ollama has.
+export const OLLAMA_ALLOWLIST: Record<string, string> = {
+  'qwen3.6:35b': 'Qwen 3.6',
+  'gemma4:e4b': 'Gemma 4',
+};
 
 // Headroom kept free beyond the download itself, for extraction and the
 // model's own working files.
@@ -38,7 +67,7 @@ export const formatGB = (bytes: number): string => `${(bytes / GiB).toFixed(1)} 
 
 export function plainModelName(
   modelId: string,
-  catalog: SuggestedModel[] = SUGGESTED_LOCAL_MODELS
+  catalog: SuggestedModel[] = KNOWN_LOCAL_MODELS
 ): string {
   return catalog.find((model) => model.spec === modelId)?.name ?? modelId;
 }
@@ -47,7 +76,7 @@ export function plainModelName(
 export function suggestedModelName(providerId: string, modelId: string | null): string | null {
   if (!modelId) return null;
   if (providerId === 'local') {
-    return SUGGESTED_LOCAL_MODELS.find((model) => model.spec === modelId)?.name ?? null;
+    return KNOWN_LOCAL_MODELS.find((model) => model.spec === modelId)?.name ?? null;
   }
   if (providerId === 'ollama') return OLLAMA_ALLOWLIST[modelId] ?? null;
   return null;
@@ -65,10 +94,11 @@ export function chooseSuggestion(
   const fitting = catalog
     .filter((model) => model.minMemoryBytes <= machine.totalMemoryBytes)
     .sort((a, b) => b.minMemoryBytes - a.minMemoryBytes);
-  const model = fitting[0];
-  if (!model) return { kind: 'too-small' };
+  if (fitting.length === 0) return { kind: 'too-small' };
 
-  const neededBytes = model.downloadBytes + DOWNLOAD_HEADROOM_BYTES;
-  if (machine.freeDiskBytes < neededBytes) return { kind: 'low-disk', model, neededBytes };
-  return { kind: 'suggest', model };
+  const needed = (model: SuggestedModel) => model.downloadBytes + DOWNLOAD_HEADROOM_BYTES;
+  const onDisk = fitting.find((model) => machine.freeDiskBytes >= needed(model));
+  if (onDisk) return { kind: 'suggest', model: onDisk };
+  const smallest = fitting[fitting.length - 1];
+  return { kind: 'low-disk', model: smallest, neededBytes: needed(smallest) };
 }
