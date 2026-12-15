@@ -3132,10 +3132,10 @@
     "defaultMessage": "設定を削除"
   },
   "providerConfigurationModal.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "ウェブ検索は検索サービスの Keenable に送信されます。"
   },
   "providerConfigurationModal.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "ウェブ検索は Otari に送信されます。"
   },
   "providerConfigurationModal.seeDocumentation": {
     "defaultMessage": "詳細は<link>ドキュメント</link>をご覧ください。"
@@ -3201,10 +3201,10 @@
     "defaultMessage": "このコンピューターで動かせるため選択しました。"
   },
   "providerSelector.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "ウェブ検索は検索サービスの Keenable に送信されます。"
   },
   "providerSelector.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "ウェブ検索は Otari に送信されます。"
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "プロバイダーを選択"
@@ -3618,28 +3618,28 @@
     "defaultMessage": "YAMLファイル"
   },
   "researchJourney.noUsefulResults": {
-    "defaultMessage": "No useful results"
+    "defaultMessage": "役立つ結果はありませんでした"
   },
   "researchJourney.quoted": {
-    "defaultMessage": "“{text}”"
+    "defaultMessage": "「{text}」"
   },
   "researchJourney.searchLine": {
-    "defaultMessage": "{count,plural,one{Searched for “{query}” — # result} other{Searched for “{query}” — # results} =0{Searched for “{query}” — no results}}"
+    "defaultMessage": "{count,plural,other{「{query}」を検索 — #件の結果} =0{「{query}」を検索 — 結果なし}}"
   },
   "researchJourney.statusBlocked": {
-    "defaultMessage": "Needed sign-in"
+    "defaultMessage": "サインインが必要でした"
   },
   "researchJourney.statusCited": {
-    "defaultMessage": "Cited"
+    "defaultMessage": "引用済み"
   },
   "researchJourney.statusNotFound": {
-    "defaultMessage": "Page not found"
+    "defaultMessage": "ページが見つかりませんでした"
   },
   "researchJourney.statusOpened": {
-    "defaultMessage": "Opened"
+    "defaultMessage": "閲覧済み"
   },
   "researchJourney.toggle": {
-    "defaultMessage": "{searches,plural,one{{pages,plural,one{How this was found · {searches, number} search, # page} other{How this was found · {searches, number} search, # pages}}} other{{pages,plural,one{How this was found · {searches, number} searches, # page} other{How this was found · {searches, number} searches, # pages}}}}"
+    "defaultMessage": "{searches,plural,other{{pages,plural,other{どうやって見つかったか · {searches, number}件の検索、#ページ}}}}"
   },
   "resetProviderSection.resetButton": {
     "defaultMessage": "プロバイダーとモデルをリセット"
@@ -4887,7 +4887,7 @@
     "defaultMessage": "ウェブ検索は検索サービスの Keenable に送信されます。"
   },
   "skinkLocalModels.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "ウェブ検索は Otari に送信されます。"
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "ダウンロードを開始中..."
@@ -5100,10 +5100,10 @@
     "defaultMessage": "推奨"
   },
   "switchModelModal.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "ウェブ検索は検索サービスの Keenable に送信されます。"
   },
   "switchModelModal.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "ウェブ検索は Otari に送信されます。"
   },
   "switchModelModal.selectEffortLevel": {
     "defaultMessage": "思考量を選択"

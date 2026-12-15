@@ -3132,10 +3132,10 @@
     "defaultMessage": "Supprimer la configuration"
   },
   "providerConfigurationModal.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "Les recherches web sont envoyées à Keenable, un service de recherche."
   },
   "providerConfigurationModal.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Les recherches web sont envoyées à Otari."
   },
   "providerConfigurationModal.seeDocumentation": {
     "defaultMessage": "Consultez la <link>documentation</link> pour plus de détails."
@@ -3201,10 +3201,10 @@
     "defaultMessage": "Choisi parce que cet ordinateur peut le faire tourner."
   },
   "providerSelector.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "Les recherches web sont envoyées à Keenable, un service de recherche."
   },
   "providerSelector.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Les recherches web sont envoyées à Otari."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Sélectionner un fournisseur"
@@ -3618,28 +3618,28 @@
     "defaultMessage": "Fichiers YAML"
   },
   "researchJourney.noUsefulResults": {
-    "defaultMessage": "No useful results"
+    "defaultMessage": "Aucun résultat utile"
   },
   "researchJourney.quoted": {
-    "defaultMessage": "“{text}”"
+    "defaultMessage": "« {text} »"
   },
   "researchJourney.searchLine": {
-    "defaultMessage": "{count,plural,one{Searched for “{query}” — # result} other{Searched for “{query}” — # results} =0{Searched for “{query}” — no results}}"
+    "defaultMessage": "{count,plural,one{Recherche de « {query} » — # résultat} other{Recherche de « {query} » — # résultats} =0{Recherche de « {query} » — aucun résultat}}"
   },
   "researchJourney.statusBlocked": {
-    "defaultMessage": "Needed sign-in"
+    "defaultMessage": "Connexion requise"
   },
   "researchJourney.statusCited": {
-    "defaultMessage": "Cited"
+    "defaultMessage": "Cité"
   },
   "researchJourney.statusNotFound": {
-    "defaultMessage": "Page not found"
+    "defaultMessage": "Page introuvable"
   },
   "researchJourney.statusOpened": {
-    "defaultMessage": "Opened"
+    "defaultMessage": "Ouvert"
   },
   "researchJourney.toggle": {
-    "defaultMessage": "{searches,plural,one{{pages,plural,one{How this was found · {searches, number} search, # page} other{How this was found · {searches, number} search, # pages}}} other{{pages,plural,one{How this was found · {searches, number} searches, # page} other{How this was found · {searches, number} searches, # pages}}}}"
+    "defaultMessage": "{searches,plural,one{{pages,plural,one{Comment on a trouvé ça · {searches, number} recherche, # page} other{Comment on a trouvé ça · {searches, number} recherche, # pages}}} other{{pages,plural,one{Comment on a trouvé ça · {searches, number} recherches, # page} other{Comment on a trouvé ça · {searches, number} recherches, # pages}}}}"
   },
   "resetProviderSection.resetButton": {
     "defaultMessage": "Réinitialiser le fournisseur et le modèle"
@@ -4887,7 +4887,7 @@
     "defaultMessage": "Les recherches web sont envoyées à Keenable, un service de recherche."
   },
   "skinkLocalModels.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Les recherches web sont envoyées à Otari."
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Démarrage du téléchargement..."
@@ -5100,10 +5100,10 @@
     "defaultMessage": "Recommandé"
   },
   "switchModelModal.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "Les recherches web sont envoyées à Keenable, un service de recherche."
   },
   "switchModelModal.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Les recherches web sont envoyées à Otari."
   },
   "switchModelModal.selectEffortLevel": {
     "defaultMessage": "Sélectionnez le niveau d'effort"

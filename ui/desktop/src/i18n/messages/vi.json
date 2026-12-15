@@ -3132,10 +3132,10 @@
     "defaultMessage": "Xóa cấu hình"
   },
   "providerConfigurationModal.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "Các lượt tìm kiếm web được gửi đến Keenable, một dịch vụ tìm kiếm."
   },
   "providerConfigurationModal.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Các lượt tìm kiếm web được gửi đến Otari."
   },
   "providerConfigurationModal.seeDocumentation": {
     "defaultMessage": "Xem <link>tài liệu</link> để biết thêm chi tiết."
@@ -3201,10 +3201,10 @@
     "defaultMessage": "Được chọn vì máy tính này chạy được."
   },
   "providerSelector.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "Các lượt tìm kiếm web được gửi đến Keenable, một dịch vụ tìm kiếm."
   },
   "providerSelector.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Các lượt tìm kiếm web được gửi đến Otari."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Chọn một nhà cung cấp"
@@ -3618,28 +3618,28 @@
     "defaultMessage": "Tệp YAML"
   },
   "researchJourney.noUsefulResults": {
-    "defaultMessage": "No useful results"
+    "defaultMessage": "Không có kết quả hữu ích"
   },
   "researchJourney.quoted": {
     "defaultMessage": "“{text}”"
   },
   "researchJourney.searchLine": {
-    "defaultMessage": "{count,plural,one{Searched for “{query}” — # result} other{Searched for “{query}” — # results} =0{Searched for “{query}” — no results}}"
+    "defaultMessage": "{count,plural,other{Đã tìm “{query}” — # kết quả} =0{Đã tìm “{query}” — không có kết quả}}"
   },
   "researchJourney.statusBlocked": {
-    "defaultMessage": "Needed sign-in"
+    "defaultMessage": "Cần đăng nhập"
   },
   "researchJourney.statusCited": {
-    "defaultMessage": "Cited"
+    "defaultMessage": "Đã trích dẫn"
   },
   "researchJourney.statusNotFound": {
-    "defaultMessage": "Page not found"
+    "defaultMessage": "Không tìm thấy trang"
   },
   "researchJourney.statusOpened": {
-    "defaultMessage": "Opened"
+    "defaultMessage": "Đã mở"
   },
   "researchJourney.toggle": {
-    "defaultMessage": "{searches,plural,one{{pages,plural,one{How this was found · {searches, number} search, # page} other{How this was found · {searches, number} search, # pages}}} other{{pages,plural,one{How this was found · {searches, number} searches, # page} other{How this was found · {searches, number} searches, # pages}}}}"
+    "defaultMessage": "{searches,plural,other{{pages,plural,other{Cách tìm ra điều này · {searches, number} lượt tìm kiếm, # trang}}}}"
   },
   "resetProviderSection.resetButton": {
     "defaultMessage": "Đặt lại nhà cung cấp và mô hình"
@@ -4887,7 +4887,7 @@
     "defaultMessage": "Các lượt tìm kiếm web được gửi đến Keenable, một dịch vụ tìm kiếm."
   },
   "skinkLocalModels.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Các lượt tìm kiếm web được gửi đến Otari."
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Đang bắt đầu tải xuống..."
@@ -5100,10 +5100,10 @@
     "defaultMessage": "Được đề xuất"
   },
   "switchModelModal.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "Các lượt tìm kiếm web được gửi đến Keenable, một dịch vụ tìm kiếm."
   },
   "switchModelModal.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Các lượt tìm kiếm web được gửi đến Otari."
   },
   "switchModelModal.selectEffortLevel": {
     "defaultMessage": "Chọn mức độ nỗ lực"

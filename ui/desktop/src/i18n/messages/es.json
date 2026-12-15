@@ -3132,10 +3132,10 @@
     "defaultMessage": "Quitar configuración"
   },
   "providerConfigurationModal.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "Las búsquedas web se envían a Keenable, un servicio de búsqueda."
   },
   "providerConfigurationModal.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Las búsquedas web se envían a Otari."
   },
   "providerConfigurationModal.seeDocumentation": {
     "defaultMessage": "Consulta la <link>documentación</link> para más detalles."
@@ -3201,10 +3201,10 @@
     "defaultMessage": "Elegido porque este ordenador puede ejecutarlo."
   },
   "providerSelector.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "Las búsquedas web se envían a Keenable, un servicio de búsqueda."
   },
   "providerSelector.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Las búsquedas web se envían a Otari."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Selecciona un proveedor"
@@ -3618,28 +3618,28 @@
     "defaultMessage": "Archivos YAML"
   },
   "researchJourney.noUsefulResults": {
-    "defaultMessage": "No useful results"
+    "defaultMessage": "Sin resultados útiles"
   },
   "researchJourney.quoted": {
-    "defaultMessage": "“{text}”"
+    "defaultMessage": "«{text}»"
   },
   "researchJourney.searchLine": {
-    "defaultMessage": "{count,plural,one{Searched for “{query}” — # result} other{Searched for “{query}” — # results} =0{Searched for “{query}” — no results}}"
+    "defaultMessage": "{count,plural,one{Búsqueda de «{query}» — # resultado} other{Búsqueda de «{query}» — # resultados} =0{Búsqueda de «{query}» — sin resultados}}"
   },
   "researchJourney.statusBlocked": {
-    "defaultMessage": "Needed sign-in"
+    "defaultMessage": "Requería iniciar sesión"
   },
   "researchJourney.statusCited": {
-    "defaultMessage": "Cited"
+    "defaultMessage": "Citado"
   },
   "researchJourney.statusNotFound": {
-    "defaultMessage": "Page not found"
+    "defaultMessage": "Página no encontrada"
   },
   "researchJourney.statusOpened": {
-    "defaultMessage": "Opened"
+    "defaultMessage": "Abierto"
   },
   "researchJourney.toggle": {
-    "defaultMessage": "{searches,plural,one{{pages,plural,one{How this was found · {searches, number} search, # page} other{How this was found · {searches, number} search, # pages}}} other{{pages,plural,one{How this was found · {searches, number} searches, # page} other{How this was found · {searches, number} searches, # pages}}}}"
+    "defaultMessage": "{searches,plural,one{{pages,plural,one{Cómo se encontró esto · {searches, number} búsqueda, # página} other{Cómo se encontró esto · {searches, number} búsqueda, # páginas}}} other{{pages,plural,one{Cómo se encontró esto · {searches, number} búsquedas, # página} other{Cómo se encontró esto · {searches, number} búsquedas, # páginas}}}}"
   },
   "resetProviderSection.resetButton": {
     "defaultMessage": "Restablecer proveedor y modelo"
@@ -4887,7 +4887,7 @@
     "defaultMessage": "Las búsquedas web se envían a Keenable, un servicio de búsqueda."
   },
   "skinkLocalModels.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Las búsquedas web se envían a Otari."
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Iniciando descarga..."
@@ -5100,10 +5100,10 @@
     "defaultMessage": "Recomendado"
   },
   "switchModelModal.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "Las búsquedas web se envían a Keenable, un servicio de búsqueda."
   },
   "switchModelModal.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Las búsquedas web se envían a Otari."
   },
   "switchModelModal.selectEffortLevel": {
     "defaultMessage": "Selecciona el nivel de esfuerzo"

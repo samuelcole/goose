@@ -3132,10 +3132,10 @@
     "defaultMessage": "移除組態"
   },
   "providerConfigurationModal.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "網頁搜尋會傳送到搜尋服務 Keenable。"
   },
   "providerConfigurationModal.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "網頁搜尋會傳送到 Otari。"
   },
   "providerConfigurationModal.seeDocumentation": {
     "defaultMessage": "如需更多詳細資料，請參閱<link>說明文件</link>。"
@@ -3201,10 +3201,10 @@
     "defaultMessage": "已選擇，因為這台電腦可以執行它。"
   },
   "providerSelector.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "網頁搜尋會傳送到搜尋服務 Keenable。"
   },
   "providerSelector.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "網頁搜尋會傳送到 Otari。"
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "選取提供者"
@@ -3618,28 +3618,28 @@
     "defaultMessage": "YAML 檔案"
   },
   "researchJourney.noUsefulResults": {
-    "defaultMessage": "No useful results"
+    "defaultMessage": "沒有有用的結果"
   },
   "researchJourney.quoted": {
-    "defaultMessage": "“{text}”"
+    "defaultMessage": "「{text}」"
   },
   "researchJourney.searchLine": {
-    "defaultMessage": "{count,plural,one{Searched for “{query}” — # result} other{Searched for “{query}” — # results} =0{Searched for “{query}” — no results}}"
+    "defaultMessage": "{count,plural,other{搜尋了「{query}」 — #筆結果} =0{搜尋了「{query}」 — 無結果}}"
   },
   "researchJourney.statusBlocked": {
-    "defaultMessage": "Needed sign-in"
+    "defaultMessage": "需要登入"
   },
   "researchJourney.statusCited": {
-    "defaultMessage": "Cited"
+    "defaultMessage": "已引用"
   },
   "researchJourney.statusNotFound": {
-    "defaultMessage": "Page not found"
+    "defaultMessage": "找不到頁面"
   },
   "researchJourney.statusOpened": {
-    "defaultMessage": "Opened"
+    "defaultMessage": "已開啟"
   },
   "researchJourney.toggle": {
-    "defaultMessage": "{searches,plural,one{{pages,plural,one{How this was found · {searches, number} search, # page} other{How this was found · {searches, number} search, # pages}}} other{{pages,plural,one{How this was found · {searches, number} searches, # page} other{How this was found · {searches, number} searches, # pages}}}}"
+    "defaultMessage": "{searches,plural,other{{pages,plural,other{如何找到的 · {searches, number}次搜尋，#個頁面}}}}"
   },
   "resetProviderSection.resetButton": {
     "defaultMessage": "重設供應商與模型"
@@ -4887,7 +4887,7 @@
     "defaultMessage": "網頁搜尋會傳送到搜尋服務 Keenable。"
   },
   "skinkLocalModels.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "網頁搜尋會傳送到 Otari。"
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "正在開始下載…"
@@ -5100,10 +5100,10 @@
     "defaultMessage": "建議"
   },
   "switchModelModal.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "網頁搜尋會傳送到搜尋服務 Keenable。"
   },
   "switchModelModal.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "網頁搜尋會傳送到 Otari。"
   },
   "switchModelModal.selectEffortLevel": {
     "defaultMessage": "選擇用力程度"
