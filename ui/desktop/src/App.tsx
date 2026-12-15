@@ -1,3 +1,4 @@
+import { ListeningProvider } from './skink/listening/ListeningContext';
 import { useEffect, useEffectEvent, useState, useRef, type RefObject } from 'react';
 import { IpcRendererEvent } from 'electron';
 import { HashRouter, Routes, Route, useNavigate, useLocation, useSearchParams } from 'react-router';
@@ -730,7 +731,9 @@ export default function App() {
       <FeaturesProvider>
         <ModelAndProviderProvider>
           <HashRouter>
-            <AppInner />
+            <ListeningProvider>
+              <AppInner />
+            </ListeningProvider>
           </HashRouter>
         </ModelAndProviderProvider>
       </FeaturesProvider>

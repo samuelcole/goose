@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { noteDictation } from '../skink/listening/dictationTimes';
 import { getDictationConfig, transcribeDictation } from '../acp/dictation';
 import { useConfig } from '../components/ConfigContext';
 import type { DictationProvider } from '../types/dictation';
@@ -107,6 +108,13 @@ function blobToBase64(blob: Blob): Promise<string> {
 
 export const useAudioRecorder = ({ onTranscription, onError }: UseAudioRecorderOptions) => {
   const [isRecording, setIsRecording] = useState(false);
+  // Listening leaves out what the mic hears while this records; the cleanup
+  // also runs on unmount, where isRecording is never set back to false.
+  useEffect(() => {
+    if (!isRecording) return;
+    noteDictation(true);
+    return () => noteDictation(false);
+  }, [isRecording]);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [isEnabled, setIsEnabled] = useState(false);
   const [provider, setProvider] = useState<DictationProvider | null>(null);

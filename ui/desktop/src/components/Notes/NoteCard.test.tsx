@@ -103,6 +103,24 @@ describe('NoteCard', () => {
     expect(startNewSession).not.toHaveBeenCalled();
   });
 
+  it('shows a summary in sections: headings and points on their own lines', () => {
+    renderWithIntl(
+      <NoteCard
+        note={{
+          ...note,
+          note: '## Invoices\n- The first invoice was paid.\n## Next steps\n- You: Cancel the 29th.',
+        }}
+        summaryFor={vi.fn()}
+        onDismiss={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Invoices')).toHaveClass('font-semibold');
+    expect(screen.getByText('Next steps')).toHaveClass('font-semibold');
+    expect(screen.getByText('The first invoice was paid.')).toHaveClass('block');
+    expect(screen.queryByText(/##/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^- /)).not.toBeInTheDocument();
+  });
+
   it('shows its own heading when given one, instead of its age', () => {
     renderWithIntl(
       <NoteCard

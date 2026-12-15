@@ -1820,6 +1820,66 @@
   "launcher.placeholder": {
     "defaultMessage": "gooseに何でも聞いて..."
   },
+  "listening.disclaimer.accept": {
+    "defaultMessage": "聞き取りをオンにする"
+  },
+  "listening.disclaimer.cancel": {
+    "defaultMessage": "キャンセル"
+  },
+  "listening.disclaimer.consent": {
+    "defaultMessage": "話す相手に伝えること、また法律で必要な場合は同意を得ることは、あなたの責任です。"
+  },
+  "listening.disclaimer.title": {
+    "defaultMessage": "Skinkが聞き取る前に"
+  },
+  "listening.disclaimer.what": {
+    "defaultMessage": "Skinkはあなたのマイクと通話の音声を聞き取り、話された内容をこのMacに書き留めます。音声は保存されず、会話の内容がこのMacから外に出ることはありません。メモリがオンの場合、話された内容はメモリに保存されます。"
+  },
+  "listening.indicator.going": {
+    "defaultMessage": "{lines,plural,one{{title} is still going: # line so far. It ends after 5 minutes of quiet, or when you pause listening.} other{{title} is still going: # lines so far. It ends after 5 minutes of quiet, or when you pause listening.}}"
+  },
+  "listening.indicator.listening": {
+    "defaultMessage": "聞き取り中"
+  },
+  "listening.indicator.nothingYet": {
+    "defaultMessage": "まだ何も聞き取っていません。"
+  },
+  "listening.indicator.pause": {
+    "defaultMessage": "聞き取りを一時停止"
+  },
+  "listening.indicator.preparing": {
+    "defaultMessage": "準備中"
+  },
+  "listening.indicator.stopped": {
+    "defaultMessage": "聞き取りオフ"
+  },
+  "listening.indicator.summarizing": {
+    "defaultMessage": "{title} has ended. Writing its summary…"
+  },
+  "listening.indicator.title": {
+    "defaultMessage": "会話"
+  },
+  "listening.status.downloading": {
+    "defaultMessage": "音声認識をダウンロード中(約260MB): {percent}%"
+  },
+  "listening.status.failed": {
+    "defaultMessage": "問題が起きたため聞き取りを停止しました。もう一度オンにすると再試行します。"
+  },
+  "listening.status.listening": {
+    "defaultMessage": "マイクと通話を聞き取っています。"
+  },
+  "listening.status.micOnly": {
+    "defaultMessage": "マイクの音声を聞き取っています。通話の音声は聞き取れません。システム設定、プライバシーとセキュリティ、Screen & System Audio Recording で許可してください。"
+  },
+  "listening.status.micRefused": {
+    "defaultMessage": "Skinkはマイクを使用できません。システム設定、プライバシーとセキュリティ、マイク で許可してから、聞き取りをもう一度オンにしてください。"
+  },
+  "listening.status.preparing": {
+    "defaultMessage": "聞き取りの準備中…"
+  },
+  "listening.status.speechModelFailed": {
+    "defaultMessage": "音声認識をダウンロードできませんでした。インターネット接続を確認してから、聞き取りをもう一度オンにしてください。"
+  },
   "liveVoice.connecting": {
     "defaultMessage": "Connecting Live voice"
   },
@@ -4360,6 +4420,15 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "中国語（繁体字）"
+  },
+  "settings.listening.description": {
+    "defaultMessage": "Skinkはあなたの会話と通話を聞き取り、それぞれの要約を保存します。話された内容はこのMacで文字にされ、音声は保存されません。"
+  },
+  "settings.listening.switchLabel": {
+    "defaultMessage": "自分の会話を聞き取る"
+  },
+  "settings.listening.title": {
+    "defaultMessage": "聞き取り"
   },
   "settings.memory.description": {
     "defaultMessage": "Skinkはあなたが伝えたことを記憶し、ウェブ上での行動からも学ぶため、同じことを繰り返す必要がありません。記憶はこのMac上に保存されます。"

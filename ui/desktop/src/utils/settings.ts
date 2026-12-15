@@ -73,6 +73,10 @@ export interface Settings {
   // ui/desktop/src/skink/memory/memoryHost.ts and distro/memory/CONTRACT.md.
   skinkMemory: MemorySettings;
 
+  // Skink: listening to the user's conversations, and whether they've read
+  // the disclaimer. See ui/desktop/src/skink/listening/ListeningContext.tsx.
+  skinkListening?: { on: boolean; disclaimerAccepted: boolean };
+
   // Skink: where the agent's own site tools run, 'page' (the default) or
   // 'sandbox'. Read by main only. See ui/desktop/src/siteToolsMain.ts.
   siteToolRunner?: 'sandbox' | 'page';

@@ -109,6 +109,32 @@ export function parseConnectionCheck(text: string): boolean {
   return parseObject(text)?.same === true;
 }
 
+export interface SummaryPart {
+  topic?: string;
+  points: string[];
+  nextSteps: { who: 'you' | 'others' | 'unclear'; what: string }[];
+}
+
+/** A part's summary; a plain {"summary"} reply counts as one point. */
+export function parseSummaryPart(text: string): SummaryPart | undefined {
+  const reply = parseObject(text);
+  if (!reply) return undefined;
+  const words = (value: unknown) =>
+    typeof value === 'string' && value.trim() ? value.trim() : undefined;
+  const points = (Array.isArray(reply.points) ? reply.points : [reply.summary])
+    .map(words)
+    .filter((point): point is string => point !== undefined);
+  const nextSteps = (Array.isArray(reply.nextSteps) ? reply.nextSteps : []).flatMap((step) => {
+    const what = words(step?.what);
+    if (!what) return [];
+    const who: SummaryPart['nextSteps'][number]['who'] =
+      step.who === 'you' || step.who === 'others' ? step.who : 'unclear';
+    return [{ who, what }];
+  });
+  if (points.length === 0 && nextSteps.length === 0) return undefined;
+  return { topic: words(reply.topic), points, nextSteps };
+}
+
 export function parseSummary(text: string): string | undefined {
   const summary = parseObject(text)?.summary;
   return typeof summary === 'string' && summary.trim() ? summary.trim() : undefined;

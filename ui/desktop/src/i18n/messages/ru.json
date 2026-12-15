@@ -1820,6 +1820,66 @@
   "launcher.placeholder": {
     "defaultMessage": "Спросите goose о чем угодно..."
   },
+  "listening.disclaimer.accept": {
+    "defaultMessage": "Включить прослушивание"
+  },
+  "listening.disclaimer.cancel": {
+    "defaultMessage": "Отмена"
+  },
+  "listening.disclaimer.consent": {
+    "defaultMessage": "Вы отвечаете за то, чтобы предупредить людей, с которыми разговариваете, и, где это требует закон, получить их согласие."
+  },
+  "listening.disclaimer.title": {
+    "defaultMessage": "Прежде чем Skink начнёт слушать"
+  },
+  "listening.disclaimer.what": {
+    "defaultMessage": "Skink будет слушать ваш микрофон и звук ваших звонков и записывать на этом Mac то, что говорится. Аудио не сохраняется, и ничего из ваших разговоров не покидает этот Mac. Если память включена, сказанное сохраняется в памяти."
+  },
+  "listening.indicator.going": {
+    "defaultMessage": "{lines,plural,one{{title} is still going: # line so far. It ends after 5 minutes of quiet, or when you pause listening.} other{{title} is still going: # lines so far. It ends after 5 minutes of quiet, or when you pause listening.}}"
+  },
+  "listening.indicator.listening": {
+    "defaultMessage": "Слушает"
+  },
+  "listening.indicator.nothingYet": {
+    "defaultMessage": "Пока ничего не услышано."
+  },
+  "listening.indicator.pause": {
+    "defaultMessage": "Приостановить прослушивание"
+  },
+  "listening.indicator.preparing": {
+    "defaultMessage": "Подготовка"
+  },
+  "listening.indicator.stopped": {
+    "defaultMessage": "Не слушает"
+  },
+  "listening.indicator.summarizing": {
+    "defaultMessage": "{title} has ended. Writing its summary…"
+  },
+  "listening.indicator.title": {
+    "defaultMessage": "Разговоры"
+  },
+  "listening.status.downloading": {
+    "defaultMessage": "Загрузка распознавания речи (около 260 МБ): {percent}%"
+  },
+  "listening.status.failed": {
+    "defaultMessage": "Прослушивание остановлено из-за ошибки. Включите его снова, чтобы повторить попытку."
+  },
+  "listening.status.listening": {
+    "defaultMessage": "Слушает ваш микрофон и звонки."
+  },
+  "listening.status.micOnly": {
+    "defaultMessage": "Skink слушает ваш микрофон. Skink не может слышать ваши звонки: разрешите это в Системных настройках, Конфиденциальность и безопасность, Screen & System Audio Recording."
+  },
+  "listening.status.micRefused": {
+    "defaultMessage": "Skink не может использовать ваш микрофон. Разрешите доступ в Системных настройках, Конфиденциальность и безопасность, Микрофон, и затем включите прослушивание снова."
+  },
+  "listening.status.preparing": {
+    "defaultMessage": "Подготовка к прослушиванию…"
+  },
+  "listening.status.speechModelFailed": {
+    "defaultMessage": "Не удалось загрузить распознавание речи. Проверьте подключение к интернету и включите прослушивание снова."
+  },
   "liveVoice.connecting": {
     "defaultMessage": "Connecting Live voice"
   },
@@ -4360,6 +4420,15 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "Китайский (традиционный)"
+  },
+  "settings.listening.description": {
+    "defaultMessage": "Skink слушает ваши разговоры и звонки и сохраняет краткое содержание каждого. Речь записывается на этом Mac, аудио не сохраняется."
+  },
+  "settings.listening.switchLabel": {
+    "defaultMessage": "Слушать мои разговоры"
+  },
+  "settings.listening.title": {
+    "defaultMessage": "Прослушивание"
   },
   "settings.memory.description": {
     "defaultMessage": "Skink запоминает то, что вы ему говорите, и учится на основе ваших действий в интернете, чтобы вам не приходилось повторяться. Воспоминания хранятся на этом Mac."

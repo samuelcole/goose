@@ -1820,6 +1820,66 @@
   "launcher.placeholder": {
     "defaultMessage": "问 goose 任何问题…"
   },
+  "listening.disclaimer.accept": {
+    "defaultMessage": "开启聆听"
+  },
+  "listening.disclaimer.cancel": {
+    "defaultMessage": "取消"
+  },
+  "listening.disclaimer.consent": {
+    "defaultMessage": "你需要告知与你交谈的人，并在法律要求的地方征得他们的同意。"
+  },
+  "listening.disclaimer.title": {
+    "defaultMessage": "Skink 开始聆听之前"
+  },
+  "listening.disclaimer.what": {
+    "defaultMessage": "Skink 会收听你的麦克风和通话声音，并在这台 Mac 上记录所说的内容。不会保存任何音频，你的对话内容也不会离开这台 Mac。如果记忆已开启，所说的内容会保存在记忆中。"
+  },
+  "listening.indicator.going": {
+    "defaultMessage": "{lines,plural,one{{title} is still going: # line so far. It ends after 5 minutes of quiet, or when you pause listening.} other{{title} is still going: # lines so far. It ends after 5 minutes of quiet, or when you pause listening.}}"
+  },
+  "listening.indicator.listening": {
+    "defaultMessage": "聆听中"
+  },
+  "listening.indicator.nothingYet": {
+    "defaultMessage": "尚未听到任何内容。"
+  },
+  "listening.indicator.pause": {
+    "defaultMessage": "暂停聆听"
+  },
+  "listening.indicator.preparing": {
+    "defaultMessage": "准备中"
+  },
+  "listening.indicator.stopped": {
+    "defaultMessage": "未在聆听"
+  },
+  "listening.indicator.summarizing": {
+    "defaultMessage": "{title} has ended. Writing its summary…"
+  },
+  "listening.indicator.title": {
+    "defaultMessage": "对话"
+  },
+  "listening.status.downloading": {
+    "defaultMessage": "正在下载语音识别(约 260 MB):{percent}%"
+  },
+  "listening.status.failed": {
+    "defaultMessage": "因出现问题,聆听已停止。重新开启即可再次尝试。"
+  },
+  "listening.status.listening": {
+    "defaultMessage": "正在聆听你的麦克风和通话。"
+  },
+  "listening.status.micOnly": {
+    "defaultMessage": "Skink 正在聆听你的麦克风。Skink 无法听到你的通话：请在系统设置、隐私与安全性、Screen & System Audio Recording 中允许。"
+  },
+  "listening.status.micRefused": {
+    "defaultMessage": "Skink 无法使用你的麦克风。请在系统设置、隐私与安全性、麦克风中允许，然后重新开启聆听。"
+  },
+  "listening.status.preparing": {
+    "defaultMessage": "正在准备聆听…"
+  },
+  "listening.status.speechModelFailed": {
+    "defaultMessage": "无法下载语音识别。请检查网络连接,然后重新开启聆听。"
+  },
   "liveVoice.connecting": {
     "defaultMessage": "正在连接实时语音"
   },
@@ -4360,6 +4420,15 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "繁体中文"
+  },
+  "settings.listening.description": {
+    "defaultMessage": "Skink 会聆听你的对话和通话,并为每次对话保留摘要。语音会在这台 Mac 上转写成文字,不保存任何音频。"
+  },
+  "settings.listening.switchLabel": {
+    "defaultMessage": "聆听我的对话"
+  },
+  "settings.listening.title": {
+    "defaultMessage": "聆听"
   },
   "settings.memory.description": {
     "defaultMessage": "Skink 会记住你告诉它的内容，并从你在网页上的操作中学习，这样你就不必重复自己说过的话。记忆保存在这台 Mac 上。"

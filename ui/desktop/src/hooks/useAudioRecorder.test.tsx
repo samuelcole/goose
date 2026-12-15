@@ -20,6 +20,7 @@ vi.mock('../acp/dictation', () => ({
 }));
 
 import { useAudioRecorder } from './useAudioRecorder';
+import { forgetDictation, wasDictating } from '../skink/listening/dictationTimes';
 
 type Deferred<T> = {
   promise: Promise<T>;
@@ -351,5 +352,34 @@ describe('useAudioRecorder lifecycle', () => {
     expect(stream.track.stop).toHaveBeenCalledOnce();
     expect(audioContexts[0].close).toHaveBeenCalledOnce();
     expect(worklets[0].disconnect).toHaveBeenCalledOnce();
+  });
+
+  it("tells listening when Skink's own dictation starts and stops", async () => {
+    forgetDictation();
+    const { result } = await renderRecorder();
+    await startRecorder(result.current.startRecording);
+    expect(wasDictating(Date.now(), Date.now())).toBe(true);
+    act(() => result.current.stopRecording());
+    const after = Date.now() + 1;
+    expect(wasDictating(after, after + 1000)).toBe(false);
+  });
+
+  it('tells listening that dictation stopped when unmounted while recording', async () => {
+    forgetDictation();
+    const { result, unmount } = await renderRecorder();
+    await startRecorder(result.current.startRecording);
+    unmount();
+    const after = Date.now() + 1;
+    expect(wasDictating(after, after + 1000)).toBe(false);
+  });
+
+  it("doesn't end another recorder's dictation when it mounts", async () => {
+    forgetDictation();
+    const first = await renderRecorder();
+    await startRecorder(first.result.current.startRecording);
+    await renderRecorder();
+    const later = Date.now() + 1;
+    expect(wasDictating(later, later + 1000)).toBe(true);
+    act(() => first.result.current.stopRecording());
   });
 });

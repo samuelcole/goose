@@ -1820,6 +1820,66 @@
   "launcher.placeholder": {
     "defaultMessage": "goose से कुछ भी पूछें..."
   },
+  "listening.disclaimer.accept": {
+    "defaultMessage": "सुनना चालू करें"
+  },
+  "listening.disclaimer.cancel": {
+    "defaultMessage": "रद्द करें"
+  },
+  "listening.disclaimer.consent": {
+    "defaultMessage": "जिन लोगों से आप बात करते हैं, उन्हें बताने की और जहाँ कानून माँगता है वहाँ उनकी सहमति लेने की ज़िम्मेदारी आपकी है।"
+  },
+  "listening.disclaimer.title": {
+    "defaultMessage": "Skink के सुनने से पहले"
+  },
+  "listening.disclaimer.what": {
+    "defaultMessage": "Skink आपका माइक्रोफ़ोन और आपकी कॉल की आवाज़ सुनेगा, और इस Mac पर जो कहा जाएगा उसे लिख लेगा। कोई ऑडियो सेव नहीं होता, और आपकी बातचीत की कोई जानकारी इस Mac से बाहर नहीं जाती। अगर मेमोरी चालू है, तो जो कहा गया वह मेमोरी में रखा जाता है।"
+  },
+  "listening.indicator.going": {
+    "defaultMessage": "{lines,plural,one{{title} is still going: # line so far. It ends after 5 minutes of quiet, or when you pause listening.} other{{title} is still going: # lines so far. It ends after 5 minutes of quiet, or when you pause listening.}}"
+  },
+  "listening.indicator.listening": {
+    "defaultMessage": "सुन रहा है"
+  },
+  "listening.indicator.nothingYet": {
+    "defaultMessage": "अभी तक कुछ नहीं सुना।"
+  },
+  "listening.indicator.pause": {
+    "defaultMessage": "सुनना रोकें"
+  },
+  "listening.indicator.preparing": {
+    "defaultMessage": "तैयारी हो रही है"
+  },
+  "listening.indicator.stopped": {
+    "defaultMessage": "सुन नहीं रहा है"
+  },
+  "listening.indicator.summarizing": {
+    "defaultMessage": "{title} has ended. Writing its summary…"
+  },
+  "listening.indicator.title": {
+    "defaultMessage": "बातचीत"
+  },
+  "listening.status.downloading": {
+    "defaultMessage": "स्पीच पहचान डाउनलोड हो रही है (लगभग 260 MB): {percent}%"
+  },
+  "listening.status.failed": {
+    "defaultMessage": "कुछ गड़बड़ होने से सुनना बंद हो गया। दोबारा कोशिश करने के लिए इसे फिर से चालू करें।"
+  },
+  "listening.status.listening": {
+    "defaultMessage": "आपका माइक्रोफ़ोन और आपकी कॉल सुन रहा है।"
+  },
+  "listening.status.micOnly": {
+    "defaultMessage": "Skink आपका माइक्रोफ़ोन सुन रहा है। Skink आपकी कॉल नहीं सुन सकता: सिस्टम सेटिंग्स, गोपनीयता और सुरक्षा, Screen & System Audio Recording में इसकी अनुमति दें।"
+  },
+  "listening.status.micRefused": {
+    "defaultMessage": "Skink आपका माइक्रोफ़ोन इस्तेमाल नहीं कर सकता। सिस्टम सेटिंग्स, गोपनीयता और सुरक्षा, माइक्रोफ़ोन में इसकी अनुमति दें, फिर सुनना दोबारा चालू करें।"
+  },
+  "listening.status.preparing": {
+    "defaultMessage": "सुनने के लिए तैयार हो रहा है…"
+  },
+  "listening.status.speechModelFailed": {
+    "defaultMessage": "स्पीच पहचान डाउनलोड नहीं हो सकी। अपना इंटरनेट कनेक्शन जाँचें, फिर सुनना दोबारा चालू करें।"
+  },
   "liveVoice.connecting": {
     "defaultMessage": "Connecting Live voice"
   },
@@ -4360,6 +4420,15 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "चीनी (पारंपरिक)"
+  },
+  "settings.listening.description": {
+    "defaultMessage": "Skink आपकी बातचीत और कॉल सुनता है, और हर एक का सारांश रखता है। बोली गई बातें इस Mac पर लिखी जाती हैं, और कोई ऑडियो सेव नहीं होता।"
+  },
+  "settings.listening.switchLabel": {
+    "defaultMessage": "मेरी बातचीत सुनने दें"
+  },
+  "settings.listening.title": {
+    "defaultMessage": "सुनना"
   },
   "settings.memory.description": {
     "defaultMessage": "Skink वह याद रखता है जो आप उसे बताते हैं, और वेब पर आपकी गतिविधियों से सीखता है, ताकि आपको बार-बार दोहराना न पड़े। यादें इस Mac पर रखी जाती हैं।"

@@ -7,6 +7,7 @@ use common_tests::fixtures::server::AcpServerConnection;
 use common_tests::fixtures::{
     run_test, send_custom, Connection, OpenAiFixture, TestConnectionConfig,
 };
+use goose::acp::server::AcpProviderFactory;
 use goose::config::base::CONFIG_YAML_NAME;
 use goose::config::paths::Paths;
 use goose::config::Config;
@@ -279,5 +280,114 @@ fn provider_complete_rejects_a_trailing_assistant_message() {
         .expect_err("a trailing assistant message should be rejected");
 
         assert_eq!(error.code, agent_client_protocol::ErrorCode::InvalidParams);
+    });
+}
+
+/// A provider factory that records every provider goose asks it for, and has
+/// none to give.
+fn recording_factory() -> (AcpProviderFactory, Arc<std::sync::Mutex<Vec<String>>>) {
+    let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let log = asked.clone();
+    let factory: AcpProviderFactory = Arc::new(move |name: String| {
+        log.lock().unwrap().push(name.clone());
+        Box::pin(async move { Err(anyhow::anyhow!("no {name} provider in this test")) })
+    });
+    (factory, asked)
+}
+
+async fn connect_recording(
+    config_yaml: &str,
+) -> (AcpServerConnection, Arc<std::sync::Mutex<Vec<String>>>) {
+    let config_dir = Paths::config_dir();
+    write_config(&config_dir, config_yaml);
+    Config::global().invalidate_secrets_cache();
+    let (factory, asked) = recording_factory();
+    let openai = OpenAiFixture::new(vec![], Arc::new(IgnoreSessionId)).await;
+    let conn = AcpServerConnection::new(
+        TestConnectionConfig {
+            data_root: config_dir.clone(),
+            provider_factory: Some(factory),
+            ..Default::default()
+        },
+        openai,
+    )
+    .await;
+    (conn, asked)
+}
+
+/// Skink's background summaries ask for goose's own local model by name:
+/// only the local engine is asked for, never the configured provider (which
+/// may be remote), and a model that can't run is an error, not a fallback.
+#[test]
+#[serial]
+fn provider_complete_with_a_local_model_never_asks_for_the_configured_provider() {
+    let _env = env_lock::lock_env([
+        ("GOOSE_DISABLE_KEYRING", Some("1")),
+        ("GOOSE_PROVIDER", None),
+        ("GOOSE_MODEL", None),
+    ]);
+
+    run_test(async move {
+        let (conn, asked) = connect_recording(&format!(
+            "GOOSE_MODEL: {TEST_MODEL}\nGOOSE_PROVIDER: openai\nGOOSE_DISABLE_KEYRING: true\n"
+        ))
+        .await;
+        asked.lock().unwrap().clear();
+
+        let error = send_custom(
+            conn.cx(),
+            METHOD,
+            serde_json::json!({
+                "messages": [{"role": "user", "text": "what was said"}],
+                "localModel": "nobody/not-downloaded-GGUF:Q4_K_M",
+            }),
+        )
+        .await
+        .expect_err("a local model that can't run should fail, not fall back");
+
+        assert!(
+            error
+                .to_string()
+                .contains("nobody/not-downloaded-GGUF:Q4_K_M"),
+            "the error should name the local model: {error}"
+        );
+        assert_eq!(
+            *asked.lock().unwrap(),
+            vec!["local".to_string()],
+            "only goose's local engine may be asked for"
+        );
+    });
+}
+
+/// A local model needs no configured provider at all.
+#[test]
+#[serial]
+fn provider_complete_with_a_local_model_needs_no_configured_provider() {
+    let _env = env_lock::lock_env([
+        ("GOOSE_DISABLE_KEYRING", Some("1")),
+        ("GOOSE_PROVIDER", None),
+        ("GOOSE_MODEL", None),
+    ]);
+
+    run_test(async move {
+        let (conn, asked) = connect_recording("GOOSE_DISABLE_KEYRING: true\n").await;
+        asked.lock().unwrap().clear();
+
+        let error = send_custom(
+            conn.cx(),
+            METHOD,
+            serde_json::json!({
+                "messages": [{"role": "user", "text": "hello"}],
+                "localModel": "nobody/not-downloaded-GGUF:Q4_K_M",
+            }),
+        )
+        .await
+        .expect_err("the stand-in local engine has no model to run");
+
+        assert!(
+            !error.to_string().contains("No model is configured"),
+            "a local model shouldn't need the configured provider: {error}"
+        );
+        assert_eq!(*asked.lock().unwrap(), vec!["local".to_string()]);
     });
 }

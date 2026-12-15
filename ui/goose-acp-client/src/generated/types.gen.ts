@@ -1334,6 +1334,12 @@ export type ProviderReadinessCheckResponse_unstable = {
 export type ProviderCompleteRequest_unstable = {
     system?: string | null;
     messages: Array<ProviderCompleteMessage>;
+    /**
+     * Run on goose's own local model with this id instead of the configured
+     * provider, so the text never leaves this computer. A model that isn't
+     * downloaded is an error, never a fallback to the configured provider.
+     */
+    localModel?: string | null;
 };
 
 /**

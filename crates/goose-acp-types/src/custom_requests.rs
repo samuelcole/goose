@@ -1819,6 +1819,11 @@ pub struct ProviderCompleteRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub system: Option<String>,
     pub messages: Vec<ProviderCompleteMessage>,
+    /// Run on goose's own local model with this id instead of the configured
+    /// provider, so the text never leaves this computer. A model that isn't
+    /// downloaded is an error, never a fallback to the configured provider.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_model: Option<String>,
 }
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize, JsonSchema, JsonRpcResponse)]

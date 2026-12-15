@@ -1,6 +1,6 @@
 # Ambient context and turns Skink starts itself
 
-Status: phase 1 of a spike (SKK-165), and the parts of a follow-up spike that don't depend on any other app (SKK-263). Nothing here is switched on in the app yet.
+Status: phase 1 of a spike (SKK-165), the parts of a follow-up spike that don't depend on any other app (SKK-263), and listening, which is in the app behind a switch that starts off (SKK-264). Live notes during a conversation aren't switched on yet.
 
 A personal agent should share context with its user, instead of needing the user to keep providing it. A prompt from the user is one trigger for a turn, not the only one. This spike asks what becomes possible when Skink can observe a conversation the user lets it observe, and decide for itself whether it has something worth saying.
 
@@ -78,13 +78,37 @@ What earlier runs got wrong, and what changed:
 - **Memory sources:** memory already told `observed` from `inferred` by source. This spike adds `conversation`.
 - **Places to show an intervention:** toasts (`toasts.tsx`) and question cards (`PendingQuestions`). Neither is wired up yet.
 
+## Listening
+
+Settings has a **Listening** switch. The first time it's turned on, a disclaimer says what Skink hears and that the user is responsible for telling the people they talk with. After that it stays on, across restarts, until the user pauses it. While it's on, a **Listening** indicator sits beside the sidebar button: it opens the conversations heard so far as note cards, and has **Pause listening**.
+
+```text
+mic (echo cancelled) ─┐                       ┌─ "You" / "Someone in the room"
+                      ├─ phrases at pauses ─ goose's local Whisper ─ labels ─┤
+call audio (loopback)─┘   (skink/listening/)   one phrase at a time          └─ "Others on the call"
+      │
+      ▼
+conversation keeper: split at 5 minutes of silence, kept in memory three lines at a time,
+summarized on goose's local model when it ends, then shown as a note card
+```
+
+- **Capture.** The mic comes through `getUserMedia` with echo cancellation. The call is the computer's sound: `getDisplayMedia` asks main, and `registerCallAudioCapture` (`listening/listeningMain.ts`) grants `loopback` audio only to the top frame of Skink's own windows, with that frame as the video Chromium insists on, so no screen is captured. The video track is stopped at once. Web panes are in another session and never get it. macOS asks for the microphone and for system audio (`NSAudioCaptureUsageDescription`), in plain words.
+- **No audio is kept.** Each source is cut into phrases at pauses (`phrases.ts`). A phrase is sent to goose's local Whisper as a WAV over ACP (`dictationTranscribe_unstable`, provider `local`) and dropped when its words come back.
+- **Consent.** Listening never starts, not even from a saved setting, until the user has accepted the disclaimer.
+- **Who spoke.** Call lines are "Others on the call". A mic line is "You" while a call has been heard in the last two minutes, and "Someone in the room" otherwise. When the call plays on speakers the mic hears it too, so a mic line that repeats a call line from the last few seconds is dropped (`speakers.ts`). Lines come out in the order they were said: a call line waits behind an earlier mic line that is still being held. Telling the people on a call apart, or naming them, is for later.
+- **What counts as a conversation.** Not everything heard is one: dictating to a voice tool, or a video playing, should leave nothing behind (`conversationRule.ts`). A stretch counts once the mic and the call take turns back and forth (four switches, as in you, them, you, them, you), or the mic alone carries at least twenty lines over five minutes, as with people talking in a room. Lower bars made cards from a stray exchange after a meeting, and from someone talking near the mic for a few minutes. The call alone never counts. Until a stretch counts, nothing from it is kept in memory; a stretch that never counts leaves no card and no summary. Long dictation, or a voice tool that talks back at length, still counts: telling those apart needs more than where the audio came from. Hearing only call audio, rather than everything the computer plays, is an idea in SKK-273.
+- **Skink's own dictation.** While Skink's dictation is recording, the user is talking to Skink, so mic phrases said then are dropped before transcription (`dictationTimes.ts`, told by `useAudioRecorder`). Call audio is still heard.
+- **Speech model.** Listening uses the Whisper model the user chose for dictation, downloading it again if it's gone, and never changes that choice. With no choice, it downloads `small` (about 260 MB) and chooses it (`speechModel.ts`). On an M5 Pro under heavy load, with synthetic speech, `small` took 0.2–0.4 s a phrase and used about 780 MB; `tiny` and `base` were as fast but made words up.
+- **Summaries stay on this computer.** `_goose/unstable/providers/complete` takes a `localModel`, and runs only goose's own local engine with it, never the configured provider, and errors rather than falling back. Summaries use the first of Skink's suggested local models that is downloaded (`ambient/localComplete.ts`). With none, a card shows the conversation's first words instead of a summary.
+- **What leaves the computer.** Nothing, until the user presses **Ask about this** on a card: that starts an ordinary chat, with the conversation in it, on whatever provider they chose.
+
 ## Reusable parts
 
-A later spike followed real conversations from a local Solstone journal, in the app. Skink won't ship anything that needs the user to install another app, so the spike was closed and only the parts that work with any source of speech were kept. None of them is switched on yet; they're kept for hearing conversations directly and for the away-activity stream.
+A later spike followed real conversations from a local Solstone journal, in the app. Skink won't ship anything that needs the user to install another app, so the spike was closed and only the parts that work with any source of speech were kept. Listening uses them; the judge and reflection aren't switched on yet.
 
 | Part | Where | What it does |
 |---|---|---|
-| Local model calls | `skink/ambient/ambientMain.ts`, `window.electron.ambient.complete` | The judge, reflection and summary run on Ollama from the main process, with no tools. Summaries run without thinking, capped at 600 tokens, with five minutes to answer: with thinking on and no cap, `gemma4:e4b` ran for minutes on an hour-long meeting, or never finished. |
+| Local model calls | `skink/ambient/localComplete.ts` | The judge, reflection and summary run on goose's own local model, named in the request, with no tools and no session. The model is the user's chat model when that's a downloaded local one, otherwise the first downloaded model Skink suggests, otherwise any downloaded local model. A long conversation is summarized about every hundred lines, each part with a heading and at most three short points, joined with the next steps grouped by who and listed once each (`conversationSummary.ts`). A part that was only small talk or fragments is asked for no points, so it gets no section. The model still writes "the user" at times, so the summary turns it into "you" itself. The note card shows `## ` lines as headings and `- ` lines as points. Whole lines Whisper is known to invent over typing or near-silence are dropped before they count as speech (`speakers.ts`). A summary gets five minutes to answer. On Ollama, with thinking on and no length cap, `gemma4:e4b` ran for minutes on an hour-long meeting or never finished; goose's local engine has neither switch, so this needs checking on a real meeting. |
 | Keeping a conversation | `memoryHost.retainConversation`, `window.electron.memory.retainConversation` | Keeps what was said with `conversation` provenance (id, title, lines) when memory is on. Main refuses a malformed reference before it reaches the memory server. |
 | Summaries | `skink/ambient/conversationSummary.ts`, `summaryPrompt` | Summarizes a finished conversation on the local model and keeps the summary as its own memory, found again by its conversation id. |
 | Splitting speech | `skink/ambient/conversationSplitter.ts` | Turns timestamped lines into the conversation events above: five minutes of silence ends a conversation. A transcriber can fall far behind, so a conversation ended for quiet is picked back up when later lines show no real gap. |
@@ -113,6 +137,6 @@ What the spike learned:
 
 ## Next
 
-1. Phase 2: an explicitly started capture of one meeting (mic plus the meeting app's process tap), streamed through Parakeet, into the same events. Measure latency, CPU and memory during normal work, and how soon a segment is useful.
-2. An intervention surface in the desktop app, with a visible recording indicator and a stop control.
-3. Phase 3: detecting conversations without being asked, and leaving out music (separate tracks, VAD, the meeting app being in a call).
+1. Live notes during a conversation, now that lines arrive in seconds: the judge on the listening stream, with cards in the indicator.
+2. Measure listening on real calls: latency, CPU and memory during normal work, and how the echo check holds up with speakers.
+3. Leaving out music and video, and telling people apart on a call.

@@ -1820,6 +1820,66 @@
   "launcher.placeholder": {
     "defaultMessage": "Pergunte qualquer coisa ao goose..."
   },
+  "listening.disclaimer.accept": {
+    "defaultMessage": "Ativar escuta"
+  },
+  "listening.disclaimer.cancel": {
+    "defaultMessage": "Cancelar"
+  },
+  "listening.disclaimer.consent": {
+    "defaultMessage": "Você é responsável por avisar as pessoas com quem conversa e, quando a lei exigir, por obter o consentimento delas."
+  },
+  "listening.disclaimer.title": {
+    "defaultMessage": "Antes de o Skink ouvir"
+  },
+  "listening.disclaimer.what": {
+    "defaultMessage": "O Skink vai ouvir seu microfone e o som das suas chamadas, e registrar neste Mac o que for dito. Nenhum áudio é guardado, e nada sobre suas conversas sai deste Mac. Se a memória estiver ativada, o que foi dito fica guardado na memória."
+  },
+  "listening.indicator.going": {
+    "defaultMessage": "{lines,plural,one{{title} is still going: # line so far. It ends after 5 minutes of quiet, or when you pause listening.} other{{title} is still going: # lines so far. It ends after 5 minutes of quiet, or when you pause listening.}}"
+  },
+  "listening.indicator.listening": {
+    "defaultMessage": "Ouvindo"
+  },
+  "listening.indicator.nothingYet": {
+    "defaultMessage": "Nada ouvido ainda."
+  },
+  "listening.indicator.pause": {
+    "defaultMessage": "Pausar escuta"
+  },
+  "listening.indicator.preparing": {
+    "defaultMessage": "Preparando"
+  },
+  "listening.indicator.stopped": {
+    "defaultMessage": "Não está ouvindo"
+  },
+  "listening.indicator.summarizing": {
+    "defaultMessage": "{title} has ended. Writing its summary…"
+  },
+  "listening.indicator.title": {
+    "defaultMessage": "Conversas"
+  },
+  "listening.status.downloading": {
+    "defaultMessage": "Baixando o reconhecimento de fala (cerca de 260 MB): {percent}%"
+  },
+  "listening.status.failed": {
+    "defaultMessage": "A escuta parou porque algo deu errado. Ative-a novamente para tentar de novo."
+  },
+  "listening.status.listening": {
+    "defaultMessage": "Ouvindo seu microfone e suas chamadas."
+  },
+  "listening.status.micOnly": {
+    "defaultMessage": "O Skink está ouvindo seu microfone. Ele não consegue ouvir suas chamadas: permita em Ajustes do Sistema, Privacidade e Segurança, Screen & System Audio Recording."
+  },
+  "listening.status.micRefused": {
+    "defaultMessage": "O Skink não consegue usar seu microfone. Permita em Ajustes do Sistema, Privacidade e Segurança, Microfone, e depois ative a escuta novamente."
+  },
+  "listening.status.preparing": {
+    "defaultMessage": "Preparando para ouvir…"
+  },
+  "listening.status.speechModelFailed": {
+    "defaultMessage": "Não foi possível baixar o reconhecimento de fala. Verifique sua conexão com a internet e ative a escuta novamente."
+  },
   "liveVoice.connecting": {
     "defaultMessage": "Connecting Live voice"
   },
@@ -4360,6 +4420,15 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "Chinês (tradicional)"
+  },
+  "settings.listening.description": {
+    "defaultMessage": "O Skink ouve suas conversas e chamadas e guarda um resumo de cada uma. O que é falado é transcrito neste Mac, e nenhum áudio é guardado."
+  },
+  "settings.listening.switchLabel": {
+    "defaultMessage": "Ouvir minhas conversas"
+  },
+  "settings.listening.title": {
+    "defaultMessage": "Escuta"
   },
   "settings.memory.description": {
     "defaultMessage": "O Skink lembra o que você diz a ele e aprende com o que você faz na web, para que você não precise se repetir. As memórias são mantidas neste Mac."

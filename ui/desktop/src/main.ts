@@ -35,6 +35,7 @@ import { GooseServeLeaseRegistry, type GooseServeLease } from './gooseServeLease
 import { normalizeAcpHttpBaseUrl } from './acp/url';
 import { expandTilde } from './utils/pathUtils';
 import { applySkinkGooseData } from './skink/gooseData';
+import { registerCallAudioCapture, sameFrame } from './skink/listening/listeningMain';
 import log from './utils/logger';
 import { ensureWinShims } from './utils/winShims';
 import { addRecentDir, loadRecentDirs } from './utils/recentDirs';
@@ -90,7 +91,6 @@ import { registerDisclosureIpc } from './skink/memory/disclosureGuard';
 import { recalledTexts } from './skink/memory/recalledLedger';
 import { registerSkinkOtari } from './skink/otari/otariElectron';
 import { machineStandIn, registerLocalModelsIpc } from './skink/localModels/localModelsMain';
-import { registerAmbientIpc } from './skink/ambient/ambientMain';
 import { gooseConfigDir, installWebSearchSkill } from './skink/webSearchSkill';
 
 const windowIconPath = path.join(__dirname, '../images', getWindowIconFilename(process.platform));
@@ -2006,7 +2006,6 @@ registerDisclosureIpc(ipcMain, recalledTexts);
 registerSkinkOtari(ipcMain);
 // Machine info and an Ollama check for onboarding's local model suggestion.
 registerLocalModelsIpc(ipcMain, machineStandIn(process.env, app.isPackaged));
-registerAmbientIpc(ipcMain);
 app.whenReady().then(() => {
   void memoryHost.start();
 });
@@ -2063,6 +2062,7 @@ const validSettingKeys: Set<string> = new Set([
   'showThinking',
   'developerMode',
   'skinkMemory',
+  'skinkListening',
 ]);
 
 ipcMain.handle('set-setting', (_event, key: SettingKey, value: unknown) => {
@@ -2559,6 +2559,12 @@ async function appMain() {
 
   const rendererSession = session.fromPartition('persist:goose');
   await configureProxy(session.defaultSession, rendererSession);
+  registerCallAudioCapture(rendererSession, {
+    isAppWindowFrame: (frame) =>
+      BrowserWindow.getAllWindows().some((window) =>
+        sameFrame(window.webContents.mainFrame, frame)
+      ),
+  });
 
   // Ensure Windows shims are available before any MCP processes are spawned
   await ensureWinShims();

@@ -2,11 +2,57 @@
 // kept as its own memory beside what was said: the long-term entry for a
 // conversation, found again by its conversation id.
 
-import { summaryPrompt } from './prompts';
+import { summaryPartPrompt } from './prompts';
 import type { ConversationInfo, ConversationSource, Recall, TranscriptLine } from './types';
-import { parseSummary } from './verdicts';
+import { parseSummaryPart, type SummaryPart } from './verdicts';
 
 const SUMMARY_PREFIX = 'Summary of ';
+// About ten minutes of a meeting: enough for a small model to cover in full.
+const PART_LINES = 100;
+const WHO = { you: 'You', others: 'The others', unclear: 'Someone' } as const;
+
+const POINTS_PER_PART = 3;
+const sameStep = (what: string) =>
+  what
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+// Small models write "the user" despite the prompt; the card speaks to the user.
+const YOU: [RegExp, string][] = [
+  [/\bthe user is\b/gi, 'you are'],
+  [/\bthe user was\b/gi, 'you were'],
+  [/\bthe user has\b/gi, 'you have'],
+  [/\bthe user's\b/gi, 'your'],
+  [/\bthe user\b/gi, 'you'],
+  [/\bthe speaker\b/gi, 'someone'],
+];
+function toYou(text: string): string {
+  const said = YOU.reduce((out, [pattern, word]) => out.replace(pattern, word), text);
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
+/** Sections the note card shows: "## heading" lines and "- point" lines. */
+function joinParts(parts: SummaryPart[]): string | undefined {
+  const sections = parts
+    .filter((part) => part.points.length > 0)
+    .flatMap((part) => {
+      const points = part.points.slice(0, POINTS_PER_PART).map(toYou);
+      // Points are listed under a heading; without one they read as plain sentences.
+      return part.topic
+        ? [`## ${part.topic}`, ...points.map((point) => `- ${point}`)]
+        : [points.join(' ')];
+    });
+  const steps = (['you', 'others', 'unclear'] as const).flatMap((who) => {
+    const seen = new Set<string>();
+    return parts
+      .flatMap((part) => part.nextSteps.filter((s) => s.who === who))
+      .filter((s) => !seen.has(sameStep(s.what)) && seen.add(sameStep(s.what)))
+      .map((s) => `- ${WHO[who]}: ${toYou(s.what)}`);
+  });
+  const text = [...sections, ...(steps.length ? ['## Next steps', ...steps] : [])].join('\n');
+  return text || undefined;
+}
 
 /** How a conversation's summary is kept, so it can be told apart from what was said. */
 export function summaryMemory(title: string, summary: string): string {
@@ -32,9 +78,17 @@ export async function summarizeConversation(
   lines: TranscriptLine[]
 ): Promise<string | undefined> {
   if (lines.length === 0) return undefined;
-  const summary = parseSummary(
-    await deps.complete('summarize', summaryPrompt(conversation, lines)).catch(() => '')
-  );
+  const count = Math.ceil(lines.length / PART_LINES);
+  const parts: SummaryPart[] = [];
+  for (let i = 0; i < count; i++) {
+    const part = lines.slice(i * PART_LINES, (i + 1) * PART_LINES);
+    const reply = await deps
+      .complete('summarize', summaryPartPrompt(conversation, part, i + 1, count))
+      .catch(() => '');
+    const parsed = parseSummaryPart(reply);
+    if (parsed) parts.push(parsed);
+  }
+  const summary = joinParts(parts);
   if (!summary) return undefined;
   const last = lines[lines.length - 1];
   await deps.retainConversation(

@@ -1820,6 +1820,66 @@
   "launcher.placeholder": {
     "defaultMessage": "goose'a herhangi bir şey sorun..."
   },
+  "listening.disclaimer.accept": {
+    "defaultMessage": "Dinlemeyi aç"
+  },
+  "listening.disclaimer.cancel": {
+    "defaultMessage": "İptal"
+  },
+  "listening.disclaimer.consent": {
+    "defaultMessage": "Konuştuğun kişilere bunu söylemek ve yasanın gerektirdiği yerlerde onların onayını almak senin sorumluluğundadır."
+  },
+  "listening.disclaimer.title": {
+    "defaultMessage": "Skink dinlemeden önce"
+  },
+  "listening.disclaimer.what": {
+    "defaultMessage": "Skink mikrofonunu ve aramalarının sesini dinleyecek ve konuşulanları bu Mac'te yazıya dökecek. Ses kaydedilmez ve konuşmalarınla ilgili hiçbir şey bu Mac'ten çıkmaz. Bellek açıksa konuşulanlar bellekte tutulur."
+  },
+  "listening.indicator.going": {
+    "defaultMessage": "{lines,plural,one{{title} is still going: # line so far. It ends after 5 minutes of quiet, or when you pause listening.} other{{title} is still going: # lines so far. It ends after 5 minutes of quiet, or when you pause listening.}}"
+  },
+  "listening.indicator.listening": {
+    "defaultMessage": "Dinliyor"
+  },
+  "listening.indicator.nothingYet": {
+    "defaultMessage": "Henüz bir şey duyulmadı."
+  },
+  "listening.indicator.pause": {
+    "defaultMessage": "Dinlemeyi duraklat"
+  },
+  "listening.indicator.preparing": {
+    "defaultMessage": "Hazırlanıyor"
+  },
+  "listening.indicator.stopped": {
+    "defaultMessage": "Dinlemiyor"
+  },
+  "listening.indicator.summarizing": {
+    "defaultMessage": "{title} has ended. Writing its summary…"
+  },
+  "listening.indicator.title": {
+    "defaultMessage": "Konuşmalar"
+  },
+  "listening.status.downloading": {
+    "defaultMessage": "Konuşma tanıma indiriliyor (yaklaşık 260 MB): {percent}%"
+  },
+  "listening.status.failed": {
+    "defaultMessage": "Bir sorun olduğu için dinleme durdu. Yeniden denemek için dinlemeyi tekrar aç."
+  },
+  "listening.status.listening": {
+    "defaultMessage": "Mikrofonunu ve aramalarını dinliyor."
+  },
+  "listening.status.micOnly": {
+    "defaultMessage": "Skink mikrofonunu dinliyor. Skink aramalarını duyamıyor: Sistem Ayarları, Gizlilik ve Güvenlik, Screen & System Audio Recording bölümünden izin ver."
+  },
+  "listening.status.micRefused": {
+    "defaultMessage": "Skink mikrofonunu kullanamıyor. Sistem Ayarları, Gizlilik ve Güvenlik, Mikrofon bölümünden izin ver, sonra dinlemeyi yeniden aç."
+  },
+  "listening.status.preparing": {
+    "defaultMessage": "Dinlemeye hazırlanıyor…"
+  },
+  "listening.status.speechModelFailed": {
+    "defaultMessage": "Konuşma tanıma indirilemedi. İnternet bağlantını kontrol et, sonra dinlemeyi yeniden aç."
+  },
   "liveVoice.connecting": {
     "defaultMessage": "Connecting Live voice"
   },
@@ -4360,6 +4420,15 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "Çince (Geleneksel)"
+  },
+  "settings.listening.description": {
+    "defaultMessage": "Skink konuşmalarını ve aramalarını dinler ve her birinin özetini tutar. Konuşulanlar bu Mac'te yazıya dökülür, ses kaydedilmez."
+  },
+  "settings.listening.switchLabel": {
+    "defaultMessage": "Konuşmalarımı dinle"
+  },
+  "settings.listening.title": {
+    "defaultMessage": "Dinleme"
   },
   "settings.memory.description": {
     "defaultMessage": "Skink ona söylediklerini hatırlar ve web'de yaptıklarından öğrenir, böylece kendini tekrar etmen gerekmez. Anılar bu Mac'te saklanır."
