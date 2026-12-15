@@ -1820,6 +1820,60 @@
   "launcher.placeholder": {
     "defaultMessage": "Hỏi goose bất cứ điều gì..."
   },
+  "listening.disclaimer.accept": {
+    "defaultMessage": "Bật nghe"
+  },
+  "listening.disclaimer.cancel": {
+    "defaultMessage": "Hủy"
+  },
+  "listening.disclaimer.consent": {
+    "defaultMessage": "Bạn có trách nhiệm cho những người bạn trò chuyện cùng biết, và xin sự đồng ý của họ khi luật pháp yêu cầu."
+  },
+  "listening.disclaimer.title": {
+    "defaultMessage": "Trước khi Skink nghe"
+  },
+  "listening.disclaimer.what": {
+    "defaultMessage": "Skink sẽ nghe micro của bạn và âm thanh cuộc gọi của bạn, rồi ghi lại những gì được nói trên Mac này. Không lưu âm thanh nào, và không có gì về cuộc trò chuyện của bạn rời khỏi Mac này. Nếu bộ nhớ đang bật, nội dung được nói sẽ được lưu vào bộ nhớ."
+  },
+  "listening.indicator.listening": {
+    "defaultMessage": "Đang nghe"
+  },
+  "listening.indicator.nothingYet": {
+    "defaultMessage": "Chưa nghe thấy gì."
+  },
+  "listening.indicator.pause": {
+    "defaultMessage": "Tạm dừng nghe"
+  },
+  "listening.indicator.preparing": {
+    "defaultMessage": "Đang chuẩn bị"
+  },
+  "listening.indicator.stopped": {
+    "defaultMessage": "Không nghe"
+  },
+  "listening.indicator.title": {
+    "defaultMessage": "Cuộc trò chuyện"
+  },
+  "listening.status.downloading": {
+    "defaultMessage": "Đang tải nhận dạng giọng nói (khoảng 260 MB): {percent}%"
+  },
+  "listening.status.failed": {
+    "defaultMessage": "Việc nghe đã dừng do có lỗi. Bật lại để thử lần nữa."
+  },
+  "listening.status.listening": {
+    "defaultMessage": "Đang nghe micro và cuộc gọi của bạn."
+  },
+  "listening.status.micOnly": {
+    "defaultMessage": "Skink đang nghe micro của bạn. Skink không thể nghe cuộc gọi của bạn: hãy cho phép trong Cài đặt Hệ thống, Quyền riêng tư & Bảo mật, Screen & System Audio Recording."
+  },
+  "listening.status.micRefused": {
+    "defaultMessage": "Skink không thể dùng micro của bạn. Hãy cho phép trong Cài đặt Hệ thống, Quyền riêng tư & Bảo mật, Micrô, rồi bật lại tính năng nghe."
+  },
+  "listening.status.preparing": {
+    "defaultMessage": "Đang chuẩn bị nghe…"
+  },
+  "listening.status.speechModelFailed": {
+    "defaultMessage": "Không thể tải nhận dạng giọng nói. Kiểm tra kết nối internet rồi bật lại tính năng nghe."
+  },
   "liveVoice.connecting": {
     "defaultMessage": "Connecting Live voice"
   },
@@ -4336,6 +4390,15 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "Tiếng Trung (Phồn thể)"
+  },
+  "settings.listening.description": {
+    "defaultMessage": "Skink nghe các cuộc trò chuyện và cuộc gọi của bạn, và giữ bản tóm tắt cho mỗi cuộc. Lời nói được ghi lại trên Mac này, không lưu âm thanh."
+  },
+  "settings.listening.switchLabel": {
+    "defaultMessage": "Nghe các cuộc trò chuyện của tôi"
+  },
+  "settings.listening.title": {
+    "defaultMessage": "Nghe"
   },
   "settings.memory.description": {
     "defaultMessage": "Skink ghi nhớ những gì bạn nói với nó và học từ những gì bạn làm trên web, để bạn không phải lặp lại. Các bộ nhớ được lưu trên máy Mac này."

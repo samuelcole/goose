@@ -1820,6 +1820,60 @@
   "launcher.placeholder": {
     "defaultMessage": "goose에게 무엇이든 물어보세요..."
   },
+  "listening.disclaimer.accept": {
+    "defaultMessage": "듣기 켜기"
+  },
+  "listening.disclaimer.cancel": {
+    "defaultMessage": "취소"
+  },
+  "listening.disclaimer.consent": {
+    "defaultMessage": "대화 상대에게 알리고, 법에서 요구하는 경우 동의를 받는 것은 사용자의 책임입니다."
+  },
+  "listening.disclaimer.title": {
+    "defaultMessage": "Skink가 듣기 전에"
+  },
+  "listening.disclaimer.what": {
+    "defaultMessage": "Skink는 마이크와 통화 소리를 듣고, 이 Mac에서 말한 내용을 기록합니다. 오디오는 저장되지 않으며, 대화 내용은 이 Mac 밖으로 나가지 않습니다. 메모리가 켜져 있으면 말한 내용이 메모리에 저장됩니다."
+  },
+  "listening.indicator.listening": {
+    "defaultMessage": "듣는 중"
+  },
+  "listening.indicator.nothingYet": {
+    "defaultMessage": "아직 들은 내용이 없습니다."
+  },
+  "listening.indicator.pause": {
+    "defaultMessage": "듣기 일시정지"
+  },
+  "listening.indicator.preparing": {
+    "defaultMessage": "준비 중"
+  },
+  "listening.indicator.stopped": {
+    "defaultMessage": "듣지 않는 중"
+  },
+  "listening.indicator.title": {
+    "defaultMessage": "대화"
+  },
+  "listening.status.downloading": {
+    "defaultMessage": "음성 인식 다운로드 중(약 260MB): {percent}%"
+  },
+  "listening.status.failed": {
+    "defaultMessage": "문제가 생겨 듣기가 중지되었습니다. 다시 시도하려면 듣기를 다시 켜세요."
+  },
+  "listening.status.listening": {
+    "defaultMessage": "마이크와 통화 소리를 듣고 있습니다."
+  },
+  "listening.status.micOnly": {
+    "defaultMessage": "Skink가 마이크를 듣고 있습니다. 통화 소리는 들을 수 없습니다. 시스템 설정, 개인정보 보호 및 보안, Screen & System Audio Recording에서 허용하세요."
+  },
+  "listening.status.micRefused": {
+    "defaultMessage": "Skink가 마이크를 사용할 수 없습니다. 시스템 설정, 개인정보 보호 및 보안, 마이크에서 허용한 다음 듣기를 다시 켜세요."
+  },
+  "listening.status.preparing": {
+    "defaultMessage": "듣기 준비 중…"
+  },
+  "listening.status.speechModelFailed": {
+    "defaultMessage": "음성 인식을 다운로드할 수 없습니다. 인터넷 연결을 확인한 다음 듣기를 다시 켜세요."
+  },
   "liveVoice.connecting": {
     "defaultMessage": "Connecting Live voice"
   },
@@ -4336,6 +4390,15 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "중국어(번체)"
+  },
+  "settings.listening.description": {
+    "defaultMessage": "Skink는 대화와 통화를 듣고 각각의 요약을 보관합니다. 말한 내용은 이 Mac에 글로 기록되며, 오디오는 저장되지 않습니다."
+  },
+  "settings.listening.switchLabel": {
+    "defaultMessage": "내 대화 듣기"
+  },
+  "settings.listening.title": {
+    "defaultMessage": "듣기"
   },
   "settings.memory.description": {
     "defaultMessage": "Skink는 당신이 말한 내용을 기억하고 웹에서의 행동으로부터 학습하므로, 같은 말을 반복할 필요가 없습니다. 기억은 이 Mac에 저장됩니다."

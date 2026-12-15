@@ -1820,6 +1820,60 @@
   "launcher.placeholder": {
     "defaultMessage": "Demandez n'importe quoi à goose..."
   },
+  "listening.disclaimer.accept": {
+    "defaultMessage": "Activer l'écoute"
+  },
+  "listening.disclaimer.cancel": {
+    "defaultMessage": "Annuler"
+  },
+  "listening.disclaimer.consent": {
+    "defaultMessage": "Vous êtes responsable d'informer les personnes avec qui vous parlez et, lorsque la loi l'exige, d'obtenir leur consentement."
+  },
+  "listening.disclaimer.title": {
+    "defaultMessage": "Avant que Skink n'écoute"
+  },
+  "listening.disclaimer.what": {
+    "defaultMessage": "Skink entend votre microphone et le son de vos appels, et note sur ce Mac ce qui est dit. Aucun audio n'est conservé, et rien de vos conversations ne quitte ce Mac. Si la mémoire est activée, ce qui a été dit est conservé dans la mémoire."
+  },
+  "listening.indicator.listening": {
+    "defaultMessage": "Écoute en cours"
+  },
+  "listening.indicator.nothingYet": {
+    "defaultMessage": "Rien d'entendu pour le moment."
+  },
+  "listening.indicator.pause": {
+    "defaultMessage": "Suspendre l'écoute"
+  },
+  "listening.indicator.preparing": {
+    "defaultMessage": "Préparation"
+  },
+  "listening.indicator.stopped": {
+    "defaultMessage": "Pas d'écoute"
+  },
+  "listening.indicator.title": {
+    "defaultMessage": "Conversations"
+  },
+  "listening.status.downloading": {
+    "defaultMessage": "Téléchargement de la reconnaissance vocale (environ 260 Mo) : {percent}%"
+  },
+  "listening.status.failed": {
+    "defaultMessage": "L'écoute s'est arrêtée à cause d'un problème. Activez-la de nouveau pour réessayer."
+  },
+  "listening.status.listening": {
+    "defaultMessage": "Écoute de votre microphone et de vos appels."
+  },
+  "listening.status.micOnly": {
+    "defaultMessage": "Skink écoute votre microphone. Skink ne peut pas entendre vos appels : autorisez-le dans Réglages Système, Confidentialité et sécurité, Screen & System Audio Recording."
+  },
+  "listening.status.micRefused": {
+    "defaultMessage": "Skink ne peut pas utiliser votre microphone. Autorisez-le dans Réglages Système, Confidentialité et sécurité, Microphone, puis activez de nouveau l'écoute."
+  },
+  "listening.status.preparing": {
+    "defaultMessage": "Préparation de l'écoute…"
+  },
+  "listening.status.speechModelFailed": {
+    "defaultMessage": "La reconnaissance vocale n'a pas pu être téléchargée. Vérifiez votre connexion internet, puis activez de nouveau l'écoute."
+  },
   "liveVoice.connecting": {
     "defaultMessage": "Connecting Live voice"
   },
@@ -4336,6 +4390,15 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "Chinois (traditionnel)"
+  },
+  "settings.listening.description": {
+    "defaultMessage": "Skink écoute vos conversations et appels, et garde un résumé de chacun. La parole est transcrite sur ce Mac, et aucun audio n'est conservé."
+  },
+  "settings.listening.switchLabel": {
+    "defaultMessage": "Écouter mes conversations"
+  },
+  "settings.listening.title": {
+    "defaultMessage": "Écoute"
   },
   "settings.memory.description": {
     "defaultMessage": "Skink se souvient de ce que vous lui dites et apprend de ce que vous faites sur le web, pour que vous n'ayez pas à vous répéter. Les souvenirs sont conservés sur ce Mac."

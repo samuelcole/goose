@@ -1898,6 +1898,60 @@
   "launcher.placeholder": {
     "defaultMessage": "Ask goose anything..."
   },
+  "listening.disclaimer.accept": {
+    "defaultMessage": "Turn on listening"
+  },
+  "listening.disclaimer.cancel": {
+    "defaultMessage": "Cancel"
+  },
+  "listening.disclaimer.consent": {
+    "defaultMessage": "You're responsible for telling the people you talk with, and for getting their consent where the law requires it."
+  },
+  "listening.disclaimer.title": {
+    "defaultMessage": "Before Skink listens"
+  },
+  "listening.disclaimer.what": {
+    "defaultMessage": "Skink will hear your microphone and the sound of your calls, and write down what is said on this Mac. No audio is kept, and nothing about your conversations leaves this Mac. If memory is on, what was said is kept in memory."
+  },
+  "listening.indicator.listening": {
+    "defaultMessage": "Listening"
+  },
+  "listening.indicator.nothingYet": {
+    "defaultMessage": "Nothing heard yet."
+  },
+  "listening.indicator.pause": {
+    "defaultMessage": "Pause listening"
+  },
+  "listening.indicator.preparing": {
+    "defaultMessage": "Getting ready"
+  },
+  "listening.indicator.stopped": {
+    "defaultMessage": "Not listening"
+  },
+  "listening.indicator.title": {
+    "defaultMessage": "Conversations"
+  },
+  "listening.status.downloading": {
+    "defaultMessage": "Downloading speech recognition (about 260 MB): {percent}%"
+  },
+  "listening.status.failed": {
+    "defaultMessage": "Listening stopped because something went wrong. Turn it on again to retry."
+  },
+  "listening.status.listening": {
+    "defaultMessage": "Listening to your microphone and your calls."
+  },
+  "listening.status.micOnly": {
+    "defaultMessage": "Listening to your microphone. Skink can't hear your calls: allow it in System Settings, Privacy & Security, Screen & System Audio Recording."
+  },
+  "listening.status.micRefused": {
+    "defaultMessage": "Skink can't use your microphone. Allow it in System Settings, Privacy & Security, Microphone, then turn listening on again."
+  },
+  "listening.status.preparing": {
+    "defaultMessage": "Getting ready to listen…"
+  },
+  "listening.status.speechModelFailed": {
+    "defaultMessage": "Speech recognition couldn't be downloaded. Check your internet connection, then turn listening on again."
+  },
   "liveVoice.connecting": {
     "defaultMessage": "Connecting Live voice"
   },
@@ -4663,6 +4717,15 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "Chinese (Traditional)"
+  },
+  "settings.listening.description": {
+    "defaultMessage": "Skink hears your conversations and calls, and keeps a summary of each one. Speech is written down on this Mac, and no audio is kept."
+  },
+  "settings.listening.switchLabel": {
+    "defaultMessage": "Listen to my conversations"
+  },
+  "settings.listening.title": {
+    "defaultMessage": "Listening"
   },
   "settings.memory.description": {
     "defaultMessage": "Skink remembers what you tell it and learns from what you do on the web, so you don't have to repeat yourself. Memories are kept on this Mac."

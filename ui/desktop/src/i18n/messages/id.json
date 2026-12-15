@@ -1820,6 +1820,60 @@
   "launcher.placeholder": {
     "defaultMessage": "Tanyakan apa saja kepada goose..."
   },
+  "listening.disclaimer.accept": {
+    "defaultMessage": "Aktifkan mendengarkan"
+  },
+  "listening.disclaimer.cancel": {
+    "defaultMessage": "Batal"
+  },
+  "listening.disclaimer.consent": {
+    "defaultMessage": "Anda bertanggung jawab untuk memberi tahu orang-orang yang Anda ajak bicara, dan untuk meminta persetujuan mereka jika hukum mewajibkannya."
+  },
+  "listening.disclaimer.title": {
+    "defaultMessage": "Sebelum Skink mendengarkan"
+  },
+  "listening.disclaimer.what": {
+    "defaultMessage": "Skink akan mendengarkan mikrofon Anda dan suara panggilan Anda, lalu mencatat apa yang dikatakan di Mac ini. Tidak ada audio yang disimpan, dan tidak ada yang berkaitan dengan percakapan Anda yang keluar dari Mac ini. Jika memori aktif, apa yang dikatakan disimpan di memori."
+  },
+  "listening.indicator.listening": {
+    "defaultMessage": "Mendengarkan"
+  },
+  "listening.indicator.nothingYet": {
+    "defaultMessage": "Belum ada yang terdengar."
+  },
+  "listening.indicator.pause": {
+    "defaultMessage": "Jeda mendengarkan"
+  },
+  "listening.indicator.preparing": {
+    "defaultMessage": "Sedang disiapkan"
+  },
+  "listening.indicator.stopped": {
+    "defaultMessage": "Tidak mendengarkan"
+  },
+  "listening.indicator.title": {
+    "defaultMessage": "Percakapan"
+  },
+  "listening.status.downloading": {
+    "defaultMessage": "Mengunduh pengenalan ucapan (sekitar 260 MB): {percent}%"
+  },
+  "listening.status.failed": {
+    "defaultMessage": "Mendengarkan berhenti karena ada yang salah. Aktifkan lagi untuk mencoba ulang."
+  },
+  "listening.status.listening": {
+    "defaultMessage": "Mendengarkan mikrofon dan panggilan Anda."
+  },
+  "listening.status.micOnly": {
+    "defaultMessage": "Skink mendengarkan mikrofon Anda. Skink tidak bisa mendengar panggilan Anda: izinkan di Pengaturan Sistem, Privasi & Keamanan, Screen & System Audio Recording."
+  },
+  "listening.status.micRefused": {
+    "defaultMessage": "Skink tidak bisa menggunakan mikrofon Anda. Izinkan di Pengaturan Sistem, Privasi & Keamanan, Mikrofon, lalu aktifkan mendengarkan lagi."
+  },
+  "listening.status.preparing": {
+    "defaultMessage": "Sedang bersiap mendengarkan…"
+  },
+  "listening.status.speechModelFailed": {
+    "defaultMessage": "Pengenalan ucapan tidak dapat diunduh. Periksa koneksi internet Anda, lalu aktifkan mendengarkan lagi."
+  },
   "liveVoice.connecting": {
     "defaultMessage": "Connecting Live voice"
   },
@@ -4336,6 +4390,15 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "Bahasa Tionghoa (Tradisional)"
+  },
+  "settings.listening.description": {
+    "defaultMessage": "Skink mendengarkan percakapan dan panggilan Anda, dan menyimpan ringkasan dari setiap percakapan. Ucapan dicatat di Mac ini, dan tidak ada audio yang disimpan."
+  },
+  "settings.listening.switchLabel": {
+    "defaultMessage": "Dengarkan percakapan saya"
+  },
+  "settings.listening.title": {
+    "defaultMessage": "Mendengarkan"
   },
   "settings.memory.description": {
     "defaultMessage": "Skink mengingat apa yang Anda katakan dan belajar dari apa yang Anda lakukan di web, jadi Anda tidak perlu mengulanginya. Memori disimpan di Mac ini."

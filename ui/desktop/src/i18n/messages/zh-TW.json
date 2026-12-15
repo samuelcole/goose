@@ -1820,6 +1820,60 @@
   "launcher.placeholder": {
     "defaultMessage": "向 goose 詢問任何問題…"
   },
+  "listening.disclaimer.accept": {
+    "defaultMessage": "開啟聆聽"
+  },
+  "listening.disclaimer.cancel": {
+    "defaultMessage": "取消"
+  },
+  "listening.disclaimer.consent": {
+    "defaultMessage": "你需要告知與你交談的人，並在法律要求的地方取得他們的同意。"
+  },
+  "listening.disclaimer.title": {
+    "defaultMessage": "Skink 開始聆聽之前"
+  },
+  "listening.disclaimer.what": {
+    "defaultMessage": "Skink 會聆聽你的麥克風和通話聲音，並在這台 Mac 上記錄所說的內容。不會儲存任何音訊，你的對話內容也不會離開這台 Mac。如果記憶已開啟，所說的內容會保存在記憶中。"
+  },
+  "listening.indicator.listening": {
+    "defaultMessage": "聆聽中"
+  },
+  "listening.indicator.nothingYet": {
+    "defaultMessage": "尚未聽到任何內容。"
+  },
+  "listening.indicator.pause": {
+    "defaultMessage": "暫停聆聽"
+  },
+  "listening.indicator.preparing": {
+    "defaultMessage": "準備中"
+  },
+  "listening.indicator.stopped": {
+    "defaultMessage": "未在聆聽"
+  },
+  "listening.indicator.title": {
+    "defaultMessage": "對話"
+  },
+  "listening.status.downloading": {
+    "defaultMessage": "正在下載語音辨識（約 260 MB）：{percent}%"
+  },
+  "listening.status.failed": {
+    "defaultMessage": "因為出現問題，聆聽已停止。重新開啟即可再試一次。"
+  },
+  "listening.status.listening": {
+    "defaultMessage": "正在聆聽你的麥克風和通話。"
+  },
+  "listening.status.micOnly": {
+    "defaultMessage": "Skink 正在聆聽你的麥克風。Skink 無法聽到你的通話：請在系統設定、隱私權與安全性、Screen & System Audio Recording 中允許。"
+  },
+  "listening.status.micRefused": {
+    "defaultMessage": "Skink 無法使用你的麥克風。請在系統設定、隱私權與安全性、麥克風中允許，然後重新開啟聆聽。"
+  },
+  "listening.status.preparing": {
+    "defaultMessage": "正在準備聆聽…"
+  },
+  "listening.status.speechModelFailed": {
+    "defaultMessage": "無法下載語音辨識。請檢查網路連線，然後重新開啟聆聽。"
+  },
   "liveVoice.connecting": {
     "defaultMessage": "Connecting Live voice"
   },
@@ -4336,6 +4390,15 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "中文（繁體）"
+  },
+  "settings.listening.description": {
+    "defaultMessage": "Skink 會聆聽你的對話和通話，並為每次對話保留摘要。語音會在這台 Mac 上轉寫成文字，不儲存任何音訊。"
+  },
+  "settings.listening.switchLabel": {
+    "defaultMessage": "聆聽我的對話"
+  },
+  "settings.listening.title": {
+    "defaultMessage": "聆聽"
   },
   "settings.memory.description": {
     "defaultMessage": "Skink 會記住你告訴它的內容,並從你在網頁上的操作中學習,這樣你就不必重複自己說過的話。記憶保存在這台 Mac 上。"

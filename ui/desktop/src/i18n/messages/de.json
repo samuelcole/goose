@@ -1820,6 +1820,60 @@
   "launcher.placeholder": {
     "defaultMessage": "Frag goose irgendetwas..."
   },
+  "listening.disclaimer.accept": {
+    "defaultMessage": "Zuhören einschalten"
+  },
+  "listening.disclaimer.cancel": {
+    "defaultMessage": "Abbrechen"
+  },
+  "listening.disclaimer.consent": {
+    "defaultMessage": "Du bist dafür verantwortlich, den Personen, mit denen du sprichst, Bescheid zu sagen und – wo das Gesetz es verlangt – ihre Einwilligung einzuholen."
+  },
+  "listening.disclaimer.title": {
+    "defaultMessage": "Bevor Skink zuhört"
+  },
+  "listening.disclaimer.what": {
+    "defaultMessage": "Skink hört dein Mikrofon und den Ton deiner Anrufe und schreibt auf diesem Mac mit, was gesagt wird. Es wird kein Audio gespeichert, und nichts über deine Gespräche verlässt diesen Mac. Ist das Gedächtnis eingeschaltet, wird das Gesagte im Gedächtnis gespeichert."
+  },
+  "listening.indicator.listening": {
+    "defaultMessage": "Hört zu"
+  },
+  "listening.indicator.nothingYet": {
+    "defaultMessage": "Noch nichts gehört."
+  },
+  "listening.indicator.pause": {
+    "defaultMessage": "Zuhören pausieren"
+  },
+  "listening.indicator.preparing": {
+    "defaultMessage": "Wird vorbereitet"
+  },
+  "listening.indicator.stopped": {
+    "defaultMessage": "Hört nicht zu"
+  },
+  "listening.indicator.title": {
+    "defaultMessage": "Gespräche"
+  },
+  "listening.status.downloading": {
+    "defaultMessage": "Spracherkennung wird heruntergeladen (etwa 260 MB): {percent}%"
+  },
+  "listening.status.failed": {
+    "defaultMessage": "Das Zuhören wurde beendet, weil etwas schiefgelaufen ist. Schalte es erneut ein, um es noch einmal zu versuchen."
+  },
+  "listening.status.listening": {
+    "defaultMessage": "Skink hört dein Mikrofon und deine Anrufe mit."
+  },
+  "listening.status.micOnly": {
+    "defaultMessage": "Skink hört dein Mikrofon. Anrufe kann Skink nicht hören: Erlaube es unter Systemeinstellungen, Datenschutz & Sicherheit, Screen & System Audio Recording."
+  },
+  "listening.status.micRefused": {
+    "defaultMessage": "Skink kann dein Mikrofon nicht verwenden. Erlaube es unter Systemeinstellungen, Datenschutz & Sicherheit, Mikrofon, und schalte das Zuhören dann erneut ein."
+  },
+  "listening.status.preparing": {
+    "defaultMessage": "Wird zum Zuhören vorbereitet…"
+  },
+  "listening.status.speechModelFailed": {
+    "defaultMessage": "Die Spracherkennung konnte nicht heruntergeladen werden. Prüfe deine Internetverbindung und schalte das Zuhören dann erneut ein."
+  },
   "liveVoice.connecting": {
     "defaultMessage": "Connecting Live voice"
   },
@@ -4336,6 +4390,15 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "Chinesisch (traditionell)"
+  },
+  "settings.listening.description": {
+    "defaultMessage": "Skink hört deinen Gesprächen und Anrufen zu und behält eine Zusammenfassung von jedem. Gesprochenes wird auf diesem Mac aufgeschrieben, und es wird kein Audio gespeichert."
+  },
+  "settings.listening.switchLabel": {
+    "defaultMessage": "Meine Gespräche mithören lassen"
+  },
+  "settings.listening.title": {
+    "defaultMessage": "Zuhören"
   },
   "settings.memory.description": {
     "defaultMessage": "Skink merkt sich, was du ihm sagst, und lernt aus dem, was du im Web tust, damit du dich nicht wiederholen musst. Erinnerungen werden auf diesem Mac gespeichert."

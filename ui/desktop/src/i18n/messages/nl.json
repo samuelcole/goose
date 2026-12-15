@@ -1898,6 +1898,60 @@
   "launcher.placeholder": {
     "defaultMessage": "Vraag goose wat je wilt..."
   },
+  "listening.disclaimer.accept": {
+    "defaultMessage": "Luisteren aanzetten"
+  },
+  "listening.disclaimer.cancel": {
+    "defaultMessage": "Annuleren"
+  },
+  "listening.disclaimer.consent": {
+    "defaultMessage": "Jij bent verantwoordelijk voor het vertellen aan de mensen met wie je praat, en voor het vragen van hun toestemming waar de wet dat vereist."
+  },
+  "listening.disclaimer.title": {
+    "defaultMessage": "Voordat Skink luistert"
+  },
+  "listening.disclaimer.what": {
+    "defaultMessage": "Skink luistert naar je microfoon en het geluid van je gesprekken, en schrijft op deze Mac op wat er gezegd wordt. Er wordt geen audio bewaard, en niets over je gesprekken verlaat deze Mac. Als het geheugen aan staat, wordt wat er gezegd is in het geheugen bewaard."
+  },
+  "listening.indicator.listening": {
+    "defaultMessage": "Luistert"
+  },
+  "listening.indicator.nothingYet": {
+    "defaultMessage": "Nog niets gehoord."
+  },
+  "listening.indicator.pause": {
+    "defaultMessage": "Luisteren pauzeren"
+  },
+  "listening.indicator.preparing": {
+    "defaultMessage": "Wordt voorbereid"
+  },
+  "listening.indicator.stopped": {
+    "defaultMessage": "Luistert niet"
+  },
+  "listening.indicator.title": {
+    "defaultMessage": "Gesprekken"
+  },
+  "listening.status.downloading": {
+    "defaultMessage": "Spraakherkenning wordt gedownload (ongeveer 260 MB): {percent}%"
+  },
+  "listening.status.failed": {
+    "defaultMessage": "Luisteren is gestopt omdat er iets misging. Zet het opnieuw aan om het opnieuw te proberen."
+  },
+  "listening.status.listening": {
+    "defaultMessage": "Luistert naar je microfoon en je gesprekken."
+  },
+  "listening.status.micOnly": {
+    "defaultMessage": "Skink luistert naar je microfoon. Skink kan je gesprekken niet horen: sta dit toe via Systeeminstellingen, Privacy en beveiliging, Screen & System Audio Recording."
+  },
+  "listening.status.micRefused": {
+    "defaultMessage": "Skink kan je microfoon niet gebruiken. Sta dit toe via Systeeminstellingen, Privacy en beveiliging, Microfoon, en zet daarna het luisteren opnieuw aan."
+  },
+  "listening.status.preparing": {
+    "defaultMessage": "Klaarmaken om te luisteren…"
+  },
+  "listening.status.speechModelFailed": {
+    "defaultMessage": "Spraakherkenning kon niet worden gedownload. Controleer je internetverbinding en zet daarna het luisteren opnieuw aan."
+  },
   "liveVoice.connecting": {
     "defaultMessage": "Bezig met verbinden van Live spraak"
   },
@@ -4663,6 +4717,15 @@
   },
   "settings.language.zhTW": {
     "defaultMessage": "Chinees (traditioneel)"
+  },
+  "settings.listening.description": {
+    "defaultMessage": "Skink luistert naar je gesprekken en oproepen en bewaart een samenvatting van elk. Gesproken woorden worden op deze Mac opgeschreven, en er wordt geen audio bewaard."
+  },
+  "settings.listening.switchLabel": {
+    "defaultMessage": "Luister naar mijn gesprekken"
+  },
+  "settings.listening.title": {
+    "defaultMessage": "Luisteren"
   },
   "settings.memory.description": {
     "defaultMessage": "Skink onthoudt wat je hem vertelt en leert van wat je op het web doet, zodat je jezelf niet hoeft te herhalen. Herinneringen worden op deze Mac bewaard."
