@@ -12,13 +12,24 @@ const said = (s: number, speaker: string): SpokenLine => ({
 });
 
 describe('soundsLikeConversation', () => {
-  it('counts a call with back and forth: the user, the others, the user again', () => {
-    expect(
-      soundsLikeConversation([said(0, SPEAKER.you), said(5, SPEAKER.call), said(9, SPEAKER.you)])
-    ).toBe(true);
+  it('counts a call with back and forth: two turns each way', () => {
+    const call = [SPEAKER.you, SPEAKER.call, SPEAKER.you, SPEAKER.call, SPEAKER.you];
+    expect(soundsLikeConversation(call.map((who, i) => said(i * 5, who)))).toBe(true);
+    const fromCall = [SPEAKER.call, SPEAKER.you, SPEAKER.call, SPEAKER.you, SPEAKER.call];
+    expect(soundsLikeConversation(fromCall.map((who, i) => said(i * 5, who)))).toBe(true);
+  });
+
+  it('does not count a stray exchange: the others, then the user, then the others', () => {
     expect(
       soundsLikeConversation([said(0, SPEAKER.call), said(5, SPEAKER.you), said(9, SPEAKER.call)])
-    ).toBe(true);
+    ).toBe(false);
+    expect(
+      soundsLikeConversation([
+        said(0, SPEAKER.room),
+        said(5, SPEAKER.call),
+        ...Array.from({ length: 4 }, (_, i) => said(10 + i * 5, SPEAKER.you)),
+      ])
+    ).toBe(false);
   });
 
   it('does not count one command and one spoken reply, as with a voice tool', () => {
@@ -31,8 +42,13 @@ describe('soundsLikeConversation', () => {
   });
 
   it('counts a long stretch on the mic alone, as when people talk in a room', () => {
-    const room = Array.from({ length: 8 }, (_, i) => said(i * 18, SPEAKER.room));
+    const room = Array.from({ length: 20 }, (_, i) => said(i * 16, SPEAKER.room));
     expect(soundsLikeConversation(room)).toBe(true);
+  });
+
+  it('does not count a few minutes of someone near the mic', () => {
+    const nearby = Array.from({ length: 13 }, (_, i) => said(i * 20, SPEAKER.room));
+    expect(soundsLikeConversation(nearby)).toBe(false);
   });
 
   it('never counts audio the computer plays with nobody on the mic, however long', () => {
@@ -42,7 +58,7 @@ describe('soundsLikeConversation', () => {
 
   it('needs both the length and the lines for the mic alone', () => {
     expect(
-      soundsLikeConversation(Array.from({ length: 8 }, (_, i) => said(i * 5, SPEAKER.room)))
+      soundsLikeConversation(Array.from({ length: 20 }, (_, i) => said(i * 5, SPEAKER.room)))
     ).toBe(false);
     expect(soundsLikeConversation([said(0, SPEAKER.room), said(300, SPEAKER.room)])).toBe(false);
   });

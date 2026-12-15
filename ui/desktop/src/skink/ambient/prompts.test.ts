@@ -4,6 +4,7 @@ import {
   groundedReflectionPrompt,
   judgePrompt,
   reflectionPrompt,
+  summaryPartPrompt,
   summaryPrompt,
 } from './prompts';
 import { parseSummary } from './verdicts';
@@ -100,5 +101,19 @@ describe('parseSummary', () => {
     expect(parseSummary('{"summary":42}')).toBeUndefined();
     expect(parseSummary('not json')).toBeUndefined();
     expect(parseSummary('')).toBeUndefined();
+  });
+});
+
+describe('summaryPartPrompt', () => {
+  it('asks for no points when a part is only small talk, fragments or filler', () => {
+    const prompt = summaryPartPrompt(
+      { id: 'c1', title: 'Conversation at 2:00 PM', startedAt: '2026-12-11T19:00:00.000Z' },
+      [{ index: 0, at: '2026-12-11T19:00:00.000Z', speaker: 'You', isUser: true, text: 'Okay.' }],
+      3,
+      3
+    );
+    expect(prompt).toContain('"points":[]');
+    expect(prompt).toMatch(/fragments/);
+    expect(prompt).toMatch(/never quote/i);
   });
 });

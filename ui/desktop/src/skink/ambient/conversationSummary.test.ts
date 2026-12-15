@@ -207,3 +207,22 @@ describe('findSummary', () => {
     ).toBeUndefined();
   });
 });
+
+describe('summary wording', () => {
+  it('calls the user "you", whatever the model wrote', async () => {
+    const d = deps(
+      '{"topic":"Donation form","points":["The user shared building a donation form in 2020.","Someone asked about the user\'s plan, and the user is drafting it.","They said the speaker was late."],"nextSteps":[{"who":"unclear","what":"Send the user the spec."}]}'
+    );
+    const summary = await summarizeConversation(d, conversation, lines);
+    expect(summary).toBe(
+      [
+        '## Donation form',
+        '- You shared building a donation form in 2020.',
+        '- Someone asked about your plan, and you are drafting it.',
+        '- They said someone was late.',
+        '## Next steps',
+        '- Someone: Send you the spec.',
+      ].join('\n')
+    );
+  });
+});
