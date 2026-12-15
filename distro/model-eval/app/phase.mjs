@@ -11,7 +11,7 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { TASKS } from './tasks.mjs';
+import { TASKS } from './task-set.mjs';
 import { callsFromMessages } from './session.mjs';
 
 const task = TASKS.find((t) => t.id === process.env.TASK);

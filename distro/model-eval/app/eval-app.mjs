@@ -7,6 +7,7 @@
 //   local:<repo>:<quant>   download into a throwaway home, run, delete
 //   ollama:<name>          a model already pulled into Ollama (never pulled here)
 //
+//   -T  search: run search-tasks.mjs (SKK-261) instead of tasks.mjs
 //   -s  a label for the search setup under test (A, B), kept in every row
 //   -w  the worktree whose app to run (default: this one); setup A runs the
 //       app from a worktree at skink before the typed search tool
@@ -24,7 +25,6 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, appendFile
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TASKS } from './tasks.mjs';
 import { scoreResult } from './score.mjs';
 import { measureRun } from './measure.mjs';
 
@@ -43,6 +43,7 @@ for (let i = 0; i < args.length; i++) {
   else if (args[i] === '-r') repeat = Number(args[++i]);
   else if (args[i] === '-t') only = args[++i].split(',');
   else if (args[i] === '-o') out = args[++i];
+  else if (args[i] === '-T') process.env.TASK_SET = args[++i];
   else if (args[i] === '-s') setup = args[++i];
   else if (args[i] === '-w') appWorktree = args[++i];
   else specs.push(args[i]);
@@ -51,6 +52,7 @@ if (!specs.length) {
   console.error(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\nimport')[0].split('\n').slice(1).join('\n'));
   process.exit(2);
 }
+const { TASKS } = await import('./task-set.mjs');
 const tasks = TASKS.filter((t) => !only || only.includes(t.id));
 const GOOSE = process.env.GOOSE_BINARY ?? '/Applications/Skink.app/Contents/Resources/bin/goose';
 if (!existsSync(GOOSE)) throw new Error(`no goose at ${GOOSE}; set GOOSE_BINARY`);
