@@ -105,10 +105,12 @@ export function quotesOnPages(calls, answer) {
       .map((c) => c.result)
       .join('\n')
   );
-  return [...answer.matchAll(/["“]([^"”\n]{20,})["”]/g)].map((m) => {
-    const quote = m[1].trim();
-    return { quote, onPage: read.includes(normalize(quote).replace(/[.,;:]+$/, '')) };
-  });
+  // Match every quoted span, short ones too, so a short title's closing mark
+  // can't open the next "quote"; then keep the passages.
+  return [...answer.matchAll(/["“]([^"”\n]*)["”]/g)]
+    .map((m) => m[1].trim())
+    .filter((quote) => quote.length >= 20)
+    .map((quote) => ({ quote, onPage: read.includes(normalize(quote).replace(/[.,;:]+$/, '')) }));
 }
 
 export function measureRun({ calls, paneUrl, answer = '' }) {

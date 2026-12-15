@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { searches, retries, failedActions, opened, pointed, requestsByPublisher, measureRun } from './measure.mjs';
+import { searches, retries, failedActions, opened, pointed, requestsByPublisher, measureRun, quotesOnPages } from './measure.mjs';
 
 const call = (name, args = {}, isError = false, result = '') => ({ name, args, isError, result });
 
@@ -114,4 +114,12 @@ test("searches doesn't count a search engine's redirect link as a search", () =>
     call('pages__webpane_open', { url: 'https://www.google.com/url?q=https://x.example' }),
   ];
   assert.equal(searches(calls).length, 1);
+});
+
+test("quotesOnPages doesn't take the text between a short quote and the next one as a quote", () => {
+  const calls = [call('pages__webpane_read', {}, false, 'The emotion comes honestly and devastatingly in the end.')];
+  const answer = 'I opened a review of "Amour" and pointed out the passage from the review: "The emotion comes honestly and devastatingly in the end."';
+  assert.deepEqual(quotesOnPages(calls, answer), [
+    { quote: 'The emotion comes honestly and devastatingly in the end.', onPage: true },
+  ]);
 });
