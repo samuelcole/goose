@@ -51,3 +51,19 @@ test('summarize reports how many quoted passages were on a page read', () => {
   const [s] = summarize([row({ quotes: [{ onPage: true }, { onPage: false }] })]);
   assert.equal(s.quotesOnPage, '1/2');
 });
+
+test("a run whose saved result can't be rescored is flagged, and doesn't turn a column into NaN", async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { readRows } = await import('./search-report.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'search-report-'));
+  const rep = join(dir, '2026-12-15-A-m', 'r1');
+  mkdirSync(rep, { recursive: true });
+  writeFileSync(join(rep, 'score.jsonl'), JSON.stringify({ id: 'fact', setup: 'A', pass: true, reasons: [], secs: 10 }) + '\n');
+  const rows = readRows(dir);
+  assert.equal(rows.length, 1);
+  assert.match(rows[0].rescoreError, /fact\.json/);
+  const [s] = summarize(rows);
+  assert.ok(!Number.isNaN(s.searches));
+});

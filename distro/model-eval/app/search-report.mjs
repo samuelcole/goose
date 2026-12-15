@@ -15,7 +15,10 @@ const median = (xs) => {
   const s = xs.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
   return s.length ? s[Math.floor(s.length / 2)] : null;
 };
-const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+const mean = (xs) => {
+  const s = xs.filter((x) => Number.isFinite(x));
+  return s.length ? s.reduce((a, b) => a + b, 0) / s.length : null;
+};
 
 export function summarize(rows) {
   const groups = new Map();
@@ -52,7 +55,7 @@ export function summarize(rows) {
   });
 }
 
-function readRows(dir) {
+export function readRows(dir) {
   const rows = [];
   for (const run of readdirSync(dir)) {
     const runDir = join(dir, run);
@@ -72,7 +75,10 @@ function readRows(dir) {
         try {
           const result = JSON.parse(readFileSync(join(runDir, rep, `${row.id}.json`), 'utf8'));
           Object.assign(row, scoreResult(TASKS.find((t) => t.id === row.id), result), measureRun(result));
-        } catch {}
+        } catch (e) {
+          row.rescoreError = `${join(run, rep, `${row.id}.json`)}: ${e.message}`;
+          console.error(`not rescored, kept its first score: ${row.rescoreError}`);
+        }
         rows.push(row);
       }
     }
