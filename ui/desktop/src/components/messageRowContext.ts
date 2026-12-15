@@ -139,6 +139,23 @@ export function deriveMessageRowContexts(
     }
   }
 
+  // The research journey belongs under the turn's answer, so only the last
+  // text-only assistant row before the next typed message gets the trail;
+  // commentary before a tool call ("I'll search for that") doesn't.
+  const answerRows = new Set<number>();
+  let lastAnswerRow = -1;
+  messages.forEach((message, index) => {
+    if (!message.metadata.userVisible) return;
+    const hasText = getTextAndImageContent(message).textContent.trim() !== '';
+    if (message.role === 'user' && hasText) {
+      if (lastAnswerRow >= 0) answerRows.add(lastAnswerRow);
+      lastAnswerRow = -1;
+    } else if (message.role === 'assistant' && hasText && getToolRequests(message).length === 0) {
+      lastAnswerRow = index;
+    }
+  });
+  if (lastAnswerRow >= 0) answerRows.add(lastAnswerRow);
+
   let previousModel: InferenceModel | null = null;
   let request: string | null = null;
   let recalledMemories: RecalledMemory[] = [];
@@ -150,7 +167,9 @@ export function deriveMessageRowContexts(
       request,
       earlierMessages,
       ...(recalledMemories.length > 0 ? { recalledMemories } : {}),
-      ...(searchTrail && searchTrail.searches.length > 0 ? { searchTrail } : {}),
+      ...(answerRows.has(messageIndex) && searchTrail && searchTrail.searches.length > 0
+        ? { searchTrail }
+        : {}),
     };
     const text = message.metadata.userVisible
       ? getTextAndImageContent(message).textContent.trim()

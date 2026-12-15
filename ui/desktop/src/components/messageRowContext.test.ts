@@ -246,7 +246,7 @@ describe('deriveMessageRowContexts turn', () => {
     localStorage.clear();
   });
 
-  it("carries one turn's search trail to the rows after it, until the next turn", () => {
+  it("gives one turn's search trail to that turn's answer, not the next turn's", () => {
     startSearchTrailTurn('s1', 'u1');
     recordSearch(
       's1',
@@ -269,9 +269,35 @@ describe('deriveMessageRowContexts turn', () => {
       message('a3', 'assistant', [{ type: 'text', text: 'Not found.' }]),
     ];
     const contexts = deriveMessageRowContexts(messages, 's1');
-    expect(contexts[1].turn.searchTrail?.searches).toHaveLength(1);
+    expect(contexts[1].turn.searchTrail).toBeUndefined();
     expect(contexts[3].turn.searchTrail?.searches).toHaveLength(1);
     expect(contexts[5].turn.searchTrail).toBeUndefined();
+  });
+
+  it("gives the trail only to the turn's last answer row, not to commentary before a tool call", () => {
+    startSearchTrailTurn('s1', 'u1');
+    recordSearch(
+      's1',
+      { query: 'q' },
+      { object: 'search', searchId: 's-1', search_tool: 'otari', results: [] }
+    );
+    endSearchTrailTurn('s1');
+
+    const messages = [
+      message('u1', 'user', [{ type: 'text', text: 'Who won?' }]),
+      message('a1', 'assistant', [{ type: 'text', text: "I'll search for that." }]),
+      message('a2', 'assistant', [toolRequest('t1')]),
+      message('r1', 'user', [toolResponse('t1', 'done')]),
+      message('a3', 'assistant', [{ type: 'text', text: 'Oscars.org has it.' }]),
+    ];
+    const contexts = deriveMessageRowContexts(messages, 's1');
+    expect(contexts.map((c) => Boolean(c.turn.searchTrail))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
   });
 
   it('omits searchTrail for a session with no recorded searches', () => {
