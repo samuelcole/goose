@@ -47,6 +47,23 @@ describe('summarizeConversation', () => {
       text: `line ${i}`,
     }));
 
+  it('splits a long conversation into equal parts, never a few leftover lines', async () => {
+    const d = deps('{"topic":"Part","points":["Something was discussed."],"nextSteps":[]}');
+    await summarizeConversation(d, conversation, long(705));
+    const sizes = vi
+      .mocked(d.complete)
+      .mock.calls.map(([, prompt]) => (prompt.match(/line \d+/g) ?? []).length);
+    expect(sizes).toHaveLength(7);
+    expect(sizes.reduce((a, b) => a + b, 0)).toBe(705);
+    for (const size of sizes) expect(size).toBeGreaterThanOrEqual(100);
+  });
+
+  it('keeps a conversation a little over one part in one piece', async () => {
+    const d = deps('{"topic":"Part","points":["Something was discussed."],"nextSteps":[]}');
+    await summarizeConversation(d, conversation, long(130));
+    expect(d.complete).toHaveBeenCalledTimes(1);
+  });
+
   it('summarizes a long conversation in parts, with a section for each and the next steps by who', async () => {
     const replies = [
       '{"topic":"Invoices","points":["The first invoice was paid.","Small costs go on the invoice."],"nextSteps":[{"who":"you","what":"Add Linear to the next invoice."}]}',
@@ -78,7 +95,37 @@ describe('summarizeConversation', () => {
     );
   });
 
-  it('keeps at most three points a part, and each next step once', async () => {
+  const points = (n: number) =>
+    JSON.stringify({
+      topic: 'Part',
+      points: Array.from({ length: n }, (_, i) => `Point ${i + 1}.`),
+      nextSteps: [],
+    });
+  const pointsPerSection = (summary: string | undefined) =>
+    (summary ?? '')
+      .split('## ')
+      .slice(1)
+      .map((section) => section.split('\n- ').length - 1);
+
+  it('gives a short meeting more points a part than a long one', async () => {
+    const short = deps(points(9));
+    expect(pointsPerSection(await summarizeConversation(short, conversation, long(279)))).toEqual([
+      5, 5, 5,
+    ]);
+    expect(vi.mocked(short.complete).mock.calls[0][1]).toContain('at most 5 sentences');
+
+    const hourLong = deps(points(9));
+    expect(
+      pointsPerSection(await summarizeConversation(hourLong, conversation, long(705)))
+    ).toEqual([4, 4, 4, 4, 4, 4, 4]);
+  });
+
+  it('covers a ten-minute chat in one part of up to nine points', async () => {
+    const d = deps(points(12));
+    expect(pointsPerSection(await summarizeConversation(d, conversation, long(100)))).toEqual([9]);
+  });
+
+  it('keeps at most three points a part in a two-hour meeting, and each next step once', async () => {
     const replies = [
       '{"topic":"Plans","points":["One.","Two.","Three.","Four."],"nextSteps":[{"who":"you","what":"Cancel the 29th."}]}',
       '{"topic":"Dates","points":["Five."],"nextSteps":[{"who":"you","what":"cancel the 29th"},{"who":"others","what":"Cancel the 29th."}]}',
@@ -87,7 +134,7 @@ describe('summarizeConversation', () => {
       complete: vi.fn(async () => replies.shift() ?? ''),
       retainConversation: vi.fn(async () => undefined),
     };
-    expect(await summarizeConversation(d, conversation, long(150))).toBe(
+    expect(await summarizeConversation(d, conversation, long(1400))).toBe(
       [
         '## Plans',
         '- One.',
