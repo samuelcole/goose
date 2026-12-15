@@ -134,6 +134,31 @@ export function connectionCheckPrompt(
   ].join('\n');
 }
 
+/**
+ * One part of a long conversation, summarized on its own so a small local
+ * model covers all of it; the parts are put together without the model.
+ */
+export function summaryPartPrompt(
+  conversation: ConversationInfo,
+  lines: TranscriptLine[],
+  part: number,
+  parts: number
+): string {
+  return [
+    `A conversation the user let Skink observe just ended, titled ${titleData(conversation)}. Below is part ${part} of ${parts} of what was said. Summarize this part for the user to read later.`,
+    'Only what was actually said: no advice, no opinions, nothing invented.',
+    'You are a software tool, not a person: never claim feelings, and never say you heard or noticed something. Use "you" for the user.',
+    HEARD,
+    '"topic" is a heading of two to five words for what this part was about.',
+    '"points" are up to four short sentences: what was discussed and anything decided, with names, numbers and dates as said.',
+    'Write "you" for the user and "they" or "someone" for anyone else, unless the conversation names them. Never write "the user" or "the speaker".',
+    '"nextSteps" are things someone said would be done. "what" is the action itself, short, starting with a verb ("Move the January 5th meeting to 1 PM"). "who" is "you" when the user said they would do it, "others" when someone else on the call or in the room said they would, and "unclear" otherwise. Leave it empty when nobody said they would do anything.',
+    'Reply with JSON only: {"topic":"<heading>","points":["<sentence>"],"nextSteps":[{"who":"you|others|unclear","what":"<what will be done>"}]}.',
+    '',
+    renderTranscript(lines),
+  ].join('\n');
+}
+
 export function summaryPrompt(conversation: ConversationInfo, lines: TranscriptLine[]): string {
   return [
     `A conversation the user let Skink observe just ended, titled ${titleData(conversation)}. Summarize it for the user to read later.`,

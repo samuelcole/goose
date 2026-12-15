@@ -2,11 +2,27 @@
 // kept as its own memory beside what was said: the long-term entry for a
 // conversation, found again by its conversation id.
 
-import { summaryPrompt } from './prompts';
+import { summaryPartPrompt } from './prompts';
 import type { ConversationInfo, ConversationSource, Recall, TranscriptLine } from './types';
-import { parseSummary } from './verdicts';
+import { parseSummaryPart, type SummaryPart } from './verdicts';
 
 const SUMMARY_PREFIX = 'Summary of ';
+// About ten minutes of a meeting: enough for a small model to cover in full.
+const PART_LINES = 100;
+const WHO = { you: 'You', others: 'The others', unclear: 'Someone' } as const;
+
+function joinParts(parts: SummaryPart[]): string | undefined {
+  const sections = parts
+    .filter((part) => part.points.length > 0)
+    .map((part) => (part.topic ? `${part.topic}: ` : '') + part.points.join(' '));
+  const steps = (['you', 'others', 'unclear'] as const).flatMap((who) =>
+    parts
+      .flatMap((part) => part.nextSteps.filter((s) => s.who === who))
+      .map((s) => `- ${WHO[who]}: ${s.what}`)
+  );
+  const text = [...sections, ...(steps.length ? ['Next steps:', ...steps] : [])].join('\n');
+  return text || undefined;
+}
 
 /** How a conversation's summary is kept, so it can be told apart from what was said. */
 export function summaryMemory(title: string, summary: string): string {
@@ -32,9 +48,17 @@ export async function summarizeConversation(
   lines: TranscriptLine[]
 ): Promise<string | undefined> {
   if (lines.length === 0) return undefined;
-  const summary = parseSummary(
-    await deps.complete('summarize', summaryPrompt(conversation, lines)).catch(() => '')
-  );
+  const count = Math.ceil(lines.length / PART_LINES);
+  const parts: SummaryPart[] = [];
+  for (let i = 0; i < count; i++) {
+    const part = lines.slice(i * PART_LINES, (i + 1) * PART_LINES);
+    const reply = await deps
+      .complete('summarize', summaryPartPrompt(conversation, part, i + 1, count))
+      .catch(() => '');
+    const parsed = parseSummaryPart(reply);
+    if (parsed) parts.push(parsed);
+  }
+  const summary = joinParts(parts);
   if (!summary) return undefined;
   const last = lines[lines.length - 1];
   await deps.retainConversation(

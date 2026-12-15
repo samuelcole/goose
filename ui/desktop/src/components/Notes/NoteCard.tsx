@@ -150,7 +150,7 @@ export default function NoteCard({
         aria-expanded={open}
         onClick={toggle}
       >
-        <p className="text-text-primary">{note.note}</p>
+        <p className="whitespace-pre-line text-text-primary">{note.note}</p>
         {!open && (
           <ul className="mt-2 text-xs text-text-secondary">
             {note.sources.map((source, i) => (
