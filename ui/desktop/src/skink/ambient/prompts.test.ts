@@ -110,7 +110,8 @@ describe('summaryPartPrompt', () => {
       { id: 'c1', title: 'Conversation at 2:00 PM', startedAt: '2026-12-11T19:00:00.000Z' },
       [{ index: 0, at: '2026-12-11T19:00:00.000Z', speaker: 'You', isUser: true, text: 'Okay.' }],
       3,
-      3
+      3,
+      4
     );
     expect(prompt).toContain('"points":[]');
     expect(

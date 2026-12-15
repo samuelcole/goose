@@ -12,7 +12,13 @@ const SUMMARY_PREFIX = 'Summary of ';
 const PART_LINES = 100;
 const WHO = { you: 'You', others: 'The others', unclear: 'Someone' } as const;
 
-const POINTS_PER_PART = 3;
+// The whole summary grows with the square root of the meeting's length, then is
+// shared between its parts: finer for a short call, coarser for a long meeting.
+// 0.85 roughly matches a cloud notetaker on three real meetings (25-57 minutes).
+// Never fewer than three a part, as before, however short the conversation.
+function pointsPerPart(lines: number, parts: number): number {
+  return Math.max(3, Math.ceil(Math.round(0.85 * Math.sqrt(lines)) / parts));
+}
 const sameStep = (what: string) =>
   what
     .toLowerCase()
@@ -34,11 +40,11 @@ function toYou(text: string): string {
 }
 
 /** Sections the note card shows: "## heading" lines and "- point" lines. */
-function joinParts(parts: SummaryPart[]): string | undefined {
+function joinParts(parts: SummaryPart[], perPart: number): string | undefined {
   const sections = parts
     .filter((part) => part.points.length > 0)
     .flatMap((part) => {
-      const points = part.points.slice(0, POINTS_PER_PART).map(toYou);
+      const points = part.points.slice(0, perPart).map(toYou);
       // Points are listed under a heading; without one they read as plain sentences.
       return part.topic
         ? [`## ${part.topic}`, ...points.map((point) => `- ${point}`)]
@@ -82,16 +88,17 @@ export async function summarizeConversation(
   // Equal parts: a few leftover lines on their own got a section of filler.
   const count = Math.max(1, Math.round(lines.length / PART_LINES));
   const cut = (i: number) => Math.round((i * lines.length) / count);
+  const perPart = pointsPerPart(lines.length, count);
   const parts: SummaryPart[] = [];
   for (let i = 0; i < count; i++) {
     const part = lines.slice(cut(i), cut(i + 1));
     const reply = await deps
-      .complete('summarize', summaryPartPrompt(conversation, part, i + 1, count))
+      .complete('summarize', summaryPartPrompt(conversation, part, i + 1, count, perPart))
       .catch(() => '');
     const parsed = parseSummaryPart(reply);
     if (parsed) parts.push(parsed);
   }
-  const summary = joinParts(parts);
+  const summary = joinParts(parts, perPart);
   if (!summary) return undefined;
   const last = lines[lines.length - 1];
   await deps.retainConversation(
