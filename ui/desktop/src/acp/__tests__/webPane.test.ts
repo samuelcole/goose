@@ -1348,6 +1348,101 @@ describe('web pane', () => {
     expect(read.text).toMatch(/bot check/);
   });
 
+  describe("a search engine's own answer", () => {
+    const overview = [
+      'Search Results',
+      'AI Overview',
+      'The best picture frontrunner is The Lantern.',
+      'Web results',
+      'Oscar predictions in every category',
+      'https://news.example › oscars',
+    ].join('\n');
+    const overviewOutline = [
+      '- main [ref=e1]',
+      '  - heading "AI Overview" [level=2] [ref=e2]',
+      '  - text "The best picture frontrunner is The Lantern."',
+      '  - heading "Web results" [level=2] [ref=e3]',
+      '  - link "Oscar predictions in every category" [ref=e4]',
+    ].join('\n');
+    const google = 'https://www.google.com/search?q=oscars+frontrunner&sei=x';
+
+    it("leaves Google's AI Overview out of a read, and says to open a result", async () => {
+      await webPane.attachPagesSession('s1');
+      electronWebPane.read.mockResolvedValueOnce({
+        url: google,
+        title: 'oscars frontrunner - Google Search',
+        text: overview,
+        selection: '',
+      });
+      const read = (await callPaneTool('webpane_read')) as { text: string };
+      expect(read.text).not.toContain('The Lantern');
+      expect(read.text).toContain('Oscar predictions in every category');
+      expect(read.text).toMatch(/search results.*open the result/is);
+    });
+
+    it("leaves Google's AI Overview out of a snapshot, and says to open a result", async () => {
+      await webPane.attachPagesSession('s1');
+      electronWebPane.snapshot.mockResolvedValueOnce({
+        url: google,
+        title: 'oscars frontrunner - Google Search',
+        outline: overviewOutline,
+        truncated: false,
+      });
+      const snap = (await callPaneTool('webpane_snapshot')) as { text: string };
+      expect(snap.text).not.toContain('The Lantern');
+      expect(snap.text).toContain('[ref=e4]');
+      expect(snap.text).toMatch(/search results.*open the result/is);
+    });
+
+    it('says an overview was left out only when one was, and to open a result either way', async () => {
+      await webPane.attachPagesSession('s1');
+      electronWebPane.read.mockResolvedValueOnce({
+        url: google,
+        title: 'pasta - Google Search',
+        text: 'Search Results\nWeb results\nEasy Pasta Recipes',
+        selection: '',
+      });
+      const plain = (await callPaneTool('webpane_read')) as { text: string };
+      expect(plain.text).toMatch(/search results.*open the result/is);
+      expect(plain.text).not.toMatch(/left out/);
+
+      // An overview whose end the read doesn't reach stays in, so the agent is
+      // told not to answer from it rather than that it's gone.
+      electronWebPane.read.mockResolvedValueOnce({
+        url: google,
+        title: 'pasta - Google Search',
+        text: 'Search Results\nAI Overview\nMake garlic pasta in 20 minutes.',
+        selection: '',
+      });
+      const unended = (await callPaneTool('webpane_read')) as { text: string };
+      expect(unended.text).toContain('garlic pasta');
+      expect(unended.text).not.toMatch(/left out/);
+      expect(unended.text).toMatch(/don't answer from (it|the AI Overview)/i);
+    });
+
+    it('reads any other page whole, whatever its headings say', async () => {
+      await webPane.attachPagesSession('s1');
+      electronWebPane.read.mockResolvedValueOnce({
+        url: 'https://blog.example/ai-overview',
+        title: 'What is an AI Overview?',
+        text: overview,
+        selection: '',
+      });
+      const read = (await callPaneTool('webpane_read')) as { text: string };
+      expect(read.text).toContain('The Lantern');
+      expect(read.text).not.toMatch(/search results.*open the result/is);
+
+      electronWebPane.snapshot.mockResolvedValueOnce({
+        url: 'https://blog.example/ai-overview',
+        title: 'What is an AI Overview?',
+        outline: overviewOutline,
+        truncated: false,
+      });
+      const snap = (await callPaneTool('webpane_snapshot')) as { text: string };
+      expect(snap.text).toContain('The Lantern');
+    });
+  });
+
   it('still calls an ordinary error page a wrong address', async () => {
     await webPane.attachPagesSession('s1');
     opensPage({
