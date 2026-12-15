@@ -23,6 +23,8 @@ export interface ListenerDeps {
   onTiming?: (timing: TranscriptionTiming) => void;
   onError?: (error: unknown) => void;
   now?: () => number;
+  /** Mic phrases to leave out, such as those said while Skink's own dictation records. */
+  skipMic?: (startedAt: number, endedAt: number) => boolean;
 }
 
 export function createListener({
@@ -32,6 +34,7 @@ export function createListener({
   onTiming,
   onError,
   now = Date.now,
+  skipMic = () => false,
 }: ListenerDeps) {
   const labeller = createSpeakerLabeller({ onLine });
   const transcriber = createTranscriber({
@@ -52,7 +55,10 @@ export function createListener({
   const open = async (source: AudioSource) => {
     const cutter = createPhraseCutter({
       sampleRate: SAMPLE_RATE,
-      onPhrase: (phrase) => transcriber.add(source, phrase),
+      onPhrase: (phrase) => {
+        if (source === 'mic' && skipMic(phrase.startedAt, phrase.endedAt)) return;
+        transcriber.add(source, phrase);
+      },
     });
     const startedAt = now();
     let samples = 0;

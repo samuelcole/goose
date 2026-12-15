@@ -97,6 +97,7 @@ describe('createConversationKeeper', () => {
       onConversation: (c) => heard.push(c),
       onError: (e) => errors.push(e),
       newId: () => 'c9',
+      isConversation: () => true,
     });
     keeper.take(line(0, 'One.'));
     keeper.take(line(1, 'Two.'));
@@ -139,7 +140,8 @@ describe('createConversationKeeper, with what counts as a conversation', () => {
       lagMs: 10_000,
       tickMs: 1_000,
     });
-    for (let i = 0; i < 4; i++) k.take(line(i * 5, 'Open my calendar.', 'Someone in the room', false));
+    for (let i = 0; i < 4; i++)
+      k.take(line(i * 5, 'Open my calendar.', 'Someone in the room', false));
     vi.setSystemTime(t0 + 15_000);
     await vi.advanceTimersByTimeAsync(80_000);
     k.stop();

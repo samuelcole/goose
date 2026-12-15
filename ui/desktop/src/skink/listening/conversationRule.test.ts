@@ -13,8 +13,12 @@ const said = (s: number, speaker: string): SpokenLine => ({
 
 describe('soundsLikeConversation', () => {
   it('counts a call with back and forth: the user, the others, the user again', () => {
-    expect(soundsLikeConversation([said(0, SPEAKER.you), said(5, SPEAKER.call), said(9, SPEAKER.you)])).toBe(true);
-    expect(soundsLikeConversation([said(0, SPEAKER.call), said(5, SPEAKER.you), said(9, SPEAKER.call)])).toBe(true);
+    expect(
+      soundsLikeConversation([said(0, SPEAKER.you), said(5, SPEAKER.call), said(9, SPEAKER.you)])
+    ).toBe(true);
+    expect(
+      soundsLikeConversation([said(0, SPEAKER.call), said(5, SPEAKER.you), said(9, SPEAKER.call)])
+    ).toBe(true);
   });
 
   it('does not count one command and one spoken reply, as with a voice tool', () => {
@@ -37,7 +41,9 @@ describe('soundsLikeConversation', () => {
   });
 
   it('needs both the length and the lines for the mic alone', () => {
-    expect(soundsLikeConversation(Array.from({ length: 8 }, (_, i) => said(i * 5, SPEAKER.room)))).toBe(false);
+    expect(
+      soundsLikeConversation(Array.from({ length: 8 }, (_, i) => said(i * 5, SPEAKER.room)))
+    ).toBe(false);
     expect(soundsLikeConversation([said(0, SPEAKER.room), said(300, SPEAKER.room)])).toBe(false);
   });
 });

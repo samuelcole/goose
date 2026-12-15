@@ -18,6 +18,7 @@ import { getMemoryBridge } from '../memory/memoryBridge';
 import { openAudioSource } from './audioSources';
 import { createConversationKeeper, type HeardConversation } from './conversationKeeper';
 import { createListener } from './listener';
+import { wasDictating } from './dictationTimes';
 import { createListeningSession, type ListeningState } from './listeningSession';
 import { readySpeechModel } from './speechModel';
 
@@ -68,6 +69,7 @@ function startSession(
         openSource: openAudioSource,
         transcribe: (wav) => transcribeDictation(wav, 'audio/wav', 'local'),
         onLine,
+        skipMic: wasDictating,
       }),
     createKeeper: () =>
       createConversationKeeper({

@@ -2,10 +2,13 @@
 // conversations by silence, kept in memory a few at a time as they come (so
 // quitting mid-conversation loses nothing), and each conversation is
 // summarized when it ends. Memory keeps them only when memory is on.
+// A stretch that doesn't sound like a conversation (dictating to a voice
+// tool, a video playing) is held back, and dropped if it never does.
 
 import { createConversationSplitter } from '../ambient/conversationSplitter';
 import { summarizeConversation } from '../ambient/conversationSummary';
 import { conversationMemories } from '../ambient/replay';
+import { soundsLikeConversation } from './conversationRule';
 import type {
   ConversationEvent,
   ConversationInfo,
@@ -32,6 +35,7 @@ export interface ConversationKeeperDeps {
   /** How far behind transcription may run before quiet counts as the end. */
   lagMs?: number;
   tickMs?: number;
+  isConversation?: (lines: TranscriptLine[]) => boolean;
 }
 
 const SPAN = 3;
@@ -45,8 +49,12 @@ export function createConversationKeeper({
   gapMs,
   lagMs = 60_000,
   tickMs = 15_000,
+  isConversation = soundsLikeConversation,
 }: ConversationKeeperDeps) {
-  const open = new Map<string, { lines: TranscriptLine[]; pending: TranscriptLine[] }>();
+  const open = new Map<
+    string,
+    { lines: TranscriptLine[]; pending: TranscriptLine[]; counts: boolean }
+  >();
 
   const keep = async (conversation: ConversationInfo, lines: TranscriptLine[]) => {
     for (const memory of conversationMemories(conversation, lines, SPAN)) {
@@ -60,7 +68,8 @@ export function createConversationKeeper({
   const handle = async (event: ConversationEvent) => {
     const { conversation } = event;
     if (event.type === 'conversation.started') {
-      if (!open.has(conversation.id)) open.set(conversation.id, { lines: [], pending: [] });
+      if (!open.has(conversation.id))
+        open.set(conversation.id, { lines: [], pending: [], counts: false });
       return;
     }
     const state = open.get(conversation.id);
@@ -68,9 +77,12 @@ export function createConversationKeeper({
     if (event.type === 'conversation.segment') {
       state.lines.push(...event.lines);
       state.pending.push(...event.lines);
+      if (!state.counts) state.counts = isConversation(state.lines);
+      if (!state.counts) return;
       while (state.pending.length >= SPAN) await keep(conversation, state.pending.splice(0, SPAN));
       return;
     }
+    if (!state.counts) return;
     if (state.pending.length > 0) await keep(conversation, state.pending.splice(0));
     const summary = await summarizeConversation(
       { complete, retainConversation },

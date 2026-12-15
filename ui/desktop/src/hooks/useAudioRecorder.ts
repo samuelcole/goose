@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { noteDictation } from '../skink/listening/dictationTimes';
 import { getDictationConfig, transcribeDictation } from '../acp/dictation';
 import { useConfig } from '../components/ConfigContext';
 import type { DictationProvider } from '../types/dictation';
@@ -107,6 +108,7 @@ function blobToBase64(blob: Blob): Promise<string> {
 
 export const useAudioRecorder = ({ onTranscription, onError }: UseAudioRecorderOptions) => {
   const [isRecording, setIsRecording] = useState(false);
+  useEffect(() => noteDictation(isRecording), [isRecording]);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [isEnabled, setIsEnabled] = useState(false);
   const [provider, setProvider] = useState<DictationProvider | null>(null);
