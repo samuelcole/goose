@@ -144,6 +144,7 @@ describe('SuggestedLocalModel', () => {
     await screen.findByRole('button', { name: `Use ${plainName}` });
     expect(screen.getByRole('button', { name: /Download and use/i })).toBeInTheDocument();
     expect(screen.getByText(suggestion.model.name, { exact: false })).toBeInTheDocument();
+    expect(screen.getAllByText('Web searches go to Keenable, a search service.')).toHaveLength(1);
   });
 
   it('does not offer an Ollama model that is not on the allowlist', async () => {
