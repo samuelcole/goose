@@ -12,11 +12,22 @@ describe('isNonSpeech', () => {
     '...',
     'Thank you.',
     ' you ',
+    'Click, click.',
+    'Tick tock, tick.',
+    'Tap tap tap.',
+    'Um.',
+    'Hmm, uh.',
+    'Clicking.',
   ])('treats %j as not speech', (text) => expect(isNonSpeech(text)).toBe(true));
 
-  it.each(['Thank you for sending the draft.', 'We ship on Friday.', 'No.'])('keeps %j', (text) =>
-    expect(isNonSpeech(text)).toBe(false)
-  );
+  it.each([
+    'Thank you for sending the draft.',
+    'We ship on Friday.',
+    'No.',
+    'Click the blue button.',
+    'Um, I think so.',
+    'Okay.',
+  ])('keeps %j', (text) => expect(isNonSpeech(text)).toBe(false));
 });
 
 describe('createSpeakerLabeller', () => {

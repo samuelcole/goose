@@ -63,4 +63,43 @@ describe('createPhraseCutter', () => {
     cutter.flush(at);
     expect(phrases).toHaveLength(0);
   });
+
+  it('makes no phrase from typing: many short clicks with no sustained sound', () => {
+    // 8 ms chunks, as the audio worklet sends them; a key click is loud for about 16 ms.
+    const tick = (RATE * 8) / 1000;
+    const phrases: Phrase[] = [];
+    const cutter = createPhraseCutter({ sampleRate: RATE, onPhrase: (p) => phrases.push(p) });
+    let at = 0;
+    for (let key = 0; key < 40; key++) {
+      for (let i = 0; i < 12; i++) {
+        cutter.push(new Float32Array(tick).fill(i < 2 ? 0.3 : 0), at);
+        at += 8;
+      }
+    }
+    cutter.flush(at);
+    expect(phrases).toEqual([]);
+  });
+
+  it('still makes a phrase from speech arriving in small chunks', () => {
+    const tick = (RATE * 8) / 1000;
+    const phrases: Phrase[] = [];
+    const cutter = createPhraseCutter({ sampleRate: RATE, onPhrase: (p) => phrases.push(p) });
+    let at = 0;
+    // Three syllables of 160 ms with short gaps, then a pause.
+    const parts: [number, number][] = [
+      [0.2, 160],
+      [0, 40],
+      [0.2, 160],
+      [0, 40],
+      [0.2, 160],
+      [0, 1000],
+    ];
+    for (const [level, partMs] of parts) {
+      for (let ms = 0; ms < partMs; ms += 8) {
+        cutter.push(new Float32Array(tick).fill(level), at);
+        at += 8;
+      }
+    }
+    expect(phrases).toHaveLength(1);
+  });
 });
