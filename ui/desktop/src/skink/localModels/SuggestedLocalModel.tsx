@@ -400,7 +400,9 @@ export default function SuggestedLocalModel({
           {suggestion.model.name}
         </span>
         <p className="text-text-muted text-sm mt-1">{intl.formatMessage(i18n.runsPrivately)}</p>
-        <p className="text-text-muted text-sm">{intl.formatMessage(i18n.searchesGoToKeenable)}</p>
+        {!ollamaModel && (
+          <p className="text-text-muted text-sm">{intl.formatMessage(i18n.searchesGoToKeenable)}</p>
+        )}
         <p className="text-text-muted text-sm">
           {intl.formatMessage(i18n.downloadSize, {
             size: formatGB(suggestion.model.downloadBytes),
