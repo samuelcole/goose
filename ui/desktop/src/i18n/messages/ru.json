@@ -3132,10 +3132,10 @@
     "defaultMessage": "Удалить конфигурацию"
   },
   "providerConfigurationModal.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "Веб-поиск выполняется через Keenable — поисковый сервис."
   },
   "providerConfigurationModal.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Веб-поиск выполняется через Otari."
   },
   "providerConfigurationModal.seeDocumentation": {
     "defaultMessage": "Подробнее см. в <link>документации</link>."
@@ -3201,10 +3201,10 @@
     "defaultMessage": "Выбрано, потому что этот компьютер справится."
   },
   "providerSelector.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "Веб-поиск выполняется через Keenable — поисковый сервис."
   },
   "providerSelector.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Веб-поиск выполняется через Otari."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Выберите провайдера"
@@ -3618,28 +3618,28 @@
     "defaultMessage": "Файлы YAML"
   },
   "researchJourney.noUsefulResults": {
-    "defaultMessage": "No useful results"
+    "defaultMessage": "Нет полезных результатов"
   },
   "researchJourney.quoted": {
-    "defaultMessage": "“{text}”"
+    "defaultMessage": "«{text}»"
   },
   "researchJourney.searchLine": {
-    "defaultMessage": "{count,plural,one{Searched for “{query}” — # result} other{Searched for “{query}” — # results} =0{Searched for “{query}” — no results}}"
+    "defaultMessage": "{count,plural,one{Поиск «{query}» — # результат} other{Поиск «{query}» — # результатов} =0{Поиск «{query}» — нет результатов}}"
   },
   "researchJourney.statusBlocked": {
-    "defaultMessage": "Needed sign-in"
+    "defaultMessage": "Требовался вход"
   },
   "researchJourney.statusCited": {
-    "defaultMessage": "Cited"
+    "defaultMessage": "Процитировано"
   },
   "researchJourney.statusNotFound": {
-    "defaultMessage": "Page not found"
+    "defaultMessage": "Страница не найдена"
   },
   "researchJourney.statusOpened": {
-    "defaultMessage": "Opened"
+    "defaultMessage": "Открыто"
   },
   "researchJourney.toggle": {
-    "defaultMessage": "{searches,plural,one{{pages,plural,one{How this was found · {searches, number} search, # page} other{How this was found · {searches, number} search, # pages}}} other{{pages,plural,one{How this was found · {searches, number} searches, # page} other{How this was found · {searches, number} searches, # pages}}}}"
+    "defaultMessage": "{searches,plural,one{{pages,plural,one{Как это было найдено · {searches, number} поиск, # страница} other{Как это было найдено · {searches, number} поиск, # страниц}}} other{{pages,plural,one{Как это было найдено · {searches, number} поисков, # страница} other{Как это было найдено · {searches, number} поисков, # страниц}}}}"
   },
   "resetProviderSection.resetButton": {
     "defaultMessage": "Сбросить провайдера и модель"
@@ -4887,7 +4887,7 @@
     "defaultMessage": "Веб-поиск выполняется через Keenable — поисковый сервис."
   },
   "skinkLocalModels.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Веб-поиск выполняется через Otari."
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Начало скачивания..."
@@ -5100,10 +5100,10 @@
     "defaultMessage": "Рекомендуется"
   },
   "switchModelModal.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "Веб-поиск выполняется через Keenable — поисковый сервис."
   },
   "switchModelModal.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Веб-поиск выполняется через Otari."
   },
   "switchModelModal.selectEffortLevel": {
     "defaultMessage": "Выберите уровень усилия"

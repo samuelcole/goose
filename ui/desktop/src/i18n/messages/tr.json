@@ -3132,10 +3132,10 @@
     "defaultMessage": "Yapılandırmayı Kaldır"
   },
   "providerConfigurationModal.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "Web aramaları bir arama hizmeti olan Keenable'a gider."
   },
   "providerConfigurationModal.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Web aramaları Otari'ye gider."
   },
   "providerConfigurationModal.seeDocumentation": {
     "defaultMessage": "Daha fazla ayrıntı için <link>belgelere</link> bakın."
@@ -3201,10 +3201,10 @@
     "defaultMessage": "Bu bilgisayar çalıştırabildiği için seçildi."
   },
   "providerSelector.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "Web aramaları bir arama hizmeti olan Keenable'a gider."
   },
   "providerSelector.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Web aramaları Otari'ye gider."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Bir sağlayıcı seçin"
@@ -3618,28 +3618,28 @@
     "defaultMessage": "YAML Dosyaları"
   },
   "researchJourney.noUsefulResults": {
-    "defaultMessage": "No useful results"
+    "defaultMessage": "Yararlı sonuç yok"
   },
   "researchJourney.quoted": {
     "defaultMessage": "“{text}”"
   },
   "researchJourney.searchLine": {
-    "defaultMessage": "{count,plural,one{Searched for “{query}” — # result} other{Searched for “{query}” — # results} =0{Searched for “{query}” — no results}}"
+    "defaultMessage": "{count,plural,other{“{query}” arandı — # sonuç} =0{“{query}” arandı — sonuç yok}}"
   },
   "researchJourney.statusBlocked": {
-    "defaultMessage": "Needed sign-in"
+    "defaultMessage": "Oturum açma gerekliydi"
   },
   "researchJourney.statusCited": {
-    "defaultMessage": "Cited"
+    "defaultMessage": "Alıntılandı"
   },
   "researchJourney.statusNotFound": {
-    "defaultMessage": "Page not found"
+    "defaultMessage": "Sayfa bulunamadı"
   },
   "researchJourney.statusOpened": {
-    "defaultMessage": "Opened"
+    "defaultMessage": "Açıldı"
   },
   "researchJourney.toggle": {
-    "defaultMessage": "{searches,plural,one{{pages,plural,one{How this was found · {searches, number} search, # page} other{How this was found · {searches, number} search, # pages}}} other{{pages,plural,one{How this was found · {searches, number} searches, # page} other{How this was found · {searches, number} searches, # pages}}}}"
+    "defaultMessage": "{searches,plural,other{{pages,plural,other{Bu nasıl bulundu · {searches, number} arama, # sayfa}}}}"
   },
   "resetProviderSection.resetButton": {
     "defaultMessage": "Sağlayıcıyı ve Modeli Sıfırla"
@@ -4887,7 +4887,7 @@
     "defaultMessage": "Web aramaları bir arama hizmeti olan Keenable'a gider."
   },
   "skinkLocalModels.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Web aramaları Otari'ye gider."
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "İndirme başlatılıyor..."
@@ -5100,10 +5100,10 @@
     "defaultMessage": "Önerilen"
   },
   "switchModelModal.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "Web aramaları bir arama hizmeti olan Keenable'a gider."
   },
   "switchModelModal.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "Web aramaları Otari'ye gider."
   },
   "switchModelModal.selectEffortLevel": {
     "defaultMessage": "Çaba düzeyini seçin"

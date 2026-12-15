@@ -3132,10 +3132,10 @@
     "defaultMessage": "구성 제거"
   },
   "providerConfigurationModal.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "웹 검색은 검색 서비스인 Keenable로 전송됩니다."
   },
   "providerConfigurationModal.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "웹 검색은 Otari로 전송됩니다."
   },
   "providerConfigurationModal.seeDocumentation": {
     "defaultMessage": "자세한 내용은 <link>문서</link>를 참조하세요."
@@ -3201,10 +3201,10 @@
     "defaultMessage": "이 컴퓨터에서 실행할 수 있어서 선택했습니다."
   },
   "providerSelector.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "웹 검색은 검색 서비스인 Keenable로 전송됩니다."
   },
   "providerSelector.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "웹 검색은 Otari로 전송됩니다."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "제공업체 선택"
@@ -3618,28 +3618,28 @@
     "defaultMessage": "YAML 파일"
   },
   "researchJourney.noUsefulResults": {
-    "defaultMessage": "No useful results"
+    "defaultMessage": "유용한 결과 없음"
   },
   "researchJourney.quoted": {
     "defaultMessage": "“{text}”"
   },
   "researchJourney.searchLine": {
-    "defaultMessage": "{count,plural,one{Searched for “{query}” — # result} other{Searched for “{query}” — # results} =0{Searched for “{query}” — no results}}"
+    "defaultMessage": "{count,plural,other{“{query}” 검색 — 결과 #개} =0{“{query}” 검색 — 결과 없음}}"
   },
   "researchJourney.statusBlocked": {
-    "defaultMessage": "Needed sign-in"
+    "defaultMessage": "로그인 필요"
   },
   "researchJourney.statusCited": {
-    "defaultMessage": "Cited"
+    "defaultMessage": "인용됨"
   },
   "researchJourney.statusNotFound": {
-    "defaultMessage": "Page not found"
+    "defaultMessage": "페이지를 찾을 수 없음"
   },
   "researchJourney.statusOpened": {
-    "defaultMessage": "Opened"
+    "defaultMessage": "열람됨"
   },
   "researchJourney.toggle": {
-    "defaultMessage": "{searches,plural,one{{pages,plural,one{How this was found · {searches, number} search, # page} other{How this was found · {searches, number} search, # pages}}} other{{pages,plural,one{How this was found · {searches, number} searches, # page} other{How this was found · {searches, number} searches, # pages}}}}"
+    "defaultMessage": "{searches,plural,other{{pages,plural,other{어떻게 찾았는지 · 검색 {searches, number}회, 페이지 #개}}}}"
   },
   "resetProviderSection.resetButton": {
     "defaultMessage": "제공업체 및 모델 초기화"
@@ -4887,7 +4887,7 @@
     "defaultMessage": "웹 검색은 검색 서비스인 Keenable로 전송됩니다."
   },
   "skinkLocalModels.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "웹 검색은 Otari로 전송됩니다."
   },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "다운로드 시작 중..."
@@ -5100,10 +5100,10 @@
     "defaultMessage": "추천"
   },
   "switchModelModal.searchesGoToKeenable": {
-    "defaultMessage": "Web searches go to Keenable, a search service."
+    "defaultMessage": "웹 검색은 검색 서비스인 Keenable로 전송됩니다."
   },
   "switchModelModal.searchesGoToOtari": {
-    "defaultMessage": "Web searches go to Otari."
+    "defaultMessage": "웹 검색은 Otari로 전송됩니다."
   },
   "switchModelModal.selectEffortLevel": {
     "defaultMessage": "추론 강도 선택"
