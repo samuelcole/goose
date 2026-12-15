@@ -5,14 +5,28 @@ import { createLocalCompleter } from './localComplete';
 const GEMMA = SUGGESTED_LOCAL_MODELS[0].spec;
 const model = (id: string, state = 'Downloaded') => ({ id, status: { state } });
 
+const NEMOTRON = 'nvidia/some-nemotron-GGUF:Q4_K_M';
+
 function setup(
   models = [model(GEMMA)],
-  reply: () => Promise<{ text: string }> = async () => ({ text: '{"summary":"ok"}' })
+  reply: () => Promise<{ text: string }> = async () => ({ text: '{"summary":"ok"}' }),
+  configured: () => Promise<{ providerId: string | null; modelId: string | null }> = async () => ({
+    providerId: 'openai',
+    modelId: 'gpt-5',
+  })
 ) {
   const complete = vi.fn(reply);
   const listModels = vi.fn(async () => models);
-  return { complete, listModels, completeLocally: createLocalCompleter({ complete, listModels }) };
+  const configuredModel = vi.fn(configured);
+  return {
+    complete,
+    listModels,
+    completeLocally: createLocalCompleter({ complete, listModels, configuredModel }),
+  };
 }
+
+const askedFor = (complete: ReturnType<typeof setup>['complete']) =>
+  complete.mock.calls.map(([request]) => request.localModel);
 
 afterEach(() => vi.useRealTimers());
 
@@ -26,10 +40,47 @@ describe('createLocalCompleter', () => {
     });
   });
 
-  it('stays silent, and asks nothing, when no suggested model is downloaded', async () => {
+  it('uses the chat model the user chose when it is a downloaded local model', async () => {
+    const { complete, completeLocally } = setup(
+      [model(GEMMA), model(NEMOTRON)],
+      undefined,
+      async () => ({
+        providerId: 'local',
+        modelId: NEMOTRON,
+      })
+    );
+    await completeLocally('summarize', 'x');
+    expect(askedFor(complete)).toEqual([NEMOTRON]);
+  });
+
+  it("uses a suggested model when the chosen local model isn't downloaded", async () => {
+    const { complete, completeLocally } = setup(
+      [model(GEMMA), model(NEMOTRON, 'Downloading')],
+      undefined,
+      async () => ({ providerId: 'local', modelId: NEMOTRON })
+    );
+    await completeLocally('summarize', 'x');
+    expect(askedFor(complete)).toEqual([GEMMA]);
+  });
+
+  it('uses a suggested model when reading the chosen model fails', async () => {
+    const { complete, completeLocally } = setup(undefined, undefined, async () => {
+      throw new Error('goose is restarting');
+    });
+    await completeLocally('summarize', 'x');
+    expect(askedFor(complete)).toEqual([GEMMA]);
+  });
+
+  it('uses any downloaded local model when no suggested one is', async () => {
+    const { complete, completeLocally } = setup([model(GEMMA, 'Downloading'), model(NEMOTRON)]);
+    await completeLocally('summarize', 'x');
+    expect(askedFor(complete)).toEqual([NEMOTRON]);
+  });
+
+  it('stays silent, and asks nothing, when no local model is downloaded', async () => {
     const { complete, completeLocally } = setup([
       model(GEMMA, 'Downloading'),
-      model('someone/else-GGUF:Q8_0'),
+      model(NEMOTRON, 'NotDownloaded'),
     ]);
     await expect(completeLocally('judge', 'x')).resolves.toBe('');
     expect(complete).not.toHaveBeenCalled();
