@@ -53,6 +53,19 @@ describe('createLocalCompleter', () => {
     expect(askedFor(complete)).toEqual([NEMOTRON]);
   });
 
+  it('ignores a chat model from another provider, even one named like a downloaded local model', async () => {
+    const { complete, completeLocally } = setup(
+      [model(GEMMA), model(NEMOTRON)],
+      undefined,
+      async () => ({
+        providerId: 'openrouter',
+        modelId: NEMOTRON,
+      })
+    );
+    await completeLocally('summarize', 'x');
+    expect(askedFor(complete)).toEqual([GEMMA]);
+  });
+
   it("uses a suggested model when the chosen local model isn't downloaded", async () => {
     const { complete, completeLocally } = setup(
       [model(GEMMA), model(NEMOTRON, 'Downloading')],
