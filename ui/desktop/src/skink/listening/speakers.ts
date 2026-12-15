@@ -22,6 +22,10 @@ const HALLUCINATIONS = new Set([
   'thanks for watching',
   'thank you for watching',
   'subtitles by the amara org community',
+  // Heard in real meetings, over typing and near-silence.
+  'i m going to use the same method as the previous one',
+  'let s try to use the same method as before',
+  'i m going to use the same tool to create a new layer',
 ]);
 
 const normalize = (text: string) =>

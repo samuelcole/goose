@@ -11,16 +11,32 @@ const SUMMARY_PREFIX = 'Summary of ';
 const PART_LINES = 100;
 const WHO = { you: 'You', others: 'The others', unclear: 'Someone' } as const;
 
+const POINTS_PER_PART = 3;
+const sameStep = (what: string) =>
+  what
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+/** Sections the note card shows: "## heading" lines and "- point" lines. */
 function joinParts(parts: SummaryPart[]): string | undefined {
   const sections = parts
     .filter((part) => part.points.length > 0)
-    .map((part) => (part.topic ? `${part.topic}: ` : '') + part.points.join(' '));
-  const steps = (['you', 'others', 'unclear'] as const).flatMap((who) =>
-    parts
+    .flatMap((part) => {
+      const points = part.points.slice(0, POINTS_PER_PART);
+      // Points are listed under a heading; without one they read as plain sentences.
+      return part.topic
+        ? [`## ${part.topic}`, ...points.map((point) => `- ${point}`)]
+        : [points.join(' ')];
+    });
+  const steps = (['you', 'others', 'unclear'] as const).flatMap((who) => {
+    const seen = new Set<string>();
+    return parts
       .flatMap((part) => part.nextSteps.filter((s) => s.who === who))
-      .map((s) => `- ${WHO[who]}: ${s.what}`)
-  );
-  const text = [...sections, ...(steps.length ? ['Next steps:', ...steps] : [])].join('\n');
+      .filter((s) => !seen.has(sameStep(s.what)) && seen.add(sameStep(s.what)))
+      .map((s) => `- ${WHO[who]}: ${s.what}`);
+  });
+  const text = [...sections, ...(steps.length ? ['## Next steps', ...steps] : [])].join('\n');
   return text || undefined;
 }
 

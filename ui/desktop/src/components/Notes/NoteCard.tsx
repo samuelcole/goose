@@ -85,6 +85,30 @@ function useAge(at: string): string {
 
 type Summary = { state: 'loading' } | { state: 'done'; text?: string };
 
+/** A note's text: "## " lines as headings, "- " lines as points, other lines as they are. */
+function NoteText({ text }: { text: string }) {
+  return (
+    <p className="text-text-primary">
+      {text.split('\n').map((line, i) =>
+        line.startsWith('## ') ? (
+          <span key={i} className="mt-2 block font-semibold first:mt-0">
+            {line.slice(3)}
+          </span>
+        ) : line.startsWith('- ') ? (
+          <span key={i} className="flex gap-1.5 pl-1">
+            <span aria-hidden="true">•</span>
+            <span className="block">{line.slice(2)}</span>
+          </span>
+        ) : (
+          <span key={i} className="block">
+            {line}
+          </span>
+        )
+      )}
+    </p>
+  );
+}
+
 export default function NoteCard({
   note,
   summaryFor,
@@ -150,7 +174,7 @@ export default function NoteCard({
         aria-expanded={open}
         onClick={toggle}
       >
-        <p className="whitespace-pre-line text-text-primary">{note.note}</p>
+        <NoteText text={note.note} />
         {!open && (
           <ul className="mt-2 text-xs text-text-secondary">
             {note.sources.map((source, i) => (
@@ -178,11 +202,13 @@ export default function NoteCard({
                     <div className="text-xs font-medium text-text-secondary">
                       {intl.formatMessage(i18n.summary)}
                     </div>
-                    <p className="text-text-primary">
-                      {summary?.state === 'done'
-                        ? (summary.text ?? intl.formatMessage(i18n.noSummary))
-                        : intl.formatMessage(i18n.loadingSummary)}
-                    </p>
+                    <NoteText
+                      text={
+                        summary?.state === 'done'
+                          ? (summary.text ?? intl.formatMessage(i18n.noSummary))
+                          : intl.formatMessage(i18n.loadingSummary)
+                      }
+                    />
                   </div>
                 )}
                 {said && (
