@@ -38,12 +38,17 @@ beforeEach(() => {
   (window.electron as unknown as { localModels: typeof localModels }).localModels = localModels;
 });
 
-function renderPicker() {
+function renderPicker({ otariConnected = false }: { otariConnected?: boolean } = {}) {
   const onConfigured = vi.fn();
   const onChooseOtari = vi.fn();
-  render(<SuggestedLocalModel onConfigured={onConfigured} onChooseOtari={onChooseOtari} />, {
-    wrapper: IntlTestWrapper,
-  });
+  render(
+    <SuggestedLocalModel
+      onConfigured={onConfigured}
+      onChooseOtari={onChooseOtari}
+      otariConnected={otariConnected}
+    />,
+    { wrapper: IntlTestWrapper }
+  );
   return { onConfigured, onChooseOtari, user: userEvent.setup() };
 }
 
@@ -258,6 +263,38 @@ describe('SuggestedLocalModel', () => {
 
     await user.click(await screen.findByRole('button', { name: /Cancel Download/i }));
     expect(await screen.findByRole('button', { name: /Download and use/i })).toBeInTheDocument();
+  });
+
+  it('says searches go to Otari instead of Keenable, when Otari is already connected', async () => {
+    const suggestion = chooseSuggestion(FITS_LARGEST);
+    if (suggestion.kind !== 'suggest') throw new Error('expected a fitting suggestion');
+    renderPicker({ otariConnected: true });
+
+    expect(await screen.findByText('Web searches go to Otari.')).toBeInTheDocument();
+    expect(screen.queryByText(/go to Keenable/)).not.toBeInTheDocument();
+  });
+
+  it('says Otari, not Keenable, for an already-downloaded model when Otari is connected', async () => {
+    const suggestion = chooseSuggestion(FITS_LARGEST);
+    if (suggestion.kind !== 'suggest') throw new Error('expected a fitting suggestion');
+    localInference.listLocalModels.mockResolvedValue([
+      { id: suggestion.model.spec, status: { state: 'Downloaded' } },
+    ]);
+    renderPicker({ otariConnected: true });
+
+    await screen.findByText(/Already downloaded/i);
+    expect(screen.getByText('Web searches go to Otari.')).toBeInTheDocument();
+    expect(screen.queryByText(/go to Keenable/)).not.toBeInTheDocument();
+  });
+
+  it('says Otari, not Keenable, for an Ollama model already here, when Otari is connected', async () => {
+    const [allowed] = Object.entries(OLLAMA_ALLOWLIST)[0];
+    localModels.ollamaModels.mockResolvedValue([allowed]);
+    renderPicker({ otariConnected: true });
+
+    await screen.findByText('Already on this computer.');
+    expect(screen.getByText('Web searches go to Otari.')).toBeInTheDocument();
+    expect(screen.queryByText(/go to Keenable/)).not.toBeInTheDocument();
   });
 
   it('uses a check it was handed instead of checking this computer again', async () => {

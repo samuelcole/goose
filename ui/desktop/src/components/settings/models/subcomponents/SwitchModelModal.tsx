@@ -30,6 +30,7 @@ import { getPredefinedModelsFromEnv, shouldShowPredefinedModels } from '../prede
 import type { ProviderDetails, ProviderType, ThinkingEffort } from '../../../../types/providers';
 import { trackModelChanged } from '../../../../utils/analytics';
 import { addToRecentModels } from '../../../../utils/recentModels';
+import { useSavedOtari } from '../../../../skink/otari/useSavedOtari';
 
 const i18n = defineMessages({
   thinkingEffortOff: {
@@ -79,6 +80,14 @@ const i18n = defineMessages({
   description: {
     id: 'switchModelModal.description',
     defaultMessage: 'Select a provider and model to use for your conversations.',
+  },
+  searchesGoToKeenable: {
+    id: 'switchModelModal.searchesGoToKeenable',
+    defaultMessage: 'Web searches go to Keenable, a search service.',
+  },
+  searchesGoToOtari: {
+    id: 'switchModelModal.searchesGoToOtari',
+    defaultMessage: 'Web searches go to Otari.',
   },
   chooseModel: {
     id: 'switchModelModal.chooseModel',
@@ -307,6 +316,7 @@ export const SwitchModelModal = ({
   const [providerErrors, setProviderErrors] = useState<Record<string, string>>({});
   const [providerWarnings, setProviderWarnings] = useState<Record<string, string>>({});
   const [activeProvidersList, setActiveProvidersList] = useState<ProviderDetails[]>([]);
+  const otari = useSavedOtari(activeProvidersList);
   const fetchedProviders = useRef<Set<string>>(new Set());
   const reasoningRequestId = useRef(0);
   const [thinkingEffort, setThinkingEffort] = useState<ThinkingEffort | null>(null);
@@ -748,6 +758,9 @@ export const SwitchModelModal = ({
             {titleOverride || intl.formatMessage(i18n.title)}
           </DialogTitle>
           <DialogDescription>{intl.formatMessage(i18n.description)}</DialogDescription>
+          <p className="text-sm text-text-muted">
+            {intl.formatMessage(otari.saved ? i18n.searchesGoToOtari : i18n.searchesGoToKeenable)}
+          </p>
         </DialogHeader>
 
         <div className="flex flex-col gap-4 py-4">

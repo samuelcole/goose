@@ -3131,6 +3131,12 @@
   "providerConfigurationModal.removeConfiguration": {
     "defaultMessage": "Hapus Konfigurasi"
   },
+  "providerConfigurationModal.searchesGoToKeenable": {
+    "defaultMessage": "Web searches go to Keenable, a search service."
+  },
+  "providerConfigurationModal.searchesGoToOtari": {
+    "defaultMessage": "Web searches go to Otari."
+  },
   "providerConfigurationModal.seeDocumentation": {
     "defaultMessage": "Lihat <link>dokumentasi</link> untuk detail selengkapnya."
   },
@@ -3193,6 +3199,12 @@
   },
   "providerSelector.pickedLocal": {
     "defaultMessage": "Dipilih karena komputer ini bisa menjalankannya."
+  },
+  "providerSelector.searchesGoToKeenable": {
+    "defaultMessage": "Web searches go to Keenable, a search service."
+  },
+  "providerSelector.searchesGoToOtari": {
+    "defaultMessage": "Web searches go to Otari."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Pilih penyedia"
@@ -4874,6 +4886,9 @@
   "skinkLocalModels.searchesGoToKeenable": {
     "defaultMessage": "Pencarian web dikirim ke Keenable, sebuah layanan pencarian."
   },
+  "skinkLocalModels.searchesGoToOtari": {
+    "defaultMessage": "Web searches go to Otari."
+  },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Memulai unduhan..."
   },
@@ -5083,6 +5098,12 @@
   },
   "switchModelModal.recommended": {
     "defaultMessage": "Direkomendasikan"
+  },
+  "switchModelModal.searchesGoToKeenable": {
+    "defaultMessage": "Web searches go to Keenable, a search service."
+  },
+  "switchModelModal.searchesGoToOtari": {
+    "defaultMessage": "Web searches go to Otari."
   },
   "switchModelModal.selectEffortLevel": {
     "defaultMessage": "Pilih tingkat upaya"

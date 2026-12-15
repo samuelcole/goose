@@ -3131,6 +3131,12 @@
   "providerConfigurationModal.removeConfiguration": {
     "defaultMessage": "कॉन्फ़िगरेशन हटाएँ"
   },
+  "providerConfigurationModal.searchesGoToKeenable": {
+    "defaultMessage": "Web searches go to Keenable, a search service."
+  },
+  "providerConfigurationModal.searchesGoToOtari": {
+    "defaultMessage": "Web searches go to Otari."
+  },
   "providerConfigurationModal.seeDocumentation": {
     "defaultMessage": "अधिक विवरण के लिए <link>दस्तावेज़ीकरण</link> देखें।"
   },
@@ -3193,6 +3199,12 @@
   },
   "providerSelector.pickedLocal": {
     "defaultMessage": "चुना गया क्योंकि यह कंप्यूटर इसे चला सकता है।"
+  },
+  "providerSelector.searchesGoToKeenable": {
+    "defaultMessage": "Web searches go to Keenable, a search service."
+  },
+  "providerSelector.searchesGoToOtari": {
+    "defaultMessage": "Web searches go to Otari."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "एक प्रदाता चुनें"
@@ -4874,6 +4886,9 @@
   "skinkLocalModels.searchesGoToKeenable": {
     "defaultMessage": "वेब खोजें Keenable को भेजी जाती हैं, जो एक खोज सेवा है।"
   },
+  "skinkLocalModels.searchesGoToOtari": {
+    "defaultMessage": "Web searches go to Otari."
+  },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "डाउनलोड प्रारंभ हो रहा है..."
   },
@@ -5083,6 +5098,12 @@
   },
   "switchModelModal.recommended": {
     "defaultMessage": "अनुशंसित"
+  },
+  "switchModelModal.searchesGoToKeenable": {
+    "defaultMessage": "Web searches go to Keenable, a search service."
+  },
+  "switchModelModal.searchesGoToOtari": {
+    "defaultMessage": "Web searches go to Otari."
   },
   "switchModelModal.selectEffortLevel": {
     "defaultMessage": "प्रयास स्तर का चयन करें"

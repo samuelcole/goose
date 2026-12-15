@@ -3131,6 +3131,12 @@
   "providerConfigurationModal.removeConfiguration": {
     "defaultMessage": "Remover configuração"
   },
+  "providerConfigurationModal.searchesGoToKeenable": {
+    "defaultMessage": "Web searches go to Keenable, a search service."
+  },
+  "providerConfigurationModal.searchesGoToOtari": {
+    "defaultMessage": "Web searches go to Otari."
+  },
   "providerConfigurationModal.seeDocumentation": {
     "defaultMessage": "Consulte a <link>documentação</link> para mais detalhes."
   },
@@ -3193,6 +3199,12 @@
   },
   "providerSelector.pickedLocal": {
     "defaultMessage": "Escolhido porque este computador consegue executá-lo."
+  },
+  "providerSelector.searchesGoToKeenable": {
+    "defaultMessage": "Web searches go to Keenable, a search service."
+  },
+  "providerSelector.searchesGoToOtari": {
+    "defaultMessage": "Web searches go to Otari."
   },
   "providerSelector.selectProvider": {
     "defaultMessage": "Selecione um fornecedor"
@@ -4874,6 +4886,9 @@
   "skinkLocalModels.searchesGoToKeenable": {
     "defaultMessage": "As pesquisas na web vão para o Keenable, um serviço de pesquisa."
   },
+  "skinkLocalModels.searchesGoToOtari": {
+    "defaultMessage": "Web searches go to Otari."
+  },
   "skinkLocalModels.startingDownload": {
     "defaultMessage": "Iniciando download..."
   },
@@ -5083,6 +5098,12 @@
   },
   "switchModelModal.recommended": {
     "defaultMessage": "Recomendado"
+  },
+  "switchModelModal.searchesGoToKeenable": {
+    "defaultMessage": "Web searches go to Keenable, a search service."
+  },
+  "switchModelModal.searchesGoToOtari": {
+    "defaultMessage": "Web searches go to Otari."
   },
   "switchModelModal.selectEffortLevel": {
     "defaultMessage": "Selecione o nível de esforço"

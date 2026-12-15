@@ -72,6 +72,14 @@ const i18n = defineMessages({
     id: 'providerConfigurationModal.errorCheckingConfig',
     defaultMessage: 'There was an error checking this provider configuration.',
   },
+  searchesGoToKeenable: {
+    id: 'providerConfigurationModal.searchesGoToKeenable',
+    defaultMessage: 'Web searches go to Keenable, a search service.',
+  },
+  searchesGoToOtari: {
+    id: 'providerConfigurationModal.searchesGoToOtari',
+    defaultMessage: 'Web searches go to Otari.',
+  },
   checkConfigAgain: {
     id: 'providerConfigurationModal.checkConfigAgain',
     defaultMessage: 'Check your configuration again to use this provider.',
@@ -175,6 +183,9 @@ interface ProviderConfigurationModalProps {
   removable?: boolean;
   onClose: () => void;
   onConfigured?: (provider: ProviderDetails) => void;
+  // Whether Otari is already connected: searches go there, not to Keenable,
+  // whichever provider this configures.
+  otariConnected?: boolean;
 }
 
 export default function ProviderConfigurationModal({
@@ -182,6 +193,7 @@ export default function ProviderConfigurationModal({
   removable = false,
   onClose,
   onConfigured,
+  otariConnected = false,
 }: ProviderConfigurationModalProps) {
   const intl = useIntl();
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
@@ -532,6 +544,12 @@ export default function ProviderConfigurationModal({
                     )}
                   </>
                 )}
+
+                <p className="text-sm text-text-muted mt-4">
+                  {intl.formatMessage(
+                    otariConnected ? i18n.searchesGoToOtari : i18n.searchesGoToKeenable
+                  )}
+                </p>
               </>
             )}
           </div>
