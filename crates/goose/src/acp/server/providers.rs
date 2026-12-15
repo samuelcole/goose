@@ -1356,6 +1356,18 @@ impl AcpConnection {
     }
 }
 
+const LOCAL_PROVIDER_ID: &str = "local";
+
+fn provider_complete_messages(messages: Vec<ProviderCompleteMessage>) -> Vec<Message> {
+    messages
+        .into_iter()
+        .map(|message| match message.role {
+            ProviderCompleteRole::User => Message::user().with_text(message.text),
+            ProviderCompleteRole::Assistant => Message::assistant().with_text(message.text),
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::mask_secret_value;
@@ -1376,16 +1388,4 @@ mod tests {
     fn mask_secret_value_counts_unicode_characters() {
         assert_eq!(mask_secret_value("密碼安全令牌甲乙"), "密碼安全...");
     }
-}
-
-const LOCAL_PROVIDER_ID: &str = "local";
-
-fn provider_complete_messages(messages: Vec<ProviderCompleteMessage>) -> Vec<Message> {
-    messages
-        .into_iter()
-        .map(|message| match message.role {
-            ProviderCompleteRole::User => Message::user().with_text(message.text),
-            ProviderCompleteRole::Assistant => Message::assistant().with_text(message.text),
-        })
-        .collect()
 }
