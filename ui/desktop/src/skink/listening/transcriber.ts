@@ -32,7 +32,7 @@ export function wavBase64(samples: Float32Array, sampleRate: number): string {
   for (let i = 0; i < bytes.length; i += 0x8000) {
     binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   }
-  return btoa(binary);
+  return globalThis.btoa(binary);
 }
 
 export interface TranscriptionTiming {

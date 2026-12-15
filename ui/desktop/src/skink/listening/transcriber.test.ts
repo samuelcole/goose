@@ -9,8 +9,9 @@ const phrase = (startedAt: number, seconds = 1) => ({
 
 describe('wavBase64', () => {
   it('encodes 16 kHz mono 16-bit PCM with a WAV header', () => {
-    const bytes = Uint8Array.from(atob(wavBase64(new Float32Array([0, 1, -1]), 16_000)), (c) =>
-      c.charCodeAt(0)
+    const bytes = Uint8Array.from(
+      globalThis.atob(wavBase64(new Float32Array([0, 1, -1]), 16_000)),
+      (c) => c.charCodeAt(0)
     );
     const view = new DataView(bytes.buffer);
     expect(String.fromCharCode(...bytes.slice(0, 4))).toBe('RIFF');
