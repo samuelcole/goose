@@ -3,6 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { ListeningProvider, useListening } from './ListeningContext';
 import type { ListeningSessionDeps } from './listeningSession';
+import { forgetDictation, noteDictation } from './dictationTimes';
 
 const sessions = vi.hoisted(() => ({
   made: [] as {
@@ -19,6 +20,16 @@ vi.mock(import('./conversationKeeper'), async (importOriginal) => ({
   createConversationKeeper: ((deps: { onConversation: (h: unknown) => void }) => {
     kept.onConversation = deps.onConversation;
     return { take: vi.fn(), current: () => null, stop: vi.fn() };
+  }) as never,
+}));
+const listeners = vi.hoisted(() => ({
+  deps: undefined as undefined | { skipMic?: (startedAt: number, endedAt: number) => boolean },
+}));
+vi.mock(import('./listener'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  createListener: ((deps: { skipMic?: (startedAt: number, endedAt: number) => boolean }) => {
+    listeners.deps = deps;
+    return { start: vi.fn(), stop: vi.fn() };
   }) as never,
 }));
 vi.mock(import('./listeningSession'), async (importOriginal) => ({
@@ -120,5 +131,16 @@ describe('ListeningProvider', () => {
     expect(api!.conversations.map((c) => c.conversation.id)).toEqual(['second', 'first']);
     act(() => api!.dismiss('second'));
     expect(api!.conversations.map((c) => c.conversation.id)).toEqual(['first']);
+  });
+
+  it("leaves out what the mic hears while Skink's own dictation records", async () => {
+    mount({ on: true, disclaimerAccepted: true });
+    await waitFor(() => expect(live()).toHaveLength(1));
+    live()[0].deps.createListener({ onLine: () => {} });
+    forgetDictation();
+    expect(listeners.deps?.skipMic?.(1_000, 2_000)).toBe(false);
+    noteDictation(true, 1_500);
+    expect(listeners.deps?.skipMic?.(1_000, 2_000)).toBe(true);
+    forgetDictation();
   });
 });
