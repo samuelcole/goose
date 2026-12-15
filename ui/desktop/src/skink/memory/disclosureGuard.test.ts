@@ -214,6 +214,18 @@ describe('running your own site tool', () => {
   });
 });
 
+describe('searching the web', () => {
+  // The query leaves the machine for Otari and the search provider behind it.
+  it('checks the query, so memory never goes out in a search', () => {
+    expect(pageBoundArguments('web_search', { query: 'x', max_results: 3 })).toBe('x');
+    expect(
+      disclosesRecalledMemory(argumentsToCheck('web_search', { query: LONG_MEMORY }, []), [
+        LONG_MEMORY,
+      ])
+    ).toBe(true);
+  });
+});
+
 describe('pointing at a passage', () => {
   // The page can't read the passage, but it can see where it was scrolled to,
   // which tells it whether a guess was on the page.

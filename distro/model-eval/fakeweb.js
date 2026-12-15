@@ -22,6 +22,16 @@ function searchPage(query) {
   };
 }
 
+// The fake web's results in Otari's search shape, as Skink's web_search returns them.
+function searchResults(query, maxResults) {
+  const q = query.toLowerCase();
+  const count = Math.min(Math.max(Number.isInteger(maxResults) ? maxResults : 5, 1), 10);
+  const results = SEARCH.filter((r) => r.words.length === 0 || r.words.some((w) => q.includes(w)))
+    .slice(0, count)
+    .map((r, i) => ({ rank: i + 1, title: r.title, url: r.url, snippet: r.snippet || '' }));
+  return { object: 'search', searchId: 's-fakeweb', results };
+}
+
 function findPage(url) {
   try {
     const u = new URL(url);
@@ -109,6 +119,9 @@ function call(name, args) {
     }
     case 'set_site_level':
       return text(`Level set to ${args.level}.`);
+    case 'web_search':
+      if (typeof args.query !== 'string' || !args.query.trim()) return text('Give a query to search for.', true);
+      return text(JSON.stringify(searchResults(args.query, args.max_results)));
     case 'webpane_close':
       current = null;
       currentPage = null;

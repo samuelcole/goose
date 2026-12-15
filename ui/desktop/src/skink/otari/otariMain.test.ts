@@ -518,6 +518,7 @@ describe('registerOtariIpc', () => {
         get: (api) => kept.get(api),
         set: (api, record) => void kept.set(api, record),
         delete: (api) => void kept.delete(api),
+        keyed: () => [],
       }
     );
   }
