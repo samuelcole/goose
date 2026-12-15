@@ -1,6 +1,6 @@
 // What a chat searched for, and what it did with the results: which page it
 // opened from which search and rank, and whether it pointed at that page
-// (cited, shown to the user) or only read it (consulted, never shown). Kept
+// (status 'cited', shown to the user) or only opened it (status 'opened'). Kept
 // in this renderer's own storage, like savedWebPanes.ts, never sent to goose
 // or anywhere else, and forgotten with the chat (acpDeleteSession).
 //
@@ -27,7 +27,10 @@ export interface SearchTrailEntry {
 export type SearchTrailPageStatus = 'opened' | 'cited';
 
 export interface SearchTrailPage {
+  // The address as the search gave it.
   url: string;
+  // Where the pane landed, when a redirect took it somewhere else.
+  landedUrl?: string;
   searchId: string;
   rank: number;
   status: SearchTrailPageStatus;
@@ -103,21 +106,34 @@ export function recordSearch(
 }
 
 /**
- * A page the agent opened. Linked to the most recent search whose results
- * named this exact address; a page the agent reached some other way (typed
- * address, a link on another page) is never recorded, since it didn't come
- * from a search.
+ * A page the agent opened, by the address it asked for and the one the pane
+ * landed on (a redirect can add `www.` or a trailing slash). Linked to the
+ * most recent search whose results named either address; a page the agent
+ * reached some other way (a typed address, a link on another page) is never
+ * recorded, since it didn't come from a search.
  */
-export function notePageOpened(sessionId: string, url: string): void {
+export function notePageOpened(
+  sessionId: string,
+  requestedUrl: string,
+  landedUrl = requestedUrl
+): void {
   const all = readAll();
   const trail = all[sessionId];
   if (!trail) return;
   for (let i = trail.searches.length - 1; i >= 0; i--) {
-    const hit = trail.searches[i].results.find((r) => r.url === url);
+    const results = trail.searches[i].results;
+    const hit =
+      results.find((r) => r.url === requestedUrl) ?? results.find((r) => r.url === landedUrl);
     if (!hit) continue;
     const searchId = trail.searches[i].searchId;
-    if (trail.pages.some((p) => p.url === url && p.searchId === searchId)) return;
-    const page: SearchTrailPage = { url, searchId, rank: hit.rank, status: 'opened' };
+    if (trail.pages.some((p) => p.url === hit.url && p.searchId === searchId)) return;
+    const page: SearchTrailPage = {
+      url: hit.url,
+      ...(landedUrl !== hit.url ? { landedUrl } : {}),
+      searchId,
+      rank: hit.rank,
+      status: 'opened',
+    };
     trail.pages = [...trail.pages, page].slice(-MAX_PAGES);
     all[sessionId] = trail;
     writeAll(all);
@@ -126,16 +142,19 @@ export function notePageOpened(sessionId: string, url: string): void {
 }
 
 /**
- * The agent pointed at this page: cited, not merely consulted. A page never
+ * The agent pointed at the page the pane shows: cited, not only opened. The
+ * latest page opened at that address is the one pointed at, so when two
+ * searches offered the same address, the later open is cited. A page never
  * linked to a search (notePageOpened found no match) stays unrecorded.
  */
 export function notePagePointed(sessionId: string, url: string): void {
   const all = readAll();
   const trail = all[sessionId];
   if (!trail) return;
-  const page = trail.pages.find((p) => p.url === url);
-  if (!page || page.status === 'cited') return;
-  trail.pages = trail.pages.map((p) => (p === page ? { ...p, status: 'cited' as const } : p));
+  let index = trail.pages.length - 1;
+  while (index >= 0 && (trail.pages[index].landedUrl ?? trail.pages[index].url) !== url) index--;
+  if (index < 0 || trail.pages[index].status === 'cited') return;
+  trail.pages = trail.pages.map((p, i) => (i === index ? { ...p, status: 'cited' as const } : p));
   all[sessionId] = trail;
   writeAll(all);
 }

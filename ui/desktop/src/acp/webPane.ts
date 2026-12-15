@@ -1795,7 +1795,7 @@ async function openWebPaneTool(
     };
   }
   traceOpen(sessionId, page.url, page.title, page.status);
-  notePageOpened(sessionId, page.url);
+  notePageOpened(sessionId, url, page.url);
   // The site's navigation decides which link names a learned map may keep (mapInduction.ts).
   void noteNavigation(sessionId);
   await pageSettled(sessionId);

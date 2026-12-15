@@ -109,6 +109,41 @@ describe('the search trail', () => {
     expect(pages.find((p) => p.url === 'https://npr.org/2026-winners')?.status).toBe('opened');
   });
 
+  it('marks cited the entry the agent last opened, when two searches offered the same address', () => {
+    recordSearch('s1', { query: 'q1' }, response({ searchId: 's-1' }));
+    notePageOpened('s1', 'https://oscars.org/2026');
+    recordSearch('s1', { query: 'q2' }, response({ searchId: 's-2' }));
+    notePageOpened('s1', 'https://oscars.org/2026');
+    notePagePointed('s1', 'https://oscars.org/2026');
+    expect(searchTrailFor('s1').pages).toEqual([
+      { url: 'https://oscars.org/2026', searchId: 's-1', rank: 1, status: 'opened' },
+      { url: 'https://oscars.org/2026', searchId: 's-2', rank: 1, status: 'cited' },
+    ]);
+  });
+
+  it('links a result that redirected, by the address the search gave, and cites it by where it landed', () => {
+    recordSearch('s1', { query: 'q' }, response());
+    notePageOpened('s1', 'https://npr.org/2026-winners', 'https://www.npr.org/2026-winners/');
+    notePagePointed('s1', 'https://www.npr.org/2026-winners/');
+    expect(searchTrailFor('s1').pages).toEqual([
+      {
+        url: 'https://npr.org/2026-winners',
+        landedUrl: 'https://www.npr.org/2026-winners/',
+        searchId: 's-1',
+        rank: 2,
+        status: 'cited',
+      },
+    ]);
+  });
+
+  it('links a page by where it landed when the agent typed the landed address itself', () => {
+    recordSearch('s1', { query: 'q' }, response());
+    notePageOpened('s1', 'http://oscars.org/2026', 'https://oscars.org/2026');
+    expect(searchTrailFor('s1').pages).toEqual([
+      { url: 'https://oscars.org/2026', searchId: 's-1', rank: 1, status: 'opened' },
+    ]);
+  });
+
   it('pointing at an address never opened from a search does nothing', () => {
     recordSearch('s1', { query: 'q' }, response());
     notePagePointed('s1', 'https://oscars.org/2026');

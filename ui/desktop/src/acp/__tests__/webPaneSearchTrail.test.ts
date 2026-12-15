@@ -24,6 +24,8 @@ function loadedPage(url: string, title: string) {
   return vi.fn(async (sessionId: string) => {
     const { host, origin } = new URL(url);
     const documentId = `page-${++pagesLoaded}`;
+    // Main reports where the pane landed, as it does after a redirect.
+    emit({ type: 'navigated', sessionId, url, title, canGoBack: false });
     emit({ type: 'document', sessionId, documentId, host, origin });
     emit({ type: 'loaded', sessionId, documentId });
     return { url, title, status: 200 };
@@ -125,6 +127,27 @@ describe('the search trail, through the real pane tools', () => {
     expect(trail.searches).toHaveLength(1);
     expect(trail.pages).toEqual([
       { url: 'https://npr.org/2026-winners', searchId: 's-oscars', rank: 2, status: 'opened' },
+    ]);
+  });
+
+  it('links an open that redirected to the result it was opened from, and cites it there', async () => {
+    searchWeb.mockResolvedValue({ ok: true, response: RESPONSE });
+    await callPaneTool('web_search', { query: 'best picture 2026' });
+    electronWebPane.open.mockImplementationOnce(
+      loadedPage('https://www.npr.org/2026-winners/', 'NPR')
+    );
+    await callPaneTool('webpane_open', { url: 'https://npr.org/2026-winners' });
+    electronWebPane.point.mockResolvedValueOnce({ ok: true });
+    await callPaneTool('webpane_point', { text: 'Best Picture' });
+
+    expect(searchTrailFor('s1').pages).toEqual([
+      {
+        url: 'https://npr.org/2026-winners',
+        landedUrl: 'https://www.npr.org/2026-winners/',
+        searchId: 's-oscars',
+        rank: 2,
+        status: 'cited',
+      },
     ]);
   });
 
