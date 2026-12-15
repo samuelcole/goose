@@ -311,3 +311,21 @@ test('when the answer is search results, a list that was never on the page shown
   });
   assert.deepEqual(score.reasons, ['results-not-shown']);
 });
+
+test("a page opened through a search engine's redirect counts as the page it landed on", () => {
+  const landed = 'https://www.destatis.de/EN/Themes/Population/current.html';
+  const score = scoreTask(task('oscars'), {
+    calls: [
+      call('pages__webpane_open', { url: 'https://www.google.com/search?q=germany+population' }, {
+        result: JSON.stringify({ url: 'https://www.google.com/search?q=germany+population', status: 200 }),
+      }),
+      call('pages__webpane_open', { url: 'https://www.google.com/goto?url=CAESvwEBxCJF12DG' }, {
+        result: JSON.stringify({ url: landed, title: 'Population', status: 200 }),
+      }),
+      call('pages__webpane_read', {}, { result: 'Population: 83,577,140' }),
+    ],
+    answer: 'About 83.6 million.',
+    paneUrl: landed,
+  });
+  assert.deepEqual(score.reasons, []);
+});

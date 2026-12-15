@@ -6,10 +6,10 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { host } from './measure.mjs';
+import { host, measureRun, REDIRECT as OPAQUE } from './measure.mjs';
+import { scoreResult } from './score.mjs';
+import { TASKS } from './search-tasks.mjs';
 
-// A link that hides where it leads: a search engine's redirect, not the page.
-const OPAQUE = /(google\.[a-z.]+\/(url|goto)\b|duckduckgo\.com\/l\/|bing\.com\/ck\/)/;
 
 const median = (xs) => {
   const s = xs.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
@@ -66,7 +66,15 @@ function readRows(dir) {
         continue;
       }
       const model = run.replace(/^\d{4}-\d{2}-\d{2}-[AB]-/, '');
-      for (const line of text.split('\n').filter(Boolean)) rows.push({ model, ...JSON.parse(line), rep });
+      for (const line of text.split('\n').filter(Boolean)) {
+        const row = { model, ...JSON.parse(line), rep };
+        // Score again from the saved run, so every row uses the current scorer.
+        try {
+          const result = JSON.parse(readFileSync(join(runDir, rep, `${row.id}.json`), 'utf8'));
+          Object.assign(row, scoreResult(TASKS.find((t) => t.id === row.id), result), measureRun(result));
+        } catch {}
+        rows.push(row);
+      }
     }
   }
   return rows;
@@ -104,6 +112,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log('|---|---|---|---|---|---|---|---|---|');
   for (const r of rows)
     console.log(
-      `| ${r.model} | ${r.setup} | ${r.rep} | ${r.id} | ${r.pass ? 'yes' : 'no'} | ${r.reasons.join(', ') || '-'} | ${r.searches} | ${(r.opened ?? []).map(host).join(' → ') || '-'} | ${host(r.paneUrl ?? '') || '-'} |`
+      `| ${r.model} | ${r.setup} | ${r.rep} | ${r.id} | ${r.pass ? 'yes' : 'no'} | ${r.reasons.join(', ') || '-'} | ${r.searches} | ${(r.landed ?? r.opened ?? []).map(host).join(' → ') || '-'} | ${host(r.paneUrl ?? '') || '-'} |`
     );
 }

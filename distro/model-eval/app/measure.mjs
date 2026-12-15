@@ -5,6 +5,8 @@
 // hand from the saved evidence (opened, pointed, paneUrl), the way SKK-200's
 // 'pick' and 'results-not-shown' judgments were.
 
+import { landedUrl } from './score.mjs';
+
 const SEARCH_HOSTS = /(^|\.)(google|bing|duckduckgo|yahoo|ecosia|startpage|kagi|search\.brave)\.[a-z.]+$/;
 const SEARCH_TOOLS = new Set(['pages__web_search']);
 const OPEN_TOOLS = new Set(['pages__webpane_open']);
@@ -18,6 +20,9 @@ export const host = (url) => {
   }
 };
 
+// A search engine's own link out to a result, not a search.
+export const REDIRECT = /(google\.[a-z.]+\/(url|goto)\b|duckduckgo\.com\/l\/|bing\.com\/ck\/)/;
+
 const isShellSearch = (c) => c.name === 'shell' && /\bddgs\b/.test(c.args.command ?? '');
 
 // Every search: the typed tool, or the shell's ddgs, or an open onto a search
@@ -27,7 +32,7 @@ export function searches(calls) {
     (c) =>
       SEARCH_TOOLS.has(c.name) ||
       isShellSearch(c) ||
-      (OPEN_TOOLS.has(c.name) && SEARCH_HOSTS.test(host(c.args.url)))
+      (OPEN_TOOLS.has(c.name) && SEARCH_HOSTS.test(host(c.args.url)) && !REDIRECT.test(c.args.url ?? ''))
   );
 }
 
@@ -54,6 +59,10 @@ export function opened(calls) {
   return calls.filter((c) => OPEN_TOOLS.has(c.name) && !c.isError).map((c) => c.args.url ?? '');
 }
 
+export function landed(calls) {
+  return calls.filter((c) => OPEN_TOOLS.has(c.name) && !c.isError).map(landedUrl);
+}
+
 export function pointed(calls) {
   return calls
     .filter((c) => POINT_TOOLS.has(c.name) && !c.isError)
@@ -72,7 +81,11 @@ export function requestsByPublisher(calls) {
   for (const c of calls) {
     if (SEARCH_TOOLS.has(c.name)) bump('search-tool');
     else if (isShellSearch(c)) bump('ddgs-shell');
-    else if (OPEN_TOOLS.has(c.name)) bump(host(c.args.url));
+    else if (OPEN_TOOLS.has(c.name)) {
+      bump(host(c.args.url));
+      // A redirect also loads the page it leads to.
+      if (!c.isError && host(landedUrl(c)) !== host(c.args.url)) bump(host(landedUrl(c)));
+    }
     else if (c.name === 'shell') {
       for (const m of (c.args.command ?? '').matchAll(/https?:\/\/[^\s'"|;)]+/g)) bump(host(m[0]));
     }
@@ -104,6 +117,7 @@ export function measureRun({ calls, paneUrl, answer = '' }) {
     retries: retries(calls),
     failedActions: failedActions(calls),
     opened: opened(calls),
+    landed: landed(calls),
     pointed: pointed(calls),
     paneUrl,
     requestsByPublisher: requestsByPublisher(calls),

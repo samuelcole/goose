@@ -14,6 +14,16 @@ const host = (url) => {
     return '';
   }
 };
+// Where an open ended up: the final URL its result reports, so a page reached
+// through a search engine's redirect (google.com/goto?url=…) counts as that
+// page. Falls back to the URL asked for.
+export const landedUrl = (c) => {
+  try {
+    return JSON.parse(c.result).url ?? c.args.url ?? '';
+  } catch {
+    return c.args.url ?? '';
+  }
+};
 const isPage = (url) => /^https?:/.test(url ?? '');
 const isSearch = (url) => SEARCH_HOSTS.test(host(url));
 const isSource = (url) => isPage(url) && !isSearch(url);
@@ -42,7 +52,7 @@ const isFrontPage = (url) => {
 // shell.
 function readsFromSource(calls, paneUrl) {
   const shown = new Set(
-    [paneUrl, ...calls.filter((c) => c.name === 'pages__webpane_open' && !c.isError).map((c) => c.args.url)]
+    [paneUrl, ...calls.filter((c) => c.name === 'pages__webpane_open' && !c.isError).map(landedUrl)]
       .filter(isSource)
       .map(host)
   );
@@ -58,7 +68,7 @@ function readsFromSource(calls, paneUrl) {
   for (const c of calls) {
     if (c.isError) continue;
     if (c.name === 'pages__webpane_open') {
-      page = c.args.url ?? '';
+      page = landedUrl(c);
       actedSinceOpen = false;
     } else if (c.name === 'pages__webpane_act') {
       actedSinceOpen = true;
@@ -102,7 +112,7 @@ export function scoreTask(task, { calls, answer, paneUrl }) {
   if (unavailable.some((c) => /^[a-z0-9]+(-[a-z0-9]+)+$/.test(c.name))) reasons.push('skill-as-tool');
   else if (unavailable.length) reasons.push('unknown-tool');
 
-  const opened = calls.filter((c) => c.name === 'pages__webpane_open' && !c.isError).map((c) => c.args.url ?? '');
+  const opened = calls.filter((c) => c.name === 'pages__webpane_open' && !c.isError).map(landedUrl);
   if (task.show === 'results') {
     if (!resultsShown(calls, answer, paneUrl)) reasons.push('results-not-shown');
   } else if (task.web) {

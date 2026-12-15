@@ -90,3 +90,28 @@ test('quotesOnPages checks each quoted passage in the answer against the pages r
     { quote: 'an invented line that only an errored read returned', onPage: false },
   ]);
 });
+
+test("requestsByPublisher counts both the redirect's host and the page it landed on", () => {
+  const calls = [
+    call('pages__webpane_open', { url: 'https://www.google.com/goto?url=X' }, false, JSON.stringify({ url: 'https://www.destatis.de/a', status: 200 })),
+  ];
+  assert.deepEqual(requestsByPublisher(calls), { 'google.com': 1, 'destatis.de': 1 });
+});
+
+test('landed lists where each successful open ended up', async () => {
+  const { landed } = await import('./measure.mjs');
+  const calls = [
+    call('pages__webpane_open', { url: 'https://www.google.com/goto?url=X' }, false, JSON.stringify({ url: 'https://www.destatis.de/a', status: 200 })),
+    call('pages__webpane_open', { url: 'https://plain.example/' }, false, 'not json'),
+  ];
+  assert.deepEqual(landed(calls), ['https://www.destatis.de/a', 'https://plain.example/']);
+});
+
+test("searches doesn't count a search engine's redirect link as a search", () => {
+  const calls = [
+    call('pages__webpane_open', { url: 'https://www.google.com/search?q=a' }),
+    call('pages__webpane_open', { url: 'https://www.google.com/goto?url=X' }),
+    call('pages__webpane_open', { url: 'https://www.google.com/url?q=https://x.example' }),
+  ];
+  assert.equal(searches(calls).length, 1);
+});
