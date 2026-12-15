@@ -10,7 +10,11 @@ const quiet = () => new Float32Array(CHUNK);
 
 function run(pattern: string, options: Partial<Parameters<typeof createPhraseCutter>[0]> = {}) {
   const phrases: Phrase[] = [];
-  const cutter = createPhraseCutter({ sampleRate: RATE, onPhrase: (p) => phrases.push(p), ...options });
+  const cutter = createPhraseCutter({
+    sampleRate: RATE,
+    onPhrase: (p) => phrases.push(p),
+    ...options,
+  });
   let at = 1_000;
   for (const c of pattern) {
     cutter.push(c === 'x' ? loud() : quiet(), at);

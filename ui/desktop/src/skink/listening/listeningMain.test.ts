@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { registerCallAudioCapture } from './listeningMain';
+import type { WebFrameMain } from 'electron';
+import { registerCallAudioCapture, sameFrame } from './listeningMain';
 
-type Handler = Parameters<typeof registerCallAudioCapture>[0]['setDisplayMediaRequestHandler'] extends (
-  h: infer H
-) => void
+type Handler = Parameters<
+  typeof registerCallAudioCapture
+>[0]['setDisplayMediaRequestHandler'] extends (h: infer H) => void
   ? NonNullable<H>
   : never;
 
@@ -14,7 +15,13 @@ function setup(appWindow: boolean) {
   return (request: Record<string, unknown>) => {
     const callback = vi.fn();
     handler(
-      { securityOrigin: 'http://localhost:5173', videoRequested: true, audioRequested: true, userGesture: true, ...request } as never,
+      {
+        securityOrigin: 'http://localhost:5173',
+        videoRequested: true,
+        audioRequested: true,
+        userGesture: true,
+        ...request,
+      } as never,
       callback
     );
     return callback.mock.calls[0][0];
@@ -22,8 +29,7 @@ function setup(appWindow: boolean) {
 }
 
 const topFrame = () => {
-  const frame: Record<string, unknown> = {};
-  frame.top = frame;
+  const frame: Record<string, unknown> = { parent: null, processId: 4, routingId: 1 };
   return frame;
 };
 
@@ -34,7 +40,7 @@ describe('registerCallAudioCapture', () => {
   });
 
   it('refuses a frame inside the window, such as an MCP App', () => {
-    const frame = { top: topFrame() };
+    const frame = { parent: topFrame(), processId: 4, routingId: 2 };
     expect(setup(true)({ frame })).toBeNull();
   });
 
@@ -48,5 +54,14 @@ describe('registerCallAudioCapture', () => {
 
   it('refuses a request that asks for no audio', () => {
     expect(setup(true)({ frame: topFrame(), audioRequested: false })).toBeNull();
+  });
+});
+
+describe('sameFrame', () => {
+  it('matches frames by process and routing id, not by object', () => {
+    const a = { processId: 4, routingId: 1 } as unknown as WebFrameMain;
+    expect(sameFrame(a, { processId: 4, routingId: 1 } as unknown as WebFrameMain)).toBe(true);
+    expect(sameFrame(a, { processId: 4, routingId: 2 } as unknown as WebFrameMain)).toBe(false);
+    expect(sameFrame(a, { processId: 5, routingId: 1 } as unknown as WebFrameMain)).toBe(false);
   });
 });

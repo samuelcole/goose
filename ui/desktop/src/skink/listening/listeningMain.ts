@@ -17,10 +17,15 @@ export function registerCallAudioCapture(
 ): void {
   session.setDisplayMediaRequestHandler((request, callback) => {
     const frame = request.frame;
-    if (!frame || frame.top !== frame || !request.audioRequested || !isAppWindowFrame(frame)) {
+    if (!frame || frame.parent !== null || !request.audioRequested || !isAppWindowFrame(frame)) {
       callback(null);
       return;
     }
     callback({ video: frame, audio: 'loopback' });
   });
+}
+
+/** Electron may hand out different objects for one frame, so frames are compared by id. */
+export function sameFrame(a: WebFrameMain, b: WebFrameMain): boolean {
+  return a.processId === b.processId && a.routingId === b.routingId;
 }

@@ -10,7 +10,7 @@ const quiet = (ms: number) => new Float32Array((RATE * ms) / 1000);
 let feeds: Partial<Record<AudioSource, (samples: Float32Array) => void>>;
 let closed: AudioSource[];
 let lines: SpokenLine[];
-let transcribe: ReturnType<typeof vi.fn>;
+let transcribe: ReturnType<typeof vi.fn<(wav: string) => Promise<string>>>;
 
 const opener =
   (fail: AudioSource[] = []): OpenSource =>
@@ -30,24 +30,36 @@ beforeEach(() => {
   feeds = {};
   closed = [];
   lines = [];
-  transcribe = vi.fn(async () => 'We should ship on Thursday.');
+  transcribe = vi.fn(async (_wav: string) => 'We should ship on Thursday.');
 });
 afterEach(() => vi.useRealTimers());
 
 describe('createListener', () => {
   it('turns a phrase from the call into a line from the others, transcribed on this computer', async () => {
-    const listener = createListener({ openSource: opener(), transcribe, onLine: (l) => lines.push(l) });
+    const listener = createListener({
+      openSource: opener(),
+      transcribe,
+      onLine: (l) => lines.push(l),
+    });
     await expect(listener.start()).resolves.toEqual({ mic: true, call: true });
     speak('call');
     await vi.advanceTimersByTimeAsync(0);
     expect(transcribe).toHaveBeenCalledTimes(1);
     expect(lines).toEqual([
-      expect.objectContaining({ speaker: 'Others on the call', isUser: false, text: 'We should ship on Thursday.' }),
+      expect.objectContaining({
+        speaker: 'Others on the call',
+        isUser: false,
+        text: 'We should ship on Thursday.',
+      }),
     ]);
   });
 
   it("labels the user's own words once the call has been heard, and drops the call's echo in the mic", async () => {
-    const listener = createListener({ openSource: opener(), transcribe, onLine: (l) => lines.push(l) });
+    const listener = createListener({
+      openSource: opener(),
+      transcribe,
+      onLine: (l) => lines.push(l),
+    });
     await listener.start();
     speak('call');
     await vi.advanceTimersByTimeAsync(0);
@@ -62,15 +74,25 @@ describe('createListener', () => {
   });
 
   it('keeps listening to the mic when call audio is refused', async () => {
-    const listener = createListener({ openSource: opener(['call']), transcribe, onLine: (l) => lines.push(l) });
+    const listener = createListener({
+      openSource: opener(['call']),
+      transcribe,
+      onLine: (l) => lines.push(l),
+    });
     await expect(listener.start()).resolves.toEqual({ mic: true, call: false });
     speak('mic');
     await vi.advanceTimersByTimeAsync(0);
-    expect(lines).toEqual([expect.objectContaining({ speaker: 'Someone in the room', isUser: false })]);
+    expect(lines).toEqual([
+      expect.objectContaining({ speaker: 'Someone in the room', isUser: false }),
+    ]);
   });
 
   it('fails to start, and holds nothing open, when the mic is refused', async () => {
-    const listener = createListener({ openSource: opener(['mic']), transcribe, onLine: (l) => lines.push(l) });
+    const listener = createListener({
+      openSource: opener(['mic']),
+      transcribe,
+      onLine: (l) => lines.push(l),
+    });
     await expect(listener.start()).rejects.toThrow('mic refused');
     expect(closed).toEqual(['call']);
   });
@@ -78,7 +100,11 @@ describe('createListener', () => {
   it('closes both sources and drops what is still waiting when stopped', async () => {
     let finish: (text: string) => void = () => {};
     transcribe.mockImplementation(() => new Promise<string>((resolve) => (finish = resolve)));
-    const listener = createListener({ openSource: opener(), transcribe, onLine: (l) => lines.push(l) });
+    const listener = createListener({
+      openSource: opener(),
+      transcribe,
+      onLine: (l) => lines.push(l),
+    });
     await listener.start();
     speak('call');
     feeds.mic!(tone(1_000));
@@ -91,10 +117,17 @@ describe('createListener', () => {
 
   it('reports how far behind transcription runs', async () => {
     const onTiming = vi.fn();
-    const listener = createListener({ openSource: opener(), transcribe, onLine: () => {}, onTiming });
+    const listener = createListener({
+      openSource: opener(),
+      transcribe,
+      onLine: () => {},
+      onTiming,
+    });
     await listener.start();
     speak('call');
     await vi.advanceTimersByTimeAsync(0);
-    expect(onTiming).toHaveBeenCalledWith(expect.objectContaining({ lagMs: expect.any(Number), queued: 0 }));
+    expect(onTiming).toHaveBeenCalledWith(
+      expect.objectContaining({ lagMs: expect.any(Number), queued: 0 })
+    );
   });
 });

@@ -35,6 +35,7 @@ import { GooseServeLeaseRegistry, type GooseServeLease } from './gooseServeLease
 import { normalizeAcpHttpBaseUrl } from './acp/url';
 import { expandTilde } from './utils/pathUtils';
 import { applySkinkGooseData } from './skink/gooseData';
+import { registerCallAudioCapture, sameFrame } from './skink/listening/listeningMain';
 import log from './utils/logger';
 import { ensureWinShims } from './utils/winShims';
 import { addRecentDir, loadRecentDirs } from './utils/recentDirs';
@@ -2557,6 +2558,12 @@ async function appMain() {
 
   const rendererSession = session.fromPartition('persist:goose');
   await configureProxy(session.defaultSession, rendererSession);
+  registerCallAudioCapture(rendererSession, {
+    isAppWindowFrame: (frame) =>
+      BrowserWindow.getAllWindows().some((window) =>
+        sameFrame(window.webContents.mainFrame, frame)
+      ),
+  });
 
   // Ensure Windows shims are available before any MCP processes are spawned
   await ensureWinShims();

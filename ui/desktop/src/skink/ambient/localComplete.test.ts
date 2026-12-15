@@ -5,7 +5,10 @@ import { createLocalCompleter } from './localComplete';
 const GEMMA = SUGGESTED_LOCAL_MODELS[0].spec;
 const model = (id: string, state = 'Downloaded') => ({ id, status: { state } });
 
-function setup(models = [model(GEMMA)], reply: () => Promise<{ text: string }> = async () => ({ text: '{"summary":"ok"}' })) {
+function setup(
+  models = [model(GEMMA)],
+  reply: () => Promise<{ text: string }> = async () => ({ text: '{"summary":"ok"}' })
+) {
   const complete = vi.fn(reply);
   const listModels = vi.fn(async () => models);
   return { complete, listModels, completeLocally: createLocalCompleter({ complete, listModels }) };
@@ -24,7 +27,10 @@ describe('createLocalCompleter', () => {
   });
 
   it('stays silent, and asks nothing, when no suggested model is downloaded', async () => {
-    const { complete, completeLocally } = setup([model(GEMMA, 'Downloading'), model('someone/else-GGUF:Q8_0')]);
+    const { complete, completeLocally } = setup([
+      model(GEMMA, 'Downloading'),
+      model('someone/else-GGUF:Q8_0'),
+    ]);
     await expect(completeLocally('judge', 'x')).resolves.toBe('');
     expect(complete).not.toHaveBeenCalled();
   });

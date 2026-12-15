@@ -3,14 +3,19 @@ import { createSpeakerLabeller, isNonSpeech, SPEAKER } from './speakers';
 import type { SpokenLine } from '../ambient/types';
 
 describe('isNonSpeech', () => {
-  it.each(['', '   ', '[BLANK_AUDIO]', '(music)', '[Music] [Applause]', '...', 'Thank you.', ' you '])(
-    'treats %j as not speech',
-    (text) => expect(isNonSpeech(text)).toBe(true)
-  );
+  it.each([
+    '',
+    '   ',
+    '[BLANK_AUDIO]',
+    '(music)',
+    '[Music] [Applause]',
+    '...',
+    'Thank you.',
+    ' you ',
+  ])('treats %j as not speech', (text) => expect(isNonSpeech(text)).toBe(true));
 
-  it.each(['Thank you for sending the draft.', 'We ship on Friday.', 'No.'])(
-    'keeps %j',
-    (text) => expect(isNonSpeech(text)).toBe(false)
+  it.each(['Thank you for sending the draft.', 'We ship on Friday.', 'No.'])('keeps %j', (text) =>
+    expect(isNonSpeech(text)).toBe(false)
   );
 });
 
@@ -33,7 +38,12 @@ describe('createSpeakerLabeller', () => {
   it('calls the mic "someone in the room" when there is no call', () => {
     labeller.add('mic', t0, 'Did you book the room?');
     expect(lines).toEqual([
-      { at: new Date(t0).toISOString(), speaker: SPEAKER.room, isUser: false, text: 'Did you book the room?' },
+      {
+        at: new Date(t0).toISOString(),
+        speaker: SPEAKER.room,
+        isUser: false,
+        text: 'Did you book the room?',
+      },
     ]);
   });
 

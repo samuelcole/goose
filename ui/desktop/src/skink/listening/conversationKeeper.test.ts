@@ -12,7 +12,7 @@ const line = (s: number, text: string, speaker = 'You', isUser = true): SpokenLi
 
 let retained: { at: string; lines: [number, number]; text: string }[];
 let heard: HeardConversation[];
-let complete: ReturnType<typeof vi.fn>;
+let complete: ReturnType<typeof vi.fn<(task: 'summarize', prompt: string) => Promise<string>>>;
 let keeper: ReturnType<typeof createConversationKeeper>;
 
 beforeEach(() => {
@@ -20,7 +20,10 @@ beforeEach(() => {
   vi.setSystemTime(t0);
   retained = [];
   heard = [];
-  complete = vi.fn(async () => '{"summary":"You agreed to send the draft tonight."}');
+  complete = vi.fn(
+    async (_task: 'summarize', _prompt: string) =>
+      '{"summary":"You agreed to send the draft tonight."}'
+  );
   let n = 0;
   keeper = createConversationKeeper({
     retainConversation: async (at, conversation, text) => {

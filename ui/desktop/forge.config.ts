@@ -41,7 +41,10 @@ let cfg = {
       },
     ],
     // Usage descriptions for macOS TCC (Transparency, Consent, and Control)
-    NSMicrophoneUsageDescription: 'Skink needs access to your microphone for voice dictation.',
+    NSMicrophoneUsageDescription:
+      'Skink uses your microphone for voice dictation, and to hear your conversations when you turn on listening.',
+    NSAudioCaptureUsageDescription:
+      'Skink hears the other people on your calls when you turn on listening. Their words are transcribed on this computer, and no audio is kept.',
     NSAppleEventsUsageDescription:
       'Skink needs access to send Apple Events to control other apps on your behalf.',
   },
