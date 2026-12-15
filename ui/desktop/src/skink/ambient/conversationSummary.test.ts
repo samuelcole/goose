@@ -47,6 +47,23 @@ describe('summarizeConversation', () => {
       text: `line ${i}`,
     }));
 
+  it('splits a long conversation into equal parts, never a few leftover lines', async () => {
+    const d = deps('{"topic":"Part","points":["Something was discussed."],"nextSteps":[]}');
+    await summarizeConversation(d, conversation, long(705));
+    const sizes = vi
+      .mocked(d.complete)
+      .mock.calls.map(([, prompt]) => (prompt.match(/line \d+/g) ?? []).length);
+    expect(sizes).toHaveLength(7);
+    expect(sizes.reduce((a, b) => a + b, 0)).toBe(705);
+    for (const size of sizes) expect(size).toBeGreaterThanOrEqual(100);
+  });
+
+  it('keeps a conversation a little over one part in one piece', async () => {
+    const d = deps('{"topic":"Part","points":["Something was discussed."],"nextSteps":[]}');
+    await summarizeConversation(d, conversation, long(130));
+    expect(d.complete).toHaveBeenCalledTimes(1);
+  });
+
   it('summarizes a long conversation in parts, with a section for each and the next steps by who', async () => {
     const replies = [
       '{"topic":"Invoices","points":["The first invoice was paid.","Small costs go on the invoice."],"nextSteps":[{"who":"you","what":"Add Linear to the next invoice."}]}',
