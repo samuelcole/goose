@@ -113,6 +113,15 @@ describe('summaryPartPrompt', () => {
       3
     );
     expect(prompt).toContain('"points":[]');
+    expect(
+      summaryPartPrompt(
+        { id: 'c1', title: 'Conversation at 2:00 PM', startedAt: '2026-12-11T19:00:00.000Z' },
+        [],
+        1,
+        3,
+        5
+      )
+    ).toContain('"points" are at most 5 sentences');
     expect(prompt).toMatch(/fragments/);
     expect(prompt).toMatch(/never quote/i);
   });
