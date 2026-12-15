@@ -146,4 +146,21 @@ describe('createListener', () => {
       expect.objectContaining({ lagMs: expect.any(Number), queued: 0 })
     );
   });
+
+  it("drops what the mic hears while Skink's own dictation is recording, but not the call", async () => {
+    const listener = createListener({
+      openSource: opener(),
+      transcribe,
+      onLine: (l) => lines.push(l),
+      skipMic: () => true,
+    });
+    await listener.start();
+    speak('mic');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(transcribe).not.toHaveBeenCalled();
+    speak('call');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(transcribe).toHaveBeenCalledTimes(1);
+    expect(lines.map((l) => l.speaker)).toEqual(['Others on the call']);
+  });
 });

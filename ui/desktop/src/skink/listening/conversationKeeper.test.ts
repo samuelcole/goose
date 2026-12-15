@@ -35,6 +35,8 @@ beforeEach(() => {
     gapMs: 60_000,
     lagMs: 10_000,
     tickMs: 1_000,
+    // These tests are about keeping and summarizing; which stretches count is tested below.
+    isConversation: () => true,
   });
 });
 afterEach(() => {
@@ -120,5 +122,53 @@ describe('createConversationKeeper', () => {
     keeper.stop();
     await vi.advanceTimersByTimeAsync(0);
     expect(heard.map((h) => h.conversation.id)).toEqual(['c1', 'c2']);
+  });
+});
+
+describe('createConversationKeeper, with what counts as a conversation', () => {
+  it('keeps nothing, and hands nothing over, for a stretch that is not a conversation', async () => {
+    const kept: string[] = [];
+    const handed: HeardConversation[] = [];
+    const k = createConversationKeeper({
+      retainConversation: async (_at, _c, text) => {
+        kept.push(text);
+      },
+      complete,
+      onConversation: (c) => handed.push(c),
+      gapMs: 60_000,
+      lagMs: 10_000,
+      tickMs: 1_000,
+    });
+    for (let i = 0; i < 4; i++) k.take(line(i * 5, 'Open my calendar.', 'Someone in the room', false));
+    vi.setSystemTime(t0 + 15_000);
+    await vi.advanceTimersByTimeAsync(80_000);
+    k.stop();
+    expect(kept).toEqual([]);
+    expect(handed).toEqual([]);
+    expect(complete).not.toHaveBeenCalled();
+  });
+
+  it('holds what was said until the stretch counts, then keeps all of it', async () => {
+    const kept: [number, number][] = [];
+    const k = createConversationKeeper({
+      retainConversation: async (_at, c) => {
+        kept.push(c.lines);
+      },
+      complete,
+      onConversation: () => {},
+      gapMs: 60_000,
+      lagMs: 10_000,
+      tickMs: 1_000,
+    });
+    k.take(line(0, 'Can you hear me?'));
+    k.take(line(2, 'Hello?'));
+    k.take(line(4, 'Yes, we can.', 'Others on the call', false));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(kept).toEqual([]);
+    k.take(line(6, 'Good. So, the budget.'));
+    k.take(line(8, 'Right.', 'Others on the call', false));
+    await vi.advanceTimersByTimeAsync(0);
+    k.stop();
+    expect(kept).toEqual([[0, 2]]);
   });
 });
