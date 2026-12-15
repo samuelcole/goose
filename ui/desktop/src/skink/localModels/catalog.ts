@@ -13,7 +13,8 @@ export interface SuggestedModel {
 }
 
 // One per memory tier; onboarding suggests the largest this computer can run
-// and has the disk for.
+// and has the disk for. Only one tier today: a larger download didn't beat it
+// on goose's own engine (see the README).
 export const SUGGESTED_LOCAL_MODELS: SuggestedModel[] = [
   {
     spec: 'unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:Q4_K_XL',
@@ -22,13 +23,6 @@ export const SUGGESTED_LOCAL_MODELS: SuggestedModel[] = [
     // Meant for "16 GB" computers, which can report a little less than 16 GiB
     // once the system reserves its share.
     minMemoryBytes: 15 * GiB,
-  },
-  {
-    spec: 'unsloth/Qwen3.6-35B-A3B-GGUF:Q4_K_M',
-    name: 'Qwen 3.6',
-    downloadBytes: 22_134_528_992,
-    // Meant for "48 GB" computers, with the same allowance.
-    minMemoryBytes: 47 * GiB,
   },
 ];
 
