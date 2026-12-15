@@ -64,6 +64,7 @@ import {
   levelFromName,
   levelWords,
   requestLevel,
+  type AlwaysAsksReason,
   type ProposedAction,
 } from './actionGate';
 import { asksBeforeRaising, ceilingFor, currentLevel } from './siteLevels';
@@ -84,7 +85,7 @@ import {
 import { extensionKeyFor } from './extensionKey';
 import { forgetWebPane, savedWebPaneUrl, saveWebPane } from './savedWebPanes';
 import { recordObservedAction } from '../skink/memory/learnFromBrowsing';
-import { PRESS_KEYS, type PressKey } from '../webPaneAct';
+import { PRESS_KEYS, type DescribedTarget, type PressKey } from '../webPaneAct';
 
 export interface WebPaneState {
   url: string;
@@ -1385,7 +1386,7 @@ interface PageAction {
   text?: string;
   key?: PressKey;
   why: string;
-  alwaysAsks: boolean;
+  alwaysAsks: AlwaysAsksReason[];
   target: { role: string; name: string; under?: string };
 }
 
@@ -1470,21 +1471,42 @@ function proposal(action: PageAction): ProposedAction {
     return {
       tool: 'click',
       args: { on, ...headingOf(action), why },
-      destructive: action.alwaysAsks,
+      alwaysAsks: action.alwaysAsks,
     };
   }
   if (action.do === 'press') {
     return {
       tool: 'press',
       args: { key: action.key, on, ...headingOf(action), why },
-      destructive: action.alwaysAsks,
+      alwaysAsks: action.alwaysAsks,
     };
   }
   return {
     tool: 'type',
     args: { text: action.text, into: on, ...headingOf(action), why },
-    destructive: action.alwaysAsks,
+    alwaysAsks: action.alwaysAsks,
   };
+}
+
+// Turns the page's structural check and the agent's own claim into the
+// specific reasons the card shows (SKK-69), never the generic "may pay,
+// post, send or delete" for a click that only submits a form or sits near a
+// password field. More than one can apply, such as an unclaimed click that
+// also submits a form.
+function alwaysAsksReasons(
+  action: Pick<PageAction, 'do' | 'key' | 'text'>,
+  target: DescribedTarget,
+  claimsHarmless: boolean
+): AlwaysAsksReason[] {
+  const reasons: AlwaysAsksReason[] = [];
+  if (!claimsHarmless) reasons.push('agent');
+  const clickLike = action.do === 'click' || (action.do === 'press' && action.key === 'Space');
+  if (clickLike && target.clickAlwaysAsks !== false) reasons.push(target.clickAlwaysAsks);
+  if (action.do === 'press' && action.key === 'Enter' && target.enterAlwaysAsks !== false) {
+    reasons.push(target.enterAlwaysAsks);
+  }
+  if (action.do === 'type' && /[\r\n]/.test(action.text ?? '')) reasons.push('lineBreak');
+  return reasons;
 }
 
 // Clicking and typing for the user. The gate is here, in app code: the level
@@ -1542,16 +1564,11 @@ async function actWebPaneTool(
       // is judged the same way, and Space on a button clicks it. Main judges that from the page's
       // structure (clickAlwaysAsks in webPaneAct.ts).
       // A line break can send in a chat box or rich editor.
-      alwaysAsks:
-        !claimsHarmless ||
-        ((action.do === 'click' || (action.do === 'press' && action.key === 'Space')) &&
-          target.clickAlwaysAsks !== false) ||
-        (action.do === 'press' && action.key === 'Enter' && target.enterAlwaysAsks !== false) ||
-        (action.do === 'type' && /[\r\n]/.test(action.text ?? '')),
+      alwaysAsks: alwaysAsksReasons(action, target, claimsHarmless),
     };
   });
 
-  const asked = level === 3 || actions.some((action) => action.alwaysAsks);
+  const asked = level === 3 || actions.some((action) => action.alwaysAsks.length > 0);
   if (asked) {
     const { answer, withdraw } = askApproval({
       kind: 'actions',

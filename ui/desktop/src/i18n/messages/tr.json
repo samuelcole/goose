@@ -2,11 +2,26 @@
   "acting.actionsTitle": {
     "defaultMessage": "Yapay zekâ ajanınız {origin} üzerinde bunu yapmak istiyor:"
   },
+  "acting.alwaysAsksAgent": {
+    "defaultMessage": "Your agent says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksForm": {
+    "defaultMessage": "Sends a form: always asks."
+  },
+  "acting.alwaysAsksLineBreak": {
+    "defaultMessage": "A line break here can send: always asks."
+  },
+  "acting.alwaysAsksSensitive": {
+    "defaultMessage": "Near a password or payment field: always asks."
+  },
+  "acting.alwaysAsksSite": {
+    "defaultMessage": "The site says this may pay, post, send or delete: always asks."
+  },
+  "acting.alwaysAsksUnchecked": {
+    "defaultMessage": "Skink couldn't check the page first: always asks."
+  },
   "acting.changedTo": {
     "defaultMessage": "Ajanınız {origin} için \"{from}\"dan \"{to}\"ya değiştirdi: {reason}"
-  },
-  "acting.destructive": {
-    "defaultMessage": "Ödeme yapabilir, herkese açık paylaşabilir, gönderebilir veya silebilir: her zaman sorar"
   },
   "acting.hereNow": {
     "defaultMessage": "Burada, şu anda"

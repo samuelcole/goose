@@ -625,7 +625,7 @@ async function askBeforeCall(
       {
         tool: toolName,
         args,
-        destructive,
+        alwaysAsks: destructive ? ['site'] : [],
         ...(yours ? { yours: true, description: yours.description } : {}),
       },
     ],

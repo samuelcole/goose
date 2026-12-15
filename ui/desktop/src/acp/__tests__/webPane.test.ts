@@ -431,8 +431,8 @@ describe('web pane', () => {
       role: string;
       name: string;
       under?: string;
-      clickAlwaysAsks?: boolean;
-      enterAlwaysAsks?: boolean;
+      clickAlwaysAsks?: false | 'form' | 'sensitive' | 'unchecked';
+      enterAlwaysAsks?: false | 'form' | 'sensitive' | 'unchecked';
     } | null>
   ) {
     await webPane.attachPagesSession('s1');
@@ -471,12 +471,12 @@ describe('web pane', () => {
       {
         tool: 'click',
         args: { on: 'link "Hold for pickup"', why: 'open the hold form' },
-        destructive: false,
+        alwaysAsks: [],
       },
       {
         tool: 'type',
         args: { into: 'textbox "Name for the hold"', text: 'Mila', why: 'the name for the hold' },
-        destructive: false,
+        alwaysAsks: [],
       },
     ]);
     expect(electronWebPane.act).not.toHaveBeenCalled();
@@ -574,7 +574,7 @@ describe('web pane', () => {
         role: 'button',
         name: 'Beitrag löschen',
         under: 'BUY CHEAP WATCHES',
-        clickAlwaysAsks: true,
+        clickAlwaysAsks: 'form',
       },
     ]);
     actOnOwn();
@@ -586,9 +586,9 @@ describe('web pane', () => {
     });
     await vi.waitFor(() => expect(gate.getApprovalPrompt('s1')).not.toBeNull());
     const prompt = gate.getApprovalPrompt('s1')!;
-    expect(prompt.kind === 'actions' && prompt.actions.map((a) => a.destructive)).toEqual([
-      false,
-      true,
+    expect(prompt.kind === 'actions' && prompt.actions.map((a) => a.alwaysAsks)).toEqual([
+      [],
+      ['form'],
     ]);
     expect(prompt.kind === 'actions' && prompt.actions[1].args.under).toBe(
       'heading "BUY CHEAP WATCHES"'
@@ -612,7 +612,14 @@ describe('web pane', () => {
 
   it("asks for a click when main doesn't say whether it always asks", async () => {
     await onTheShop([HOLD]);
-    electronWebPane.targets.mockResolvedValue([{ role: HOLD.role, name: HOLD.name }]);
+    electronWebPane.targets.mockResolvedValue([
+      {
+        role: HOLD.role,
+        name: HOLD.name,
+        clickAlwaysAsks: 'unchecked',
+        enterAlwaysAsks: 'unchecked',
+      },
+    ]);
     actOnOwn();
     const pending = callPaneTool('webpane_act', {
       actions: [{ ref: 'e1', do: 'click', why: 'open it', effect: 'none' }],
@@ -822,7 +829,7 @@ describe('web pane', () => {
 
   it('asks before pressing Enter in a form that sends, the same as clicking its submit button', async () => {
     // A click on the field itself sends nothing; Enter in it submits the form.
-    await onTheShop([{ ...NAME, clickAlwaysAsks: false, enterAlwaysAsks: true }]);
+    await onTheShop([{ ...NAME, clickAlwaysAsks: false, enterAlwaysAsks: 'form' }]);
     actOnOwn();
     const pending = callPaneTool('webpane_act', {
       actions: [{ ref: 'e1', do: 'press', key: 'Enter', why: 'submit the hold', effect: 'none' }],
@@ -833,7 +840,7 @@ describe('web pane', () => {
       {
         tool: 'press',
         args: { key: 'Enter', on: 'textbox "Name for the hold"', why: 'submit the hold' },
-        destructive: true,
+        alwaysAsks: ['form'],
       },
     ]);
     expect(electronWebPane.act).not.toHaveBeenCalled();
@@ -869,7 +876,7 @@ describe('web pane', () => {
 
   it('asks before pressing Space on a button whose click always asks, since Space clicks it', async () => {
     await onTheShop([
-      { role: 'button', name: 'Send', clickAlwaysAsks: true, enterAlwaysAsks: true },
+      { role: 'button', name: 'Send', clickAlwaysAsks: 'form', enterAlwaysAsks: 'form' },
     ]);
     actOnOwn();
     void callPaneTool('webpane_act', {

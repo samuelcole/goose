@@ -17,12 +17,12 @@ describe('acting controls', () => {
     gate.resetActionGateForTests();
   });
 
-  it('shows the proposed call, flags a destructive one, and answers with the button pressed', async () => {
+  it('shows the proposed call, flags one that always asks, and answers with the button pressed', async () => {
     const { answer } = gate.askApproval({
       kind: 'actions',
       sessionId: 's1',
       origin: ORIGIN,
-      actions: [{ tool: 'prepare_hold', args: { title: 'Hatchet' }, destructive: true }],
+      actions: [{ tool: 'prepare_hold', args: { title: 'Hatchet' }, alwaysAsks: ['agent'] }],
     });
     render(<ApprovalQuestion sessionId="s1" />, { wrapper: IntlTestWrapper });
     expect(screen.getByText(/wants to do this on shop.example/)).toBeInTheDocument();
@@ -34,6 +34,38 @@ describe('acting controls', () => {
     expect(screen.queryByTestId('question-acting-approval')).not.toBeInTheDocument();
   });
 
+  it('names the real reason it always asks, never the generic one, and names every reason that applies (SKK-69)', () => {
+    gate.askApproval({
+      kind: 'actions',
+      sessionId: 's1',
+      origin: ORIGIN,
+      actions: [
+        { tool: 'send_comment', args: {}, alwaysAsks: ['form'] },
+        { tool: 'show_card_number', args: {}, alwaysAsks: ['sensitive'] },
+        { tool: 'type', args: {}, alwaysAsks: ['lineBreak'] },
+        { tool: 'click', args: {}, alwaysAsks: ['unchecked'] },
+        { tool: 'cancel_order', args: {}, alwaysAsks: ['site'] },
+        { tool: 'delete_draft', args: {}, alwaysAsks: ['agent', 'form'] },
+      ],
+    });
+    render(<ApprovalQuestion sessionId="s1" />, { wrapper: IntlTestWrapper });
+    expect(screen.getByText('Sends a form: always asks.')).toBeInTheDocument();
+    expect(screen.getByText('Near a password or payment field: always asks.')).toBeInTheDocument();
+    expect(screen.getByText('A line break here can send: always asks.')).toBeInTheDocument();
+    expect(
+      screen.getByText("Skink couldn't check the page first: always asks.")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('The site says this may pay, post, send or delete: always asks.')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Your agent says this may pay, post, send or delete: always asks. Sends a form: always asks.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText('May pay, post, send or delete: always asks')).toBeNull();
+  });
+
   it("shows the agent's own words for one of its own tools, marked as the agent's", async () => {
     gate.askApproval({
       kind: 'actions',
@@ -43,7 +75,7 @@ describe('acting controls', () => {
         {
           tool: 'find_orders',
           args: { year: 2026 },
-          destructive: false,
+          alwaysAsks: [],
           yours: true,
           description: 'Looks up your recent orders. Changes nothing.',
         },
@@ -59,7 +91,7 @@ describe('acting controls', () => {
     const yours = {
       tool: 'find_orders',
       args: {},
-      destructive: false,
+      alwaysAsks: [],
       yours: true,
       description: 'Looks up your recent orders.',
     };

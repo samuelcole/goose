@@ -17,10 +17,19 @@ import { letAgentDrivePane } from './paneControl';
 export type ActionClass = 'read' | 'act' | 'destructive';
 export type ApprovalAnswer = 'yes' | 'no' | 'talk' | 'stopped';
 
+// Why an action always asks, named for the user rather than left as a single
+// "may pay, post, send or delete" (SKK-69): the agent's or the site's own
+// claim that it may pay, post, send or delete; that the click sends a form;
+// that it's near a password, card or payment field; that typed text has a
+// line break, which can send; or that the app couldn't check the page first.
+// Empty means it doesn't always ask. More than one reason can apply; the card
+// may show one or name them all, but never a wrong one.
+export type AlwaysAsksReason = 'agent' | 'site' | 'form' | 'sensitive' | 'lineBreak' | 'unchecked';
+
 export interface ProposedAction {
   tool: string;
   args: Record<string, unknown>;
-  destructive: boolean;
+  alwaysAsks: AlwaysAsksReason[];
   // One of the agent's own tools for the site, with the agent's own words for
   // what it does. Shown to the user; never what decides.
   yours?: boolean;

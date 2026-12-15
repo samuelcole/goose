@@ -45,7 +45,9 @@ async function decideGate(request: GateRequest): Promise<GateAnswer> {
     kind: 'actions',
     sessionId,
     origin,
-    actions: [{ tool, args, destructive: classifyTool(annotations) === 'destructive' }],
+    actions: [
+      { tool, args, alwaysAsks: classifyTool(annotations) === 'destructive' ? ['site'] : [] },
+    ],
   });
   withdrawals.set(requestId, asked.withdraw);
   try {

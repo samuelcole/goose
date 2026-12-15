@@ -99,7 +99,7 @@ describe('the level gate on page tools', () => {
     expect(prompt).toMatchObject({
       kind: 'actions',
       origin: ORIGIN,
-      actions: [{ tool: 'do_it', args: { title: 'Hatchet' }, destructive: false }],
+      actions: [{ tool: 'do_it', args: { title: 'Hatchet' }, alwaysAsks: [] }],
     });
     expect(call).not.toHaveBeenCalled();
     prompt.answer('yes');
@@ -131,7 +131,7 @@ describe('the level gate on page tools', () => {
     offer(undefined);
     const pending = callIt('c2');
     const prompt = await nextPrompt();
-    expect(prompt).toMatchObject({ actions: [{ destructive: true }] });
+    expect(prompt).toMatchObject({ actions: [{ alwaysAsks: ['site'] }] });
     prompt.answer('yes');
     expect(await pending).toEqual({ text: 'ran do_it' });
   });
@@ -239,7 +239,7 @@ describe('answering an approval card while the user holds the web pane', () => {
       kind: 'actions',
       sessionId: 's1',
       origin: ORIGIN,
-      actions: [{ tool: 'do_it', args: {}, destructive: false }],
+      actions: [{ tool: 'do_it', args: {}, alwaysAsks: [] }],
     });
 
   beforeEach(() => paneControl.resetPaneControlForTests());
