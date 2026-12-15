@@ -1913,6 +1913,9 @@
   "listening.disclaimer.what": {
     "defaultMessage": "Skink will hear your microphone and the sound of your calls, and write down what is said on this Mac. No audio is kept, and nothing about your conversations leaves this Mac. If memory is on, what was said is kept in memory."
   },
+  "listening.indicator.going": {
+    "defaultMessage": "{lines,plural,one{{title} is still going: # line so far. It ends after 5 minutes of quiet, or when you pause listening.} other{{title} is still going: # lines so far. It ends after 5 minutes of quiet, or when you pause listening.}}"
+  },
   "listening.indicator.listening": {
     "defaultMessage": "Listening"
   },
@@ -1927,6 +1930,9 @@
   },
   "listening.indicator.stopped": {
     "defaultMessage": "Not listening"
+  },
+  "listening.indicator.summarizing": {
+    "defaultMessage": "{title} has ended. Writing its summary…"
   },
   "listening.indicator.title": {
     "defaultMessage": "Conversations"

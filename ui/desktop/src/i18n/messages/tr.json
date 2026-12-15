@@ -1835,6 +1835,9 @@
   "listening.disclaimer.what": {
     "defaultMessage": "Skink mikrofonunu ve aramalarının sesini dinleyecek ve konuşulanları bu Mac'te yazıya dökecek. Ses kaydedilmez ve konuşmalarınla ilgili hiçbir şey bu Mac'ten çıkmaz. Bellek açıksa konuşulanlar bellekte tutulur."
   },
+  "listening.indicator.going": {
+    "defaultMessage": "{lines,plural,one{{title} is still going: # line so far. It ends after 5 minutes of quiet, or when you pause listening.} other{{title} is still going: # lines so far. It ends after 5 minutes of quiet, or when you pause listening.}}"
+  },
   "listening.indicator.listening": {
     "defaultMessage": "Dinliyor"
   },
@@ -1849,6 +1852,9 @@
   },
   "listening.indicator.stopped": {
     "defaultMessage": "Dinlemiyor"
+  },
+  "listening.indicator.summarizing": {
+    "defaultMessage": "{title} has ended. Writing its summary…"
   },
   "listening.indicator.title": {
     "defaultMessage": "Konuşmalar"

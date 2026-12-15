@@ -1835,6 +1835,9 @@
   "listening.disclaimer.what": {
     "defaultMessage": "Skink hört dein Mikrofon und den Ton deiner Anrufe und schreibt auf diesem Mac mit, was gesagt wird. Es wird kein Audio gespeichert, und nichts über deine Gespräche verlässt diesen Mac. Ist das Gedächtnis eingeschaltet, wird das Gesagte im Gedächtnis gespeichert."
   },
+  "listening.indicator.going": {
+    "defaultMessage": "{lines,plural,one{{title} is still going: # line so far. It ends after 5 minutes of quiet, or when you pause listening.} other{{title} is still going: # lines so far. It ends after 5 minutes of quiet, or when you pause listening.}}"
+  },
   "listening.indicator.listening": {
     "defaultMessage": "Hört zu"
   },
@@ -1849,6 +1852,9 @@
   },
   "listening.indicator.stopped": {
     "defaultMessage": "Hört nicht zu"
+  },
+  "listening.indicator.summarizing": {
+    "defaultMessage": "{title} has ended. Writing its summary…"
   },
   "listening.indicator.title": {
     "defaultMessage": "Gespräche"

@@ -1835,6 +1835,9 @@
   "listening.disclaimer.what": {
     "defaultMessage": "Skink ascolterà il microfono e l'audio delle tue chiamate, e trascriverà su questo Mac ciò che viene detto. Nessun audio viene conservato e nulla delle tue conversazioni lascia questo Mac. Se la memoria è attiva, ciò che viene detto viene conservato in memoria."
   },
+  "listening.indicator.going": {
+    "defaultMessage": "{lines,plural,one{{title} is still going: # line so far. It ends after 5 minutes of quiet, or when you pause listening.} other{{title} is still going: # lines so far. It ends after 5 minutes of quiet, or when you pause listening.}}"
+  },
   "listening.indicator.listening": {
     "defaultMessage": "In ascolto"
   },
@@ -1849,6 +1852,9 @@
   },
   "listening.indicator.stopped": {
     "defaultMessage": "Non in ascolto"
+  },
+  "listening.indicator.summarizing": {
+    "defaultMessage": "{title} has ended. Writing its summary…"
   },
   "listening.indicator.title": {
     "defaultMessage": "Conversazioni"

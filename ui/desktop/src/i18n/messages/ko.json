@@ -1835,6 +1835,9 @@
   "listening.disclaimer.what": {
     "defaultMessage": "Skink는 마이크와 통화 소리를 듣고, 이 Mac에서 말한 내용을 기록합니다. 오디오는 저장되지 않으며, 대화 내용은 이 Mac 밖으로 나가지 않습니다. 메모리가 켜져 있으면 말한 내용이 메모리에 저장됩니다."
   },
+  "listening.indicator.going": {
+    "defaultMessage": "{lines,plural,one{{title} is still going: # line so far. It ends after 5 minutes of quiet, or when you pause listening.} other{{title} is still going: # lines so far. It ends after 5 minutes of quiet, or when you pause listening.}}"
+  },
   "listening.indicator.listening": {
     "defaultMessage": "듣는 중"
   },
@@ -1849,6 +1852,9 @@
   },
   "listening.indicator.stopped": {
     "defaultMessage": "듣지 않는 중"
+  },
+  "listening.indicator.summarizing": {
+    "defaultMessage": "{title} has ended. Writing its summary…"
   },
   "listening.indicator.title": {
     "defaultMessage": "대화"

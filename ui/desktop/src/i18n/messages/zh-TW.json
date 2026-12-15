@@ -1835,6 +1835,9 @@
   "listening.disclaimer.what": {
     "defaultMessage": "Skink 會聆聽你的麥克風和通話聲音，並在這台 Mac 上記錄所說的內容。不會儲存任何音訊，你的對話內容也不會離開這台 Mac。如果記憶已開啟，所說的內容會保存在記憶中。"
   },
+  "listening.indicator.going": {
+    "defaultMessage": "{lines,plural,one{{title} is still going: # line so far. It ends after 5 minutes of quiet, or when you pause listening.} other{{title} is still going: # lines so far. It ends after 5 minutes of quiet, or when you pause listening.}}"
+  },
   "listening.indicator.listening": {
     "defaultMessage": "聆聽中"
   },
@@ -1849,6 +1852,9 @@
   },
   "listening.indicator.stopped": {
     "defaultMessage": "未在聆聽"
+  },
+  "listening.indicator.summarizing": {
+    "defaultMessage": "{title} has ended. Writing its summary…"
   },
   "listening.indicator.title": {
     "defaultMessage": "對話"

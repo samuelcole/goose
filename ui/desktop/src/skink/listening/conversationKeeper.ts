@@ -24,11 +24,19 @@ export interface HeardConversation {
   summary?: string;
 }
 
+/** A conversation that hasn't been handed over yet: still going, or being summarized. */
+export interface ConversationProgress {
+  conversation: ConversationInfo;
+  lines: number;
+  stage: 'going' | 'summarizing';
+}
+
 export interface ConversationKeeperDeps {
   retainConversation: (at: string, conversation: ConversationSource, text: string) => Promise<void>;
   /** A local model's reply; '' is silence. */
   complete: (task: 'summarize', prompt: string) => Promise<string>;
   onConversation: (conversation: HeardConversation) => void;
+  onProgress?: (progress: ConversationProgress | undefined) => void;
   onError?: (error: unknown) => void;
   newId?: () => string;
   gapMs?: number;
@@ -44,6 +52,7 @@ export function createConversationKeeper({
   retainConversation,
   complete,
   onConversation,
+  onProgress = () => {},
   onError = () => {},
   newId,
   gapMs,
@@ -79,10 +88,12 @@ export function createConversationKeeper({
       state.pending.push(...event.lines);
       if (!state.counts) state.counts = isConversation(state.lines);
       if (!state.counts) return;
+      onProgress({ conversation, lines: state.lines.length, stage: 'going' });
       while (state.pending.length >= SPAN) await keep(conversation, state.pending.splice(0, SPAN));
       return;
     }
     if (!state.counts) return;
+    onProgress({ conversation, lines: state.lines.length, stage: 'summarizing' });
     if (state.pending.length > 0) await keep(conversation, state.pending.splice(0));
     const summary = await summarizeConversation(
       { complete, retainConversation },
@@ -90,6 +101,7 @@ export function createConversationKeeper({
       state.lines
     ).catch(() => undefined);
     onConversation({ conversation, lines: [...state.lines], endedAt: event.endedAt, summary });
+    onProgress(undefined);
   };
 
   // Events are handled one at a time, in the order they happened.

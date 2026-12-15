@@ -16,6 +16,15 @@ const i18n = defineMessages({
   stopped: { id: 'listening.indicator.stopped', defaultMessage: 'Not listening' },
   title: { id: 'listening.indicator.title', defaultMessage: 'Conversations' },
   nothingYet: { id: 'listening.indicator.nothingYet', defaultMessage: 'Nothing heard yet.' },
+  going: {
+    id: 'listening.indicator.going',
+    defaultMessage:
+      '{title} is still going: {lines, plural, one {# line} other {# lines}} so far. It ends after 5 minutes of quiet, or when you pause listening.',
+  },
+  summarizing: {
+    id: 'listening.indicator.summarizing',
+    defaultMessage: '{title} has ended. Writing its summary…',
+  },
   pause: { id: 'listening.indicator.pause', defaultMessage: 'Pause listening' },
 });
 
@@ -25,8 +34,13 @@ export default function ListeningIndicator() {
   const [open, setOpen] = useState(false);
   if (!listening) return null;
   // Paused, it stays while there's something heard to look back at.
-  if (listening.state.status === 'off' && listening.conversations.length === 0) return null;
-  const { state, conversations, turnOff, dismiss } = listening;
+  if (
+    listening.state.status === 'off' &&
+    listening.conversations.length === 0 &&
+    !listening.inProgress
+  )
+    return null;
+  const { state, conversations, inProgress, turnOff, dismiss } = listening;
   const label =
     state.status === 'listening'
       ? i18n.listening
@@ -61,7 +75,15 @@ export default function ListeningIndicator() {
           </DialogHeader>
           <ListeningStatus state={state} />
           <div className="max-h-[60vh] space-y-2 overflow-y-auto">
-            {conversations.length === 0 ? (
+            {inProgress && (
+              <p className="text-sm text-text-secondary">
+                {intl.formatMessage(i18n[inProgress.stage], {
+                  title: inProgress.conversation.title,
+                  lines: inProgress.lines,
+                })}
+              </p>
+            )}
+            {conversations.length === 0 && !inProgress ? (
               <p className="text-sm text-text-muted">{intl.formatMessage(i18n.nothingYet)}</p>
             ) : (
               conversations.map((heard) => (

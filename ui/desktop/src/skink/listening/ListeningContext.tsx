@@ -17,7 +17,11 @@ import { acpReadDefaults } from '../../acp/providers';
 import { createLocalCompleter } from '../ambient/localComplete';
 import { getMemoryBridge } from '../memory/memoryBridge';
 import { openAudioSource } from './audioSources';
-import { createConversationKeeper, type HeardConversation } from './conversationKeeper';
+import {
+  createConversationKeeper,
+  type ConversationProgress,
+  type HeardConversation,
+} from './conversationKeeper';
 import { createListener } from './listener';
 import { wasDictating } from './dictationTimes';
 import { createListeningSession, type ListeningState } from './listeningSession';
@@ -34,6 +38,8 @@ const MAX_CONVERSATIONS = 20;
 interface ListeningContextValue {
   state: ListeningState;
   conversations: HeardConversation[];
+  /** The conversation going on now, or being summarized. */
+  inProgress?: ConversationProgress;
   disclaimerAccepted: boolean;
   /** Turns listening on; the first time, only after the user accepts the disclaimer. */
   turnOn: (acceptDisclaimer?: boolean) => void;
@@ -51,7 +57,8 @@ const completeLocally = createLocalCompleter({
 
 function startSession(
   onState: (state: ListeningState) => void,
-  onConversation: (heard: HeardConversation) => void
+  onConversation: (heard: HeardConversation) => void,
+  onProgress: (progress: ConversationProgress | undefined) => void
 ) {
   return createListeningSession({
     onState,
@@ -80,6 +87,7 @@ function startSession(
         },
         complete: (task, prompt) => completeLocally(task, prompt),
         onConversation,
+        onProgress,
         // The error, never what was said.
         onError: (error) =>
           console.error('Listening could not keep a conversation:', (error as Error)?.message),
@@ -91,6 +99,7 @@ export function ListeningProvider({ children }: { children: ReactNode }) {
   const [setting, setSetting] = useState<ListeningSetting>(OFF);
   const [state, setState] = useState<ListeningState>({ status: 'off' });
   const [conversations, setConversations] = useState<HeardConversation[]>([]);
+  const [inProgress, setInProgress] = useState<ConversationProgress | undefined>();
   const session = useRef<ReturnType<typeof createListeningSession> | null>(null);
 
   useEffect(() => {
@@ -111,8 +120,10 @@ export function ListeningProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // The disclaimer gates every start, including one from a saved setting.
     if (!setting.on || setting.disclaimerAccepted !== true) return;
-    const current = startSession(setState, (heard) =>
-      setConversations((all) => [heard, ...all].slice(0, MAX_CONVERSATIONS))
+    const current = startSession(
+      setState,
+      (heard) => setConversations((all) => [heard, ...all].slice(0, MAX_CONVERSATIONS)),
+      setInProgress
     );
     session.current = current;
     void current.start();
@@ -147,6 +158,7 @@ export function ListeningProvider({ children }: { children: ReactNode }) {
       value={{
         state,
         conversations,
+        inProgress,
         disclaimerAccepted: setting.disclaimerAccepted,
         turnOn,
         turnOff,
