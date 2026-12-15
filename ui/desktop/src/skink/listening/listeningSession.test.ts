@@ -4,8 +4,8 @@ import type { SpokenLine } from '../ambient/types';
 
 let states: ListeningState[];
 let onLine: ((line: SpokenLine) => void) | undefined;
-let listenerStop: ReturnType<typeof vi.fn>;
-let keeperStop: ReturnType<typeof vi.fn>;
+let listenerStop: ReturnType<typeof vi.fn<() => void>>;
+let keeperStop: ReturnType<typeof vi.fn<() => void>>;
 let taken: SpokenLine[];
 
 function deps(over: Partial<ListeningSessionDeps> = {}): ListeningSessionDeps {
@@ -14,7 +14,7 @@ function deps(over: Partial<ListeningSessionDeps> = {}): ListeningSessionDeps {
       onProgress(50);
       return 'small';
     }),
-    createListener: vi.fn((d) => {
+    createListener: vi.fn((d: { onLine: (line: SpokenLine) => void }) => {
       onLine = d.onLine;
       return { start: vi.fn(async () => ({ mic: true, call: true })), stop: listenerStop };
     }),
@@ -53,7 +53,7 @@ describe('createListeningSession', () => {
   it('says when it hears only the mic', async () => {
     const session = createListeningSession(
       deps({
-        createListener: vi.fn((d) => {
+        createListener: vi.fn((d: { onLine: (line: SpokenLine) => void }) => {
           onLine = d.onLine;
           return { start: vi.fn(async () => ({ mic: true, call: false })), stop: listenerStop };
         }),

@@ -11,6 +11,7 @@ import { NavigationProvider, useNavigationContext } from './NavigationContext';
 import { Navigation } from './NavigationPanel';
 import { Z_INDEX } from './constants';
 import { cn } from '../../utils';
+import ListeningIndicator from '../../skink/listening/ListeningIndicator';
 import { UserInput } from '../../types/message';
 import type { LiveVoiceController } from '../../liveVoice/useLiveVoice';
 import { PendingQuestionsElsewhere } from '../PendingQuestions/PendingQuestions';
@@ -144,6 +145,7 @@ const AppLayoutContent: React.FC<AppLayoutContentProps> = ({ activeSessions, liv
             }
           />
         )}
+        <ListeningIndicator />
       </div>
 
       {/* Main content with navigation. Shared white canvas; the sidebar is a
