@@ -1,0 +1,3 @@
+{"t":1797377329834,"ev":"launch","ms":3987}
+{"t":1797377329838,"ev":"call","tool":"browser_choose","args":{"target":"the dark navy Cruiser","pick":1},"ms":2124,"out":{"notFound":true,"nothingClicked":true,"closest":[]}}
+{"t":1797377331441,"ev":"call","tool":"browser_choose","args":{"target":"dark navy Cruiser","pick":1},"ms":31,"out":{"clicked":"Cruiser Dark Navy","role":"radio"}}

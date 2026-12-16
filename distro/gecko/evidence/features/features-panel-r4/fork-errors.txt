@@ -1,0 +1,3 @@
+   1 JavaScript error: , line 0: NotAllowedError: Could not get children of `~/Library/Application Support/Firefox/Crash Reports/pending' (NS_ERROR_FILE_ACCESS_DENIED)
+   1 JavaScript error: resource:///actors/SkinkAgent.sys.mjs, line 240: TypeError: Not in fullscreen mode
+   3 JavaScript error: resource://gre/modules/Prompter.sys.mjs, line 1189: NS_ERROR_NOT_AVAILABLE: prompt aborted by user

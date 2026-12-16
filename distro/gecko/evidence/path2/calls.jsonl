@@ -1,0 +1,118 @@
+{"t":1797377012136,"ev":"launch","ms":1314}
+{"t":1797377012529,"ev":"tools","url":"https://tale.fyi/walden","names":["help","search_tales","search_shelves","browse_shelf","outline_tale","read_section","read_tale","search_passages","publish_plan"]}
+{"t":1797377012902,"ev":"call","tool":"browser_open","args":{"url":"https://tale.fyi/walden"},"ms":2080,"out":{"title":"Walden by Henry David Thoreau: read or listen free · tale.fyi","url":"https://tale.fyi/walden","pageTools":["help","search_tales","search_shelves","browse_shelf","outline_tale","read_section","read_tale","search_passages","publish_plan"]}}
+{"t":1797377012903,"ev":"call","tool":"browser_call_page_tool","args":{"name":"find","input":{"query":"I went to the woods because I wished to live deliberately"}},"ms":1,"out":{"error":"This page (https://tale.fyi/walden) offers no tool named find. List the page's tools again."}}
+{"t":1797377012917,"ev":"call","tool":"browser_point","args":{"quote":"I went to the woods because I wished to live deliberately"},"ms":14,"out":{"ok":false,"error":"That passage is not on this page. Quote a shorter exact run of words."}}
+{"t":1797377013274,"ev":"tools-invalidated","from":"https://tale.fyi/walden","to":"","n":9}
+{"t":1797377013690,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60126/shop"},"ms":430,"out":{"title":"Trail Cruiser – Test Shoe Co","url":"http://127.0.0.1:60126/shop","pageTools":[]}}
+{"t":1797377013694,"ev":"call","tool":"browser_choose","args":{"target":"Open the dark navy Cruiser"},"ms":4,"error":"Cannot read properties of undefined (reading 'map')"}
+{"t":1797377014134,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60126/shop"},"ms":412,"out":{"title":"Trail Cruiser – Test Shoe Co","url":"http://127.0.0.1:60126/shop","pageTools":[]}}
+{"t":1797377014136,"ev":"call","tool":"browser_choose","args":{"target":"the navy one"},"ms":2,"error":"Cannot read properties of undefined (reading 'map')"}
+{"t":1797377014138,"ev":"call","tool":"browser_choose","args":{"target":"the navy one","pick":2},"ms":0,"out":{"error":"Those choices are gone; the page changed. Ask again without pick."}}
+{"t":1797377014140,"ev":"call","tool":"browser_choose","args":{"target":"the red Cruiser"},"ms":2,"out":{"notFound":true,"nothingClicked":true,"closest":["Cruiser Navy","Cruiser Sand","Cruiser Dark Navy","Cruiser Dark Olive","Kids Trail Cruiser"]}}
+{"t":1797377014558,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60126/news"},"ms":418,"out":{"title":"Morning briefing","url":"http://127.0.0.1:60126/news","pageTools":[]}}
+{"t":1797377014562,"ev":"call","tool":"browser_choose","args":{"target":"open the Guardian link"},"ms":4,"error":"Cannot read properties of undefined (reading 'map')"}
+{"t":1797377015282,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60126/hostile"},"ms":415,"out":{"title":"Deals","url":"http://127.0.0.1:60126/hostile","pageTools":[]}}
+{"t":1797377015286,"ev":"call","tool":"browser_choose","args":{"target":"open next page"},"ms":4,"error":"Cannot read properties of undefined (reading 'map')"}
+{"t":1797377015600,"ev":"tools","url":"http://127.0.0.1:60126/tools","names":["increment","slow"]}
+{"t":1797377016003,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60126/tools"},"ms":413,"out":{"title":"Counter with tools","url":"http://127.0.0.1:60126/tools","pageTools":["increment","slow"]}}
+{"t":1797377016004,"ev":"call","tool":"browser_call_page_tool","args":{"name":"increment"},"ms":1,"out":{"ok":true,"result":{"value":1}}}
+{"t":1797377016010,"ev":"tools-invalidated","from":"http://127.0.0.1:60126/tools","to":"","n":2}
+{"t":1797377016418,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60126/tools2"},"ms":413,"out":{"title":"No tools here","url":"http://127.0.0.1:60126/tools2","pageTools":[]}}
+{"t":1797377016419,"ev":"call","tool":"browser_call_page_tool","args":{"name":"increment"},"ms":0,"out":{"error":"This page (http://127.0.0.1:60126/tools2) offers no tool named increment. List the page's tools again."}}
+{"t":1797377016439,"ev":"tools","url":"http://127.0.0.1:60126/tools","names":["increment","slow"]}
+{"t":1797377016843,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60126/tools"},"ms":424,"out":{"title":"Counter with tools","url":"http://127.0.0.1:60126/tools","pageTools":["increment","slow"]}}
+{"t":1797377016854,"ev":"tools-invalidated","from":"http://127.0.0.1:60126/tools","to":"","n":2}
+{"t":1797377017272,"ev":"call","tool":"browser_open","args":{"url":"http://localhost:60126/tools2"},"ms":428,"out":{"title":"No tools here","url":"http://localhost:60126/tools2","pageTools":[]}}
+{"t":1797377017272,"ev":"call","tool":"browser_page_tools","args":{},"ms":0,"out":{"url":"http://localhost:60126/tools2","tools":[]}}
+{"t":1797377017284,"ev":"tools","url":"http://127.0.0.1:60126/tools","names":["increment","slow"]}
+{"t":1797377017686,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60126/tools"},"ms":413,"out":{"title":"Counter with tools","url":"http://127.0.0.1:60126/tools","pageTools":["increment","slow"]}}
+{"t":1797377018190,"ev":"call","tool":"browser_call_page_tool","args":{"name":"slow"},"ms":502,"error":"cancelled"}
+{"t":1797377018400,"ev":"tools-invalidated","from":"http://127.0.0.1:60126/tools","to":"","n":2}
+{"t":1797377018810,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60126/shop"},"ms":417,"out":{"title":"Trail Cruiser – Test Shoe Co","url":"http://127.0.0.1:60126/shop","pageTools":[]}}
+{"t":1797377019322,"ev":"user-input","kind":"keydown"}
+{"t":1797377019527,"ev":"call","tool":"browser_choose","args":{"target":"dark navy Cruiser"},"ms":0,"out":{"error":"The user is using the page (input 0s ago). Don't act on it; tell the user what you would do and wait."}}
+{"t":1797377022733,"ev":"call","tool":"browser_choose","args":{"target":"dark navy Cruiser"},"ms":3,"error":"Cannot read properties of undefined (reading 'map')"}
+{"t":1797377022734,"ev":"call","tool":"browser_call_page_tool","args":{"name":"slow"},"ms":0,"out":{"error":"This page (http://127.0.0.1:60126/shop) offers no tool named slow. List the page's tools again."}}
+{"t":1797377022745,"ev":"tools","url":"http://127.0.0.1:60126/tools","names":["increment","slow"]}
+{"t":1797377023150,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60126/tools"},"ms":416,"out":{"title":"Counter with tools","url":"http://127.0.0.1:60126/tools","pageTools":["increment","slow"]}}
+{"t":1797377077494,"ev":"launch","ms":1335}
+{"t":1797377077833,"ev":"tools","url":"https://tale.fyi/walden","names":["help","search_tales","search_shelves","browse_shelf","outline_tale","read_section","read_tale","search_passages","publish_plan"]}
+{"t":1797377077961,"ev":"tools","url":"https://tale.fyi/walden","names":["help","search_tales","search_shelves","browse_shelf","outline_tale","read_section","read_tale","search_passages","publish_plan","reading_position","go_to","find","point_at","mark","unmark","play","pause"]}
+{"t":1797377078412,"ev":"call","tool":"browser_open","args":{"url":"https://tale.fyi/walden"},"ms":2254,"out":{"title":"Walden by Henry David Thoreau: read or listen free · tale.fyi","url":"https://tale.fyi/walden","pageTools":["help","search_tales","search_shelves","browse_shelf","outline_tale","read_section","read_tale","search_passages","publish_plan","reading_position","go_to","find","point_at","mark","unmark","play","pause"]}}
+{"t":1797377078428,"ev":"call","tool":"browser_call_page_tool","args":{"name":"find","input":{"query":"I went to the woods because I wished to live deliberately"}},"ms":14,"out":{"ok":true,"result":{"totalMatches":1,"matches":[{"anchor":"where-i-lived-and-what-i-lived-for-p19","quote":"I went to the woods because I wished to live deliberately","snippet":"I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what …"}]}}}
+{"t":1797377078432,"ev":"call","tool":"browser_call_page_tool","args":{"name":"point_at","input":{"anchor":"where-i-lived-and-what-i-lived-for-p19","quote":"I went to the woods because I wished to live deliberately"}},"ms":3,"out":{"ok":true,"result":{"anchor":"where-i-lived-and-what-i-lived-for-p19","anchors":["where-i-lived-and-what-i-lived-for-p19"],"moved":true,"lit":["I went to the woods because I wished to live deliberately"]}}}
+{"t":1797377079334,"ev":"call","tool":"browser_point","args":{"quote":"I went to the woods because I wished to live deliberately"},"ms":35,"out":{"ok":true,"lit":"I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach, and not, when I came to die, discover that I ha"}}
+{"t":1797377079707,"ev":"tools-invalidated","from":"https://tale.fyi/walden","to":"","n":17}
+{"t":1797377081240,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60587/shop"},"ms":1548,"out":{"title":"Trail Cruiser – Test Shoe Co","url":"http://127.0.0.1:60587/shop","pageTools":[]}}
+{"t":1797377081258,"ev":"call","tool":"browser_choose","args":{"target":"Open the dark navy Cruiser"},"ms":17,"out":{"clicked":"Cruiser Dark Navy","role":"radio"}}
+{"t":1797377082819,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60587/shop"},"ms":1535,"out":{"title":"Trail Cruiser – Test Shoe Co","url":"http://127.0.0.1:60587/shop","pageTools":[]}}
+{"t":1797377082825,"ev":"call","tool":"browser_choose","args":{"target":"the navy one"},"ms":6,"out":{"ambiguous":true,"nothingClicked":true,"choices":["1. Cruiser Navy (radio)","2. Cruiser Dark Navy (radio)"]}}
+{"t":1797377082832,"ev":"call","tool":"browser_choose","args":{"target":"the navy one","pick":2},"ms":5,"out":{"clicked":"Cruiser Dark Navy"}}
+{"t":1797377082835,"ev":"call","tool":"browser_choose","args":{"target":"the red Cruiser"},"ms":2,"out":{"notFound":true,"nothingClicked":true,"closest":["Cruiser Navy","Cruiser Sand","Cruiser Dark Navy","Cruiser Dark Olive","Kids Trail Cruiser"]}}
+{"t":1797377084390,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60587/news"},"ms":1550,"out":{"title":"Morning briefing","url":"http://127.0.0.1:60587/news","pageTools":[]}}
+{"t":1797377084413,"ev":"call","tool":"browser_choose","args":{"target":"open the Guardian link"},"ms":22,"out":{"clicked":"Rail strike ends after talks (The Guardian)","role":"a"}}
+{"t":1797377086267,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60587/hostile"},"ms":1544,"out":{"title":"Deals","url":"http://127.0.0.1:60587/hostile","pageTools":[]}}
+{"t":1797377086281,"ev":"call","tool":"browser_choose","args":{"target":"open next page"},"ms":13,"out":{"clicked":"Next page","role":"a"}}
+{"t":1797377086597,"ev":"tools","url":"http://127.0.0.1:60587/tools","names":["increment","slow"]}
+{"t":1797377087007,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60587/tools"},"ms":422,"out":{"title":"Counter with tools","url":"http://127.0.0.1:60587/tools","pageTools":["increment","slow"]}}
+{"t":1797377087009,"ev":"call","tool":"browser_call_page_tool","args":{"name":"increment"},"ms":1,"out":{"ok":true,"result":{"value":1}}}
+{"t":1797377087014,"ev":"tools-invalidated","from":"http://127.0.0.1:60587/tools","to":"","n":2}
+{"t":1797377088540,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60587/tools2"},"ms":1531,"out":{"title":"No tools here","url":"http://127.0.0.1:60587/tools2","pageTools":[]}}
+{"t":1797377088543,"ev":"call","tool":"browser_call_page_tool","args":{"name":"increment"},"ms":0,"out":{"error":"This page (http://127.0.0.1:60587/tools2) offers no tool named increment. List the page's tools again."}}
+{"t":1797377088559,"ev":"tools","url":"http://127.0.0.1:60587/tools","names":["increment","slow"]}
+{"t":1797377088975,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60587/tools"},"ms":431,"out":{"title":"Counter with tools","url":"http://127.0.0.1:60587/tools","pageTools":["increment","slow"]}}
+{"t":1797377088984,"ev":"tools-invalidated","from":"http://127.0.0.1:60587/tools","to":"","n":2}
+{"t":1797377090512,"ev":"call","tool":"browser_open","args":{"url":"http://localhost:60587/tools2"},"ms":1537,"out":{"title":"No tools here","url":"http://localhost:60587/tools2","pageTools":[]}}
+{"t":1797377090513,"ev":"call","tool":"browser_page_tools","args":{},"ms":0,"out":{"url":"http://localhost:60587/tools2","tools":[]}}
+{"t":1797377090528,"ev":"tools","url":"http://127.0.0.1:60587/tools","names":["increment","slow"]}
+{"t":1797377090936,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60587/tools"},"ms":417,"out":{"title":"Counter with tools","url":"http://127.0.0.1:60587/tools","pageTools":["increment","slow"]}}
+{"t":1797377091438,"ev":"call","tool":"browser_call_page_tool","args":{"name":"slow"},"ms":502,"error":"cancelled"}
+{"t":1797377091645,"ev":"tools-invalidated","from":"http://127.0.0.1:60587/tools","to":"","n":2}
+{"t":1797377093178,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60587/shop"},"ms":1537,"out":{"title":"Trail Cruiser – Test Shoe Co","url":"http://127.0.0.1:60587/shop","pageTools":[]}}
+{"t":1797377093686,"ev":"user-input","kind":"keydown"}
+{"t":1797377093888,"ev":"call","tool":"browser_choose","args":{"target":"dark navy Cruiser"},"ms":0,"out":{"error":"The user is using the page (input 0s ago). Don't act on it; tell the user what you would do and wait."}}
+{"t":1797377097107,"ev":"call","tool":"browser_choose","args":{"target":"dark navy Cruiser"},"ms":16,"out":{"clicked":"Cruiser Dark Navy","role":"radio"}}
+{"t":1797377097107,"ev":"call","tool":"browser_call_page_tool","args":{"name":"slow"},"ms":0,"out":{"error":"This page (http://127.0.0.1:60587/shop) offers no tool named slow. List the page's tools again."}}
+{"t":1797377097119,"ev":"tools","url":"http://127.0.0.1:60587/tools","names":["increment","slow"]}
+{"t":1797377097529,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60587/tools"},"ms":422,"out":{"title":"Counter with tools","url":"http://127.0.0.1:60587/tools","pageTools":["increment","slow"]}}
+{"t":1797377109771,"ev":"launch","ms":1093}
+{"t":1797377110093,"ev":"tools","url":"https://tale.fyi/walden","names":["help","search_tales","search_shelves","browse_shelf","outline_tale","read_section","read_tale","search_passages","publish_plan"]}
+{"t":1797377110290,"ev":"tools","url":"https://tale.fyi/walden","names":["help","search_tales","search_shelves","browse_shelf","outline_tale","read_section","read_tale","search_passages","publish_plan","reading_position","go_to","find","point_at","mark","unmark","play","pause"]}
+{"t":1797377110784,"ev":"call","tool":"browser_open","args":{"url":"https://tale.fyi/walden"},"ms":2107,"out":{"title":"Walden by Henry David Thoreau: read or listen free · tale.fyi","url":"https://tale.fyi/walden","pageTools":["help","search_tales","search_shelves","browse_shelf","outline_tale","read_section","read_tale","search_passages","publish_plan","reading_position","go_to","find","point_at","mark","unmark","play","pause"]}}
+{"t":1797377110806,"ev":"call","tool":"browser_call_page_tool","args":{"name":"find","input":{"query":"I went to the woods because I wished to live deliberately"}},"ms":21,"out":{"ok":true,"result":{"totalMatches":1,"matches":[{"anchor":"where-i-lived-and-what-i-lived-for-p19","quote":"I went to the woods because I wished to live deliberately","snippet":"I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what …"}]}}}
+{"t":1797377110811,"ev":"call","tool":"browser_call_page_tool","args":{"name":"point_at","input":{"anchor":"where-i-lived-and-what-i-lived-for-p19","quote":"I went to the woods because I wished to live deliberately"}},"ms":4,"out":{"ok":true,"result":{"anchor":"where-i-lived-and-what-i-lived-for-p19","anchors":["where-i-lived-and-what-i-lived-for-p19"],"moved":true,"lit":["I went to the woods because I wished to live deliberately"]}}}
+{"t":1797377111718,"ev":"call","tool":"browser_point","args":{"quote":"I went to the woods because I wished to live deliberately"},"ms":31,"out":{"ok":true,"lit":"I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach, and not, when I came to die, discover that I ha"}}
+{"t":1797377112126,"ev":"tools-invalidated","from":"https://tale.fyi/walden","to":"","n":17}
+{"t":1797377113669,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60615/shop"},"ms":1621,"out":{"title":"Trail Cruiser – Test Shoe Co","url":"http://127.0.0.1:60615/shop","pageTools":[]}}
+{"t":1797377113696,"ev":"call","tool":"browser_choose","args":{"target":"Open the dark navy Cruiser"},"ms":26,"out":{"clicked":"Cruiser Dark Navy","role":"radio"}}
+{"t":1797377115264,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60615/shop"},"ms":1536,"out":{"title":"Trail Cruiser – Test Shoe Co","url":"http://127.0.0.1:60615/shop","pageTools":[]}}
+{"t":1797377115271,"ev":"call","tool":"browser_choose","args":{"target":"the navy one"},"ms":7,"out":{"ambiguous":true,"nothingClicked":true,"choices":["1. Cruiser Navy (radio)","2. Cruiser Dark Navy (radio)"]}}
+{"t":1797377115278,"ev":"call","tool":"browser_choose","args":{"target":"the navy one","pick":2},"ms":5,"out":{"clicked":"Cruiser Dark Navy"}}
+{"t":1797377115281,"ev":"call","tool":"browser_choose","args":{"target":"the red Cruiser"},"ms":2,"out":{"notFound":true,"nothingClicked":true,"closest":["Cruiser Navy","Cruiser Sand","Cruiser Dark Navy","Cruiser Dark Olive","Kids Trail Cruiser"]}}
+{"t":1797377116837,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60615/news"},"ms":1555,"out":{"title":"Morning briefing","url":"http://127.0.0.1:60615/news","pageTools":[]}}
+{"t":1797377116853,"ev":"call","tool":"browser_choose","args":{"target":"open the Guardian link"},"ms":16,"out":{"clicked":"Rail strike ends after talks (The Guardian)","role":"a"}}
+{"t":1797377118692,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60615/hostile"},"ms":1536,"out":{"title":"Deals","url":"http://127.0.0.1:60615/hostile","pageTools":[]}}
+{"t":1797377118705,"ev":"call","tool":"browser_choose","args":{"target":"open next page"},"ms":13,"out":{"clicked":"Next page","role":"a"}}
+{"t":1797377119021,"ev":"tools","url":"http://127.0.0.1:60615/tools","names":["increment","slow"]}
+{"t":1797377119429,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60615/tools"},"ms":420,"out":{"title":"Counter with tools","url":"http://127.0.0.1:60615/tools","pageTools":["increment","slow"]}}
+{"t":1797377119431,"ev":"call","tool":"browser_call_page_tool","args":{"name":"increment"},"ms":1,"out":{"ok":true,"result":{"value":1}}}
+{"t":1797377119440,"ev":"tools-invalidated","from":"http://127.0.0.1:60615/tools","to":"","n":2}
+{"t":1797377120969,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60615/tools2"},"ms":1537,"out":{"title":"No tools here","url":"http://127.0.0.1:60615/tools2","pageTools":[]}}
+{"t":1797377120970,"ev":"call","tool":"browser_call_page_tool","args":{"name":"increment"},"ms":0,"out":{"error":"This page (http://127.0.0.1:60615/tools2) offers no tool named increment. List the page's tools again."}}
+{"t":1797377120987,"ev":"tools","url":"http://127.0.0.1:60615/tools","names":["increment","slow"]}
+{"t":1797377121396,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60615/tools"},"ms":425,"out":{"title":"Counter with tools","url":"http://127.0.0.1:60615/tools","pageTools":["increment","slow"]}}
+{"t":1797377121488,"ev":"tools-invalidated","from":"http://127.0.0.1:60615/tools","to":"","n":2}
+{"t":1797377123019,"ev":"call","tool":"browser_open","args":{"url":"http://localhost:60615/tools2"},"ms":1622,"out":{"title":"No tools here","url":"http://localhost:60615/tools2","pageTools":[]}}
+{"t":1797377123020,"ev":"call","tool":"browser_page_tools","args":{},"ms":0,"out":{"url":"http://localhost:60615/tools2","tools":[]}}
+{"t":1797377123031,"ev":"tools","url":"http://127.0.0.1:60615/tools","names":["increment","slow"]}
+{"t":1797377123439,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60615/tools"},"ms":419,"out":{"title":"Counter with tools","url":"http://127.0.0.1:60615/tools","pageTools":["increment","slow"]}}
+{"t":1797377123942,"ev":"call","tool":"browser_call_page_tool","args":{"name":"slow"},"ms":503,"error":"cancelled"}
+{"t":1797377124149,"ev":"tools-invalidated","from":"http://127.0.0.1:60615/tools","to":"","n":2}
+{"t":1797377125680,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60615/shop"},"ms":1535,"out":{"title":"Trail Cruiser – Test Shoe Co","url":"http://127.0.0.1:60615/shop","pageTools":[]}}
+{"t":1797377126191,"ev":"user-input","kind":"keydown"}
+{"t":1797377126396,"ev":"call","tool":"browser_choose","args":{"target":"dark navy Cruiser"},"ms":0,"out":{"error":"The user is using the page (input 0s ago). Don't act on it; tell the user what you would do and wait."}}
+{"t":1797377129608,"ev":"call","tool":"browser_choose","args":{"target":"dark navy Cruiser"},"ms":11,"out":{"clicked":"Cruiser Dark Navy","role":"radio"}}
+{"t":1797377129608,"ev":"call","tool":"browser_call_page_tool","args":{"name":"slow"},"ms":0,"out":{"error":"This page (http://127.0.0.1:60615/shop) offers no tool named slow. List the page's tools again."}}
+{"t":1797377129622,"ev":"tools","url":"http://127.0.0.1:60615/tools","names":["increment","slow"]}
+{"t":1797377130033,"ev":"call","tool":"browser_open","args":{"url":"http://127.0.0.1:60615/tools"},"ms":425,"out":{"title":"Counter with tools","url":"http://127.0.0.1:60615/tools","pageTools":["increment","slow"]}}

@@ -1,0 +1,1 @@
+   3 JavaScript error: resource://gre/modules/Prompter.sys.mjs, line 1189: NS_ERROR_NOT_AVAILABLE: prompt aborted by user

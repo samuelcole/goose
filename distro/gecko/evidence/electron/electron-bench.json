@@ -1,0 +1,37 @@
+{
+ "launchToWindowMs": 5277,
+ "idle": {
+  "procs": 17,
+  "mb": 2283
+ },
+ "openToReaderToolsMs": 807,
+ "toolCount": 17,
+ "find": {
+  "ms": 12,
+  "ok": true,
+  "sample": "{\"text\":\"{\\\"totalMatches\\\":1,\\\"matches\\\":[{\\\"anchor\\\":\\\"where-i-lived-and-what-i-lived-for-p19\\\",\\\"quote\\\":\\\"I went to the woods because I wished to live delibe"
+ },
+ "point_at": {
+  "ms": 68,
+  "ok": true,
+  "sample": "{\"text\":\"{\\\"anchor\\\":\\\"where-i-lived-and-what-i-lived-for-p19\\\",\\\"anchors\\\":[\\\"where-i-lived-and-what-i-lived-for-p19\\\"],\\\"moved\\\":true,\\\"lit\\\":[\\\"I went to the"
+ },
+ "read": {
+  "ms": 90,
+  "ok": true,
+  "sample": "{\"url\":\"https://tale.fyi/walden\",\"title\":\"Walden by Henry David Thoreau: read or listen free · tale.fyi\",\"text\":\"tale.fyi\\n\\ncontents\\nWhere I Lived, and What I"
+ },
+ "snapshot": {
+  "ms": 180,
+  "ok": true,
+  "sample": "{\"url\":\"https://tale.fyi/walden\",\"title\":\"Walden by Henry David Thoreau: read or listen free · tale.fyi\",\"outline\":\"- document \\\"Walden by Henry David Thoreau: "
+ },
+ "withTale": {
+  "procs": 18,
+  "mb": 3095
+ },
+ "withTaleInclGooseAndVite": {
+  "procs": 20,
+  "mb": 3237
+ }
+}

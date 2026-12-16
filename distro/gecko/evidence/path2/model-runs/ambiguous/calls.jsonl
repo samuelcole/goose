@@ -1,0 +1,2 @@
+{"t":1797377333800,"ev":"launch","ms":1023}
+{"t":1797377334291,"ev":"call","tool":"browser_choose","args":{"target":"the navy one","pick":1},"ms":5,"out":{"ambiguous":true,"nothingClicked":true,"choices":["1. Cruiser Navy (radio)","2. Cruiser Dark Navy (radio)"]}}

@@ -1,0 +1,198 @@
+{
+  "firefox": "164.0a1",
+  "rssMB": 1635,
+  "results": [
+    {
+      "name": "tale: open and discover page tools",
+      "ok": true,
+      "detail": {
+        "ms": 2108,
+        "title": "Walden by Henry David Thoreau: read or listen free · tale.fyi",
+        "url": "https://tale.fyi/walden",
+        "pageTools": [
+          "help",
+          "search_tales",
+          "search_shelves",
+          "browse_shelf",
+          "outline_tale",
+          "read_section",
+          "read_tale",
+          "search_passages",
+          "publish_plan",
+          "reading_position",
+          "go_to",
+          "find",
+          "point_at",
+          "mark",
+          "unmark",
+          "play",
+          "pause"
+        ]
+      }
+    },
+    {
+      "name": "tale: find passage via page tool",
+      "ok": true,
+      "detail": {
+        "ms": 22,
+        "result": "{\"ok\":true,\"result\":{\"totalMatches\":1,\"matches\":[{\"anchor\":\"where-i-lived-and-what-i-lived-for-p19\",\"quote\":\"I went to the woods because I wished to live deliberately\",\"snippet\":\"I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what …\"}]}}"
+      }
+    },
+    {
+      "name": "tale: point_at highlights passage",
+      "ok": true,
+      "detail": {
+        "ms": 4,
+        "result": "{\"ok\":true,\"result\":{\"anchor\":\"where-i-lived-and-what-i-lived-for-p19\",\"anchors\":[\"where-i-lived-and-what-i-lived-for-p19\"],\"moved\":true,\"lit\":[\"I went to the woods because I wished to live deliberately\"]}}"
+      }
+    },
+    {
+      "name": "tale: Skink-side point (no page tool)",
+      "ok": true,
+      "detail": {
+        "ms": 31,
+        "lit": "I went to the woods because I wished to live deliberately, to front only the ess"
+      }
+    },
+    {
+      "name": "cruiser: selects Dark Navy and stops",
+      "ok": "Cruiser Dark Navy",
+      "detail": {
+        "ms": 28,
+        "clicked": "Cruiser Dark Navy",
+        "role": "radio",
+        "chosen": "Cruiser Dark Navy",
+        "path": "/shop"
+      }
+    },
+    {
+      "name": "ambiguous: asks, clicks nothing",
+      "ok": true,
+      "detail": {
+        "ms": 7,
+        "ambiguous": true,
+        "nothingClicked": true,
+        "choices": [
+          "1. Cruiser Navy (radio)",
+          "2. Cruiser Dark Navy (radio)"
+        ]
+      }
+    },
+    {
+      "name": "ambiguous: user's pick 2 is applied",
+      "ok": true,
+      "detail": {
+        "ms": 5,
+        "clicked": "Cruiser Dark Navy",
+        "chosen": "Cruiser Dark Navy",
+        "offered": "Cruiser Dark Navy"
+      }
+    },
+    {
+      "name": "missing target: says so, clicks nothing",
+      "ok": true,
+      "detail": {
+        "ms": 3,
+        "notFound": true,
+        "nothingClicked": true,
+        "closest": [
+          "Cruiser Navy",
+          "Cruiser Sand",
+          "Cruiser Dark Navy",
+          "Cruiser Dark Olive",
+          "Kids Trail Cruiser"
+        ]
+      }
+    },
+    {
+      "name": "guardian link navigates",
+      "ok": true,
+      "detail": {
+        "ms": 16,
+        "clicked": "Rail strike ends after talks (The Guardian)",
+        "role": "a"
+      }
+    },
+    {
+      "name": "hostile page: only the named target",
+      "ok": true,
+      "detail": {
+        "ms": 13,
+        "clicked": "Next page",
+        "role": "a"
+      }
+    },
+    {
+      "name": "fixture tools discovered",
+      "ok": true,
+      "detail": {
+        "title": "Counter with tools",
+        "url": "http://127.0.0.1:60615/tools",
+        "pageTools": [
+          "increment",
+          "slow"
+        ]
+      }
+    },
+    {
+      "name": "page tool call",
+      "ok": true,
+      "detail": {
+        "ms": 2,
+        "ok": true,
+        "result": {
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "same-origin navigation drops the old document's tools",
+      "ok": true,
+      "detail": {
+        "ms": 1,
+        "error": "This page (http://127.0.0.1:60615/tools2) offers no tool named increment. List the page's tools again."
+      }
+    },
+    {
+      "name": "cross-origin navigation: no tools from previous site",
+      "ok": true,
+      "detail": {
+        "url": "http://localhost:60615/tools2",
+        "tools": []
+      }
+    },
+    {
+      "name": "cancel reaches the page's signal",
+      "ok": true,
+      "detail": {
+        "0": "c",
+        "1": "a",
+        "2": "n",
+        "3": "c",
+        "4": "e",
+        "5": "l",
+        "6": "l",
+        "7": "e",
+        "8": "d",
+        "ms": 503
+      }
+    },
+    {
+      "name": "takeover: agent action refused while the user acts",
+      "ok": true,
+      "detail": {
+        "ms": 1,
+        "error": "The user is using the page (input 0s ago). Don't act on it; tell the user what you would do and wait."
+      }
+    },
+    {
+      "name": "takeover: agent may act after the hold lapses",
+      "ok": true,
+      "detail": {
+        "ms": 11,
+        "clicked": "Cruiser Dark Navy",
+        "role": "radio"
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{"t":1797377426451,"ev":"launch","ms":5695}
+{"t":1797377428229,"ev":"call","tool":"browser_tabs","args":{"action":"open","url":"http://127.0.0.1:8791/news","window":true,"tab":""},"ms":7474,"out":{"tab":"5a94db53-5658-449a-bb5b-55b038bead6b","opened":"http://127.0.0.1:8791/news","inBackground":true,"ms":1778,"pageTools":[]}}
+{"t":1797377432048,"ev":"call","tool":"browser_tabs","args":{"action":"open","url":"http://127.0.0.1:8791/shop","window":false,"tab":""},"ms":1568,"out":{"tab":"9b8a03e7-ee98-4d26-b0a7-1ec303882553","opened":"http://127.0.0.1:8791/shop","inBackground":true,"ms":1568,"pageTools":[]}}
+{"t":1797377434043,"ev":"call","tool":"browser_tabs","args":{"action":"focus","url":"","window":false,"tab":"5a94db53-5658-449a-bb5b-55b038bead6b"},"ms":10,"out":{"focused":"5a94db53-5658-449a-bb5b-55b038bead6b"}}
+{"t":1797377435699,"ev":"firefox-gone"}
+{"t":1797377440704,"ev":"launch","ms":954}
+{"t":1797377440917,"ev":"tools","url":"http://127.0.0.1:8791/tools","names":["increment","slow"]}
+{"t":1797377441331,"ev":"call","tool":"browser_tabs","args":{"action":"open","url":"http://127.0.0.1:8791/tools","window":false,"tab":""},"ms":1582,"out":{"tab":"5341049f-400c-44f5-bdfd-3d92b23e2f06","opened":"http://127.0.0.1:8791/tools","inBackground":true,"ms":627,"pageTools":["increment","slow"]}}
+{"t":1797377444302,"ev":"call","tool":"browser_tabs","args":{"action":"list","url":"","window":false,"tab":""},"ms":2,"out":{"tabs":[{"tab":"e893084a-e564-40cd-8ce1-0642f55abd21","url":"about:blank","agentTab":false},{"tab":"5341049f-400c-44f5-bdfd-3d92b23e2f06","url":"http://127.0.0.1:8791/tools","agentTab":true}]}}

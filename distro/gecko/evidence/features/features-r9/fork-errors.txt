@@ -1,0 +1,1 @@
+   1 JavaScript error: resource:///actors/SkinkAgent.sys.mjs, line 240: TypeError: Not in fullscreen mode

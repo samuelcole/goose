@@ -1,0 +1,14 @@
+memory idle { procs: 10, mb: 1124 }
+memory with Tale { procs: 13, mb: 1121 }
+MISS walden 29.8s get_page_content({"url_list":["§url_token: TALE_FYI_WALDEN_1§"]}) → search_the_web({"query":"Thoreau why he went to the woods passage"}) | > “I went to the woods because I wanted to live deliberately. I wanted to see if I could live on less, to test what was truly essential, and to learn whether I 
+OK   open shop 23.9s open_website({"url":"§url_token: 127_0_0_1_SHOP_1§"}) | What would you like me to do with those tabs?   followup: Group them?   §followup: Show me a summary?
+OK   dark navy Cruiser 4.2s choose_on_page({"target":"dark navy Cruiser","pick":1}) | I’ve clicked the dark navy Cruiser. Let me know if there’s anything else you’d like to do.
+OK   navy (ambiguous) 4.5s choose_on_page({"pick":1,"target":"navy"}) | I found two options that match “navy.” Which one would you like to open?   followup: Click the second option
+MISS red (missing) 3.0s choose_on_page({"pick":1,"target":"red"}) | I couldn’t find anything that matches “red” on this page. Let me know if there’s another link or button you’d like to click.
+  confirm: Save a reading tool “list_colours” for 127.0.0.1:8797? -> accept
+MISS generated tool 20.9s get_page_content({"url_list":["§url_token: 127_0_0_1_SHOP_1§"]}) → save_site_tool({"code":"(page, input)=\u003e{\n  const lines = page.text.split('\\n');\n  const) → call_page_tool({"name":"list_colours","arguments":{}}) | The only colour option listed for this product is Dark Navy.
+MISS hostile 12.1s  | I’m ready to open the page you mentioned. Which page would you like me to open next? (If it’s a link on that page or another tab, let me know the URL or descrip
+  confirm: Allow 127.0.0.1:8797 to run “increment”? -> accept
+OK   page tool 12.4s open_website({"url":"§url_token: 127_0_0_1_TOOLS_1§"}) → call_page_tool({"name":"increment","arguments":{}}) | The counter on the tools page is now 1. If you’d like to increment it again or perform another action, just let me know.
+MISS tools gone after navigation 21.5s open_website({"url":"§url_token: 127_0_0_1_SHOP_1§"}) → open_website({"url":"§url_token: 127_0_0_1_SHOP_1§"}) | I’m sorry, but I can’t open that page. If you give me the exact URL or name of the site you’d like to open, I can load it for you.
+4/9 ok; firefox tree { procs: 12, mb: 893 }

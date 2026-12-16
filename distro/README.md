@@ -19,6 +19,7 @@ To bring in upstream goose, use the [sync-upstream](../.agents/skills/sync-upstr
 - [stock-binary-ledger.md](stock-binary-ledger.md): every change under `crates/` that still keeps Skink off the stock goose binary.
 - [inference-economics/](inference-economics/README.md): where a chat's input tokens go, what a chat on a subscription costs, and a replay tool that measures changes without inference.
 - [nightly-builds.md](nightly-builds.md): the nightly Mac build, its release link, how it updates, and how to set up signing.
+- [gecko/](gecko/findings.md): the Gecko spike. It covers the ways Skink can run on Gecko, the one chosen (its own Gecko window), what browser features cost there ([browser-features.md](gecko/browser-features.md)), and the evidence.
 - Work is tracked in Linear, team **Skink (SKK)**, in Mozilla's workspace.
 
 ## Pieces

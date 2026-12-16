@@ -1,0 +1,158 @@
+## open features page
+   skink-window       
+   firefox-window     
+   B-restyled         
+## focus window
+   skink-window       
+   firefox-window     
+   B-restyled         
+## alert
+   skink-window       ["window chrome://global/content/commonDialog.xhtml"] | alert:returned
+   firefox-window     ["tabdialog The page at http://127.0.0.1:8792 says:","pane about:blank"] | alert:returned
+   B-restyled         ["tabdialog The page at http://127.0.0.1:8792 says:","pane about:blank"] | alert:returned
+## confirm
+   skink-window       ["window chrome://global/content/commonDialog.xhtml"] | confirm:false
+   firefox-window     ["tabdialog The page at http://127.0.0.1:8792 says:"] | confirm:false
+   B-restyled         ["tabdialog The page at http://127.0.0.1:8792 says:"] | confirm:false
+## prompt
+   skink-window       ["window chrome://global/content/commonDialog.xhtml"] | prompt:null
+   firefox-window     ["tabdialog The page at http://127.0.0.1:8792 says:"] | prompt:null
+   B-restyled         ["tabdialog The page at http://127.0.0.1:8792 says:"] | prompt:null
+## select dropdown
+   skink-window       ["popup ContentSelectDropdownPopup"]
+   firefox-window     ["popup ContentSelectDropdownPopup"]
+   B-restyled         ["popup ContentSelectDropdownPopup"]
+## date picker
+   skink-window       {"panel":false}
+   firefox-window     {"panel":false}
+   B-restyled         {"panel":false}
+## geolocation permission
+   skink-window       {"panel":"open","id":"geolocation-notification","label":"Allow ","button":"Allow","secondary":"Block"} | geo:ok 51.5
+   firefox-window     {"panel":"open","id":"geolocation-notification","label":"Allow ","button":"Allow","secondary":"Block"} | geo:ok 51.5
+   B-restyled         {"panel":"open","id":"geolocation-notification","label":"Allow ","button":"Allow","secondary":"Block"} | geo:ok 51.5
+## notification permission
+   skink-window       {"panel":"open","id":"web-notifications-notification","label":"Allow ","button":"Allow","secondary":"Always Block"} | notify:denied
+   firefox-window     {"panel":"open","id":"web-notifications-notification","label":"Allow ","button":"Allow","secondary":"Always Block"} | notify:denied
+   B-restyled         {"panel":"open","id":"web-notifications-notification","label":"Allow ","button":"Allow","secondary":"Always Block"} | notify:denied
+## camera permission
+   skink-window       {"panel":"open","id":"webRTC-shareDevices-notification","label":"Allow ","button":"Allow","secondary":"Block"} | camera:ok 1
+   firefox-window     {"panel":"open","id":"webRTC-shareDevices-notification","label":"Allow ","button":"Allow","secondary":"Block"} | camera:ok 1
+   B-restyled         {"panel":"open","id":"webRTC-shareDevices-notification","label":"Allow ","button":"Allow","secondary":"Block"} | camera:ok 1
+## camera in use mark
+   skink-window       {"strip":["Browser features"],"sharingState":{"showScreenSharingIndicator":"","browsingContext":{},"windowId":12884901889}} | camhold:on
+   firefox-window     {"tabSharing":null,"sharingState":{"showScreenSharingIndicator":"","browsingContext":{},"windowId":12884901889}} | camhold:on
+   B-restyled         {"tabSharing":null,"sharingState":{"showScreenSharingIndicator":"","browsingContext":{},"windowId":12884901889}} | camhold:on
+## camera released
+   skink-window       {"strip":["Browser features"],"sharingState":{"showScreenSharingIndicator":"","browsingContext":{},"windowId":12884901889}} | camhold:off
+   firefox-window     {"tabSharing":null,"sharingState":{"showScreenSharingIndicator":"","browsingContext":{},"windowId":12884901889}} | camhold:off
+   B-restyled         {"tabSharing":null,"sharingState":{"showScreenSharingIndicator":"","browsingContext":{},"windowId":12884901889}} | camhold:off
+## window.open popup
+   skink-window       ["pane http://127.0.0.1:8792/target?popup"] | popup:opened
+   firefox-window     ["window navigator:browser","pane http://127.0.0.1:8792/target?popup"] | popup:opened
+   B-restyled         ["window navigator:browser","pane http://127.0.0.1:8792/target?popup"] | popup:opened
+## target=_blank link
+   skink-window       ["pane http://127.0.0.1:8792/target"]
+   firefox-window     ["pane http://127.0.0.1:8792/target"]
+   B-restyled         ["pane http://127.0.0.1:8792/target"]
+## sign-in popup (opener, postMessage, close)
+   skink-window       oauth:opened true ; oauth:got token-123
+   firefox-window     oauth:opened true ; oauth:got token-123
+   B-restyled         oauth:opened true ; oauth:got token-123
+## back to features
+   skink-window       
+   firefox-window     
+   B-restyled         
+## context menu
+   skink-window       {"state":"open","items":["Copy","Ask Skink about this","Back","Reload"]}
+   firefox-window     {"state":"open","items":[null,"Back","Forward","Reload","Stop",null,"Go to Line…","Wrap Long Lines","Syntax Highlighting",null,"No Spelling Suggestions","Add to Dictionary","Undo Add To Dictionary",null,"Look Up “Right”",null,"Ope
+   B-restyled         {"state":"open","items":[null,"Back","Forward","Reload","Stop",null,"Go to Line…","Wrap Long Lines","Syntax Highlighting",null,"No Spelling Suggestions","Add to Dictionary","Undo Add To Dictionary",null,"Look Up “Right”",null,"Ope
+## context menu on a link
+   skink-window       {"state":"open","items":["Open link in new pane","Copy link","Copy","Ask Skink about this","Back","Reload"]}
+   firefox-window     {"state":"open","items":[null,"Back","Forward","Reload","Stop",null,"Go to Line…","Wrap Long Lines","Syntax Highlighting",null,"No Spelling Suggestions","Add to Dictionary","Undo Add To Dictionary",null,"Look Up “Right”",null,"Ope
+   B-restyled         {"state":"open","items":[null,"Back","Forward","Reload","Stop",null,"Go to Line…","Wrap Long Lines","Syntax Highlighting",null,"No Spelling Suggestions","Add to Dictionary","Undo Add To Dictionary",null,"Look Up “Right”",null,"Ope
+## fullscreen
+   skink-window       {"windowFullScreen":true,"inDOMFullscreen":false,"afterExit":true,"attrAfterExit":false}
+   firefox-window     {"windowFullScreen":true,"inDOMFullscreen":false,"afterExit":true,"attrAfterExit":false}
+   B-restyled         {"windowFullScreen":true,"inDOMFullscreen":false,"afterExit":true,"attrAfterExit":false}
+## print
+   skink-window       {"printedPdf":true,"bytes":82493} | print:returned
+   firefox-window     {"printedPdf":true,"bytes":82726} | print:returned
+   B-restyled         {"printedPdf":true,"bytes":82490} | print:returned
+## download
+   skink-window       
+   firefox-window     ["popup downloadsPanel"]
+   B-restyled         
+## downloads folder
+   skink-window       
+   firefox-window     
+   B-restyled         
+## pane state
+   skink-window       
+   firefox-window     
+   B-restyled         
+## find in page
+   skink-window       
+   firefox-window     
+   B-restyled         
+## tooltip
+   skink-window       {"tooltip":true,"state":"closed","label":""}
+   firefox-window     {"tooltip":true,"state":"closed","label":""}
+   B-restyled         {"tooltip":true,"state":"closed","label":""}
+## PDF
+   skink-window       Split, merge, and more. See PDF features ; Synthetic test PDF
+   firefox-window     Split, merge, and more. See PDF features ; Synthetic test PDF
+   B-restyled         Split, merge, and more. See PDF features ; Synthetic test PDF
+## back to features 2
+   skink-window       
+   firefox-window     
+   B-restyled         
+## HTTP auth
+   skink-window       ["window chrome://global/content/commonDialog.xhtml"] | 401
+   firefox-window     ["tabdialog Authentication Required - Nightly"] | 401
+   B-restyled         ["tabdialog Authentication Required - Nightly"] | 401
+## back to features 3
+   skink-window       
+   firefox-window     
+   B-restyled         
+## network error page
+   skink-window       WindowGlobalParent.getActor: Window protocol 'SkinkPage' doesn't match uri about:neterror?e=deniedPortAccess&u=http%3A//127.0.0.1%3A1/&c=UTF-8&captivePortalState=not_captive&d=
+   firefox-window     WindowGlobalParent.getActor: Window protocol 'SkinkPage' doesn't match uri about:neterror?e=deniedPortAccess&u=http%3A//127.0.0.1%3A1/&c=UTF-8&captivePortalState=not_captive&d=
+   B-restyled         WindowGlobalParent.getActor: Window protocol 'SkinkPage' doesn't match uri about:neterror?e=deniedPortAccess&u=http%3A//127.0.0.1%3A1/&c=UTF-8&captivePortalState=not_captive&d=
+## back to features 4
+   skink-window       
+   firefox-window     
+   B-restyled         
+## unknown scheme link
+   skink-window       
+   firefox-window     
+   B-restyled         
+## login page
+   skink-window       
+   firefox-window     
+   B-restyled         
+## save password prompt
+   skink-window       {"panel":"open","id":"password-notification","label":"Save password for http://127.0.0.1:8792?","button":"Save","secondary":"Not now"}
+   firefox-window     {"panel":"open","id":"password-notification","label":"Save password for http://127.0.0.1:8792?","button":"Save","secondary":"Not now"}
+   B-restyled         {"panel":"open","id":"password-notification","label":"Save password for http://127.0.0.1:8792?","button":"Save","secondary":"Not now"}
+## beforeunload page
+   skink-window       ["popup notification-popup"]
+   firefox-window     ["popup notification-popup"]
+   B-restyled         ["popup notification-popup"]
+## type in page (sticky activation)
+   skink-window       
+   firefox-window     
+   B-restyled         
+## leave with unsaved work
+   skink-window       ["window chrome://global/content/commonDialog.xhtml"]
+   firefox-window     ["tabdialog Are you sure?"]
+   B-restyled         ["tabdialog Are you sure?"]
+## crash a page
+   skink-window       {"panes":["http://127.0.0.1:8792/leave","http://127.0.0.1:8792/target"],"current":"http://127.0.0.1:8792/leave","hasPage":true,"chat":["Downloaded skink-test-download.bin to ~/Code/goose-wt/skink-gecko-spike/.spike/runs/f
+   firefox-window     {"panes":["http://127.0.0.1:8792/target","http://127.0.0.1:8792/leave"],"current":"http://127.0.0.1:8792/leave","hasPage":true,"chat":[]}
+   B-restyled         {"panes":["http://127.0.0.1:8792/target","http://127.0.0.1:8792/leave"],"current":"http://127.0.0.1:8792/leave","hasPage":true,"chat":[]}
+## screenshot after crash
+   skink-window       
+   firefox-window     
+   B-restyled         
+## hide Firefox's toolbars
+   B-restyled         

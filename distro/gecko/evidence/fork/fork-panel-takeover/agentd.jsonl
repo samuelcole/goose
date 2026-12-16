@@ -1,0 +1,12 @@
+{"t":1797378434691,"ev":"ready","sessionId":"20261215_1","agentd":"http://127.0.0.1:61941","mode":"panel"}
+{"t":1797378434693,"ev":"fork-launch","mode":"panel"}
+{"t":1797378437082,"ev":"ui-connected"}
+{"t":1797378437082,"ev":"ui-ready","ms":2391}
+{"t":1797378439246,"step":"check","name":"open shop","ms":4555,"value":{"tab":"11","opened":"http://127.0.0.1:8791/shop","inBackground":true,"ms":1612,"pageTools":[]}}
+{"t":1797378439272,"step":"focus","value":{"focused":"11"}}
+{"t":1797378440281,"step":"check","name":"user clicks the page","ms":207,"value":{"lastInputMsAgo":200}}
+{"t":1797378440282,"step":"check","name":"agent's click refused while user acts","ms":1,"value":{"error":"The user is using the page (input 0s ago). Don't act on it; tell the user what you would do and wait."}}
+{"t":1797378440284,"step":"check","name":"agent may still read","ms":2,"value":{"url":"http://127.0.0.1:8791/shop","title":"Trail Cruiser – Test Shoe Co","text":"Trail Cruiser\n\n$89.00\n\nNo colour chosen\n\nColour\n Cruiser Dark Navy\n Cruiser Navy\n Cruiser Dark Olive\n Cruiser Sand\n\nAdd to cart\nYou may also like\nBudget Runner – $39 Kids Trail Cruiser"}}
+{"t":1797378450842,"step":"check","name":"after hold lapses, agent acts","ms":57,"value":{"clicked":"Cruiser Dark Navy","role":"radio"}}
+{"t":1797378450912,"ev":"ui-disconnected"}
+{"t":1797378450912,"ev":"fork-exit","code":null}
