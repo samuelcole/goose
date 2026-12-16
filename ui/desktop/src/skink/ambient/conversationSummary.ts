@@ -25,8 +25,14 @@ const sameStep = (what: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 
-// Small models write "the user" despite the prompt; the card speaks to the user.
+// Small models write "the user" despite the prompt, and copy the transcript's
+// speaker labels as if they were names; the card speaks to the user.
 const YOU: [RegExp, string][] = [
+  [/\b(?:the )?others on the call (?:is|are)\b/gi, 'the others are'],
+  [/\b(?:the )?others on the call (?:was|were)\b/gi, 'the others were'],
+  [/\b(?:the )?others on the call (?:has|have)\b/gi, 'the others have'],
+  [/\b(?:the )?others on the call\b/gi, 'the others'],
+  [/\bsomeone in the room\b/gi, 'someone'],
   [/\bthe user is\b/gi, 'you are'],
   [/\bthe user was\b/gi, 'you were'],
   [/\bthe user has\b/gi, 'you have'],

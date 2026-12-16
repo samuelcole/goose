@@ -154,7 +154,7 @@ export function summaryPartPrompt(
     `"points" are at most ${maxPoints} sentences of at most 20 words each: the main things discussed and anything decided, with names, numbers and dates as said.`,
     'Write "you" for the user and "they" or "someone" for anyone else, unless the conversation names them. Never write "the user" or "the speaker".',
     'Summarize what was discussed in your own words; never quote single words or fragments. If this part is only small talk, fragments or filler, with nothing discussed, reply with "points":[].',
-    '"nextSteps" are things someone said would be done. "what" is the action itself, short, starting with a verb ("Move the January 5th meeting to 1 PM"). "who" is "you" when the user said they would do it, "others" when someone else on the call or in the room said they would, and "unclear" otherwise. Leave it empty when nobody said they would do anything.',
+    '"nextSteps" are only things someone said they would do, not ideas, plans or wishes that were only discussed. "what" is the action, short, starting with a verb, and says who it is for and what it is about ("Email Dana the January budget", never just "Send an email"). "who" is the person who said they would do it: "you" when the user said so, "others" when someone else on the call or in the room said so, and "unclear" otherwise. Leave it empty when nobody said they would do anything.',
     'Reply with JSON only: {"topic":"<heading>","points":["<sentence>"],"nextSteps":[{"who":"you|others|unclear","what":"<what will be done>"}]}.',
     '',
     renderTranscript(lines),
