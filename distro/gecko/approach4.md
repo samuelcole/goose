@@ -10,7 +10,7 @@
 - confined generated tools;
 - a local model.
 
-All 24 scripted checks pass. Smart Window's own chat loop, security flags, tool dispatch and search handoff carry every action. The new code is three files (about 1,000 lines) plus 42 lines in six existing files.
+All 24 scripted checks pass. Smart Window's own chat loop, security flags, tool dispatch and search handoff carry every action. The new code is three files (about 1,000 lines), plus 66 lines added and 1 removed in six existing files.
 
 What doesn't come along:
 
@@ -65,7 +65,7 @@ The six tools:
 | `choose_on_page({target, pick})` | Only when the user's words didn't name the target | One full match: click it. Several: list them numbered and click nothing. None: report what's missing and the closest matches. |
 | `save_site_tool({name, description, code})` | always | Stored per origin in `<profile>/smartwindow-site-tools.json`. |
 
-### Changes to existing files (6 files, 42 lines added, 1 removed)
+### Changes to existing files (6 files, 66 lines added, 1 removed)
 
 | File | Change |
 | --- | --- |
@@ -210,7 +210,7 @@ Path 3b is ready in the main session's `findings.md`. That's the version compare
 
 | | Path 3b: goose behind Firefox chrome | Path 4: Smart Window as the agent |
 | --- | --- | --- |
-| **Code reuse** | Reuses all of Skink's agent: goose, extensions, memory, recipes, scheduler, ACP. The Firefox patch is 31 changed lines in 4 files plus 6 new front-end files (panel, chat UI). | Reuses Firefox's agent: Smart Window's loop, prompt, security flags, tools, memory and UI. New: 3 files, 1,016 lines (page actions, actor), plus 42 lines in 6 files. **Reuses nothing from Skink**: memory, extensions, scheduler, voice, onboarding and model eval would all be rebuilt or dropped. |
+| **Code reuse** | Reuses all of Skink's agent: goose, extensions, memory, recipes, scheduler, ACP. The Firefox patch, shared with path 1, adds 33 lines to 4 existing files and 10 new files (1,086 lines). Path 3b uses 6 of the new files: the three actors, the panel and the chat UI. | Reuses Firefox's agent: Smart Window's loop, prompt, security flags, tools, memory and UI. New: 3 files, 1,016 lines (page actions, actor), plus 66 lines added and 1 removed in 6 files. **Reuses nothing from Skink**: memory, extensions, scheduler, voice, onboarding and model eval would all be rebuilt or dropped. |
 | **Shared implementation?** | The agent (goose) is shared between Skink's Electron app, a Gecko Skink app (path 1) and Firefox (3b). Firefox carries a panel and an actor. | The agent would be Firefox's. A standalone Skink would be a branded Firefox running Smart Window. Firefox and that app share the code, but Skink's existing app shares none of it. |
 | **Behaviour (ran)** | Scripted: all passed. Real model (hosted, through goose): Walden about 20 s; Cruiser 4.5 s; navy 3.5 s. Always-on and takeover passed. | Scripted: 24/24. Real model (local, Ollama): 5/9 with gpt-oss:20b, 0/9 with Gemma 4 E4B. Tool mechanics right on every call. The misses are about tool choice and the prompt. Always-on not possible as built. |
 | **Security model** | goose's permissions plus Skink's page grants, across a process boundary. The panel is chrome; pages reach goose only through the actor. | Smart Window's sticky trifecta flags and confirms, all inside Firefox. Simpler to audit, but stricter than Skink's model in places (§6.3). |
