@@ -18,6 +18,10 @@
 //                settings.json turning memory on ({"skinkMemory":{"backend":"milamem"}}, which keeps site maps and tools).
 //                Never pre-write developerMode there (see the workflow's pitfalls).
 //   GOOSE_BINARY a goose to run, for worktrees with no goose build
+//   SKINK_USE_SHARED_AGENT_SERVICE, SKINK_AGENT_SERVICE_DIR
+//                connect to the shared agent service (distro/agent-service), with
+//                its discovery file in a throwaway directory. It outlives the
+//                app: stop it with `skinkd.mjs stop` afterwards.
 //
 // The app gets a stripped environment: no API keys or provider hosts from
 // your shell reach it or the goose it starts.
@@ -78,6 +82,20 @@ if (process.env.SEED_CONFIG)
 const OUT = process.env.OUT ?? root;
 mkdirSync(OUT, { recursive: true });
 
+// The shared agent service outlives the app, and its discovery file would
+// otherwise land in the real ~/Library/Application Support/Skink.
+function sharedAgentServiceEnv() {
+  if (!process.env.SKINK_USE_SHARED_AGENT_SERVICE) return {};
+  if (!process.env.SKINK_AGENT_SERVICE_DIR)
+    throw new Error(
+      "SKINK_USE_SHARED_AGENT_SERVICE needs a throwaway SKINK_AGENT_SERVICE_DIR",
+    );
+  return {
+    SKINK_USE_SHARED_AGENT_SERVICE: process.env.SKINK_USE_SHARED_AGENT_SERVICE,
+    SKINK_AGENT_SERVICE_DIR: process.env.SKINK_AGENT_SERVICE_DIR,
+  };
+}
+
 const env = {
   PATH: process.env.PATH,
   HOME: process.env.HOME,
@@ -85,6 +103,7 @@ const env = {
   USER: process.env.USER,
   LANG: process.env.LANG ?? "en_US.UTF-8",
   ...(process.env.GOOSE_BINARY && { GOOSE_BINARY: process.env.GOOSE_BINARY }),
+  ...sharedAgentServiceEnv(),
   GOOSE_PATH_ROOT: gooseRoot,
   XDG_CONFIG_HOME: join(root, "xdg"),
   GOOSE_DISABLE_KEYRING: "1",
