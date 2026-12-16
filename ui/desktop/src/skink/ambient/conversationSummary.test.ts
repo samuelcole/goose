@@ -275,7 +275,7 @@ describe('summary wording', () => {
 
   it('never shows a transcript speaker label as a name', async () => {
     const d = deps(
-      '{"topic":"Security","points":["Others on the call is nervous about security.","Someone in the room wants a co-founder, and others on the call has a prototype.","You told others on the call about audits, and the others on the call were glad."],"nextSteps":[{"who":"others","what":"Others on the call will share the code."}]}'
+      '{"topic":"Security","points":["Others on the call is nervous about security.","Someone in the room wants a co-founder, and others on the call has a prototype.","You told others on the call about audits, and others on the call was glad."],"nextSteps":[{"who":"others","what":"Others on the call will share the code."}]}'
     );
     const summary = await summarizeConversation(d, conversation, lines);
     expect(summary).toBe(
