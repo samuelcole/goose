@@ -177,6 +177,8 @@ The fork is a shallow clone of `mozilla-firefox/firefox` in `~/Code/firefox-spik
 
 The fork only proposes; the daemon and goose decide. The browser never runs a model, and the page never reaches the daemon: page data goes child → parent (validated) → daemon → goose.
 
+The always-on half no longer needs the spike's `agentd.mjs`: [`distro/agent-service/`](../agent-service/README.md) keeps one shared `goose serve` running for every client, outlives them, and restarts goose if it crashes.
+
 **Build cost (worked).**
 
 | Step | Time | Size |

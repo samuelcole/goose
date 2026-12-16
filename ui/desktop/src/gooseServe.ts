@@ -30,6 +30,7 @@ type ReadinessFetch = (input: string, init?: ReadinessFetchInit) => Promise<Resp
 
 export interface StartGooseServeOptions extends FindGooseBinaryOptions {
   dir?: string;
+  port?: number;
   serverSecret: string;
   tls?: boolean;
   env?: Record<string, string | undefined>;
@@ -325,6 +326,7 @@ const buildGooseServeEnv = (
 
 export const startGooseServe = async ({
   dir,
+  port: requestedPort,
   serverSecret,
   tls = false,
   env: additionalEnv = {},
@@ -354,7 +356,7 @@ export const startGooseServe = async ({
     throw new Error(withStartupDiagnosticsPath(message, startupDiagnosticsPath), { cause: error });
   }
 
-  const port = await findAvailablePort();
+  const port = requestedPort ?? (await findAvailablePort());
   const localServeScheme: LocalServeScheme = tls ? 'https' : 'http';
   const { httpBaseUrl, statusUrl, healthUrl, acpUrl, redactedAcpUrl } = buildLocalServeUrls(
     port,
