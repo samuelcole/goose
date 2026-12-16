@@ -54,12 +54,18 @@ async function runSupervisor() {
   let backoffMs = 1000;
   const maxBackoffMs = 15000;
 
+  // One token and, once bound, one port for the supervisor's whole life, so a
+  // client that only retries the address it already has (the desktop app's
+  // reconnect) finds goose there again after a restart.
+  const secret = crypto.randomBytes(32).toString('hex');
+  let port;
+
   while (!shuttingDown) {
-    const secret = crypto.randomBytes(32).toString('hex');
     let result;
     try {
       result = await startGooseServe({
         serverSecret: secret,
+        port,
         dir: goosePathRoot,
         tls: true,
         env: { GOOSE_PATH_ROOT: goosePathRoot },
@@ -69,12 +75,15 @@ async function runSupervisor() {
     } catch (err) {
       log('goose serve failed to start:', err instanceof Error ? err.message : err);
       if (shuttingDown) break;
+      // The old port may have been taken; clients then rediscover the new one.
+      port = undefined;
       await delay(backoffMs);
       backoffMs = Math.min(backoffMs * 2, maxBackoffMs);
       continue;
     }
 
     backoffMs = 1000;
+    port = Number(new URL(result.acpUrl).port);
     currentCleanup = result.cleanup;
 
     await writeDiscoveryFileAtomic(discoveryDir, {
