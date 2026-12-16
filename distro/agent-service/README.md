@@ -179,3 +179,11 @@ one) and `SEED_CONFIG` with a provider sign-in. Then stop the service with
   login item.
 - **Sleep.** Scheduled work after the Mac sleeps and wakes hasn't been checked.
 - **Packaged builds.** The module isn't bundled into the app.
+- **A killed supervisor's goose.** goose is a separate process. If the
+  supervisor is killed outright (SIGKILL), goose keeps serving, but nothing
+  restarts it, and `skinkd.mjs stop` can't reach it, since the discovery
+  file names the dead supervisor. The next caller that finds goose unhealthy
+  starts a new supervisor. Stop a supervisor with SIGTERM or `stop`.
+- **A supervisor that dies at once.** If a new supervisor exits right away
+  every time (say it can't create its folders), a waiting caller starts
+  another one about every 200 ms until its timeout.
