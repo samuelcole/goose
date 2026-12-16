@@ -1,0 +1,158 @@
+## open features page
+   features-unlocked-final-app 
+   features-unlocked-final-panel 
+   features-unlocked-final-b 
+## focus window
+   features-unlocked-final-app 
+   features-unlocked-final-panel 
+   features-unlocked-final-b 
+## alert
+   features-unlocked-final-app ["window chrome://global/content/commonDialog.xhtml"] | alert:returned
+   features-unlocked-final-panel ["tabdialog The page at http://127.0.0.1:8792 says:","pane about:blank"] | alert:returned
+   features-unlocked-final-b ["tabdialog The page at http://127.0.0.1:8792 says:","pane about:blank"] | alert:returned
+## confirm
+   features-unlocked-final-app ["window chrome://global/content/commonDialog.xhtml"] | confirm:false
+   features-unlocked-final-panel ["tabdialog The page at http://127.0.0.1:8792 says:"] | confirm:false
+   features-unlocked-final-b ["tabdialog The page at http://127.0.0.1:8792 says:"] | confirm:false
+## prompt
+   features-unlocked-final-app ["window chrome://global/content/commonDialog.xhtml"] | prompt:null
+   features-unlocked-final-panel ["tabdialog The page at http://127.0.0.1:8792 says:"] | prompt:null
+   features-unlocked-final-b ["tabdialog The page at http://127.0.0.1:8792 says:"] | prompt:null
+## select dropdown
+   features-unlocked-final-app ["popup ContentSelectDropdownPopup"]
+   features-unlocked-final-panel ["popup ContentSelectDropdownPopup"]
+   features-unlocked-final-b ["popup ContentSelectDropdownPopup"]
+## date picker
+   features-unlocked-final-app {"panel":false}
+   features-unlocked-final-panel {"panel":false}
+   features-unlocked-final-b {"panel":false}
+## geolocation permission
+   features-unlocked-final-app {"panel":"open","id":"geolocation-notification","label":"Allow ","button":"Allow","secondary":"Block"} | geo:ok 51.5
+   features-unlocked-final-panel {"panel":"open","id":"geolocation-notification","label":"Allow ","button":"Allow","secondary":"Block"} | geo:ok 51.5
+   features-unlocked-final-b {"panel":"open","id":"geolocation-notification","label":"Allow ","button":"Allow","secondary":"Block"} | geo:ok 51.5
+## notification permission
+   features-unlocked-final-app {"panel":"open","id":"web-notifications-notification","label":"Allow ","button":"Allow","secondary":"Always Block"} | notify:denied
+   features-unlocked-final-panel {"panel":"open","id":"web-notifications-notification","label":"Allow ","button":"Allow","secondary":"Always Block"} | notify:denied
+   features-unlocked-final-b {"panel":"open","id":"web-notifications-notification","label":"Allow ","button":"Allow","secondary":"Always Block"} | notify:denied
+## camera permission
+   features-unlocked-final-app {"panel":"open","id":"webRTC-shareDevices-notification","label":"Allow ","button":"Allow","secondary":"Block"} | camera:ok 1
+   features-unlocked-final-panel {"panel":"open","id":"webRTC-shareDevices-notification","label":"Allow ","button":"Allow","secondary":"Block"} | camera:ok 1
+   features-unlocked-final-b {"panel":"open","id":"webRTC-shareDevices-notification","label":"Allow ","button":"Allow","secondary":"Block"} | camera:ok 1
+## camera in use mark
+   features-unlocked-final-app {"strip":["Browser features"],"sharingState":{"showScreenSharingIndicator":"","browsingContext":{},"windowId":12884901889}} | camhold:on
+   features-unlocked-final-panel {"tabSharing":null,"sharingState":{"showScreenSharingIndicator":"","browsingContext":{},"windowId":12884901889}} | camhold:on
+   features-unlocked-final-b {"tabSharing":null,"sharingState":{"showScreenSharingIndicator":"","browsingContext":{},"windowId":15032385537}} | camhold:on
+## camera released
+   features-unlocked-final-app {"strip":["Browser features"],"sharingState":{"showScreenSharingIndicator":"","browsingContext":{},"windowId":12884901889}} | camhold:off
+   features-unlocked-final-panel {"tabSharing":null,"sharingState":{"showScreenSharingIndicator":"","browsingContext":{},"windowId":12884901889}} | camhold:off
+   features-unlocked-final-b {"tabSharing":null,"sharingState":{"showScreenSharingIndicator":"","browsingContext":{},"windowId":15032385537}} | camhold:off
+## window.open popup
+   features-unlocked-final-app ["pane http://127.0.0.1:8792/target?popup"] | popup:opened
+   features-unlocked-final-panel ["window navigator:browser","pane http://127.0.0.1:8792/target?popup"] | popup:opened
+   features-unlocked-final-b ["window navigator:browser","pane http://127.0.0.1:8792/target?popup"] | popup:opened
+## target=_blank link
+   features-unlocked-final-app ["pane http://127.0.0.1:8792/target"]
+   features-unlocked-final-panel ["pane http://127.0.0.1:8792/target"]
+   features-unlocked-final-b ["pane http://127.0.0.1:8792/target"]
+## sign-in popup (opener, postMessage, close)
+   features-unlocked-final-app oauth:opened true ; oauth:got token-123
+   features-unlocked-final-panel oauth:opened true ; oauth:got token-123
+   features-unlocked-final-b oauth:opened true ; oauth:got token-123
+## back to features
+   features-unlocked-final-app 
+   features-unlocked-final-panel 
+   features-unlocked-final-b 
+## context menu
+   features-unlocked-final-app {"state":"open","items":["Copy","Ask Skink about this","Back","Reload"]}
+   features-unlocked-final-panel {"state":"open","items":[null,"Back","Forward","Reload","Stop",null,"Go to Line…","Wrap Long Lines","Syntax Highlighting",null,"No Spelling Suggestions","Add to Dictionary","Undo Add To Dictionary",null,"Look Up “Right”",null,"Ope
+   features-unlocked-final-b {"state":"open","items":[null,"Back","Forward","Reload","Stop",null,"Go to Line…","Wrap Long Lines","Syntax Highlighting",null,"No Spelling Suggestions","Add to Dictionary","Undo Add To Dictionary",null,"Look Up “Right”",null,"Ope
+## context menu on a link
+   features-unlocked-final-app {"state":"closed","items":["Open link in new pane","Copy link","Copy","Ask Skink about this","Back","Reload"]}
+   features-unlocked-final-panel {"state":"open","items":[null,"Back","Forward","Reload","Stop",null,"Go to Line…","Wrap Long Lines","Syntax Highlighting",null,"No Spelling Suggestions","Add to Dictionary","Undo Add To Dictionary",null,"Look Up “Right”",null,"Ope
+   features-unlocked-final-b {"state":"closed","items":[null,"Back","Forward","Reload","Stop",null,"Go to Line…","Wrap Long Lines","Syntax Highlighting",null,"No Spelling Suggestions","Add to Dictionary","Undo Add To Dictionary",null,"Look Up “Right”",null,"O
+## fullscreen
+   features-unlocked-final-app {"windowFullScreen":true,"inDOMFullscreen":true,"chromeFullscreenElement":"browser","warning":true,"warningSite":"127.0.0.1:8792 is now full screen","afterExit":false,"attrAfterExit":false} | fullscreenchange:true ; fullscreenchan
+   features-unlocked-final-panel {"windowFullScreen":true,"inDOMFullscreen":true,"chromeFullscreenElement":"browser","warning":true,"warningSite":"127.0.0.1:8792 is now full screen","afterExit":false,"attrAfterExit":false} | fullscreenchange:true ; fullscreenchan
+   features-unlocked-final-b {"windowFullScreen":true,"inDOMFullscreen":true,"chromeFullscreenElement":"browser","warning":true,"warningSite":"127.0.0.1:8792 is now full screen","afterExit":false,"attrAfterExit":false} | fullscreenchange:true ; fullscreenchan
+## print
+   features-unlocked-final-app {"printedPdf":true,"bytes":85178} | print:returned
+   features-unlocked-final-panel {"printedPdf":true,"bytes":85177} | print:returned
+   features-unlocked-final-b {"printedPdf":true,"bytes":85179} | print:returned
+## download
+   features-unlocked-final-app 
+   features-unlocked-final-panel ["popup downloadsPanel"]
+   features-unlocked-final-b 
+## downloads folder
+   features-unlocked-final-app 
+   features-unlocked-final-panel 
+   features-unlocked-final-b 
+## pane state
+   features-unlocked-final-app 
+   features-unlocked-final-panel 
+   features-unlocked-final-b 
+## find in page
+   features-unlocked-final-app 
+   features-unlocked-final-panel 
+   features-unlocked-final-b 
+## tooltip
+   features-unlocked-final-app {"tooltip":true,"state":"closed","label":""}
+   features-unlocked-final-panel {"tooltip":true,"state":"closed","label":""}
+   features-unlocked-final-b {"tooltip":true,"state":"closed","label":""}
+## PDF
+   features-unlocked-final-app Split, merge, and more. See PDF features ; Synthetic test PDF
+   features-unlocked-final-panel Split, merge, and more. See PDF features ; Synthetic test PDF
+   features-unlocked-final-b Split, merge, and more. See PDF features ; Synthetic test PDF
+## back to features 2
+   features-unlocked-final-app 
+   features-unlocked-final-panel 
+   features-unlocked-final-b 
+## HTTP auth
+   features-unlocked-final-app ["window chrome://global/content/commonDialog.xhtml"] | 401
+   features-unlocked-final-panel ["tabdialog Authentication Required - Nightly"] | 401
+   features-unlocked-final-b ["tabdialog Authentication Required - Nightly"] | 401
+## back to features 3
+   features-unlocked-final-app 
+   features-unlocked-final-panel 
+   features-unlocked-final-b 
+## network error page
+   features-unlocked-final-app WindowGlobalParent.getActor: Window protocol 'SkinkPage' doesn't match uri about:neterror?e=deniedPortAccess&u=http%3A//127.0.0.1%3A1/&c=UTF-8&captivePortalState=not_captive&d=
+   features-unlocked-final-panel WindowGlobalParent.getActor: Window protocol 'SkinkPage' doesn't match uri about:neterror?e=deniedPortAccess&u=http%3A//127.0.0.1%3A1/&c=UTF-8&captivePortalState=not_captive&d=
+   features-unlocked-final-b WindowGlobalParent.getActor: Window protocol 'SkinkPage' doesn't match uri about:neterror?e=deniedPortAccess&u=http%3A//127.0.0.1%3A1/&c=UTF-8&captivePortalState=not_captive&d=
+## back to features 4
+   features-unlocked-final-app 
+   features-unlocked-final-panel 
+   features-unlocked-final-b 
+## unknown scheme link
+   features-unlocked-final-app 
+   features-unlocked-final-panel 
+   features-unlocked-final-b 
+## login page
+   features-unlocked-final-app 
+   features-unlocked-final-panel 
+   features-unlocked-final-b 
+## save password prompt
+   features-unlocked-final-app {"panel":"open","id":"password-notification","label":"Save password for http://127.0.0.1:8792?","button":"Save","secondary":"Not now"}
+   features-unlocked-final-panel {"panel":"open","id":"password-notification","label":"Save password for http://127.0.0.1:8792?","button":"Save","secondary":"Not now"}
+   features-unlocked-final-b {"panel":"open","id":"password-notification","label":"Save password for http://127.0.0.1:8792?","button":"Save","secondary":"Not now"}
+## beforeunload page
+   features-unlocked-final-app 
+   features-unlocked-final-panel 
+   features-unlocked-final-b 
+## type in page (sticky activation)
+   features-unlocked-final-app 
+   features-unlocked-final-panel 
+   features-unlocked-final-b 
+## leave with unsaved work
+   features-unlocked-final-app ["window chrome://global/content/commonDialog.xhtml"]
+   features-unlocked-final-panel ["tabdialog Are you sure?"]
+   features-unlocked-final-b ["tabdialog Are you sure?"]
+## crash a page
+   features-unlocked-final-app {"panes":["http://127.0.0.1:8792/leave","http://127.0.0.1:8792/target"],"current":"http://127.0.0.1:8792/leave","hasPage":true,"chat":["Downloaded skink-test-download.bin to ~/Code/goose-wt/skink-gecko-spike/.spike/runs/f
+   features-unlocked-final-panel {"panes":["http://127.0.0.1:8792/target","http://127.0.0.1:8792/leave"],"current":"http://127.0.0.1:8792/leave","hasPage":true,"chat":[]}
+   features-unlocked-final-b {"panes":["http://127.0.0.1:8792/target","http://127.0.0.1:8792/leave"],"current":"http://127.0.0.1:8792/leave","hasPage":true,"chat":[]}
+## screenshot after crash
+   features-unlocked-final-app 
+   features-unlocked-final-panel 
+   features-unlocked-final-b 
+## hide Firefox's toolbars
+   features-unlocked-final-b 

@@ -1,0 +1,2 @@
+{"t":1797377337434,"ev":"launch","ms":940}
+{"t":1797377338202,"ev":"call","tool":"browser_choose","args":{"target":"next page","pick":1},"ms":24,"out":{"clicked":"Next page","role":"a"}}

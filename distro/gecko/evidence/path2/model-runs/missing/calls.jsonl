@@ -1,0 +1,2 @@
+{"t":1797377340795,"ev":"launch","ms":994}
+{"t":1797377341676,"ev":"call","tool":"browser_choose","args":{"target":"the red Cruiser","pick":1},"ms":6,"out":{"notFound":true,"nothingClicked":true,"closest":["Cruiser Navy","Cruiser Sand","Cruiser Dark Navy","Cruiser Dark Olive","Kids Trail Cruiser"]}}

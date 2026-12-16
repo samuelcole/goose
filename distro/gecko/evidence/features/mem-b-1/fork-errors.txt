@@ -1,0 +1,1 @@
+   1 JavaScript error: , line 0: NotAllowedError: Could not get children of `~/Library/Application Support/Firefox/Crash Reports/pending' (NS_ERROR_FILE_ACCESS_DENIED)

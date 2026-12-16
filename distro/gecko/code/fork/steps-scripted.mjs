@@ -1,0 +1,28 @@
+// Exact tool calls, no model: what the fork can do, and how fast.
+const A = "http://127.0.0.1:8791";
+export default [
+  { check: "cold launch + open Tale (agent opens a tab with no browser running)", tool: "browser_tabs", args: { action: "open", url: "https://tale.fyi/walden" } },
+  { check: "background tab: tools so far", tool: "browser_page_tools", args: {} },
+  { check: "list for focus", tool: "browser_tabs", args: { action: "list" } },
+  { focusLast: true },
+  { wait: 1500 },
+  { check: "Tale page tools via the fork's WebMCP actor", tool: "browser_page_tools", args: {} },
+  { check: "find", tool: "browser_call_page_tool", args: { name: "find", input: { query: "I went to the woods because I wished to live deliberately" } } },
+  { check: "point_at", tool: "browser_call_page_tool", args: { name: "point_at", input: { anchor: "where-i-lived-and-what-i-lived-for-p19", quote: "I went to the woods because I wished to live deliberately" } } },
+  { wait: 800 },
+  { check: "walden-point_at", tool: "spike_screenshot", args: {} },
+  { check: "open shop in a new tab", tool: "browser_tabs", args: { action: "open", url: `${A}/shop` } },
+  { check: "focus shop", tool: "browser_tabs", args: { action: "list" } },
+  { check: "user scrolls (real input would come from a person)", tool: "browser_read", args: {} },
+  { check: "choose dark navy Cruiser", tool: "browser_choose", args: { target: "Open the dark navy Cruiser" } },
+  { check: "page shows choice", tool: "browser_read", args: {} },
+  { check: "ambiguous navy", tool: "browser_choose", args: { target: "the navy one" } },
+  { check: "missing red", tool: "browser_choose", args: { target: "the red Cruiser" } },
+  { check: "open tools page", tool: "browser_open", args: { url: `${A}/tools` } },
+  { check: "call increment", tool: "browser_call_page_tool", args: { name: "increment" } },
+  { check: "same-site navigation", tool: "browser_open", args: { url: `${A}/tools2` } },
+  { check: "old document's tool refused", tool: "browser_call_page_tool", args: { name: "increment" } },
+  { check: "open a new window", tool: "browser_tabs", args: { action: "open", url: `${A}/news`, window: true } },
+  { check: "tabs", tool: "browser_tabs", args: { action: "list" } },
+  { check: "window-news", tool: "spike_screenshot", args: {} },
+];

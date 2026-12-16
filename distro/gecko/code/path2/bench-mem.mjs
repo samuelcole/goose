@@ -1,0 +1,23 @@
+import { mkdtempSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { makeProfile, launch, Bidi } from "./bidi.mjs";
+import { treeRssMB } from "../treerss.mjs";
+const dir = mkdtempSync(join(tmpdir(), "p2mem-"));
+makeProfile(dir);
+const t0 = Date.now();
+const ff = await launch({ profile: dir });
+const b = await Bidi.connect(ff.wsUrl);
+
+const out = { launchMs: Date.now() - t0 };
+await new Promise((r) => setTimeout(r, 3000));
+out.idle = treeRssMB(ff.child.pid);
+const { contexts } = await b.send("browsingContext.getTree", {});
+const t1 = Date.now();
+await b.send("browsingContext.navigate", { context: contexts[0].context, url: "https://tale.fyi/walden", wait: "complete" });
+out.navigateMs = Date.now() - t1;
+await new Promise((r) => setTimeout(r, 3000));
+out.withTale = treeRssMB(ff.child.pid);
+console.log(JSON.stringify(out));
+ff.child.kill();
+process.exit(0);

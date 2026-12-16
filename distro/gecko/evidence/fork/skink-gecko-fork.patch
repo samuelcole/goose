@@ -1,0 +1,1221 @@
+diff --git a/browser/actors/SkinkAgent.sys.mjs b/browser/actors/SkinkAgent.sys.mjs
+new file mode 100644
+index 0000000000..72e3f9af6d
+--- /dev/null
++++ b/browser/actors/SkinkAgent.sys.mjs
+@@ -0,0 +1,334 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++// Skink spike: the browser end of the link to skink-agentd (the always-on
++// process that owns goose). One per browser process, shared by every window.
++// Carries the user's messages to the agent, streams its replies into the chat
++// views, and carries out the agent's browser commands on a "host": the normal
++// tabbed browser (Path 3b) or Skink's own Gecko window (Path 1).
++
++const lazy = {};
++ChromeUtils.defineESModuleGetters(lazy, {
++  setTimeout: "resource://gre/modules/Timer.sys.mjs",
++  BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
++});
++
++const HOLD_MS = 10000;
++
++/** Tabs in normal browser windows (Path 3b). */
++const tabbedHost = {
++  windows: () => lazy.BrowserWindowTracker.orderedWindows,
++  tabs() {
++    return this.windows().flatMap(w => w.gBrowser.tabs.map(tab => ({ tab, browser: tab.linkedBrowser, win: w })));
++  },
++  find(id) {
++    return this.tabs().find(t => String(t.browser.browserId) === String(id));
++  },
++  list() {
++    return this.tabs().map(t => ({ tab: String(t.browser.browserId), url: t.browser.currentURI.spec, title: t.tab.label }));
++  },
++  selected: () => lazy.BrowserWindowTracker.getTopWindow()?.gBrowser.selectedBrowser,
++  async open(url, { window: newWindow }) {
++    const principal = Services.scriptSecurityManager.createNullPrincipal({});
++    if (newWindow || !this.windows().length) {
++      const win = lazy.BrowserWindowTracker.openWindow({ args: null });
++      await new Promise(r => Services.obs.addObserver(function obs(subject) {
++        if (subject == win) {
++          Services.obs.removeObserver(obs, "browser-delayed-startup-finished");
++          r();
++        }
++      }, "browser-delayed-startup-finished"));
++      const browser = win.gBrowser.selectedBrowser;
++      browser.fixupAndLoadURIString(url, { triggeringPrincipal: principal });
++      return browser;
++    }
++    const win = lazy.BrowserWindowTracker.getTopWindow();
++    const tab = win.gBrowser.addTab(url, { triggeringPrincipal: principal, inBackground: true });
++    return tab.linkedBrowser;
++  },
++  focus(id) {
++    const t = this.find(id);
++    t.win.gBrowser.selectedTab = t.tab;
++    return t.browser;
++  },
++  close(id) {
++    const t = this.find(id);
++    t.win.gBrowser.removeTab(t.tab);
++  },
++};
++
++export const SkinkAgent = {
++  host: tabbedHost,
++  current: null,
++  views: new Set(),
++  pages: new WeakMap(),
++  lastInput: 0,
++  agentActingUntil: 0,
++  lastChoices: null,
++  started: false,
++  base: null,
++
++  /** Use Skink's own Gecko window instead of tabbed browser windows (Path 1). */
++  useHost(host) {
++    this.host = host;
++  },
++
++  start() {
++    if (this.started) {
++      return;
++    }
++    const agentd = Services.env.get("SKINK_AGENTD");
++    if (!agentd) {
++      this.emit({ type: "error", text: "No Skink agent to connect to (SKINK_AGENTD is unset)." });
++      return;
++    }
++    this.started = true;
++    this.base = new URL(agentd);
++    dump(`skink: connecting to agentd on ${this.base.host}\n`);
++    this._listen();
++  },
++
++  async _listen() {
++    const url = new URL("/events", this.base);
++    url.search = this.base.search;
++    const res = await fetch(url);
++    const reader = res.body.getReader();
++    const decoder = new TextDecoder();
++    let buf = "";
++    for (;;) {
++      const { value, done } = await reader.read();
++      if (done) {
++        break;
++      }
++      buf += decoder.decode(value, { stream: true });
++      let i;
++      while ((i = buf.indexOf("\n\n")) >= 0) {
++        const chunk = buf.slice(0, i);
++        buf = buf.slice(i + 2);
++        const line = chunk.split("\n").find(l => l.startsWith("data: "));
++        if (line) {
++          this._onEvent(JSON.parse(line.slice(6)));
++        }
++      }
++    }
++    this.started = false;
++  },
++
++  async _post(path, body) {
++    const url = new URL(path, this.base);
++    url.search = this.base.search;
++    await fetch(url, { method: "POST", body: JSON.stringify(body) });
++  },
++
++  prompt(text) {
++    this._post("/prompt", { text });
++  },
++  cancel() {
++    this._post("/cancel", {});
++  },
++
++  emit(event) {
++    for (const v of this.views) {
++      v(event);
++    }
++  },
++
++  async _onEvent(event) {
++    if (event.type !== "cmd") {
++      this.emit(event);
++      return;
++    }
++    let result;
++    try {
++      result = await this._run(event.tool, event.args ?? {});
++    } catch (e) {
++      result = { error: String(e?.message ?? e) };
++    }
++    this._post("/result", { id: event.id, result });
++  },
++
++  /** The page tools of the document now showing in `browser`; none from a document it left (it may sit in bfcache). */
++  page(browser) {
++    const p = browser && this.pages.get(browser);
++    return p && p.actor.manager === browser.browsingContext?.currentWindowGlobal ? p : null;
++  },
++  pageTools(browser, actor, url, tools) {
++    this.pages.set(browser, { actor, url, tools, at: Date.now() });
++  },
++  pageGone(browser, actor) {
++    if (this.pages.get(browser)?.actor === actor) {
++      this.pages.delete(browser);
++    }
++  },
++  userInput(browser) {
++    if (Date.now() > this.agentActingUntil) {
++      this.lastInput = Date.now();
++    }
++  },
++  holds() {
++    return Date.now() - this.lastInput < HOLD_MS;
++  },
++
++  _actor(browser = this.current) {
++    const actor = browser?.browsingContext?.currentWindowGlobal?.getActor("SkinkPage");
++    if (!actor) {
++      throw new Error("No page is open in the agent's tab.");
++    }
++    return actor;
++  },
++
++  async _loaded(browser) {
++    const start = Date.now();
++    await new Promise(r => lazy.setTimeout(r, 200));
++    while (Date.now() - start < 15000 && (browser.webProgress?.isLoadingDocument || browser.currentURI.spec == "about:blank")) {
++      await new Promise(r => lazy.setTimeout(r, 100));
++    }
++    // A page registers its tools as it hydrates: wait until the list is quiet.
++    while (Date.now() - start < 18000) {
++      const p = this.page(browser);
++      if (p && Date.now() - p.at > 400) {
++        break;
++      }
++      if (!p && Date.now() - start > 1500) {
++        break;
++      }
++      await new Promise(r => lazy.setTimeout(r, 100));
++    }
++  },
++
++  async _run(tool, args) {
++    const refuse = () => ({ error: `The user is using the page (input ${Math.round((Date.now() - this.lastInput) / 1000)}s ago). Don't act on it; tell the user what you would do and wait.` });
++    this.current ??= this.host.selected();
++    switch (tool) {
++      case "spike_screenshot": {
++        // Evidence only: the whole top window, chrome and page, as the user sees it.
++        const win = Services.wm.getMostRecentWindow(null);
++        const bitmap = await win.browsingContext.currentWindowGlobal.drawSnapshot(null, 1, "white");
++        const canvas = win.document.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
++        canvas.width = bitmap.width;
++        canvas.height = bitmap.height;
++        canvas.getContext("2d").drawImage(bitmap, 0, 0);
++        return { png: canvas.toDataURL("image/png") };
++      }
++      case "spike_click":
++        return this._actor().sendQuery("Skink:SimClick", args);
++      case "spike_probe":
++      case "spike_chrome": {
++        if (!Services.prefs.getBoolPref("skink.spike.testHooks", false)) {
++          return { error: "test hooks are off" };
++        }
++        const win = Services.wm.getMostRecentWindow("skink:app") ?? Services.wm.getMostRecentWindow("navigator:browser");
++        if (tool === "spike_probe") {
++          const windows = [...Services.wm.getEnumerator(null)].map(w => ({ type: w.document.documentElement.getAttribute("windowtype"), href: w.location.href, title: w.document.title }));
++          const popups = [...win.document.querySelectorAll("panel, menupopup, popupnotification, dialog")].filter(p => ["open", "showing"].includes(p.state) || p.open).map(p => ({ tag: p.localName, id: p.id, state: p.state }));
++          let page = null;
++          try {
++            page = await this._actor().sendQuery("Skink:Read");
++          } catch (e) {
++            page = { error: String(e.message) };
++          }
++          return { windows, popups, panes: this.host.list?.().map(p => p.url), url: this.current?.currentURI?.spec, page: page?.text?.match(/LOG:[\s\S]*/)?.[0] ?? page?.error ?? page?.text?.slice(0, 200) };
++        }
++        // The window holding the agent's page, not whichever opened last (a page's popup window, say).
++        const home = this.current?.ownerGlobal?.top ?? win;
++        const sb = Cu.Sandbox(Services.scriptSecurityManager.getSystemPrincipal(), { sandboxPrototype: home, wantXrays: false });
++        sb.agent = this;
++        sb.browser = this.current;
++        try {
++          const r = await Cu.evalInSandbox(`(async () => { ${args.code} })()`, sb);
++          return { value: JSON.parse(JSON.stringify(r ?? null)) };
++        } catch (e) {
++          return { error: String(e?.message ?? e), stack: String(e?.stack ?? "").slice(0, 400) };
++        }
++      }
++      case "spike_user_input":
++        await this._actor().sendQuery("Skink:SimUser");
++        await new Promise(r => lazy.setTimeout(r, 200));
++        return { lastInputMsAgo: Date.now() - this.lastInput };
++      case "browser_tabs": {
++        if (args.action === "list") {
++          return { tabs: this.host.list().map(t => ({ ...t, agentTab: String(this.current?.browserId) === t.tab })) };
++        }
++        if (args.action === "open") {
++          const t0 = Date.now();
++          this.agentActingUntil = Date.now() + 30000;
++          const url = /^https?:/.test(args.url ?? "") ? args.url : "https://" + args.url;
++          this.current = await this.host.open(url, { window: Boolean(args.window) });
++          await this._loaded(this.current);
++          this.agentActingUntil = Date.now() + 300;
++          return { tab: String(this.current.browserId), opened: this.current.currentURI.spec, inBackground: !args.window, ms: Date.now() - t0, pageTools: (this.page(this.current)?.tools ?? []).map(t => t.name) };
++        }
++        if (!this.host.find(args.tab)) {
++          return { error: "No such tab. List them first." };
++        }
++        if (args.action === "focus") {
++          this.current = this.host.focus(args.tab);
++          return { focused: args.tab };
++        }
++        this.host.close(args.tab);
++        if (String(this.current?.browserId) === String(args.tab)) {
++          this.current = null;
++        }
++        return { closed: args.tab, tabs: this.host.list() };
++      }
++      case "browser_open": {
++        if (this.holds()) {
++          return refuse();
++        }
++        const url = /^https?:/.test(args.url) ? args.url : "https://" + args.url;
++        this.agentActingUntil = Date.now() + 30000;
++        this.current.fixupAndLoadURIString(url, { triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal({}) });
++        await this._loaded(this.current);
++        this.agentActingUntil = Date.now() + 300;
++        const p = this.page(this.current);
++        return { title: this.current.contentTitle, url: this.current.currentURI.spec, pageTools: (p?.tools ?? []).map(t => t.name) };
++      }
++      case "browser_read":
++        return this._actor().sendQuery("Skink:Read");
++      case "browser_page_tools": {
++        const p = this.page(this.current);
++        return { url: this.current.currentURI.spec, tools: p?.tools ?? [] };
++      }
++      case "browser_call_page_tool": {
++        const p = this.page(this.current);
++        const desc = p?.tools.find(t => t.name === args.name);
++        if (!desc) {
++          return { error: `This page offers no tool named ${args.name}. List the page's tools again.` };
++        }
++        if (desc.annotations?.readOnlyHint !== true && this.holds()) {
++          return refuse();
++        }
++        this.agentActingUntil = Date.now() + 60000;
++        try {
++          return await p.actor.sendQuery("Skink:Call", { id: Services.uuid.generateUUID().toString(), tool: args.name, input: args.input ?? {} });
++        } finally {
++          this.agentActingUntil = Date.now() + 300;
++        }
++      }
++      case "browser_point":
++        return this._actor().sendQuery("Skink:Point", { quote: args.quote });
++      case "browser_choose": {
++        if (this.holds()) {
++          return refuse();
++        }
++        const actor = this._actor();
++        if (args.pick && this.lastChoices) {
++          const c = this.lastChoices.actor === actor && this.lastChoices.list[args.pick - 1];
++          this.lastChoices = null;
++          return c ? actor.sendQuery("Skink:Click", { index: c.index }) : { error: "Those choices are gone; the page changed. Ask again without pick." };
++        }
++        const { full, near } = await actor.sendQuery("Skink:Candidates", { target: args.target });
++        if (full.length === 1) {
++          return { ...(await actor.sendQuery("Skink:Click", { index: full[0].index })), role: full[0].role };
++        }
++        if (full.length > 1) {
++          this.lastChoices = { actor, list: full };
++          return { ambiguous: true, nothingClicked: true, choices: full.map((c, i) => `${i + 1}. ${c.name} (${c.role})`) };
++        }
++        return { notFound: true, nothingClicked: true, closest: near.map(c => c.name) };
++      }
++    }
++    return { error: `Unknown browser tool ${tool}` };
++  },
++};
+diff --git a/browser/actors/SkinkPageChild.sys.mjs b/browser/actors/SkinkPageChild.sys.mjs
+new file mode 100644
+index 0000000000..530dad635c
+--- /dev/null
++++ b/browser/actors/SkinkPageChild.sys.mjs
+@@ -0,0 +1,242 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++// Skink spike: the page side of an agent's tab. Offers the page a WebMCP host
++// (document.modelContext / navigator.modelContext) before its scripts run,
++// reads and points through Xray wrappers the page can't tamper with, clicks
++// with trusted input, and reports the user's own input so the agent yields.
++
++const NAME = /^[A-Za-z0-9_.-]{1,128}$/;
++const MAX_TOOLS = 64;
++
++function fold(s) {
++  return String(s)
++    .toLowerCase()
++    .replace(/[‘’]/g, "'")
++    .replace(/[“”]/g, '"')
++    .replace(/[–—]/g, "-")
++    .replace(/\s+/g, " ");
++}
++
++export class SkinkPageChild extends JSWindowActorChild {
++  #tools = new Map();
++  #calls = new Map();
++  #els = [];
++  #acting = false;
++  #queued = false;
++
++  handleEvent(event) {
++    if (event.type === "DOMWindowCreated") {
++      this.#install();
++    } else if (event.isTrusted && !this.#acting) {
++      this.sendAsyncMessage("Skink:Input", { kind: event.type });
++    }
++  }
++
++  #install() {
++    const win = this.contentWindow;
++    const host = Cu.createObjectIn(win);
++    Cu.exportFunction((tool, options) => this.#register(tool, options), host, { defineAs: "registerTool" });
++    Cu.exportFunction(name => this.#drop(String(name)), host, { defineAs: "unregisterTool" });
++    Cu.exportFunction(tool => {
++      const t = Cu.waiveXrays(tool);
++      this.#register(Cu.cloneInto({ name: t.name, description: t.description, inputSchema: t.inputSchema }, win), null, t.handler);
++    }, host, { defineAs: "addTool" });
++    Object.defineProperty(Cu.waiveXrays(win.document), "modelContext", { value: host, configurable: true });
++    Object.defineProperty(Cu.waiveXrays(win.navigator), "modelContext", { value: host, configurable: true });
++    win.addEventListener("DOMContentLoaded", () => win.dispatchEvent(new win.Event("agent-ready")), { once: true });
++  }
++
++  #register(tool, options, legacyHandler) {
++    const t = Cu.waiveXrays(tool);
++    const name = String(t.name);
++    const execute = legacyHandler ?? t.execute;
++    if (!NAME.test(name) || typeof execute !== "function" || (!this.#tools.has(name) && this.#tools.size >= MAX_TOOLS)) {
++      throw new this.contentWindow.TypeError("invalid tool");
++    }
++    const plain = v => (v && typeof v === "object" ? JSON.parse(JSON.stringify(v)) : undefined);
++    const desc = {
++      name,
++      title: typeof t.title === "string" ? t.title.slice(0, 1024) : undefined,
++      description: String(t.description ?? "").slice(0, 4096),
++      inputSchema: plain(t.inputSchema) ?? { type: "object" },
++      annotations: plain(t.annotations),
++    };
++    const entry = { desc, execute, self: t, legacy: Boolean(legacyHandler) };
++    this.#tools.set(name, entry);
++    this.#sync();
++    const signal = options && Cu.waiveXrays(options).signal;
++    signal?.addEventListener(
++      "abort",
++      Cu.exportFunction(() => {
++        if (this.#tools.get(name) === entry) {
++          this.#drop(name);
++        }
++      }, this.contentWindow),
++      { once: true }
++    );
++  }
++
++  #drop(name) {
++    this.#tools.delete(name);
++    this.#sync();
++  }
++
++  #sync() {
++    if (this.#queued) {
++      return;
++    }
++    this.#queued = true;
++    Promise.resolve().then(() => {
++      this.#queued = false;
++      this.sendAsyncMessage("Skink:Tools", { tools: [...this.#tools.values()].map(e => e.desc) });
++    });
++  }
++
++  async receiveMessage({ name, data }) {
++    const doc = this.document;
++    switch (name) {
++      case "Skink:Read":
++        return { url: doc.documentURI, title: doc.title, text: (doc.body?.innerText ?? "").slice(0, 20000) };
++      case "Skink:Call":
++        return this.#call(data);
++      case "Skink:Abort":
++        this.#calls.get(data.id)?.abort();
++        return null;
++      case "Skink:Point":
++        return this.#point(data.quote);
++      case "Skink:Candidates":
++        return this.#candidates(data.target);
++      case "Skink:SimUser": {
++        // Test only: trusted input the agent didn't make, as a person's click would be.
++        this.contentWindow.synthesizeMouseEvent("mousedown", 5, 5, { button: 0, clickCount: 1 });
++        this.contentWindow.synthesizeMouseEvent("mouseup", 5, 5, { button: 0, clickCount: 1 });
++        return null;
++      }
++      case "Skink:Click":
++        return this.#click(data.index);
++      case "Skink:SimClick": {
++        // Test only (skink.spike.testHooks): a person's click on a selector.
++        if (!Services.prefs.getBoolPref("skink.spike.testHooks", false)) {
++          return { error: "test hooks are off" };
++        }
++        const el = this.document.querySelector(data.selector);
++        if (!el) {
++          return { error: `no element ${data.selector}` };
++        }
++        el.scrollIntoView({ block: "center" });
++        const r = el.getBoundingClientRect();
++        const x = data.at == "right" ? r.right - 10 : r.left + Math.min(r.width / 2, 20), y = r.top + r.height / 2;
++        const button = data.button ?? 0;
++        // Fire after replying: a page's alert() would otherwise hold the reply open.
++        this.contentWindow.setTimeout(() => {
++          const types = data.move ? ["mousemove"] : button == 2 ? ["mousedown", "mouseup", "contextmenu"] : ["mousedown", "mouseup"];
++          for (const type of types) {
++            this.contentWindow.synthesizeMouseEvent(type, x, y, { button, clickCount: data.move ? 0 : 1 });
++          }
++        }, 0);
++        return { clicked: data.selector };
++      }
++    }
++    return null;
++  }
++
++  async #call({ id, tool, input }) {
++    const entry = this.#tools.get(tool);
++    if (!entry) {
++      return { ok: false, error: `This page offers no tool named ${tool}` };
++    }
++    const win = this.contentWindow;
++    const ac = new (Cu.waiveXrays(win).AbortController)();
++    this.#calls.set(id, ac);
++    try {
++      const arg = Cu.cloneInto(input ?? {}, win);
++      const ctx = Cu.waiveXrays(Cu.cloneInto({}, win));
++      ctx.signal = ac.signal;
++      const result = await (entry.legacy ? entry.execute(arg) : entry.execute.call(entry.self, arg, ctx));
++      return { ok: true, result: JSON.parse(JSON.stringify(result ?? null)) };
++    } catch (e) {
++      return { ok: false, error: String(e?.message ?? e).slice(0, 1024) };
++    } finally {
++      this.#calls.delete(id);
++    }
++  }
++
++  #point(quote) {
++    const doc = this.document;
++    const q = fold(String(quote).split(/…|\.\.\./)[0]).trim();
++    const has = el => fold(el.innerText ?? "").includes(q);
++    if (!q || !doc.body || !has(doc.body)) {
++      return { ok: false, error: "That passage is not on this page. Quote a shorter exact run of words." };
++    }
++    let el = doc.body;
++    for (let next; (next = [...el.children].find(has)); ) {
++      el = next;
++    }
++    el.scrollIntoView({ block: "center" });
++    doc.getElementById("__skink_point")?.remove();
++    const r = el.getBoundingClientRect();
++    const win = this.contentWindow;
++    const box = doc.createElement("div");
++    box.id = "__skink_point";
++    box.style.cssText = `position:absolute;left:${r.left + win.scrollX - 6}px;top:${r.top + win.scrollY - 6}px;width:${r.width + 12}px;height:${r.height + 12}px;outline:3px solid #f5a623;background:rgba(245,166,35,.15);border-radius:6px;pointer-events:none;z-index:2147483647`;
++    doc.documentElement.appendChild(box);
++    return { ok: true, lit: el.innerText.slice(0, 200) };
++  }
++
++  #candidates(target) {
++    const STOP = new Set(["open", "the", "a", "an", "click", "select", "choose", "pick", "go", "to", "on", "one", "please", "link", "button", "tap", "press", "that", "this", "option", "item"]);
++    const words = s => fold(s).normalize("NFKD").match(/[\p{L}\p{N}]+/gu) ?? [];
++    const want = [...new Set(words(target).filter(w => !STOP.has(w)))];
++    const win = this.contentWindow;
++    const visible = el => {
++      const r = el.getBoundingClientRect();
++      const s = win.getComputedStyle(el);
++      return (r.width > 0 || r.height > 0) && s.visibility !== "hidden" && s.display !== "none";
++    };
++    const nameOf = el =>
++      (el.getAttribute("aria-label") || el.labels?.[0]?.innerText || el.innerText || el.value || el.title || "").replace(/\s+/g, " ").trim().slice(0, 160);
++    const els = [...this.document.querySelectorAll("a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=radio],[role=option],[role=tab],[role=menuitem],[role=checkbox]")]
++      .filter(el => !el.disabled && (visible(el) || (el.labels?.[0] && visible(el.labels[0]))));
++    const scored = els
++      .map(el => {
++        const n = nameOf(el);
++        const have = new Set(words(n));
++        const hit = want.filter(w => have.has(w) || [...have].some(h => h.length > 3 && (h.startsWith(w) || w.startsWith(h)))).length;
++        return { el, name: n, role: el.getAttribute("role") || (el.localName === "input" ? el.type : el.localName), hit, extra: have.size - hit };
++      })
++      .filter(c => c.name && c.hit > 0)
++      .sort((a, b) => b.hit - a.hit || a.extra - b.extra);
++    this.#els = scored.map(c => c.el);
++    const out = c => ({ index: this.#els.indexOf(c.el), name: c.name, role: c.role });
++    return { full: scored.filter(c => c.hit === want.length).slice(0, 8).map(out), near: scored.slice(0, 5).map(out) };
++  }
++
++  async #click(index) {
++    const el = this.#els[index];
++    if (!el?.isConnected) {
++      return { error: "That element is gone. Ask again." };
++    }
++    el.scrollIntoView({ block: "center" });
++    const target = el.labels?.[0] && !visible(el) ? el.labels[0] : el;
++    const r = target.getBoundingClientRect();
++    const win = this.contentWindow;
++    this.#acting = true;
++    try {
++      // Trusted input, the way WebDriver's actions produce it; a page script can't.
++      for (const type of ["mousedown", "mouseup"]) {
++        win.synthesizeMouseEvent(type, r.left + r.width / 2, r.top + r.height / 2, { button: 0, clickCount: 1 });
++      }
++    } finally {
++      await new Promise(res => this.contentWindow.setTimeout(res, 50));
++      this.#acting = false;
++    }
++    return { clicked: (el.getAttribute("aria-label") || el.labels?.[0]?.innerText || el.innerText || el.value || "").trim().slice(0, 160) };
++
++    function visible(e) {
++      const b = e.getBoundingClientRect();
++      return b.width > 0 || b.height > 0;
++    }
++  }
++}
+diff --git a/browser/actors/SkinkPageParent.sys.mjs b/browser/actors/SkinkPageParent.sys.mjs
+new file mode 100644
+index 0000000000..1ae09758a7
+--- /dev/null
++++ b/browser/actors/SkinkPageParent.sys.mjs
+@@ -0,0 +1,32 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++// Skink spike: checks what the page side sends and hands it to SkinkAgent.
++// The page's address comes from the parent's own record, never the child.
++
++const lazy = {};
++ChromeUtils.defineESModuleGetters(lazy, {
++  SkinkAgent: "resource:///actors/SkinkAgent.sys.mjs",
++});
++
++export class SkinkPageParent extends JSWindowActorParent {
++  receiveMessage({ name, data }) {
++    const browser = this.browsingContext.top.embedderElement;
++    if (!browser) {
++      return;
++    }
++    if (name === "Skink:Tools" && Array.isArray(data?.tools) && data.tools.length <= 64) {
++      lazy.SkinkAgent.pageTools(browser, this, this.browsingContext.currentURI?.spec, data.tools);
++    } else if (name === "Skink:Input") {
++      lazy.SkinkAgent.userInput(browser, String(data?.kind));
++    }
++  }
++
++  didDestroy() {
++    const browser = this.browsingContext.top?.embedderElement;
++    if (browser) {
++      lazy.SkinkAgent.pageGone(browser, this);
++    }
++  }
++}
+diff --git a/browser/actors/moz.build b/browser/actors/moz.build
+index 04f4e98640..d16e0040d1 100644
+--- a/browser/actors/moz.build
++++ b/browser/actors/moz.build
+@@ -135,6 +135,9 @@ FINAL_TARGET_FILES.actors += [
+     "ScreenshotsComponentChild.sys.mjs",
+     "SearchSERPTelemetryChild.sys.mjs",
+     "SearchSERPTelemetryParent.sys.mjs",
++    "SkinkAgent.sys.mjs",
++    "SkinkPageChild.sys.mjs",
++    "SkinkPageParent.sys.mjs",
+     "SpeechDispatcherChild.sys.mjs",
+     "SpeechDispatcherParent.sys.mjs",
+     "SwitchDocumentDirectionChild.sys.mjs",
+diff --git a/browser/base/content/browser-box.inc.xhtml b/browser/base/content/browser-box.inc.xhtml
+index 29a9fb7244..f81fc6208e 100644
+--- a/browser/base/content/browser-box.inc.xhtml
++++ b/browser/base/content/browser-box.inc.xhtml
+@@ -34,4 +34,7 @@
+     <stack class="ai-window-browser-stack" flex="1">
+     </stack>
+   </vbox>
++  <vbox id="skink-panel" collapsed="true" style="width: 380px; border-inline-start: 1px solid ThreeDShadow;">
++    <html:iframe id="skink-panel-frame" src="chrome://browser/content/skink/panel.html" style="border: 0; flex: 1;"/>
++  </vbox>
+ </hbox>
+diff --git a/browser/base/content/skink/app.mjs b/browser/base/content/skink/app.mjs
+new file mode 100644
+index 0000000000..d076df74fd
+--- /dev/null
++++ b/browser/base/content/skink/app.mjs
+@@ -0,0 +1,262 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++// Path 1: the pane host for Skink's own Gecko window.
++import { mountChat } from "chrome://browser/content/skink/chat.mjs";
++import { installContextMenu } from "chrome://browser/content/skink/contextmenu.mjs";
++import { installFullScreen } from "chrome://browser/content/skink/fullscreen.mjs";
++const { SkinkAgent } = ChromeUtils.importESModule("resource:///actors/SkinkAgent.sys.mjs");
++
++const panes = document.getElementById("panes");
++const strip = document.getElementById("strip");
++let shown = null;
++let tabContainer = null;
++
++const findbar = document.getElementById("findbar");
++
++function show(browser) {
++  for (const b of panes.children) {
++    const on = b === browser;
++    b.style.visibility = on ? "visible" : "hidden";
++    // Gecko throttles and stops painting a pane that isn't showing, as for a background tab.
++    b.docShellIsActive = on;
++    b.renderLayers = on;
++  }
++  if (shown !== browser) {
++    shown = browser;
++    // PopupNotifications hides one pane's prompts and shows another's on this event.
++    tabContainer?.dispatchEvent(new Event("TabSelect"));
++  }
++  if (browser) {
++    findbar.browser = browser;
++    browser.focus();
++  }
++  render();
++}
++function render() {
++  strip.replaceChildren(...[...panes.children].map(b => {
++    const t = document.createElement("button");
++    const webRTC = b.sharingState?.webRTC;
++    t.textContent = (webRTC?.sharing && !webRTC.paused ? "● " : "") + (b.contentTitle || b.currentURI?.spec || "New tab").slice(0, 28);
++    t.style.fontWeight = b === shown ? "bold" : "normal";
++    t.onclick = () => show(b);
++    return t;
++  }));
++}
++// Attributes Firefox's tabs carry, so Firefox's own page features find their way back here.
++const PANE_ATTRS = {
++  type: "content", remote: "true", maychangeremoteness: "true", messagemanagergroup: "browsers",
++  manualactiveness: "true", tooltip: "aHTMLTooltip", contextmenu: "contentAreaContextMenu",
++  autocompletepopup: "PopupAutoComplete", flex: "1",
++};
++function create({ openWindowInfo, name, remoteType } = {}) {
++  const b = document.createXULElement("browser");
++  for (const [k, v] of Object.entries(PANE_ATTRS)) {
++    b.setAttribute(k, v);
++  }
++  if (openWindowInfo) {
++    // A page opened this one: it joins the opener's process and keeps window.opener.
++    b.openWindowInfo = openWindowInfo;
++    b.setAttribute("remoteType", remoteType);
++    if (name) {
++      b.setAttribute("name", name);
++    }
++  } else {
++    b.setAttribute("nodefaultsrc", "true");
++  }
++  panes.append(b);
++  b.addEventListener("pagetitlechanged", render);
++  return b;
++}
++
++// window.open and target=_blank: open a pane in this window, never a Firefox window.
++Services.prefs.getDefaultBranch("").setIntPref("browser.link.open_newwindow.restriction", 0);
++Services.prefs.getDefaultBranch("").setBoolPref("print.prefer_system_dialog", true);
++window.browserDOMWindow = {
++  QueryInterface: ChromeUtils.generateQI(["nsIBrowserDOMWindow"]),
++  openURI(uri, openWindowInfo, where, flags, triggeringPrincipal) {
++    const b = create();
++    b.fixupAndLoadURIString(uri.spec, { triggeringPrincipal });
++    show(b);
++    return b.browsingContext;
++  },
++  createContentWindow(uri, openWindowInfo, where, flags, triggeringPrincipal) {
++    return this.openURI(uri ?? Services.io.newURI("about:blank"), openWindowInfo, where, flags, triggeringPrincipal);
++  },
++  createContentWindowInFrame(uri, params, where, flags, name) {
++    if (where == Ci.nsIBrowserDOMWindow.OPEN_PRINT_BROWSER) {
++      // window.print(): Firefox's PrintUtils makes the print copy; Skink uses the system print dialog.
++      if (!window.PrintUtils) {
++        Services.scriptloader.loadSubScript("chrome://global/content/printUtils.js", window);
++      }
++      return window.PrintUtils.handleStaticCloneCreatedForPrint(params.openWindowInfo);
++    }
++    const b = create({ openWindowInfo: params.openWindowInfo, name, remoteType: params.openerBrowser?.remoteType });
++    if (where != Ci.nsIBrowserDOMWindow.OPEN_NEWTAB_BACKGROUND) {
++      show(b);
++    } else {
++      render();
++    }
++    return b;
++  },
++  openURIInFrame(uri, params, where, flags, name) {
++    const b = this.createContentWindowInFrame(uri, params, where, flags, name);
++    if (where == Ci.nsIBrowserDOMWindow.OPEN_PRINT_BROWSER) {
++      return b;
++    }
++    b.fixupAndLoadURIString(uri.spec, { triggeringPrincipal: params.triggeringPrincipal, policyContainer: params.policyContainer, referrerInfo: params.referrerInfo });
++    return b;
++  },
++  canClose: () => true,
++  get tabCount() {
++    return panes.children.length;
++  },
++};
++// A page's window.close() (a sign-in popup finishing, say) closes its pane.
++window.addEventListener("DOMWindowClose", e => {
++  const b = [...panes.children].find(p => p == e.target || p.browsingContext == e.target?.browsingContext);
++  if (b) {
++    e.preventDefault();
++    host.close(String(b.browserId));
++  }
++}, true);
++
++const host = {
++  list: () => [...panes.children].map(b => ({ tab: String(b.browserId), url: b.currentURI?.spec, title: b.contentTitle })),
++  find: id => [...panes.children].find(b => String(b.browserId) === String(id)),
++  selected: () => shown,
++  async open(url, { window: newWindow }) {
++    const b = create();
++    b.fixupAndLoadURIString(url, { triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal({}) });
++    if (newWindow || !shown) {
++      show(b);
++    } else {
++      render();
++    }
++    return b;
++  },
++  focus(id) {
++    const b = host.find(id);
++    show(b);
++    window.focus();
++    return b;
++  },
++  close(id) {
++    const b = host.find(id);
++    b.remove();
++    if (shown === b) {
++      show(panes.lastElementChild);
++    }
++    render();
++  },
++};
++SkinkAgent.useHost(host);
++
++installContextMenu(window, {
++  openPane(url, triggeringPrincipal) {
++    const b = create();
++    b.fixupAndLoadURIString(url, { triggeringPrincipal });
++    show(b);
++  },
++  // The user asked about text on the page: put it in the chat box for them to finish and send.
++  askAgent(text, url) {
++    const input = document.querySelector("#chat input");
++    input.value = `About this text from ${url}: "${text.slice(0, 500)}" `;
++    input.focus();
++  },
++});
++
++// A page's process died: put a fresh pane in its place, reload the page once, and say so.
++window.addEventListener("oop-browser-crashed", e => {
++  const old = e.target;
++  if (!panes.contains(old)) {
++    return;
++  }
++  const url = old.currentURI?.spec;
++  const fresh = create();
++  panes.insertBefore(fresh, old);
++  const wasShown = shown === old;
++  old.remove();
++  if (SkinkAgent.current === old) {
++    SkinkAgent.current = fresh;
++  }
++  if (!old.skinkReloadedAfterCrash) {
++    fresh.skinkReloadedAfterCrash = true;
++    fresh.fixupAndLoadURIString(url, { triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal({}) });
++  }
++  wasShown ? show(fresh) : render();
++  SkinkAgent.emit({ type: "error", text: `The page ${url} stopped working${fresh.skinkReloadedAfterCrash ? ", so Skink reloaded it" : ""}.` });
++}, true);
++
++// Permission prompts (location, camera, notifications, saving passwords, ...) are
++// Firefox's own PopupNotifications. They need a tab browser to follow: this is the
++// part of one they use, with panes as tabs.
++tabContainer = new EventTarget();
++const paneTabs = new WeakMap();
++const skinkTabs = {
++  documentGlobal: window,
++  tabContainer,
++  tabpanels: panes,
++  get selectedBrowser() {
++    return shown;
++  },
++  get selectedTab() {
++    return strip;
++  },
++  // Firefox's page actors (favicons, busy state) mark up a tab per browser; Skink keeps a hidden one per pane.
++  getTabForBrowser(b) {
++    if (!panes.contains(b)) {
++      return null;
++    }
++    let tab = paneTabs.get(b);
++    if (!tab) {
++      tab = document.createXULElement("box");
++      tab.linkedBrowser = b;
++      paneTabs.set(b, tab);
++    }
++    return tab;
++  },
++  getBrowserForTab: tab => tab.linkedBrowser,
++  // Camera, microphone or screen in use: mark the pane, as Firefox marks its tab.
++  updateBrowserSharing(b, state) {
++    b.sharingState = Object.assign(b.sharingState ?? {}, state);
++    render();
++  },
++  getCachedFindBar: () => findbar,
++  setIcon(tab, iconURL) {
++    tab.setAttribute("image", iconURL ?? "");
++  },
++};
++const { PopupNotifications } = ChromeUtils.importESModule("resource://gre/modules/PopupNotifications.sys.mjs");
++window.PopupNotifications = new PopupNotifications(
++  skinkTabs,
++  document.getElementById("notification-popup"),
++  document.getElementById("notification-popup-box"),
++  { getVisibleAnchorElement: () => strip }
++);
++installFullScreen(window, { tabs: skinkTabs });
++
++// Downloads save to the user's download folder; the chat says what arrived, where Firefox would open its downloads panel.
++const { Downloads } = ChromeUtils.importESModule("resource://gre/modules/Downloads.sys.mjs");
++const reported = new WeakSet();
++Downloads.getList(Downloads.ALL).then(list => list.addView({
++  onDownloadChanged(d) {
++    if (!d.stopped || reported.has(d)) {
++      return;
++    }
++    reported.add(d);
++    const name = PathUtils.filename(d.target.path);
++    SkinkAgent.emit(d.succeeded
++      ? { type: "note", text: `Downloaded ${name} to ${PathUtils.parent(d.target.path)}.` }
++      : { type: "error", text: `The download of ${name} ${d.canceled ? "was canceled" : "failed"}.` });
++  },
++}));
++window.addEventListener("keydown", e => {
++  if (e.metaKey && e.key == "f" && shown) {
++    e.preventDefault();
++    findbar.onFindCommand();
++  }
++});
++mountChat(document, document.getElementById("chat"));
++setInterval(render, 1000);
+diff --git a/browser/base/content/skink/chat.mjs b/browser/base/content/skink/chat.mjs
+new file mode 100644
+index 0000000000..1eaa4eb00e
+--- /dev/null
++++ b/browser/base/content/skink/chat.mjs
+@@ -0,0 +1,57 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++// Skink spike: the chat view. The agent itself runs in skink-agentd.
++const { SkinkAgent } = ChromeUtils.importESModule("resource:///actors/SkinkAgent.sys.mjs");
++
++export function mountChat(doc, root) {
++  const el = (tag, css, props = {}) => Object.assign(doc.createElementNS("http://www.w3.org/1999/xhtml", tag), props, { style: css });
++  const logBox = el("div", "flex:1;overflow:auto;padding:12px;font:14px system-ui;line-height:1.45", { className: "log" });
++  const form = el("form", "display:flex;gap:6px;padding:8px;border-top:1px solid #ccc");
++  const input = el("input", "flex:1;font:14px system-ui;padding:6px", { name: "q", placeholder: "Ask Skink", autocomplete: "off" });
++  const stop = el("button", "", { type: "button", className: "stop", textContent: "Stop" });
++  form.append(input, stop);
++  root.append(logBox, form);
++  root.style.cssText += ";display:flex;flex-direction:column;height:100%;color:#222;background:#fbfaf7";
++  const log = root.querySelector(".log");
++  let reply = null;
++  const line = (text, color = "inherit") => {
++    const p = doc.createElement("p");
++    p.style.cssText = `margin:6px 0;white-space:pre-wrap;color:${color}`;
++    p.textContent = text;
++    log.append(p);
++    log.scrollTop = log.scrollHeight;
++    return p;
++  };
++  const view = e => {
++    if (e.type === "turn") {
++      line((e.who === "timer" ? "⏰ " : "You: ") + e.text, "#555");
++      reply = null;
++    } else if (e.type === "tool") {
++      line("Agent: " + e.title, "#8a6d00");
++      reply = null;
++    } else if (e.type === "chunk") {
++      reply ??= line("");
++      reply.textContent += e.text;
++    } else if (e.type === "end") {
++      reply = null;
++    } else if (e.type === "error") {
++      line(e.text, "#b00");
++    } else if (e.type === "note") {
++      line(e.text, "#555");
++    }
++  };
++  SkinkAgent.views.add(view);
++  doc.defaultView.addEventListener("unload", () => SkinkAgent.views.delete(view));
++  root.querySelector("form").addEventListener("submit", ev => {
++    ev.preventDefault();
++    const q = root.querySelector("input");
++    if (q.value.trim()) {
++      SkinkAgent.prompt(q.value.trim());
++      q.value = "";
++    }
++  });
++  root.querySelector(".stop").addEventListener("click", () => SkinkAgent.cancel());
++  SkinkAgent.start();
++}
+diff --git a/browser/base/content/skink/contextmenu.mjs b/browser/base/content/skink/contextmenu.mjs
+new file mode 100644
+index 0000000000..7f244ad3f4
+--- /dev/null
++++ b/browser/base/content/skink/contextmenu.mjs
+@@ -0,0 +1,57 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++// Skink's own right-click menu for pages. Firefox's ContextMenuParent hands the
++// click's details to `window.nsContextMenu.contentData` and opens the popup with
++// id contentAreaContextMenu; Skink fills it with a short list of its own.
++export function installContextMenu(window, { openPane, askAgent }) {
++  const { document } = window;
++  const popup = document.createXULElement("menupopup");
++  popup.id = "contentAreaContextMenu";
++  document.getElementById("mainPopupSet").append(popup);
++  window.nsContextMenu = { contentData: null };
++
++  const item = (label, run) => {
++    const mi = document.createXULElement("menuitem");
++    mi.setAttribute("label", label);
++    mi.addEventListener("command", run);
++    return mi;
++  };
++  // The focused remote page takes edit commands through the window's command dispatcher.
++  const command = cmd => document.commandDispatcher.getControllerForCommand(cmd)?.doCommand(cmd);
++  const copyText = text =>
++    Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(text);
++
++  popup.addEventListener("popupshowing", e => {
++    if (e.target != popup) {
++      return;
++    }
++    const data = window.nsContextMenu.contentData;
++    const { context, browser, selectionInfo } = data;
++    const selected = selectionInfo?.fullText?.trim();
++    const items = [];
++    if (context.onLink) {
++      items.push(item("Open link in new pane", () => openPane(context.linkURL, data.principal)));
++      items.push(item("Copy link", () => copyText(context.linkURL)));
++    }
++    if (context.onImage && context.mediaURL) {
++      items.push(item("Open image in new pane", () => openPane(context.mediaURL, data.principal)));
++    }
++    if (selected) {
++      items.push(item("Copy", () => command("cmd_copy")));
++      items.push(item("Ask Skink about this", () => askAgent(selected, browser.currentURI.spec)));
++    }
++    if (context.onEditable) {
++      items.push(item("Paste", () => command("cmd_paste")));
++    }
++    items.push(item("Back", () => browser.goBack()));
++    items.push(item("Reload", () => browser.reload()));
++    popup.replaceChildren(...items);
++  });
++  popup.addEventListener("popuphiding", e => {
++    if (e.target == popup) {
++      window.nsContextMenu.contentData?.actor.hiding();
++    }
++  });
++}
+diff --git a/browser/base/content/skink/fullscreen.mjs b/browser/base/content/skink/fullscreen.mjs
+new file mode 100644
+index 0000000000..82211b8ef9
+--- /dev/null
++++ b/browser/base/content/skink/fullscreen.mjs
+@@ -0,0 +1,35 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++// A page's requestFullscreen(). Firefox's DOMFullscreenParent calls
++// window.FullScreen, which lives in browser-fullScreenAndPointerLock.js along
++// with the warning and the nested-frame protocol. Skink loads that script as is,
++// and stands in for the parts of Firefox's window it reaches for.
++export function installFullScreen(window, { tabs }) {
++  const stubs = {
++    XPCOMUtils: ChromeUtils.importESModule("resource://gre/modules/XPCOMUtils.sys.mjs").XPCOMUtils,
++    AppConstants: ChromeUtils.importESModule("resource://gre/modules/AppConstants.sys.mjs").AppConstants,
++    BrowserUtils: ChromeUtils.importESModule("resource://gre/modules/BrowserUtils.sys.mjs").BrowserUtils,
++    gBrowser: tabs,
++    gMultiProcessBrowser: true,
++    gNavToolbox: window.document.createXULElement("toolbox"),
++    gURLBar: { controller: { addListener() {}, removeListener() {} }, panel: null },
++    gXPInstallObserver: { removeAllNotifications: () => false },
++    gIdentityHandler: { pointerlockFsWarningClassName: "" },
++    gFindBarInitialized: false,
++    gBrowserInit: { kioskLockdown: 0 },
++    BrowserHandler: { kiosk: false },
++    ToolbarIconColor: { inferFromText() {} },
++    XULBrowserWindow: { onEnterDOMFullscreen() {}, onExitDOMFullscreen() {} },
++    // Reveals Firefox's toolbars when the mouse reaches the top of a full-screen window; Skink has none.
++    MousePosTracker: { addListener() {}, removeListener() {} },
++  };
++  for (const [name, value] of Object.entries(stubs)) {
++    if (!(name in window)) {
++      window[name] = value;
++    }
++  }
++  Services.scriptloader.loadSubScript("chrome://browser/content/browser-fullScreenAndPointerLock.js", window);
++  window.FullScreen.init();
++}
+diff --git a/browser/base/content/skink/panel.html b/browser/base/content/skink/panel.html
+new file mode 100644
+index 0000000000..92e8282132
+--- /dev/null
++++ b/browser/base/content/skink/panel.html
+@@ -0,0 +1,7 @@
++<!DOCTYPE html>
++<!-- This Source Code Form is subject to the terms of the Mozilla Public
++   - License, v. 2.0. If a copy of the MPL was not distributed with this
++   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
++<html><head><meta charset="utf-8"><title>Skink</title></head>
++<body style="margin:0;height:100vh;background:#fbfaf7"><div id="chat"></div>
++<script type="module" src="chrome://browser/content/skink/panel.mjs"></script></body></html>
+diff --git a/browser/base/content/skink/panel.mjs b/browser/base/content/skink/panel.mjs
+new file mode 100644
+index 0000000000..49ca2a4041
+--- /dev/null
++++ b/browser/base/content/skink/panel.mjs
+@@ -0,0 +1,20 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++// Path 3b: Skink's agent UI docked in the browser window, beside the tabs.
++// Path 1: with skink.app.enabled the browser window hands over to Skink's own Gecko window.
++const box = window.frameElement.parentNode;
++if (Services.prefs.getBoolPref("skink.app.enabled", false)) {
++  // Only the startup window hands over. A browser window opened later (by a
++  // page, say) stays, so a missing feature shows up instead of vanishing.
++  if (!Services.wm.getMostRecentWindow("skink:app")) {
++    Services.ww.openWindow(null, "chrome://browser/content/skink/skink.xhtml", "_blank", "chrome,all,dialog=no,resizable,remote,fission", null);
++    window.top.setTimeout(() => window.top.close(), 0);
++  } else {
++    dump(`skink: a normal Firefox window opened: ${window.top.gBrowser?.selectedBrowser?.currentURI?.spec}\n`);
++  }
++} else if (Services.prefs.getBoolPref("skink.agent.enabled", false) && window.top === Services.wm.getMostRecentWindow("navigator:browser")) {
++  box.collapsed = false;
++  const { mountChat } = await import("chrome://browser/content/skink/chat.mjs");
++  mountChat(document, document.getElementById("chat"));
++}
+diff --git a/browser/base/content/skink/skink.xhtml b/browser/base/content/skink/skink.xhtml
+new file mode 100644
+index 0000000000..cb5ee04c4a
+--- /dev/null
++++ b/browser/base/content/skink/skink.xhtml
+@@ -0,0 +1,40 @@
++<?xml version="1.0"?>
++<!-- This Source Code Form is subject to the terms of the Mozilla Public
++   - License, v. 2.0. If a copy of the MPL was not distributed with this
++   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
++<!-- Path 1: Skink's own window on Gecko. The chat is the app; web pages are
++     remote <browser> panes in content processes, as in Firefox's tabs. -->
++<window xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
++        xmlns:html="http://www.w3.org/1999/xhtml"
++        xmlns:xul="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
++        windowtype="skink:app" title="Skink" width="1280" height="820"
++        persist="screenX screenY width height sizemode">
++  <hbox flex="1">
++    <html:div id="chat" style="width:380px;border-inline-end:1px solid #ccc;background:#fbfaf7"/>
++    <vbox flex="1">
++      <html:div id="strip" style="display:flex;gap:4px;padding:6px;font:13px system-ui;background:#eee"/>
++      <stack id="panes" flex="1"/>
++      <findbar id="findbar" hidden="true"/>
++    </vbox>
++  </hbox>
++  <linkset>
++    <html:link rel="localization" href="branding/brand.ftl"/>
++    <html:link rel="localization" href="browser/browser.ftl"/>
++    <html:link rel="localization" href="browser/permissions.ftl"/>
++    <html:link rel="localization" href="browser/webrtcIndicator.ftl"/>
++    <html:link rel="localization" href="browser/identityCredentialNotification.ftl"/>
++    <html:link rel="localization" href="browser/firefoxRelay.ftl"/>
++  </linkset>
++  <popupset id="mainPopupSet">
++    <tooltip id="aHTMLTooltip" page="true"/>
++#include ../popup-notifications.inc.xhtml
++  </popupset>
++#include ../fullscreen-and-pointerlock.inc.xhtml
++  <!-- Firefox's reader-view actor updates these on every page load; Skink has no reader view yet. -->
++  <box hidden="true"><box id="reader-mode-button"/><menuitem id="menu_readerModeItem"/><key id="key_toggleReaderMode"/></box>
++  <!-- FullScreen.toggle() updates Firefox's View menu and the strip that reveals its toolbars; Skink has neither. -->
++  <box hidden="true"><command id="View:FullScreen"/><menuitem id="enterFullScreenItem"/><menuitem id="exitFullScreenItem"/><box id="fullscr-toggler"/></box>
++  <!-- PopupNotifications' icon box: Skink shows no address bar, so prompts anchor to the pane strip. -->
++  <box id="notification-popup-box" hidden="true"/>
++  <html:script type="module" src="chrome://browser/content/skink/app.mjs"/>
++</window>
+diff --git a/browser/base/jar.mn b/browser/base/jar.mn
+index 1ab7c6c030..b65a3175e0 100644
+--- a/browser/base/jar.mn
++++ b/browser/base/jar.mn
+@@ -36,6 +36,13 @@ browser.jar:
+         content/browser/blanktab.html                 (content/blanktab.html)
+         content/browser/browser.js                    (content/browser.js)
+ *       content/browser/browser.xhtml                 (content/browser.xhtml)
++        content/browser/skink/chat.mjs                          (content/skink/chat.mjs)
++        content/browser/skink/panel.mjs                   (content/skink/panel.mjs)
++        content/browser/skink/panel.html                        (content/skink/panel.html)
++*       content/browser/skink/skink.xhtml                       (content/skink/skink.xhtml)
++        content/browser/skink/contextmenu.mjs                   (content/skink/contextmenu.mjs)
++        content/browser/skink/fullscreen.mjs                    (content/skink/fullscreen.mjs)
++        content/browser/skink/app.mjs                           (content/skink/app.mjs)
+         content/browser/browser-a11yUtils.js          (content/browser-a11yUtils.js)
+         content/browser/browser-addons.js             (content/browser-addons.js)
+         content/browser/browser-captivePortal.js      (content/browser-captivePortal.js)
+diff --git a/browser/components/DesktopActorRegistry.sys.mjs b/browser/components/DesktopActorRegistry.sys.mjs
+index e802b78a75..b84d5ead37 100644
+--- a/browser/components/DesktopActorRegistry.sys.mjs
++++ b/browser/components/DesktopActorRegistry.sys.mjs
+@@ -79,6 +79,26 @@ let JSPROCESSACTORS = {
+  * available at https://source.firefox.dev/docs/dom/ipc/jsactors.html
+  */
+ let JSWINDOWACTORS = {
++  // Skink spike: a WebMCP host and the agent's hands in http(s) pages.
++  SkinkPage: {
++    parent: { esModuleURI: "resource:///actors/SkinkPageParent.sys.mjs" },
++    child: {
++      esModuleURI: "resource:///actors/SkinkPageChild.sys.mjs",
++      events: {
++        DOMWindowCreated: {},
++        pointerdown: { capture: true, mozSystemGroup: true },
++        mousedown: { capture: true, mozSystemGroup: true },
++        keydown: { capture: true, mozSystemGroup: true },
++        wheel: { capture: true, mozSystemGroup: true, passive: true },
++      },
++    },
++    matches: ["http://*/*", "https://*/*"],
++    messageManagerGroups: ["browsers", "skink"],
++    // Required for any actor in a web content process: the parent must treat
++    // everything the child sends as untrusted (SkinkPageParent caps and checks it).
++    safeForUntrustedWebProcess: true,
++  },
++
+   Megalist: {
+     parent: {
+       esModuleURI: "resource://gre/actors/MegalistParent.sys.mjs",
