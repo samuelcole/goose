@@ -32,6 +32,12 @@ import { configureProxy } from './proxy';
 import { startGooseServe } from './gooseServe';
 import { getLoginShellPath } from './loginShellPath';
 import { GooseServeLeaseRegistry, type GooseServeLease } from './gooseServeLeaseRegistry';
+import {
+  isSharedAgentServiceEnabled,
+  loadEnsureAgentService,
+  resolveSharedAgentServiceBackend,
+  type ExternalBackend,
+} from './sharedAgentService';
 import { normalizeAcpHttpBaseUrl } from './acp/url';
 import { expandTilde } from './utils/pathUtils';
 import { applySkinkGooseData } from './skink/gooseData';
@@ -892,14 +898,6 @@ const { defaultProvider, defaultModel, predefinedModels, version } = getBundledC
 
 const GENERATED_SECRET = crypto.randomBytes(32).toString('hex');
 
-interface ExternalBackend {
-  source: 'env' | 'settings';
-  url: string;
-  secret: string;
-  certFingerprint?: string;
-  workingDir?: string;
-}
-
 const getExternalBackendUrlFromEnv = (): string | null => {
   if (!process.env.GOOSE_EXTERNAL_BACKEND) {
     return null;
@@ -1061,6 +1059,14 @@ const createChat = async (
   let externalBackend: ExternalBackend | null;
   try {
     externalBackend = getActiveExternalBackend(settings);
+    // Dev-only: SKINK_USE_SHARED_AGENT_SERVICE connects this window to the
+    // one shared `goose serve` from distro/agent-service/ instead of
+    // spawning a private one, when no explicit GOOSE_EXTERNAL_BACKEND or
+    // settings.externalGoosed is already in play. See sharedAgentService.ts.
+    if (!externalBackend && isSharedAgentServiceEnabled()) {
+      const ensureAgentService = await loadEnsureAgentService(app.getAppPath());
+      externalBackend = await resolveSharedAgentServiceBackend(settings, { ensureAgentService });
+    }
   } catch (error) {
     dialog.showMessageBoxSync({
       type: 'error',
