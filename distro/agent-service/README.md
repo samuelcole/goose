@@ -105,13 +105,20 @@ That stops goose and removes the discovery file.
 Each caller loops:
 
 1. If the discovery file describes a healthy service, use it.
-2. Otherwise try to create `agent-service.lock` with `O_EXCL`. Only one
-   caller can.
-3. The caller that holds the lock checks once more, then starts the
-   supervisor and waits for it. Everyone else polls for the discovery file.
+2. Otherwise take `agent-service.lock`. The lock is written to a temporary
+   file and hard-linked into place, so only one caller gets it, and nobody
+   ever sees it without its pid.
+3. The caller that holds the lock checks once more. If the discovery file
+   names a supervisor that's still alive, goose is between restarts: wait
+   for it. Otherwise start a supervisor and wait for it. Everyone without
+   the lock polls for the discovery file.
 
 A lock whose recorded pid is no longer alive is removed, so a crashed caller
-can't block the next one.
+can't block the next one. A pid counts as a supervisor only if its command
+line names `skinkd.mjs`, since a dead supervisor's pid can be reused.
+
+The supervisor checks too: it exits at once if the discovery file names
+another live supervisor.
 
 The `/status` probe opens a new TLS connection each time (`agent: false`). With
 Node's default keep-alive agent, a resumed TLS session sometimes returned a
@@ -148,6 +155,7 @@ env -i HOME=$(mktemp -d) PATH="$(dirname "$NODE"):/usr/bin:/bin" GOOSE_BINARY=<g
 | Check | What it shows | Model |
 | --- | --- | --- |
 | `tests/supervisor.test.mjs` | starts once, even with two callers at once; restarts goose after a kill; an ACP turn starts | none (the turn fails against a closed local port) |
+| `tests/races.test.mjs` | a lock caught mid-write isn't taken as stale; a caller waits for a supervisor that is restarting goose; a second supervisor exits | none |
 | `tests/resume.test.mjs` | two clients at once, each with its own session in one store; after a crash both reconnect to the same address and `session/load` their sessions; a wrong token is refused | none |
 | `tests/shared-memory.live.mjs` | a fact one client tells goose's built-in memory is recalled in another client's session | real; set `SKINK_LIVE_CODEX_TOKENS` |
 | `tests/scheduler.live.mjs` | a scheduled job runs with no client connected | real; set `SKINK_LIVE_CODEX_TOKENS` and `GOOSE_BINARY` |

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { readDiscoveryFile } from './lib/discovery.mjs';
 import { withExclusiveLock } from './lib/lock.mjs';
-import { isPidAlive } from './lib/pidAlive.mjs';
+import { isPidAlive, isSupervisorAlive } from './lib/pidAlive.mjs';
 import { pinnedStatusCheck } from './lib/pinnedHttp.mjs';
 import { resolveDiscoveryDir, resolveGoosePathRoot } from './lib/paths.mjs';
 
@@ -98,6 +98,12 @@ export async function ensureAgentService(opts = {}) {
     const lockOutcome = await withExclusiveLock(discoveryDir, async () => {
       const recheck = await probeHealthy(discoveryDir);
       if (recheck) return recheck;
+      // A live supervisor between goose exiting and the next goose being
+      // ready: wait for it rather than start a second one.
+      const published = await readDiscoveryFile(discoveryDir);
+      if (published && isSupervisorAlive(published.pid)) {
+        return waitForHealthy(discoveryDir, opts.startTimeoutMs ?? 30000);
+      }
       spawnSupervisor(discoveryDir, goosePathRoot, opts);
       return waitForHealthy(discoveryDir, opts.startTimeoutMs ?? 30000);
     });

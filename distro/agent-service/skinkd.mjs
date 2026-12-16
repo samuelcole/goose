@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import { importGooseServe } from './lib/gooseServeBridge.mjs';
 import { writeDiscoveryFileAtomic, readDiscoveryFile, removeDiscoveryFile } from './lib/discovery.mjs';
 import { insecureReadinessFetch } from './lib/insecureFetch.mjs';
+import { isSupervisorAlive } from './lib/pidAlive.mjs';
 import { resolveDiscoveryDir, resolveGoosePathRoot } from './lib/paths.mjs';
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -29,6 +30,12 @@ async function runSupervisor() {
         'or GOOSE_PATH_ROOT before running skinkd'
     );
     process.exitCode = 1;
+    return;
+  }
+
+  const published = await readDiscoveryFile(discoveryDir);
+  if (published && published.pid !== process.pid && isSupervisorAlive(published.pid)) {
+    log(`supervisor pid ${published.pid} already owns ${discoveryDir}; exiting`);
     return;
   }
 
