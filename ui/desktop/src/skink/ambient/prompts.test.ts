@@ -126,4 +126,18 @@ describe('summaryPartPrompt', () => {
     expect(prompt).toMatch(/fragments/);
     expect(prompt).toMatch(/never quote/i);
   });
+
+  it('asks for next steps that say what and for whom, and only commitments', () => {
+    const prompt = summaryPartPrompt(
+      { id: 'c1', title: 'Conversation at 2:00 PM', startedAt: '2026-12-11T19:00:00.000Z' },
+      [],
+      1,
+      1,
+      3
+    );
+    expect(prompt).toMatch(/who it is for and what it is about/);
+    expect(prompt).toContain('"Send an email"');
+    expect(prompt).toMatch(/ideas, plans or wishes that were only discussed/);
+    expect(prompt).toMatch(/the person who said they would do it/);
+  });
 });

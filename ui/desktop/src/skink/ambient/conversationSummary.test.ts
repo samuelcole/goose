@@ -272,4 +272,22 @@ describe('summary wording', () => {
       ].join('\n')
     );
   });
+
+  it('never shows a transcript speaker label as a name', async () => {
+    const d = deps(
+      '{"topic":"Security","points":["Others on the call is nervous about security.","Someone in the room wants a co-founder.","You told others on the call about audits, and the others on the call were glad.","Others on the call has a prototype."],"nextSteps":[{"who":"others","what":"Others on the call will share the code."}]}'
+    );
+    const summary = await summarizeConversation(d, conversation, lines);
+    expect(summary).toBe(
+      [
+        '## Security',
+        '- The others are nervous about security.',
+        '- Someone wants a co-founder.',
+        '- You told the others about audits, and the others were glad.',
+        '- The others have a prototype.',
+        '## Next steps',
+        '- The others: The others will share the code.',
+      ].join('\n')
+    );
+  });
 });
