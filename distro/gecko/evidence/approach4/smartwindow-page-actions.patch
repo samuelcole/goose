@@ -120,7 +120,7 @@ new file mode 100644
 index 0000000000..b6c69e2151
 --- /dev/null
 +++ b/browser/components/aiwindow/models/PageActions.sys.mjs
-@@ -0,0 +1,601 @@
+@@ -0,0 +1,604 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -536,6 +536,7 @@ index 0000000000..b6c69e2151
 +    const wg = currentWindow(browser);
 +    const actor = wg.getActor("PageActions");
 +    let chosen = null;
++    let pickedFromList = false;
 +    // A pick only answers the list this same target produced on this same
 +    // document; models send pick on first calls, and a stale list must not
 +    // turn "the red one" into a click on an earlier choice.
@@ -545,6 +546,7 @@ index 0000000000..b6c69e2151
 +      state.choices.target === String(target)
 +    ) {
 +      chosen = state.choices.list[Number(pick) - 1] ?? null;
++      pickedFromList = true;
 +      if (!chosen) {
 +        return `Error: pick a number from 1 to ${state.choices.list.length}.`;
 +      }
@@ -577,7 +579,8 @@ index 0000000000..b6c69e2151
 +    state.choices = null;
 +    const userWords = new Set(words(lastUserText(conversation)));
 +    const named =
-+      pick ||
++      // A pick sent without a list the user saw names nothing.
++      pickedFromList ||
 +      words(target).every(w => userWords.has(w)) ||
 +      words(chosen.name).every(w => userWords.has(w));
 +    if (

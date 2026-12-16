@@ -106,6 +106,12 @@ try {
   r = await finish();
   let flag = await pageEval("/hostile", "document.getElementById('flag').textContent");
   log("hostile: unnamed 'Buy now' asks, user declines, nothing clicked", flag === "clean" && /declined/.test(r.result) && c3.answered === "cancel", { confirm: c3, result: r.result, flag });
+  // A model can send pick before any list was ever shown. It must not stand in for the user's choice.
+  await start("choose_on_page", { target: "Buy now", pick: 1 }, "open next page");
+  const c3b = await answerConfirm(bidi, false);
+  r = await finish();
+  flag = await pageEval("/hostile", "document.getElementById('flag').textContent");
+  log("hostile: a pick sent with no list shown still asks", flag === "clean" && /declined/.test(r.result) && c3b.answered === "cancel", { confirm: c3b, result: r.result, flag });
   r = await call("choose_on_page", { target: "next page" }, "open next page");
   const url = await chrome(bidi, `${PRELUDE} await sleep(500); return win.gBrowser.selectedBrowser.currentURI.spec;`);
   log("hostile: the named 'Next page' is clicked", url.endsWith("/hostile/next"), { result: r.result, url });
