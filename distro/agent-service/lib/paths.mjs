@@ -24,6 +24,11 @@ export function lockFilePath(discoveryDir) {
   return path.join(discoveryDir, LOCK_FILE_NAME);
 }
 
+// Held by the running supervisor for its whole life.
+export function supervisorLockFilePath(discoveryDir) {
+  return path.join(discoveryDir, 'agent-service.supervisor.lock');
+}
+
 /**
  * Where the shared goose data root lives. Mirrors
  * ui/desktop/src/skink/gooseData.ts's own default (Electron's userData dir,

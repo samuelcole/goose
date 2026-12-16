@@ -92,7 +92,8 @@ does) finds goose there again and can `session/load` its session. If the old
 port can't be bound, goose starts on a new one, and clients must read the
 discovery file again.
 
-The supervisor never stops on its own. Stop it with:
+The supervisor stops on its own only when goose fails to start five times
+in a row. Otherwise stop it with:
 
 ```sh
 SKINK_AGENT_SERVICE_DIR=<dir> node distro/agent-service/skinkd.mjs stop
@@ -102,28 +103,30 @@ That stops goose and removes the discovery file.
 
 ## Starting only one
 
-Each caller loops:
+Two locks in the discovery directory decide everything. Both are macOS
+`O_EXLOCK` opens (`lib/flock.mjs`): the kernel releases one the moment its
+holder exits, however it exits, so there is never a stale lock to clear, and
+lock files are never deleted.
 
-1. If the discovery file describes a healthy service, use it.
-2. Otherwise take `agent-service.lock`. The lock is written to a temporary
-   file and hard-linked into place, so only one caller gets it, and nobody
-   ever sees it without its pid.
-3. The caller that holds the lock checks once more. If the discovery file
-   names a supervisor that's still alive, goose is between restarts: wait
-   for it. Otherwise start a supervisor and wait for it. Everyone without
-   the lock polls for the discovery file.
+- `agent-service.supervisor.lock` is held by the running supervisor for its
+  whole life, from before it starts goose until it exits. A second supervisor
+  can't take it and exits at once. While it's held, a supervisor is running,
+  whether goose is starting, restarting or stopping.
+- `agent-service.lock` is held by the one caller that is starting a
+  supervisor. Other callers poll for the discovery file meanwhile.
 
-A lock whose recorded pid is no longer alive is removed, so a crashed caller
-can't block the next one. A pid counts as a supervisor only if its command
-line names `skinkd.mjs`, since a dead supervisor's pid can be reused.
+A caller that holds `agent-service.lock` waits for the service to become
+healthy, and starts a supervisor whenever none holds the supervisor lock: at
+first, and again if the one it waited on exits.
 
-The supervisor checks too: it exits at once if the discovery file names
-another live supervisor.
+A supervisor gives up when goose fails to start five times in a row (about
+15 seconds of backoff), removes the discovery file and exits. The next caller
+then starts a fresh one, with that caller's environment.
 
 The `/status` probe opens a new TLS connection each time (`agent: false`). With
 Node's default keep-alive agent, a resumed TLS session sometimes returned a
-peer certificate without `fingerprint256`. A healthy service then looked like
-a pin mismatch, and two callers each started a service.
+peer certificate without `fingerprint256`, so a healthy service looked like a
+pin mismatch.
 
 ## How it reuses `gooseServe.ts`
 
@@ -155,7 +158,7 @@ env -i HOME=$(mktemp -d) PATH="$(dirname "$NODE"):/usr/bin:/bin" GOOSE_BINARY=<g
 | Check | What it shows | Model |
 | --- | --- | --- |
 | `tests/supervisor.test.mjs` | starts once, even with two callers at once; restarts goose after a kill; an ACP turn starts | none (the turn fails against a closed local port) |
-| `tests/races.test.mjs` | a lock caught mid-write isn't taken as stale; a caller waits for a supervisor that is restarting goose; a second supervisor exits | none |
+| `tests/races.test.mjs` | one lock holder at a time, and a dead holder frees the lock; a caller waits for a supervisor that is starting or restarting goose, and replaces one that exits; a second supervisor exits; a supervisor that can't start goose gives up | none (one check wraps goose to start slowly) |
 | `tests/resume.test.mjs` | two clients at once, each with its own session in one store; after a crash both reconnect to the same address and `session/load` their sessions; a wrong token is refused | none |
 | `tests/shared-memory.live.mjs` | a fact one client tells goose's built-in memory is recalled in another client's session | real; set `SKINK_LIVE_CODEX_TOKENS` |
 | `tests/scheduler.live.mjs` | a scheduled job runs with no client connected | real; set `SKINK_LIVE_CODEX_TOKENS` and `GOOSE_BINARY` |

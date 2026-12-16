@@ -3,18 +3,21 @@
 // unref'd) the first time it needs to start the shared goose serve
 // instance. It owns exactly one `goose serve` child, republishes the
 // discovery file every time that child (re)starts, and respawns it on an
-// unexpected exit. It never exits on its own: there is no idle-timeout
-// shutdown in this round (see distro/agent-service/README.md).
+// unexpected exit. It exits on its own only when goose fails to start
+// MAX_FAILED_STARTS times in a row, so a caller can start a fresh one; there
+// is no idle-timeout shutdown (see distro/agent-service/README.md).
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 
 import { importGooseServe } from './lib/gooseServeBridge.mjs';
 import { writeDiscoveryFileAtomic, readDiscoveryFile, removeDiscoveryFile } from './lib/discovery.mjs';
 import { insecureReadinessFetch } from './lib/insecureFetch.mjs';
-import { isSupervisorAlive } from './lib/pidAlive.mjs';
-import { resolveDiscoveryDir, resolveGoosePathRoot } from './lib/paths.mjs';
+import { tryExclusiveLock } from './lib/flock.mjs';
+import { resolveDiscoveryDir, resolveGoosePathRoot, supervisorLockFilePath } from './lib/paths.mjs';
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const MAX_FAILED_STARTS = 5;
 
 function log(...args) {
   console.error('[skinkd]', ...args);
@@ -33,11 +36,12 @@ async function runSupervisor() {
     return;
   }
 
-  const published = await readDiscoveryFile(discoveryDir);
-  if (published && published.pid !== process.pid && isSupervisorAlive(published.pid)) {
-    log(`supervisor pid ${published.pid} already owns ${discoveryDir}; exiting`);
+  // Held, never closed, until this process exits.
+  if (tryExclusiveLock(supervisorLockFilePath(discoveryDir)) === null) {
+    log(`another supervisor is running for ${discoveryDir}; exiting`);
     return;
   }
+  await fs.promises.mkdir(goosePathRoot, { recursive: true });
 
   const { startGooseServe } = await importGooseServe();
 
@@ -59,6 +63,7 @@ async function runSupervisor() {
   process.on('SIGINT', () => onSignal('SIGINT'));
 
   let backoffMs = 1000;
+  let failedStarts = 0;
   const maxBackoffMs = 15000;
 
   // One token and, once bound, one port for the supervisor's whole life, so a
@@ -82,6 +87,12 @@ async function runSupervisor() {
     } catch (err) {
       log('goose serve failed to start:', err instanceof Error ? err.message : err);
       if (shuttingDown) break;
+      failedStarts += 1;
+      if (failedStarts >= MAX_FAILED_STARTS) {
+        log(`goose failed to start ${failedStarts} times in a row; giving up`);
+        await removeDiscoveryFile(discoveryDir).catch(() => {});
+        process.exit(1);
+      }
       // The old port may have been taken; clients then rediscover the new one.
       port = undefined;
       await delay(backoffMs);
@@ -90,6 +101,7 @@ async function runSupervisor() {
     }
 
     backoffMs = 1000;
+    failedStarts = 0;
     port = Number(new URL(result.acpUrl).port);
     currentCleanup = result.cleanup;
 

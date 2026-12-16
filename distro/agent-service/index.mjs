@@ -4,9 +4,10 @@ import { fileURLToPath } from 'node:url';
 
 import { readDiscoveryFile } from './lib/discovery.mjs';
 import { withExclusiveLock } from './lib/lock.mjs';
-import { isPidAlive, isSupervisorAlive } from './lib/pidAlive.mjs';
+import { isLockHeld } from './lib/flock.mjs';
+import { isPidAlive } from './lib/pidAlive.mjs';
 import { pinnedStatusCheck } from './lib/pinnedHttp.mjs';
-import { resolveDiscoveryDir, resolveGoosePathRoot } from './lib/paths.mjs';
+import { resolveDiscoveryDir, resolveGoosePathRoot, supervisorLockFilePath } from './lib/paths.mjs';
 
 export { resolveDiscoveryDir, resolveGoosePathRoot } from './lib/paths.mjs';
 
@@ -56,18 +57,41 @@ function spawnSupervisor(discoveryDir, goosePathRoot, opts) {
     env: supervisorSpawnEnv(process.env, process.versions, discoveryDir, goosePathRoot, opts),
   });
   child.unref();
+  return child;
 }
 
-async function waitForHealthy(discoveryDir, timeoutMs) {
+// A running supervisor holds its lock from before it starts goose until it
+// exits, so this covers one that is starting, restarting goose or stopping.
+function supervisorRunning(discoveryDir) {
+  return isLockHeld(supervisorLockFilePath(discoveryDir));
+}
+
+function timedOut(discoveryDir) {
+  return new Error(
+    `timed out waiting for the Skink agent service to publish a healthy discovery file in ${discoveryDir}`
+  );
+}
+
+// Waits for the service to become healthy, starting a supervisor whenever
+// none is running: at first, and again if the one we waited on exits (it
+// was stopping, or gave up on goose).
+async function startAndWait(discoveryDir, goosePathRoot, opts, timeoutMs) {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
     const healthy = await probeHealthy(discoveryDir);
     if (healthy) return healthy;
-    if (Date.now() > deadline) {
-      throw new Error(
-        `timed out waiting for the Skink agent service to publish a healthy discovery file in ${discoveryDir}`
-      );
+    if (!supervisorRunning(discoveryDir)) {
+      const child = spawnSupervisor(discoveryDir, goosePathRoot, opts);
+      while (
+        !supervisorRunning(discoveryDir) &&
+        child.exitCode === null &&
+        child.signalCode === null &&
+        Date.now() < deadline
+      ) {
+        await delay(50);
+      }
     }
+    if (Date.now() > deadline) throw timedOut(discoveryDir);
     await delay(150);
   }
 }
@@ -95,18 +119,9 @@ export async function ensureAgentService(opts = {}) {
     const healthy = await probeHealthy(discoveryDir);
     if (healthy) return healthy;
 
-    const lockOutcome = await withExclusiveLock(discoveryDir, async () => {
-      const recheck = await probeHealthy(discoveryDir);
-      if (recheck) return recheck;
-      // A live supervisor between goose exiting and the next goose being
-      // ready: wait for it rather than start a second one.
-      const published = await readDiscoveryFile(discoveryDir);
-      if (published && isSupervisorAlive(published.pid)) {
-        return waitForHealthy(discoveryDir, opts.startTimeoutMs ?? 30000);
-      }
-      spawnSupervisor(discoveryDir, goosePathRoot, opts);
-      return waitForHealthy(discoveryDir, opts.startTimeoutMs ?? 30000);
-    });
+    const lockOutcome = await withExclusiveLock(discoveryDir, () =>
+      startAndWait(discoveryDir, goosePathRoot, opts, opts.startTimeoutMs ?? 30000)
+    );
 
     if (lockOutcome.acquired) {
       return lockOutcome.result;
