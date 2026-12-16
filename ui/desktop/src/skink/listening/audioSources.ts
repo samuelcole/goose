@@ -1,11 +1,42 @@
 // The two things Skink listens to, as 16 kHz mono samples. The mic asks the
-// browser for echo cancellation. The call's audio is the system's sound,
-// granted to Skink's own window by `registerCallAudioCapture` in the main
-// process; the video track Chromium insists on is Skink's own window, and is
-// stopped at once.
+// browser for echo cancellation, and (SKK-313) the built-in one when the
+// default is a Bluetooth headset, so listening doesn't switch it into its
+// worse two-way mode. The call's audio is the system's sound, granted to
+// Skink's own window by `registerCallAudioCapture` in the main process; the
+// video track Chromium insists on is Skink's own window, and is stopped at
+// once.
 
 import type { OpenSource } from './listener';
 import { SAMPLE_RATE } from './listener';
+import type { MicDeviceChoice } from './micDeviceChoice';
+
+/** Thrown instead of opening the only microphone there is, when it's a
+ * Bluetooth headset: using it would switch it into its worse two-way mode
+ * just to hear the user outside a call. */
+export class BluetoothMicUnavailableError extends Error {}
+
+const BASE_MIC_CONSTRAINTS: MediaTrackConstraints = {
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true,
+};
+
+/** Pure: picked from the main process's device choice and the renderer's
+ * own device list, so the policy is tested without real audio APIs. A
+ * built-in device is matched by name; Chromium's label may format it
+ * differently than macOS does, so this is the one thing SKK-313 still needs
+ * checking against a real Bluetooth pair. */
+export function micConstraints(
+  choice: MicDeviceChoice,
+  devices: MediaDeviceInfo[]
+): MediaTrackConstraints {
+  if (choice.kind === 'unavailable') throw new BluetoothMicUnavailableError(choice.reason);
+  if (choice.kind === 'default') return { ...BASE_MIC_CONSTRAINTS };
+  const match = devices.find((d) => d.kind === 'audioinput' && d.label === choice.label);
+  return match
+    ? { ...BASE_MIC_CONSTRAINTS, deviceId: { exact: match.deviceId } }
+    : { ...BASE_MIC_CONSTRAINTS };
+}
 
 const WORKLET_URL = new URL('audio-capture-worklet.js', window.location.href.split('#')[0]).href;
 
@@ -40,13 +71,14 @@ async function callAudio(): Promise<MediaStream> {
   return stream;
 }
 
+async function micAudio(): Promise<MediaStream> {
+  const choice = await window.electron.getMicDeviceChoice();
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  return navigator.mediaDevices.getUserMedia({ audio: micConstraints(choice, devices) });
+}
+
 export const openAudioSource: OpenSource = async (source, onChunk) => {
-  const stream =
-    source === 'mic'
-      ? await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-        })
-      : await callAudio();
+  const stream = source === 'mic' ? await micAudio() : await callAudio();
   try {
     return await samplesFrom(stream, onChunk);
   } catch (error) {

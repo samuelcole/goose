@@ -3,6 +3,7 @@ import type { AcpConnectionInfo } from './gooseServeLeaseRegistry';
 import { Recipe } from './recipe';
 import type { GooseApp } from './types/apps';
 import type { StartRecipePayload } from './types/recipeDeepLink';
+import type { MicDeviceChoice } from './skink/listening/micDeviceChoice';
 import type {
   WebPageReading,
   AgentReply,
@@ -140,6 +141,7 @@ type ElectronAPI = {
   showSaveDialog: (options: SaveDialogOptions) => Promise<SaveDialogResponse>;
   reloadApp: () => void;
   checkForOllama: () => Promise<boolean>;
+  getMicDeviceChoice: () => Promise<MicDeviceChoice>;
   selectFileOrDirectory: (defaultPath?: string) => Promise<string | null>;
   selectImportSessionFile: () => Promise<{
     filePath: string;
@@ -354,6 +356,7 @@ const electronAPI: ElectronAPI = {
   showSaveDialog: (options: SaveDialogOptions) => ipcRenderer.invoke('show-save-dialog', options),
   reloadApp: () => ipcRenderer.send('reload-app'),
   checkForOllama: () => ipcRenderer.invoke('check-ollama'),
+  getMicDeviceChoice: () => ipcRenderer.invoke('get-mic-device-choice'),
 
   selectFileOrDirectory: (defaultPath?: string) =>
     ipcRenderer.invoke('select-file-or-directory', defaultPath),
