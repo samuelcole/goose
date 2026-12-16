@@ -3,12 +3,14 @@
 // conversations. Everything it reports is a state the UI can show as is.
 
 import type { SpokenLine } from '../ambient/types';
+import { BluetoothMicUnavailableError } from './audioSources';
 
 export type ListeningState =
   | { status: 'off' }
   | { status: 'preparing'; downloadPercent?: number }
   | { status: 'listening'; call: boolean }
-  | { status: 'failed'; reason: 'mic' | 'speechModel' | 'other' };
+  | { status: 'failed'; reason: 'mic' | 'speechModel' | 'other' }
+  | { status: 'failed'; reason: 'bluetoothMic'; device: string };
 
 interface Listener {
   start: () => Promise<{ mic: boolean; call: boolean }>;
@@ -71,7 +73,12 @@ export function createListeningSession({
         if (!stopped) onState({ status: 'listening', call });
       } catch (error) {
         close();
-        if (!stopped) onState({ status: 'failed', reason: isMicRefusal(error) ? 'mic' : 'other' });
+        if (stopped) return;
+        if (error instanceof BluetoothMicUnavailableError) {
+          onState({ status: 'failed', reason: 'bluetoothMic', device: error.device });
+        } else {
+          onState({ status: 'failed', reason: isMicRefusal(error) ? 'mic' : 'other' });
+        }
       }
     },
     stop(): void {

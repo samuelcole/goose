@@ -23,7 +23,7 @@ export interface AudioDeviceInfo {
 export type MicDeviceChoice =
   | { kind: 'default' }
   | { kind: 'override'; label: string }
-  | { kind: 'unavailable'; reason: string };
+  | { kind: 'unavailable'; device: string };
 
 const BLUETOOTH = 'coreaudio_device_type_bluetooth';
 const BUILTIN = 'coreaudio_device_type_builtin';
@@ -36,12 +36,7 @@ export function chooseMicDevice(items: AudioDeviceInfo[]): MicDeviceChoice {
   );
   if (!current || current.coreaudio_device_transport !== BLUETOOTH) return { kind: 'default' };
   const builtin = inputs.find((item) => item.coreaudio_device_transport === BUILTIN);
-  if (!builtin) {
-    return {
-      kind: 'unavailable',
-      reason: `${current._name} is the only microphone, and using it would switch your headphones into their worse two-way mode.`,
-    };
-  }
+  if (!builtin) return { kind: 'unavailable', device: current._name };
   return { kind: 'override', label: builtin._name };
 }
 

@@ -1859,6 +1859,9 @@
   "listening.indicator.title": {
     "defaultMessage": "बातचीत"
   },
+  "listening.status.bluetoothMic": {
+    "defaultMessage": "Skink won't use {device} to hear you: that would switch your headphones into their worse two-way mode. Turn listening on again once another microphone is available."
+  },
   "listening.status.downloading": {
     "defaultMessage": "स्पीच पहचान डाउनलोड हो रही है (लगभग 260 MB): {percent}%"
   },

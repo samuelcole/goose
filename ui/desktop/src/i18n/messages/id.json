@@ -1859,6 +1859,9 @@
   "listening.indicator.title": {
     "defaultMessage": "Percakapan"
   },
+  "listening.status.bluetoothMic": {
+    "defaultMessage": "Skink won't use {device} to hear you: that would switch your headphones into their worse two-way mode. Turn listening on again once another microphone is available."
+  },
   "listening.status.downloading": {
     "defaultMessage": "Mengunduh pengenalan ucapan (sekitar 260 MB): {percent}%"
   },

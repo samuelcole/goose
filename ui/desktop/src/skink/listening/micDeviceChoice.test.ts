@@ -70,7 +70,7 @@ describe('chooseMicDevice', () => {
     expect(chooseMicDevice(items)).toEqual({ kind: 'default' });
   });
 
-  it('says why, and does not override, when Bluetooth is the only microphone', () => {
+  it('names the device, and does not override, when Bluetooth is the only microphone', () => {
     const items: AudioDeviceInfo[] = [
       {
         _name: 'MOMENTUM 4',
@@ -85,9 +85,7 @@ describe('chooseMicDevice', () => {
         coreaudio_device_transport: 'coreaudio_device_type_bluetooth',
       },
     ];
-    const choice = chooseMicDevice(items);
-    expect(choice.kind).toBe('unavailable');
-    expect(choice).toMatchObject({ reason: expect.stringContaining('MOMENTUM 4') });
+    expect(chooseMicDevice(items)).toEqual({ kind: 'unavailable', device: 'MOMENTUM 4' });
   });
 
   it('ignores output-only devices when looking for the default input or a built-in mic', () => {

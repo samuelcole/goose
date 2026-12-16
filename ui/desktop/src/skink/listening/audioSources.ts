@@ -12,8 +12,13 @@ import type { MicDeviceChoice } from './micDeviceChoice';
 
 /** Thrown instead of opening the only microphone there is, when it's a
  * Bluetooth headset: using it would switch it into its worse two-way mode
- * just to hear the user outside a call. */
-export class BluetoothMicUnavailableError extends Error {}
+ * just to hear the user outside a call. `device` is its name, for the
+ * status card to say why. */
+export class BluetoothMicUnavailableError extends Error {
+  constructor(public readonly device: string) {
+    super(`${device} is the only microphone, and it's a Bluetooth headset`);
+  }
+}
 
 const BASE_MIC_CONSTRAINTS: MediaTrackConstraints = {
   echoCancellation: true,
@@ -30,7 +35,7 @@ export function micConstraints(
   choice: MicDeviceChoice,
   devices: MediaDeviceInfo[]
 ): MediaTrackConstraints {
-  if (choice.kind === 'unavailable') throw new BluetoothMicUnavailableError(choice.reason);
+  if (choice.kind === 'unavailable') throw new BluetoothMicUnavailableError(choice.device);
   if (choice.kind === 'default') return { ...BASE_MIC_CONSTRAINTS };
   const match = devices.find((d) => d.kind === 'audioinput' && d.label === choice.label);
   return match

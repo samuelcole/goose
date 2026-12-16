@@ -4,6 +4,7 @@ import {
   type ListeningSessionDeps,
   type ListeningState,
 } from './listeningSession';
+import { BluetoothMicUnavailableError } from './audioSources';
 import type { SpokenLine } from '../ambient/types';
 
 let states: ListeningState[];
@@ -80,6 +81,26 @@ describe('createListeningSession', () => {
     );
     await session.start();
     expect(states.at(-1)).toEqual({ status: 'failed', reason: 'mic' });
+    expect(keeperStop).toHaveBeenCalled();
+  });
+
+  it('names the device, as its own reason, when the only mic is a Bluetooth headset', async () => {
+    const session = createListeningSession(
+      deps({
+        createListener: vi.fn(() => ({
+          start: vi.fn(async () => {
+            throw new BluetoothMicUnavailableError('MOMENTUM 4');
+          }),
+          stop: listenerStop,
+        })),
+      })
+    );
+    await session.start();
+    expect(states.at(-1)).toEqual({
+      status: 'failed',
+      reason: 'bluetoothMic',
+      device: 'MOMENTUM 4',
+    });
     expect(keeperStop).toHaveBeenCalled();
   });
 

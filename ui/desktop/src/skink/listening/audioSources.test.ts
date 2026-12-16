@@ -43,15 +43,16 @@ describe('micConstraints', () => {
     });
   });
 
-  it('throws, with the reason, instead of taking the only microphone', () => {
+  it('throws, naming the device, instead of taking the only microphone', () => {
     expect(() =>
-      micConstraints({ kind: 'unavailable', reason: 'no built-in mic' }, devices([]))
+      micConstraints({ kind: 'unavailable', device: 'MOMENTUM 4' }, devices([]))
     ).toThrow(BluetoothMicUnavailableError);
     try {
-      micConstraints({ kind: 'unavailable', reason: 'no built-in mic' }, devices([]));
+      micConstraints({ kind: 'unavailable', device: 'MOMENTUM 4' }, devices([]));
       expect.unreachable();
     } catch (error) {
-      expect((error as Error).message).toBe('no built-in mic');
+      expect(error).toBeInstanceOf(BluetoothMicUnavailableError);
+      expect((error as BluetoothMicUnavailableError).device).toBe('MOMENTUM 4');
     }
   });
 });
