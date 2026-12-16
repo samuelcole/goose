@@ -28,6 +28,7 @@ const sameStep = (what: string) =>
 // Small models write "the user" despite the prompt, and copy the transcript's
 // speaker labels as if they were names; the card speaks to the user.
 const YOU: [RegExp, string][] = [
+  [/\b(?:the )?others on the call(['\u2019])s\b/gi, 'the others$1'],
   [/\b(?:the )?others on the call (?:is|are)\b/gi, 'the others are'],
   [/\b(?:the )?others on the call (?:was|were)\b/gi, 'the others were'],
   [/\b(?:the )?others on the call (?:has|have)\b/gi, 'the others have'],

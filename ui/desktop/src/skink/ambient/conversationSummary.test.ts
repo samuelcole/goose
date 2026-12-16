@@ -285,7 +285,7 @@ describe('summary wording', () => {
         '- Someone wants a co-founder, and the others have a prototype.',
         '- You told the others about audits, and the others were glad.',
         '## Next steps',
-        '- You: Read the others\u2019 draft and the others\' notes.',
+        "- You: Read the others\u2019 draft and the others' notes.",
         '- The others: The others will share the code.',
       ].join('\n')
     );
