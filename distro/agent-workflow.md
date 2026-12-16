@@ -36,6 +36,8 @@ Linear is team **Skink / SKK** in Mozilla's internal workspace (`linear.app/mozi
 - Distribution-only files live in `distro/`, `.agents/` and `.claude/`, which upstream never touches. Changes to upstream files stay as small as they can, so syncs stay cheap.
 - `gh` may pick the upstream repo by default, because `origin` points there. Pass `--repo samuelcole/goose` to every `gh pr` and `gh issue` command.
 
+**Skink's Gecko app** lives in its own public repo, `samuelcole/skink-gecko` (a separate clone, such as `~/Code/skink-gecko`), not in this fork. A Gecko issue's change goes there by the same rules: a `sam/skk-<n>-<slug>` branch off its `main`, and a PR to `main` (`gh pr create --repo samuelcole/skink-gecko --base main`). Nobody pushes to its `main` directly. The issue's claim and ledger stay in Linear as usual, and it needs no goose worktree unless it changes this fork too. That repo's `AGENTS.md` has its build, its gates and its pitfalls.
+
 ## Ownership
 
 The states mean exactly this:
@@ -279,7 +281,7 @@ Everything else inside the claimed scope proceeds without re-asking, across skil
 
 ## Approval and merge
 
-Approval is one of: the maintainer's GitHub review on the PR, the maintainer's Linear comment naming the PR, or the maintainer's words in the same session that runs merge. Nothing else counts, and approval of one PR doesn't cover others.
+Approval is one of: the maintainer's GitHub review on the PR, the maintainer's Linear comment naming the PR, or the maintainer's words in the same session that runs merge. The maintainer typing `/merge` is that consent, for the PR it names or the one PR the session has open. Nothing else counts, and approval of one PR doesn't cover others. A merge moves its issue to Done when the issue's outcome is delivered. This holds in both repos.
 
 Merge reruns the final gates on the approved head in a clean worktree, whatever the ledger says. Squash is the default, with a subject and body written from the final diff. Nothing deploys on merge.
 
