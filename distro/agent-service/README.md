@@ -1,63 +1,67 @@
-# Skink agent service supervisor (SKK-299, Unit A)
+# Shared agent service
 
-A reusable Node module that ensures one `goose serve --enable-scheduler`
-instance is running on this machine, publishes its connection details, and
-keeps it alive across crashes — independent of whatever process asked for
-it. This is the shared piece that lets the Skink desktop app and (later,
-under SKK-301) Firefox talk to one real agent instead of each spawning their
-own.
+One long-running `goose serve --enable-scheduler` per user, which several
+clients use at once instead of each starting its own. The Skink desktop app
+can use it behind a dev flag. Another ACP client, such as a browser, can find
+it through the same discovery file. It keeps running when every client has
+quit, so scheduled work still runs, and it restarts goose if goose crashes.
 
-Mac only. No login item / LaunchAgent in this round: the first caller to
-`ensureAgentService()` lazily starts the supervisor if nothing is running
-yet. No Firefox-side code, no Skink-app settings UI, no goose Rust changes.
+macOS only, and development only for now: the module lives in `distro/`,
+which a packaged app doesn't include.
 
-## Module API
+## Using it
 
 ```js
-import { ensureAgentService } from 'distro/agent-service/index.mjs';
+import { ensureAgentService } from '<repo>/distro/agent-service/index.mjs';
 
 const { acpUrl, secret, certFingerprint, pid } = await ensureAgentService();
 ```
 
-`ensureAgentService(opts?)` returns a promise for
-`{ acpUrl, secret, certFingerprint, pid }`:
+If a healthy service is already running, `ensureAgentService` returns how to
+reach it. Otherwise it starts one, as a detached process that outlives the
+caller, and waits until it's ready. Two callers at once never start two
+services (see [Starting only one](#starting-only-one)).
 
-- If a live, healthy instance is already running (its discovery file is
-  present, its `goosePid` is alive, and a pinned `/status` probe against its
-  recorded `certFingerprint` succeeds), that instance's details are returned
-  without starting anything.
-- Otherwise, exactly one caller spawns a new detached, unref'd supervisor
-  process and waits for it to publish a fresh discovery file. Concurrent
-  callers never start two instances (see **Race safety** below).
+- `acpUrl`: `wss://127.0.0.1:<port>/acp?token=<secret>`, the same shape
+  `buildLocalServeUrls` in `ui/desktop/src/gooseServe.ts` makes.
+- `secret`: the token goose checks on every connection.
+- `certFingerprint`: goose's self-signed TLS certificate. Pin it.
+- `pid`: the supervisor's pid, which stays the same across goose restarts.
 
-`pid` is the **supervisor's** pid (stable across goose-child crashes and
-respawns within that supervisor's lifetime), not the `goose serve` child's
-pid. A caller that needs the live child's pid reads `goosePid` from the
-discovery file directly.
-
-`opts`:
-
-| key | meaning | default |
+| Option | Meaning | Default |
 | --- | --- | --- |
-| `discoveryDir` | override `SKINK_AGENT_SERVICE_DIR` | see below |
-| `goosePathRoot` | override the shared `GOOSE_PATH_ROOT` | see below |
-| `env` | extra env vars passed to the spawned supervisor (and from there, to its `goose serve` child) | `{}` |
-| `waitTimeoutMs` | how long to wait on another process's in-flight start | `30000` |
-| `startTimeoutMs` | how long to wait for our own spawned supervisor to come up | `30000` |
+| `discoveryDir` | where the discovery file and lock live | `SKINK_AGENT_SERVICE_DIR`, else `~/Library/Application Support/Skink` |
+| `goosePathRoot` | goose's data root | `SKINK_AGENT_SERVICE_GOOSE_PATH_ROOT`, then `GOOSE_PATH_ROOT`, else `~/Library/Application Support/Skink/goose` |
+| `env` | extra environment for the service and its goose (for example `PATH`) | `{}` |
+| `waitTimeoutMs` | how long to wait for another caller's start | `30000` |
+| `startTimeoutMs` | how long to wait for our own start | `30000` |
 
-**Every test run must pass `discoveryDir` and `goosePathRoot` pointing at a
-throwaway `mktemp -d`, or set the env vars below to one.** Never let a test
-fall through to the real defaults.
+`goosePathRoot` and `env` only matter to the call that starts the service; a
+running service keeps what it was started with. The default data root matches
+the desktop app's own (`ui/desktop/src/skink/gooseData.ts`), and the app
+passes its resolved root explicitly anyway.
+
+**Checks must pass a throwaway `discoveryDir` and `goosePathRoot`,** or set
+the environment variables to one. Never let a check fall through to the real
+folders.
+
+## The desktop app
+
+Start the app with `SKINK_USE_SHARED_AGENT_SERVICE=1` and it calls
+`ensureAgentService` with its own `GOOSE_PATH_ROOT` and login-shell `PATH`,
+then connects the way it connects to any external backend
+(`ui/desktop/src/sharedAgentService.ts`). Without the flag nothing changes:
+the app starts a private `goose serve`, as before. `GOOSE_EXTERNAL_BACKEND`
+and a configured external backend in settings both take precedence over the
+flag.
+
+Inside Electron, `process.execPath` is the Electron binary, so the service
+is started with `ELECTRON_RUN_AS_NODE=1`.
 
 ## Discovery file
 
-`path.join(<discoveryDir>, 'agent-service.json')`, where `discoveryDir`
-defaults to `path.join(os.homedir(), 'Library', 'Application Support',
-'Skink')` and is overridable via `SKINK_AGENT_SERVICE_DIR` (a directory; the
-file inside it is always named `agent-service.json`).
-
-Written atomically (temp file in the same directory, then rename), mode
-`0600`:
+`<discoveryDir>/agent-service.json`, mode `0600`, written to a temporary file
+and renamed into place:
 
 ```json
 {
@@ -71,150 +75,96 @@ Written atomically (temp file in the same directory, then rename), mode
 }
 ```
 
-`pid` is the supervisor; `goosePid` is its current `goose serve` child.
-Both `port` and `secret` are fresh on every (re)spawn, since the port is
-OS-assigned (bind-to-0, exactly like `findAvailablePort` in
-`ui/desktop/src/gooseServe.ts`) and the supervisor mints a new random secret
-each time it starts a child.
+A client should treat the file as a claim, not a fact: check that `goosePid`
+is alive and that `https://127.0.0.1:PORT/status` answers with the pinned
+certificate before trusting it. `ensureAgentService` does exactly that.
 
-**Correction to the original design note:** the brief described goose as
-minting "a fresh TLS identity per run." In practice `goose serve`'s
-self-signed certificate is *cached* under `Paths::config_dir().join("tls")`
-(`crates/goose/src/acp/transport/tls.rs`), which follows `GOOSE_PATH_ROOT`.
-Since the supervisor always uses the same `GOOSE_PATH_ROOT` across
-respawns, `certFingerprint` will usually stay the same across a respawn in
-practice (it only changes if that cache is cleared or `GOOSE_PATH_ROOT`
-changes). The discovery file is still rewritten after every respawn with
-whatever the child's stdout actually reports, so this is handled correctly
-either way — it just isn't the rotation the brief assumed.
+## Restarts
 
-## GOOSE_PATH_ROOT
+The supervisor (`skinkd.mjs run`) owns one `goose serve`. When goose exits
+unexpectedly, it starts it again after a second, backing off up to 15 seconds
+if starts keep failing, and rewrites the discovery file.
 
-Mirrors `ui/desktop/src/skink/gooseData.ts`'s own default: Electron's
-`userData` dir (`~/Library/Application Support/Skink` on this app, on
-macOS), joined with `goose`. Resolution order:
+The token and port stay the same for the supervisor's whole life. goose keeps
+its certificate under its data root, so that stays the same too. A client
+that just retries the address it already has (the desktop app's reconnect
+does) finds goose there again and can `session/load` its session. If the old
+port can't be bound, goose starts on a new one, and clients must read the
+discovery file again.
 
-1. `opts.goosePathRoot`
-2. `SKINK_AGENT_SERVICE_GOOSE_PATH_ROOT`
-3. `GOOSE_PATH_ROOT` (if already set in the calling process's env)
-4. `~/Library/Application Support/Skink/goose`
+The supervisor never stops on its own. Stop it with:
 
-The brief offered an escape hatch to make this a required parameter with no
-default if resolving it from outside Electron was genuinely unclear. It
-wasn't: `gooseData.ts`'s own default is just `path.join(userDataDir,
-'goose')`, and Electron's `userData` for an app named "Skink" on macOS is
-the well-known `~/Library/Application Support/Skink`, which is also exactly
-where this module's own discovery dir default already lives. **Flagging
-this loudly for the desktop-integration unit anyway**, since it's a
-deliberate deviation from "no built-in default": if the app resolves
-`appConfig.GOOSE_PATH_ROOT` any other way (e.g. a user override, a
-non-default `userData` path), pass it explicitly as `opts.goosePathRoot` (or
-set `GOOSE_PATH_ROOT` in the calling process before calling
-`ensureAgentService`) rather than relying on this module's default.
-
-## `--platform`
-
-`goose-cli`'s `Serve` subcommand only has two `ServePlatform` values, `Cli`
-(its own default) and `Desktop`. There's no third "shared service" value.
-Since today's only real consumer is the Skink desktop app, and
-`GoosePlatform::GooseDesktop` changes some extension-enablement defaults
-(`crates/goose/src/agents/extension_manager/mod.rs`) that the Skink app
-likely expects, this module always passes `--platform desktop`, per the
-brief's own fallback guidance. **Point to revisit**: once a non-desktop
-caller (Firefox, under SKK-301) exists, reconsider whether `desktop` is
-still the right choice for every peer, or whether platform should vary by
-caller/session rather than by the one shared server process.
-
-## Race safety
-
-Two concurrent `ensureAgentService()` callers (in the same process or
-different ones) must never start two separate `goose serve` instances.
-
-Each caller loops: probe for an existing healthy instance; if none, try to
-acquire an exclusive lockfile (`agent-service.lock`, created with the
-`wx`/`O_EXCL` flag, so only one opener can ever succeed on a given
-filesystem); the winner re-checks health once more (in case the previous
-holder just finished) and only then spawns a supervisor and waits for its
-discovery file; everyone else just polls for the winner's discovery file to
-become healthy, bounded by `waitTimeoutMs`.
-
-A lockfile left behind by a process that died before releasing it is
-detected by checking whether its recorded pid (`process.kill(pid, 0)`) is
-still alive, and removed so a new caller isn't stuck behind a holder that no
-longer exists. Health itself is: discovery file present and parses as a v1
-record, its `goosePid` is alive, and a pinned HTTPS GET of `/status`
-succeeds with a certificate fingerprint matching the recorded
-`certFingerprint` exactly (trust-on-first-use pinning, read from the child's
-own stdout when it was started — never from the network).
-
-**Known pitfall worth recording** (fixed in this unit, see
-`lib/pinnedHttp.mjs` and `lib/insecureFetch.mjs`): the pinned status probe's
-first version used Node's default keep-alive `https.Agent`. Under
-concurrent polling, a resumed TLS session sometimes handed back a peer
-certificate with no `fingerprint256`, which looked exactly like a pin
-mismatch (`statusCode: 200, fingerprintMatches: false`) even though the
-connection was genuinely healthy — and caused two concurrent
-`ensureAgentService()` callers to both decide to spawn a second instance.
-Every probe now passes `agent: false` to force a fresh TLS handshake, which
-always returns the full peer certificate.
-
-## Supervisor (`skinkd.mjs`)
-
-`node distro/agent-service/skinkd.mjs run` is exactly the detached process
-`ensureAgentService` spawns. It owns one `goose serve` child: starts it with
-a fresh random secret, TLS on, `--enable-scheduler`, `--platform desktop`,
-writes the discovery file once it's ready, and on that child's unexpected
-exit waits (1s, doubling up to 15s on repeated failures to start) and
-respawns it, rewriting the discovery file each time. **It never exits on
-its own — there is no idle-timeout shutdown in this round.** That's a known
-limitation, not an oversight: closing it is `node
-distro/agent-service/skinkd.mjs stop` (reads the discovery file, sends
-`SIGTERM` to the supervisor pid, which cleans up its current `goose serve`
-child and removes the discovery file before exiting), or just killing the
-supervisor pid directly. There's no settings-UI affordance for this; the
-brief said a bare CLI command was enough.
-
-`startGooseServe` and `buildLocalServeUrls` are imported directly from
-`ui/desktop/src/gooseServe.ts` (see **Importing gooseServe.ts** below)
-rather than reimplemented, so TLS setup, the readiness poll, the exact CLI
-args, and the `GOOSED_CERT_FINGERPRINT=` stdout parsing stay one piece of
-code shared with the desktop app.
-
-## Importing `gooseServe.ts` from `distro/`
-
-Tried first, as the brief asked, and it worked: `ui/desktop/src/gooseServe.ts`
-has zero Electron imports, so plain `node` (the project's pinned `^24.22.3`,
-confirmed with `./bin/node --version`) runs it directly. Node 22+ already
-strips TypeScript's type syntax from `.ts` files for free; the only other
-obstacle was gooseServe.ts's own extensionless relative import
-(`./startupDiagnostics`), which plain ESM resolution rejects. The fix
-(`lib/tsExtResolver.mjs`, registered via `node:module`'s `register()` in
-`lib/gooseServeBridge.mjs`) is a ~15-line module customization hook, pure
-Node stdlib, zero new dependencies: it only widens resolution for a relative
-specifier that already failed to resolve as written, and only when a
-matching `.ts` file actually exists next to the importer. This isn't a
-build step (no transpiler, no bundler, nothing written to disk) — it's
-judged in-scope rather than something to escalate.
-
-`startGooseServe`'s own readiness poll needs a `readinessFetch` that can
-reach the child over `https://` before any fingerprint is known — the
-desktop app does this with Electron's `net.fetch` plus a
-`certificate-error` trust hook, which is Electron-only machinery.
-`lib/insecureFetch.mjs` is the plain-Node equivalent: it skips TLS chain
-validation, which is fine here because the trust decision for *this one
-readiness probe* is "we just forked this child ourselves", not anything
-received over the wire. The certificate's fingerprint is read from that
-same child's stdout, and is what every *later, pinned* check
-(`lib/pinnedHttp.mjs`) verifies against.
-
-## Testing
-
-```
-node distro/agent-service/tests/supervisor.test.mjs
+```sh
+SKINK_AGENT_SERVICE_DIR=<dir> node distro/agent-service/skinkd.mjs stop
 ```
 
-Plain asserts, non-zero exit on failure, no test runner. Always uses
-`fs.mkdtempSync` for both `discoveryDir` and `goosePathRoot` — never the
-real paths. Sets `GOOSE_BINARY=/opt/homebrew/bin/goose` if unset. Cleans up
-its supervisor (via `skinkd.mjs stop`, falling back to a direct `SIGTERM`)
-and both temp directories in a `finally`, whatever happens.
+That stops goose and removes the discovery file.
+
+## Starting only one
+
+Each caller loops:
+
+1. If the discovery file describes a healthy service, use it.
+2. Otherwise try to create `agent-service.lock` with `O_EXCL`. Only one
+   caller can.
+3. The caller that holds the lock checks once more, then starts the
+   supervisor and waits for it. Everyone else polls for the discovery file.
+
+A lock whose recorded pid is no longer alive is removed, so a crashed caller
+can't block the next one.
+
+The `/status` probe opens a new TLS connection each time (`agent: false`). With
+Node's default keep-alive agent, a resumed TLS session sometimes returned a
+peer certificate without `fingerprint256`. A healthy service then looked like
+a pin mismatch, and two callers each started a service.
+
+## How it reuses `gooseServe.ts`
+
+The supervisor imports `startGooseServe` from `ui/desktop/src/gooseServe.ts`
+rather than copying it, so the arguments, TLS setup and readiness check stay
+the same as the desktop app's. The file has no Electron imports, and Node 24
+strips TypeScript types itself. `lib/tsExtResolver.mjs` resolves that file's
+extensionless relative imports to `.ts` files.
+
+The readiness check runs before the certificate's fingerprint is known, so it
+skips certificate validation (`lib/insecureFetch.mjs`). It only ever talks to
+the goose process the supervisor just started. The fingerprint comes from that
+process's own output, and every later check pins it (`lib/pinnedHttp.mjs`).
+
+goose is started with `--platform desktop`, the only other value being `cli`.
+That's right while the desktop app is the main client; revisit it when another
+client depends on platform-specific defaults.
+
+## Checks
+
+Run under a stripped environment, so no provider keys reach goose:
+
+```sh
+NODE=$(command -v node)
+env -i HOME=$(mktemp -d) PATH="$(dirname "$NODE"):/usr/bin:/bin" GOOSE_BINARY=<goose> \
+  GOOSE_DISABLE_KEYRING=1 "$NODE" distro/agent-service/tests/supervisor.test.mjs
+```
+
+| Check | What it shows | Model |
+| --- | --- | --- |
+| `tests/supervisor.test.mjs` | starts once, even with two callers at once; restarts goose after a kill; an ACP turn starts | none (the turn fails against a closed local port) |
+| `tests/resume.test.mjs` | two clients at once, each with its own session in one store; after a crash both reconnect to the same address and `session/load` their sessions; a wrong token is refused | none |
+| `tests/shared-memory.live.mjs` | a fact one client tells goose's built-in memory is recalled in another client's session | real; set `SKINK_LIVE_CODEX_TOKENS` |
+| `tests/scheduler.live.mjs` | a scheduled job runs with no client connected | real; set `SKINK_LIVE_CODEX_TOKENS` and `GOOSE_BINARY` |
+| `tests/rendered-shared.phase.mjs` | the desktop app starts or reuses the service and gets a reply through it | real; a phase for `distro/rendered-check/run.mjs` |
+
+The live checks copy the sign-in into a throwaway data root and delete it
+afterwards. For the rendered check, set `SKINK_USE_SHARED_AGENT_SERVICE=1`,
+a throwaway `SKINK_AGENT_SERVICE_DIR` (the runner refuses the flag without
+one) and `SEED_CONFIG` with a provider sign-in. Then stop the service with
+`skinkd.mjs stop`, since it outlives the app.
+
+## Not yet
+
+- **Skink's own memory.** The desktop app runs Skink's memory server in its
+  own process, so other clients of this service don't reach it, and it stops
+  with the app. Only goose's built-in memory is shared today.
+- **Starting at login.** The service starts on first use; nothing installs a
+  login item.
+- **Sleep.** Scheduled work after the Mac sleeps and wakes hasn't been checked.
+- **Packaged builds.** The module isn't bundled into the app.

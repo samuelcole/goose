@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Scripted acceptance check for the SKK-299 service supervisor. Run with:
+// Scripted check for the shared agent service supervisor. Run with:
 //   node distro/agent-service/tests/supervisor.test.mjs
 // Every run uses a throwaway discovery dir and GOOSE_PATH_ROOT (mktemp -d);
 // it never touches ~/Library/Application Support/Skink or ~/.config/goose.
@@ -254,9 +254,8 @@ function test0_supervisorEnvUnderElectron() {
 
 async function main() {
   test0_supervisorEnvUnderElectron();
-  // This unit's checks talk to goose over plain ACP/HTTP, not through the
-  // desktop app's typed client, so stock Homebrew goose is enough (see the
-  // brief); set it if the environment hasn't already picked a goose build.
+  // These checks talk to goose over plain ACP, not through the desktop app's
+  // typed client, so a stock goose is enough.
   if (!process.env.GOOSE_BINARY) {
     process.env.GOOSE_BINARY = '/opt/homebrew/bin/goose';
   }
