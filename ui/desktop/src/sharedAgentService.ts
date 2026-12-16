@@ -89,6 +89,8 @@ export async function resolveSharedAgentServiceBackend(
   deps: {
     ensureAgentService: EnsureAgentService;
     env?: typeof process.env;
+    goosePathRoot?: string;
+    path?: string;
   }
 ): Promise<ExternalBackend | null> {
   if (!isSharedAgentServiceEnabled(deps.env)) {
@@ -98,6 +100,11 @@ export async function resolveSharedAgentServiceBackend(
     return null;
   }
 
-  const connection = await deps.ensureAgentService();
+  // Only used when this call starts the service: an already-running one keeps
+  // the data root and PATH it was started with.
+  const connection = await deps.ensureAgentService({
+    ...(deps.goosePathRoot ? { goosePathRoot: deps.goosePathRoot } : {}),
+    ...(deps.path ? { env: { PATH: deps.path } } : {}),
+  });
   return toExternalBackend(connection);
 }

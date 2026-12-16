@@ -37,16 +37,23 @@ async function probeHealthy(discoveryDir) {
   };
 }
 
+// Inside the Electron app, process.execPath is the Electron binary, which
+// would start a second app instead of running skinkd.mjs as a Node script.
+export function supervisorSpawnEnv(baseEnv, versions, discoveryDir, goosePathRoot, opts) {
+  return {
+    ...baseEnv,
+    ...(versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {}),
+    SKINK_AGENT_SERVICE_DIR: discoveryDir,
+    SKINK_AGENT_SERVICE_GOOSE_PATH_ROOT: goosePathRoot,
+    ...(opts.env ?? {}),
+  };
+}
+
 function spawnSupervisor(discoveryDir, goosePathRoot, opts) {
   const child = spawn(process.execPath, [SKINKD_PATH, 'run'], {
     detached: true,
     stdio: 'ignore',
-    env: {
-      ...process.env,
-      SKINK_AGENT_SERVICE_DIR: discoveryDir,
-      SKINK_AGENT_SERVICE_GOOSE_PATH_ROOT: goosePathRoot,
-      ...(opts.env ?? {}),
-    },
+    env: supervisorSpawnEnv(process.env, process.versions, discoveryDir, goosePathRoot, opts),
   });
   child.unref();
 }

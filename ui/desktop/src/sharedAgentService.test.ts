@@ -111,6 +111,22 @@ describe('resolveSharedAgentServiceBackend', () => {
     });
   });
 
+  it("starts the service on the app's own goose data root and login-shell PATH", async () => {
+    const ensureAgentService = vi.fn<EnsureAgentService>().mockResolvedValue(connection);
+
+    await resolveSharedAgentServiceBackend(externalGoosedOff, {
+      ensureAgentService,
+      env: { [SHARED_AGENT_SERVICE_ENV_VAR]: '1' },
+      goosePathRoot: '/Users/someone/Library/Application Support/Skink/goose',
+      path: '/login/bin:/usr/bin',
+    });
+
+    expect(ensureAgentService).toHaveBeenCalledWith({
+      goosePathRoot: '/Users/someone/Library/Application Support/Skink/goose',
+      env: { PATH: '/login/bin:/usr/bin' },
+    });
+  });
+
   it('defers to an explicitly configured settings.externalGoosed, even with the flag on', async () => {
     const ensureAgentService = vi.fn<EnsureAgentService>().mockResolvedValue(connection);
 

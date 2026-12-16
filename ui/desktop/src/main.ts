@@ -1065,7 +1065,12 @@ const createChat = async (
     // settings.externalGoosed is already in play. See sharedAgentService.ts.
     if (!externalBackend && isSharedAgentServiceEnabled()) {
       const ensureAgentService = await loadEnsureAgentService(app.getAppPath());
-      externalBackend = await resolveSharedAgentServiceBackend(settings, { ensureAgentService });
+      const loginShellPath = await getLoginShellPath(log);
+      externalBackend = await resolveSharedAgentServiceBackend(settings, {
+        ensureAgentService,
+        goosePathRoot: appConfig.GOOSE_PATH_ROOT as string | undefined,
+        path: [loginShellPath, process.env.PATH].filter(Boolean).join(path.delimiter),
+      });
     }
   } catch (error) {
     dialog.showMessageBoxSync({

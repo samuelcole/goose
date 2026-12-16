@@ -10,7 +10,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { ensureAgentService, resolveDiscoveryDir, resolveGoosePathRoot } from '../index.mjs';
+import {
+  ensureAgentService,
+  resolveDiscoveryDir,
+  resolveGoosePathRoot,
+  supervisorSpawnEnv,
+} from '../index.mjs';
 import { readDiscoveryFile } from '../lib/discovery.mjs';
 import { pinnedStatusCheck } from '../lib/pinnedHttp.mjs';
 
@@ -89,6 +94,8 @@ async function test1_ensureStartsAndPublishesDiscovery(discoveryDir, goosePathRo
       GOOSE_PROVIDER: 'openai',
       GOOSE_MODEL: 'gpt-4o-mini',
       OPENAI_API_KEY: 'sk-test-fake-key-not-real',
+      // A closed local port: the turn fails fast and nothing leaves the machine.
+      OPENAI_HOST: 'http://127.0.0.1:9',
     },
   });
 
@@ -128,7 +135,7 @@ async function test2_concurrentCallsDoNotDuplicate(discoveryDir, goosePathRoot, 
   console.log(`OK: both concurrent calls returned the same supervisor pid ${firstPid}`);
 }
 
-async function test3_crashedGooseChildIsRespawned(discoveryDir, goosePathRoot, before) {
+async function test3_crashedGooseChildIsRespawned(discoveryDir, _goosePathRoot, before) {
   console.log('\n--- 3. killing the goose child gets it respawned with a fresh discovery file ---');
 
   const beforeGoosePid = before.onDisk.goosePid;
@@ -231,7 +238,22 @@ async function test4_acpRoundTrip(discoveryData) {
   );
 }
 
+function test0_supervisorEnvUnderElectron() {
+  console.log('--- 0. the supervisor runs as Node even when started from Electron ---');
+  const base = { PATH: '/usr/bin' };
+  const underElectron = supervisorSpawnEnv(base, { electron: '45.4.1' }, '/d', '/g', {});
+  assert.equal(underElectron.ELECTRON_RUN_AS_NODE, '1');
+  const underNode = supervisorSpawnEnv(base, {}, '/d', '/g', {});
+  assert.equal(underNode.ELECTRON_RUN_AS_NODE, undefined);
+  assert.equal(underNode.SKINK_AGENT_SERVICE_DIR, '/d');
+  assert.equal(underNode.SKINK_AGENT_SERVICE_GOOSE_PATH_ROOT, '/g');
+  const withExtra = supervisorSpawnEnv(base, {}, '/d', '/g', { env: { PATH: '/login/bin' } });
+  assert.equal(withExtra.PATH, '/login/bin');
+  console.log('OK: ELECTRON_RUN_AS_NODE set only under Electron; caller env applied');
+}
+
 async function main() {
+  test0_supervisorEnvUnderElectron();
   // This unit's checks talk to goose over plain ACP/HTTP, not through the
   // desktop app's typed client, so stock Homebrew goose is enough (see the
   // brief); set it if the environment hasn't already picked a goose build.
