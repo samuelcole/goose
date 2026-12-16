@@ -42,6 +42,7 @@ import { normalizeAcpHttpBaseUrl } from './acp/url';
 import { expandTilde } from './utils/pathUtils';
 import { applySkinkGooseData } from './skink/gooseData';
 import { registerCallAudioCapture, sameFrame } from './skink/listening/listeningMain';
+import { getMicDeviceChoice } from './skink/listening/micDeviceChoice';
 import log from './utils/logger';
 import { ensureWinShims } from './utils/winShims';
 import { addRecentDir, loadRecentDirs } from './utils/recentDirs';
@@ -2404,6 +2405,8 @@ ipcMain.handle('select-import-session-file', async () => {
     return { filePath, contents: '', error: errorMessage(err) };
   }
 });
+
+ipcMain.handle('get-mic-device-choice', () => getMicDeviceChoice());
 
 ipcMain.handle('check-ollama', async () => {
   try {

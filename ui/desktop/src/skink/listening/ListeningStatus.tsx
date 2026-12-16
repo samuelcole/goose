@@ -21,6 +21,11 @@ const i18n = defineMessages({
     defaultMessage:
       "Skink can't use your microphone. Allow it in System Settings, Privacy & Security, Microphone, then turn listening on again.",
   },
+  bluetoothMic: {
+    id: 'listening.status.bluetoothMic',
+    defaultMessage:
+      "Skink won't use {device} to hear you: that would switch your headphones into their worse two-way mode. Turn listening on again once another microphone is available.",
+  },
   speechModelFailed: {
     id: 'listening.status.speechModelFailed',
     defaultMessage:
@@ -45,6 +50,9 @@ export function ListeningStatus({ state }: { state: ListeningState }) {
       case 'listening':
         return intl.formatMessage(state.call ? i18n.listening : i18n.micOnly);
       case 'failed':
+        if (state.reason === 'bluetoothMic') {
+          return intl.formatMessage(i18n.bluetoothMic, { device: state.device });
+        }
         return intl.formatMessage(
           state.reason === 'mic'
             ? i18n.micRefused
