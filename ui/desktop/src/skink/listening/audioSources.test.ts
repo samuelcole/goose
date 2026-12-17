@@ -29,6 +29,35 @@ describe('micConstraints', () => {
     });
   });
 
+  // The audio inputs Chromium listed on a real Mac with Bluetooth headphones
+  // as the default input: it adds the transport to each name macOS reports.
+  const REAL_LABELS = [
+    'Default - MOMENTUM 4 (Bluetooth)',
+    'iPhone Microphone',
+    'MOMENTUM 4 (Bluetooth)',
+    'MacBook Pro Microphone (Built-in)',
+    'LoomAudioDevice (Virtual)',
+  ];
+
+  it("matches the built-in mic by macOS's name when Chromium adds the transport to it", () => {
+    const constraints = micConstraints(
+      { kind: 'override', label: 'MacBook Pro Microphone' },
+      devices(REAL_LABELS)
+    );
+    expect(constraints.deviceId).toEqual({ exact: 'id-3' });
+  });
+
+  it('does not match a different device whose name only starts the same', () => {
+    const constraints = micConstraints(
+      { kind: 'override', label: 'MacBook Pro Microphone' },
+      devices([
+        'Default - MacBook Pro Microphone (Built-in)',
+        'MacBook Pro Microphone 2 (Built-in)',
+      ])
+    );
+    expect(constraints.deviceId).toBeUndefined();
+  });
+
   it('falls back to the default device when the named device is not in the list', () => {
     // Can happen on the very first-ever permission grant, before Chromium
     // has real labels to match against.
