@@ -8,14 +8,14 @@ The skills live in `.agents/skills/`. `.claude/skills` is a symlink to that dire
 
 The `skink-` prefix keeps the names from shadowing built-in roles. These are runtime defaults.
 
-| Native agent | Shared role | Claude model / effort |
-| --- | --- | --- |
-| `skink-scout` | `scout` | haiku / medium |
-| `skink-planner` | `planner` | opus / high |
-| `skink-mechanical-builder` | `mechanical-builder` | haiku / medium |
-| `skink-builder` | `builder` | sonnet / high |
-| `skink-finder` | `finder` | sonnet / medium |
-| `skink-verifier` | `verifier` | opus / high |
+| Native agent | Shared role | Claude model / effort | Codex model / effort |
+| --- | --- | --- | --- |
+| `skink-scout` | `scout` | haiku / medium | — |
+| `skink-planner` | `planner` | opus / high | — |
+| `skink-mechanical-builder` | `mechanical-builder` | haiku / medium | — |
+| `skink-builder` | `builder` | sonnet / high | — |
+| `skink-finder` | `finder` | sonnet / medium | inherited / medium |
+| `skink-verifier` | `verifier` | opus / high | — |
 
 Model changes go in the adapters and in this table, not in the role briefs. Announce the role and model that actually ran. If a preset overrides a requested model, say so. Don't interrupt an in-flight worker to change tiers.
 
@@ -31,9 +31,11 @@ The scout reads Backlog for **start** when Todo is empty or the maintainer asks;
 
 Read-only presets leave out Edit and Write, but their Bash can still write: read-only is an instruction, not a sandbox. The verifier's Bash is for checks that write build artifacts.
 
-## Other harnesses
+## Codex
 
-Only Claude Code adapters exist so far. The roles and skills are plain Markdown, so another harness can read a role brief and follow it. Add adapters for another harness (for example Codex's `.codex/agents/`) next to these when it's needed, and add a column to the roster.
+From the Goose checkout, ask Codex to spawn [skink-finder](../.codex/agents/skink-finder.toml) for an independent review. Include the [worker brief](../.agents/roles/README.md#every-brief-carries), the exact base and head, and one review angle. For Gecko, give the worker both the Goose workflow checkout and the Gecko source worktree. The adapter reads the same [finder instructions](../.agents/roles/finder.md) as Claude Code. Read-only is an instruction because the worker inherits the parent's permissions.
+
+If the session cannot select named agents, use the Claude Code preset when available. Run `claude -p --agent skink-finder --strict-mcp-config --permission-mode dontAsk -- "$brief"` from Goose, adding `--add-dir "$worktree"` before `--` for a separate source tree. If neither preset is available, follow the shared brief inline and label it self-review. A task name alone does not select a preset.
 
 ## Verifying the bindings
 
