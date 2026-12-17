@@ -954,6 +954,23 @@ async fn wait_for_oauth_code(rx: oneshot::Receiver<Result<String>>) -> Result<St
         .map_err(|e| anyhow!("OAuth callback error: {}", e))
 }
 
+/// Set by a client that shows the sign-in page itself (Skink's Gecko app opens
+/// it in a pane): goose then writes the address to stderr instead of opening a browser.
+const OAUTH_URL_TO_STDERR_ENV: &str = "GOOSE_OAUTH_URL_TO_STDERR";
+const OAUTH_URL_STDERR_PREFIX: &str = "goose-oauth-url: ";
+
+fn open_authorize_url(auth_url: &str) {
+    if std::env::var_os(OAUTH_URL_TO_STDERR_ENV).is_some() {
+        eprintln!("{}", oauth_url_stderr_line(auth_url));
+    } else if webbrowser::open(auth_url).is_err() {
+        tracing::info!("Please open this URL in your browser:\n{}", auth_url);
+    }
+}
+
+fn oauth_url_stderr_line(auth_url: &str) -> String {
+    format!("{OAUTH_URL_STDERR_PREFIX}{auth_url}")
+}
+
 async fn perform_oauth_flow(auth_state: &ChatGptCodexAuthState) -> Result<TokenData> {
     let _guard = auth_state.oauth_mutex.try_lock().map_err(|_| {
         anyhow!("Another OAuth flow is already in progress; please try again later")
@@ -970,9 +987,7 @@ async fn perform_oauth_flow(auth_state: &ChatGptCodexAuthState) -> Result<TokenD
     let server_handle = spawn_oauth_server(app).await?;
     let mut server_guard = ServerHandleGuard::new(server_handle);
 
-    if webbrowser::open(&auth_url).is_err() {
-        tracing::info!("Please open this URL in your browser:\n{}", auth_url);
-    }
+    open_authorize_url(&auth_url);
 
     let code_result = wait_for_oauth_code(rx).await;
     server_guard.abort();
@@ -1258,6 +1273,14 @@ impl Provider for ChatGptCodexProvider {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn oauth_url_stderr_line_is_one_marked_line() {
+        let url = "https://auth.openai.com/oauth/authorize?client_id=x&state=y";
+        let line = oauth_url_stderr_line(url);
+        assert_eq!(line, format!("goose-oauth-url: {url}"));
+        assert!(!line.contains('\n'));
+    }
     use super::*;
     use crate::conversation::message::Message;
     use goose_test_support::TEST_IMAGE_B64;
