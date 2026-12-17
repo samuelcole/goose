@@ -1,6 +1,6 @@
 # Portable worker roles
 
-These briefs are the source of truth for each worker role. The thin adapters in `.claude/agents/` register them with Claude Code and read the role from here. See [harness bindings](../../distro/harness-agents.md) for names and models. Without a worker facility, the coordinator reads the brief and runs the pass itself.
+These briefs are the source of truth for each worker role. The thin adapters in `.claude/agents/` and `.codex/agents/` register available roles with their harnesses and read the role from here. See [harness bindings](../../distro/harness-agents.md) for names and models. Without a worker facility, the coordinator reads the brief and runs the pass itself.
 
 | Role | Capability and cost | Authority |
 | --- | --- | --- |
