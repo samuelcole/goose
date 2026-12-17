@@ -1,5 +1,7 @@
 use anyhow::Result;
-use clap::{Args, CommandFactory, Parser, Subcommand};
+#[cfg(test)]
+use clap::CommandFactory;
+use clap::{Args, Parser, Subcommand};
 use clap_complete::{generate, Shell as ClapShell};
 use clap_complete_nushell::Nushell as ClapNushell;
 use goose::agents::{GoosePlatform, StateMachineServices, StateMachineServicesConfig};
@@ -2808,11 +2810,9 @@ async fn handle_default_session() -> Result<()> {
     session.interactive(None).await
 }
 
-pub async fn cli() -> anyhow::Result<()> {
+pub(crate) async fn cli(cli: Cli, command: fn() -> clap::Command) -> anyhow::Result<()> {
     #[cfg(feature = "bundled-mcp")]
     register_builtin_extensions(goose_mcp::BUILTIN_EXTENSIONS.clone());
-
-    let cli = Cli::parse();
 
     let command_name = get_command_name(&cli.command);
     tracing::info!(
@@ -2823,7 +2823,7 @@ pub async fn cli() -> anyhow::Result<()> {
 
     match cli.command {
         Some(Command::Completion { shell, bin_name }) => {
-            let mut cmd = Cli::command();
+            let mut cmd = command();
             shell.generate(&mut cmd, &bin_name, &mut std::io::stdout());
             Ok(())
         }

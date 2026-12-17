@@ -74,7 +74,19 @@ async function main() {
   };
   let supervisorPid = null;
   try {
+    if (process.env.SKINK_BINARY) {
+      execFileSync(process.env.SKINK_BINARY, ['start'], {
+        env: {
+          ...process.env,
+          ...env,
+          SKINK_AGENT_SERVICE_DIR: discoveryDir,
+          SKINK_AGENT_SERVICE_GOOSE_PATH_ROOT: goosePathRoot,
+        },
+      });
+      supervisorPid = (await readDiscoveryFile(discoveryDir)).pid;
+    }
     const first = await ensureAgentService({ discoveryDir, goosePathRoot, env });
+    if (supervisorPid) assert.equal(first.pid, supervisorPid, 'Node reuses the Rust supervisor');
     supervisorPid = first.pid;
 
     console.log('--- 1. two clients at once, each with its own session ---');
