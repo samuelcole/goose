@@ -6,10 +6,28 @@ can use it behind a dev flag. Another ACP client, such as a browser, can find
 it through the same discovery file. It keeps running when every client has
 quit, so scheduled work still runs, and it restarts goose if goose crashes.
 
-macOS only, and development only for now: the module lives in `distro/`,
-which a packaged app doesn't include.
+## Rust CLI on macOS
 
-## Using it
+Build with `cargo build -p goose-cli --bin skink`. With the resulting executable
+on your path, run `skink start`, `skink status` or `skink stop`. The executable
+runs its own scheduler-enabled `skink serve` worker. It needs neither Node nor
+a separate Goose installation. Plain `skink serve` stays in the foreground.
+The lifecycle commands require the default `scheduler` and `acp-http` features.
+The existing `goose` CLI is unchanged.
+
+Start waits for a pinned TLS health check. Status returns nonzero when the
+agent is unavailable. Neither prints connection details. The supervisor
+restarts a crashed worker with increasing delays and exits after five rapid
+failures. A worker exits if its supervisor dies. Stop uses a private local
+socket, so a stale discovery record cannot target another process.
+
+The Rust CLI and the development Node launcher below share the directory
+overrides, locks and discovery file. Either can reuse a healthy agent.
+Use the original launcher to stop a Node supervisor. To exercise the Node
+client against Rust, set `SKINK_BINARY` to the absolute executable path when
+running `tests/resume.test.mjs`. Packaging and client launch changes are separate.
+
+## Node launcher for development
 
 ```js
 import { ensureAgentService } from '<repo>/distro/agent-service/index.mjs';
