@@ -26,18 +26,22 @@ const BASE_MIC_CONSTRAINTS: MediaTrackConstraints = {
   autoGainControl: true,
 };
 
+/** Chromium adds the transport to the name macOS gives a device, as in
+ * "MacBook Pro Microphone (Built-in)" or "MOMENTUM 4 (Bluetooth)". */
+function isNamed(label: string, name: string): boolean {
+  return label === name || (label.startsWith(`${name} (`) && label.endsWith(')'));
+}
+
 /** Pure: picked from the main process's device choice and the renderer's
- * own device list, so the policy is tested without real audio APIs. A
- * built-in device is matched by name; Chromium's label may format it
- * differently than macOS does, so this is the one thing SKK-313 still needs
- * checking against a real Bluetooth pair. */
+ * own device list, so the policy is tested without real audio APIs. The
+ * built-in device is matched by its macOS name. */
 export function micConstraints(
   choice: MicDeviceChoice,
   devices: MediaDeviceInfo[]
 ): MediaTrackConstraints {
   if (choice.kind === 'unavailable') throw new BluetoothMicUnavailableError(choice.device);
   if (choice.kind === 'default') return { ...BASE_MIC_CONSTRAINTS };
-  const match = devices.find((d) => d.kind === 'audioinput' && d.label === choice.label);
+  const match = devices.find((d) => d.kind === 'audioinput' && isNamed(d.label, choice.label));
   return match
     ? { ...BASE_MIC_CONSTRAINTS, deviceId: { exact: match.deviceId } }
     : { ...BASE_MIC_CONSTRAINTS };
