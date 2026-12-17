@@ -53,6 +53,7 @@ describe('micConstraints', () => {
       devices([
         'Default - MacBook Pro Microphone (Built-in)',
         'MacBook Pro Microphone 2 (Built-in)',
+        'MacBook Pro Microphone (Built-in) 2',
       ])
     );
     expect(constraints.deviceId).toBeUndefined();
