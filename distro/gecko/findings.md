@@ -86,7 +86,7 @@ The full research note, with citations, is in [`evidence/gecko-capabilities.md`]
   - Tale feature-detects both forms, so the spike installs both.
 - **Extensions can't make trusted input (verified).** `MAIN`-world scripts work (Firefox 128/129), so an extension can polyfill WebMCP. It can't click as a user does.
 - **Artifact builds are front-end only (verified, and worked).** JS, HTML and CSS changes rebuild in seconds. C++, Rust and WebIDL changes need a full build.
-- **Firefox's own Smart Window (read from source here; a later experiment ran it with page actions added, see [`approach4.md`](approach4.md)).** `browser/components/aiwindow`, behind `browser.smartwindow.enabled` (default false, `browser/app/profile/firefox.js:2477`).
+- **Firefox's own Smart Window (read from source here).** `browser/components/aiwindow`, behind `browser.smartwindow.enabled` (default false, `browser/app/profile/firefox.js:2477`).
   - It's a chat agent inside the browser process. Its tools are in `models/Tools.sys.mjs` and `models/Chat.sys.mjs`: get_open_tabs, search_browsing_history, get_page_content, get_user_memories, add_memory, get_navigation_info, manage_tabs, search_the_web, get_skill and generate_page.
   - It has Monitor and Research agents with schedules.
   - The default endpoint is a Mozilla service (`browser.smartwindow.endpoint`, `firefox.js:2487`).
