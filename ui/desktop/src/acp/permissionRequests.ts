@@ -199,7 +199,7 @@ function permissionOptionIdForAction(
   return request.options.find((candidate) => candidate.kind === kind)?.optionId;
 }
 
-function permissionOptionKindForAction(action: Permission) {
+export function permissionOptionKindForAction(action: Permission) {
   switch (action) {
     case 'allow_once':
       return 'allow_once';

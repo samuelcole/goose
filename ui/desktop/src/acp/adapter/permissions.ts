@@ -33,6 +33,7 @@ export function applyPermissionRequest(
           id: toolCallId,
           toolName: identity.toolName ?? request.toolCall.title ?? toolCallId,
           arguments: rawInputToArguments(request.toolCall.rawInput),
+          offeredKinds: request.options.map((option) => option.kind),
           ...(prompt ? { prompt } : {}),
         },
       },

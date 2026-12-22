@@ -313,6 +313,7 @@ export default function ToolCallWithResponse({
                   id: confirmationContent.id,
                   toolName: confirmationContent.toolName,
                   prompt: confirmationContent.prompt ?? undefined,
+                  offeredKinds: confirmationContent.offeredKinds,
                   sessionId,
                   isClicked: isApprovalClicked,
                 }}

@@ -113,6 +113,8 @@ export type ActionRequiredData =
       arguments: JsonObject;
       generation?: string;
       id: string;
+      /** The permission option kinds the agent actually offered (RequestPermissionRequest.options). */
+      offeredKinds?: string[];
       prompt?: string | null;
       toolName: string;
     }
@@ -427,6 +429,7 @@ export interface ToolConfirmationData {
   id: string;
   toolName: string;
   arguments: Record<string, unknown>;
+  offeredKinds?: string[];
   prompt?: string | null;
 }
 
@@ -448,6 +451,7 @@ export function getAnyToolConfirmationData(message: Message): ToolConfirmationDa
       id: actionRequired.data.id,
       toolName: actionRequired.data.toolName,
       arguments: actionRequired.data.arguments,
+      offeredKinds: actionRequired.data.offeredKinds,
       prompt: actionRequired.data.prompt,
     };
   }

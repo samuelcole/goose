@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Button } from './ui/button';
 import type { Permission } from '../types/permissions';
-import { resolveAcpPermissionRequest } from '../acp/permissionRequests';
+import {
+  permissionOptionKindForAction,
+  resolveAcpPermissionRequest,
+} from '../acp/permissionRequests';
 import { defineMessages, useIntl } from '../i18n';
 
 const i18n = defineMessages({
@@ -56,13 +59,30 @@ export interface ToolApprovalData {
   id: string;
   toolName: string;
   prompt?: string;
+  /** The permission option kinds the agent actually offered. Undefined means unknown: show every button. */
+  offeredKinds?: string[];
   sessionId: string;
   isClicked?: boolean;
 }
 
+/** Whether the agent offered an option of the kind this action would select. */
+function isActionOffered(action: Permission, offeredKinds: string[] | undefined): boolean {
+  if (!offeredKinds) return true;
+  const kind = permissionOptionKindForAction(action);
+  return kind === undefined || offeredKinds.includes(kind);
+}
+
 export default function ToolApprovalButtons({ data }: { data: ToolApprovalData }) {
   const intl = useIntl();
-  const { generation, id, toolName, prompt, sessionId, isClicked: initialIsClicked } = data;
+  const {
+    generation,
+    id,
+    toolName,
+    prompt,
+    offeredKinds,
+    sessionId,
+    isClicked: initialIsClicked,
+  } = data;
   const approvalStateKey = generation ?? id;
 
   const storedState = globalApprovalState.get(approvalStateKey);
@@ -122,14 +142,16 @@ export default function ToolApprovalButtons({ data }: { data: ToolApprovalData }
   return (
     <>
       <div className="flex items-center gap-2 mt-2">
-        <Button
-          className="rounded-full"
-          variant="secondary"
-          onClick={() => handleAction('allow_once')}
-        >
-          {intl.formatMessage(i18n.allowOnce)}
-        </Button>
-        {!prompt && (
+        {isActionOffered('allow_once', offeredKinds) && (
+          <Button
+            className="rounded-full"
+            variant="secondary"
+            onClick={() => handleAction('allow_once')}
+          >
+            {intl.formatMessage(i18n.allowOnce)}
+          </Button>
+        )}
+        {!prompt && isActionOffered('always_allow', offeredKinds) && (
           <Button
             className="rounded-full"
             variant="secondary"
@@ -138,9 +160,15 @@ export default function ToolApprovalButtons({ data }: { data: ToolApprovalData }
             {intl.formatMessage(i18n.alwaysAllow)}
           </Button>
         )}
-        <Button className="rounded-full" variant="outline" onClick={() => handleAction('deny_once')}>
-          {intl.formatMessage(i18n.deny)}
-        </Button>
+        {isActionOffered('deny_once', offeredKinds) && (
+          <Button
+            className="rounded-full"
+            variant="outline"
+            onClick={() => handleAction('deny_once')}
+          >
+            {intl.formatMessage(i18n.deny)}
+          </Button>
+        )}
       </div>
       {approvalError && (
         <p className="text-sm text-red-500 mt-2" role="alert">

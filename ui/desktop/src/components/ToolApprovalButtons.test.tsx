@@ -5,7 +5,8 @@ import { resolveAcpPermissionRequest } from '../acp/permissionRequests';
 import { IntlTestWrapper } from '../i18n/test-utils';
 import ToolApprovalButtons from './ToolApprovalButtons';
 
-vi.mock('../acp/permissionRequests', () => ({
+vi.mock('../acp/permissionRequests', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../acp/permissionRequests')>()),
   resolveAcpPermissionRequest: vi.fn(),
 }));
 
@@ -102,6 +103,77 @@ describe('ToolApprovalButtons', () => {
       'tool-call-reused',
       'permission-generation-b',
       'allow_once'
+    );
+  });
+
+  it('shows every button when which options the agent offered is unknown', () => {
+    renderWithIntl(
+      <ToolApprovalButtons
+        data={{
+          id: 'tool-call-unknown-options',
+          toolName: 'developer__shell',
+          sessionId: 'session-1',
+        }}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'Allow Once' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Always Allow' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Deny' })).toBeInTheDocument();
+  });
+
+  it("hides Always Allow when the agent's request didn't offer it", () => {
+    renderWithIntl(
+      <ToolApprovalButtons
+        data={{
+          id: 'tool-call-two-options',
+          toolName: 'developer__shell',
+          sessionId: 'session-1',
+          offeredKinds: ['allow_once', 'reject_once'],
+        }}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'Allow Once' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Deny' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Always Allow' })).not.toBeInTheDocument();
+  });
+
+  it('shows Always Allow when the agent did offer it', () => {
+    renderWithIntl(
+      <ToolApprovalButtons
+        data={{
+          id: 'tool-call-four-options',
+          toolName: 'developer__shell',
+          sessionId: 'session-1',
+          offeredKinds: ['allow_once', 'allow_always', 'reject_once', 'reject_always'],
+        }}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'Always Allow' })).toBeInTheDocument();
+  });
+
+  it("pressing Always Allow when it's hidden can't happen: clicking Deny still sends deny_once", async () => {
+    resolveAcpPermissionRequestMock.mockReturnValueOnce(true);
+    renderWithIntl(
+      <ToolApprovalButtons
+        data={{
+          id: 'tool-call-deny-only',
+          toolName: 'developer__shell',
+          sessionId: 'session-1',
+          offeredKinds: ['allow_once', 'reject_once'],
+        }}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Deny' }));
+
+    expect(resolveAcpPermissionRequestMock).toHaveBeenCalledWith(
+      'session-1',
+      'tool-call-deny-only',
+      undefined,
+      'deny_once'
     );
   });
 });
