@@ -4,7 +4,12 @@ import type {
   SessionNotification,
 } from '@agentclientprotocol/sdk/unstable';
 import { describe, expect, it } from 'vitest';
-import { getToolResponses, type Message, type NotificationEvent } from '../../types/message';
+import {
+  getAnyToolConfirmationData,
+  getToolResponses,
+  type Message,
+  type NotificationEvent,
+} from '../../types/message';
 import {
   createAcpSessionNotificationAdapter,
   type AcpChatStateChange,
@@ -1322,7 +1327,10 @@ describe('createAcpSessionNotificationAdapter', () => {
 
       const request: RequestPermissionRequest = {
         sessionId: SESSION_ID,
-        options: [{ optionId: 'allow', name: 'Allow', kind: 'allow_once' }],
+        options: [
+          { optionId: 'allow', name: 'Allow', kind: 'allow_once' },
+          { optionId: 'deny', name: 'Deny', kind: 'reject_once' },
+        ],
         toolCall: {
           toolCallId: 'tool-1',
           title: 'Edit file',
@@ -1359,9 +1367,30 @@ describe('createAcpSessionNotificationAdapter', () => {
           id: 'tool-1',
           toolName: 'edit_file',
           arguments: { path: 'README.md' },
+          offeredKinds: ['allow_once', 'reject_once'],
           prompt: 'Allow editing README.md?',
         },
       });
+    });
+
+    it("carries the agent's offered option kinds through to the rendered data, SKK-515", () => {
+      const adapter = createAcpSessionNotificationAdapter();
+      const request: RequestPermissionRequest = {
+        sessionId: SESSION_ID,
+        options: [
+          { optionId: 'allow', name: 'Allow once', kind: 'allow_once' },
+          { optionId: 'always', name: 'Always allow', kind: 'allow_always' },
+          { optionId: 'deny', name: 'Deny once', kind: 'reject_once' },
+        ],
+        toolCall: { toolCallId: 'tool-1', title: 'developer__shell', rawInput: {} },
+      };
+
+      const messages = expectOnlyMessagesChange(
+        adapter.applyPermissionRequest({ generation: 'permission-generation-1', request })
+      );
+      const data = getAnyToolConfirmationData(messages[0]);
+
+      expect(data?.offeredKinds).toEqual(['allow_once', 'allow_always', 'reject_once']);
     });
 
     it('replaces reused tool call IDs with the current permission details', () => {
